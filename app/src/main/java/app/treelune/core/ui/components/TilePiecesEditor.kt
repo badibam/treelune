@@ -39,7 +39,7 @@ import org.json.JSONArray
 fun shownPieces(size: TileSize, pieces: List<ListedPiece>, icons: Boolean): Int = when {
     size.inIcons -> (IconStrips.fitting(size.length, listOf(1) + stripCells(pieces)) - 1).coerceAtLeast(0)
     icons -> ZoneTileBody.room(size, true)?.let { room ->
-        ZoneTileBody.icons(room, pieces.map { it.summary && hasSecond(it.tile) }, ZoneTileBody.besideHeader(size, true)).placed.size
+        ZoneTileBody.icons(room, pieces.map { paired(it) }, ZoneTileBody.besideHeader(size, true)).placed.size
     } ?: 0
     else -> ZoneTileBody.room(size, false)?.let { room -> ZoneTileBody.plan(room, pieces.map { it.summary }).placed.size } ?: 0
 }

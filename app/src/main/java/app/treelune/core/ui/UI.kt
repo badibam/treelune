@@ -992,6 +992,8 @@ object UI {
     ) {
         // Inside another tile (a zone's pieces), at the size it is given and without a frame
         val inner = app.treelune.core.ui.components.LocalInnerTile.current
+        // A piece of a zone's tile in one cell, its second cell under its icon (a readout's, a variable's value)
+        val stacked = inner != null && app.treelune.core.ui.components.LocalStackedPiece.current
         val size = inner ?: look.tileSize
         val color = IconColor.of(look.iconColor)
         val texture = ItemTexture.of(look.texture, look.iconName, color)
@@ -1057,8 +1059,11 @@ object UI {
             }
 
             when {
-                // The icon alone, centered in its cell
-                laid.isIcon -> OwnIcon(waiting)
+                // The icon alone, centered in its cell; stacked, its second cell under it, given the larger share
+                laid.isIcon -> if (stacked && second != null) Column(modifier = Modifier.fillMaxSize()) {
+                        Box(modifier = Modifier.weight(2f).fillMaxWidth(), contentAlignment = Alignment.Center) { OwnIcon(waiting) }
+                        Box(modifier = Modifier.weight(3f).fillMaxWidth(), contentAlignment = Alignment.Center) { second() }
+                    } else OwnIcon(waiting)
                 // In icons: its icon, its second cell and a zone's pieces on its cells; its icon alone without them
                 laid.inIcons -> if (second == null && pieces.isEmpty()) OwnIcon(waiting)
                     else {

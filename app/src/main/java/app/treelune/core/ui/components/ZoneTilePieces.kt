@@ -35,8 +35,17 @@ fun listedPieces(zoneTilePieces: String?, held: List<SectionTile>): List<ListedP
     return TilePieces.read(zoneTilePieces).mapNotNull { piece -> byId[piece.id]?.let { ListedPiece(it, piece.summary) } }
 }
 
-/** The cells each of [pieces] takes in a strip of icons: two with its summary and a second cell, one otherwise. */
-fun stripCells(pieces: List<ListedPiece>): List<Int> = pieces.map { if (it.summary && hasSecond(it.tile)) 2 else 1 }
+/**
+ * Whether [piece] shows its summary under its icon, in its one cell: a readout and a variable,
+ * whose summary is a value, the icon above saying what it measures (docs/design/icon-tiles.md).
+ */
+fun stacked(piece: ListedPiece): Boolean = piece.summary && (piece.tile is SectionTile.Readout || piece.tile is SectionTile.Variable)
+
+/** Whether [piece] takes two cells, its icon and its second cell: with its summary, a second cell, and not [stacked]. */
+fun paired(piece: ListedPiece): Boolean = piece.summary && hasSecond(piece.tile) && !stacked(piece)
+
+/** The cells each of [pieces] takes in a strip of icons: two when [paired], one otherwise. */
+fun stripCells(pieces: List<ListedPiece>): List<Int> = pieces.map { if (paired(it)) 2 else 1 }
 
 /**
  * [zone]'s tile on the home screen's grid, with the cells it takes in one column when its row of
@@ -52,12 +61,15 @@ fun zoneGridTile(zone: app.treelune.core.database.entities.Zone, pieces: List<Li
 /** Whether what is drawn here is a piece of a zone's tile: its icon is then the small one (UI.TileIcon), the zone's standing out. */
 val LocalZonePiece = androidx.compose.runtime.staticCompositionLocalOf { false }
 
+/** Whether the piece drawn here in one cell shows its second cell under its icon ([stacked]). */
+val LocalStackedPiece = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 /** What a piece of a zone's tile does when touched, from the home screen: what its own tile does in its zone. */
 @Composable
-fun PieceContent(tile: SectionTile, zoneId: String) {
+fun PieceContent(tile: SectionTile, zoneId: String, stacked: Boolean = false) {
     val context = LocalContext.current
     val routineActions = app.treelune.core.ai.ui.routine.rememberRoutineActions { UI.Toast(it, app.treelune.core.ui.Duration.LONG) }
-    CompositionLocalProvider(LocalZonePiece provides true) {
+    CompositionLocalProvider(LocalZonePiece provides true, LocalStackedPiece provides stacked) {
         SectionTileContent(
             tile = tile,
             context = context,
@@ -73,14 +85,14 @@ fun PieceContent(tile: SectionTile, zoneId: String) {
 /**
  * [pieces] as the parts of a zone's strip of icons [size] (docs/design/icon-tiles.md): each its own
  * tile in icons, without its frame — its icon, which opens it, and with its summary its second
- * cell, under it in a column, beside it in a row (a variable or a tool without a second cell
- * keeping one cell).
+ * cell, under it in a column, beside it in a row (a tool without a second cell keeping one cell,
+ * a readout and a variable their summary under their icon in one cell).
  */
 fun stripPieces(size: TileSize, pieces: List<ListedPiece>, zoneId: String): List<IconPiece> = pieces.map { piece ->
-    val pair = stripCells(listOf(piece)).single() == 2
+    val pair = paired(piece)
     val inner = if (pair) TileSize.icons(2, vertical = size.vertical) else TileSize.Icon
     IconPiece(piece.tile.id, if (pair) 2 else 1) {
-        CompositionLocalProvider(LocalInnerTile provides inner) { PieceContent(piece.tile, zoneId) }
+        CompositionLocalProvider(LocalInnerTile provides inner) { PieceContent(piece.tile, zoneId, stacked(piece)) }
     }
 }
 
@@ -95,7 +107,7 @@ fun stripPieces(size: TileSize, pieces: List<ListedPiece>, zoneId: String): List
 @Composable
 fun ZonePiecesBody(room: TileSize.Room, pieces: List<ListedPiece>, zoneId: String, icons: Boolean, besideHeader: Boolean) {
     if (pieces.isEmpty()) return
-    val pairs = pieces.map { it.summary && hasSecond(it.tile) }
+    val pairs = pieces.map { paired(it) }
     val plan = remember(room, pieces.map { it.summary }, icons, besideHeader) {
         if (icons) ZoneTileBody.icons(room, pairs, besideHeader) else ZoneTileBody.plan(room, pieces.map { it.summary })
     }
@@ -117,7 +129,7 @@ fun ZonePiecesBody(room: TileSize.Room, pieces: List<ListedPiece>, zoneId: Strin
                                 pairs[place.id.toInt()] -> TileSize.icons(2, vertical = false)
                                 else -> TileSize.Icon
                             }
-                            CompositionLocalProvider(LocalInnerTile provides inner) { PieceContent(piece.tile, zoneId) }
+                            CompositionLocalProvider(LocalInnerTile provides inner) { PieceContent(piece.tile, zoneId, icons && stacked(piece)) }
                         }
                     }
                 }

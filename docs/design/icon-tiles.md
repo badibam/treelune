@@ -55,7 +55,7 @@ Sa config porte une liste ordonnée de pièces de la zone, chacune « avec son r
 **En bande d'icônes** — une colonne (1×h) ou une ligne (w×1, 4 au plus), de longueur libre :
 
 - la première case est toujours l'icône de la zone, qui l'ouvre, avec sa pastille et les points de ses Repères ; une bande d'une case est l'Icône d'aujourd'hui ;
-- chaque pièce prend une case (son icône, qui l'ouvre), ou deux avec son résumé (son icône et sa case 2, comme sa paire) ; une paire n'est jamais coupée ;
+- chaque pièce prend une case (son icône, qui l'ouvre), ou deux avec son résumé (son icône et sa case 2, comme sa paire) ; une paire n'est jamais coupée ; un repère et une variable avec leur résumé gardent une case, leur valeur sous leur icône (décidé le 2026-11-27 : l'icône d'une pièce, un tiers de la hauteur de sa case, laisse la place) ;
 - ce qui ne tient pas n'est pas montré sur la tuile ; la config le dit, en nommant les pièces.
 
 **En taille à texte** (2×h, 4×h) — la liste est le corps de la tuile, rangée sur la grille des cases, chaque pièce dessinée comme sa tuile, sans cadre (le cadre de la zone dit seul « tuile »), séparée par le séparateur du thème :
