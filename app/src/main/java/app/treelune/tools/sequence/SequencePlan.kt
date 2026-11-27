@@ -149,6 +149,9 @@ object SequencePlan {
         }
     }
 
+    /** One step of a config as it will be played, outside any block's rounds: what its line shows unfolded. */
+    fun stepOf(element: JSONObject): PlannedStep = step(element, emptyList())
+
     private fun step(element: JSONObject, rounds: List<Round>): PlannedStep {
         val end = StepEnd.of(StepLength.of(element.optString(LENGTH)), element.optBoolean(AUTO_NEXT, false))
         return PlannedStep(

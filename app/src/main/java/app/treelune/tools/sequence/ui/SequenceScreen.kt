@@ -305,6 +305,25 @@ private fun Closing(entry: SequenceEntry, fields: List<FieldDefinition>, s: Stri
     UI.Button(type = ButtonType.PRIMARY, onClick = { onFinish(fields.associate { it.name to values[it.name] }) }) { UI.Text(s.tool("action_finish"), TextType.LABEL) }
 }
 
+/** Whether [step] has more to show than its line: an instruction, images, a sound or a video. */
+internal fun hasDetail(step: PlannedStep): Boolean = step.instruction != null || step.images.isNotEmpty() || step.terms?.media != null
+
+/**
+ * What [step] holds beyond its line, before the session plays it: its instruction, its sound or
+ * video (said, played only in the session), its images as the session shows them.
+ */
+@Composable
+internal fun StepDetail(step: PlannedStep, s: StringsContext) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = UI.Space.XS), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+        step.instruction?.let { MarkupText(it, icons = false, selectable = false) }
+        if (step.terms?.media != null) Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
+            UI.Icon("audio-lines")
+            UI.Text(s.tool("field_step_media"), TextType.CAPTION)
+        }
+        if (step.images.isNotEmpty()) StepImages(step.images)
+    }
+}
+
 /**
  * A step's images during the session: the first large, the others small under it; a touched one
  * opens whole, the others a swipe away.
@@ -456,7 +475,8 @@ internal fun historyLine(entry: SequenceEntry, config: JSONObject, s: StringsCon
 
 /**
  * The run as the config writes it: one line per step, its end, its first image small at its end;
- * a block « × N », its steps indented.
+ * a block « × N », its steps indented. A step with something more to show unfolds under its line
+ * when touched, folds back at the next touch, several open at once (StepDetail).
  */
 @Composable
 private fun StepLines(elements: JSONArray?, depth: Int, s: StringsContext) {
@@ -477,10 +497,17 @@ private fun StepLines(elements: JSONArray?, depth: Int, s: StringsContext) {
                 StepLength.MEDIA -> s.tool("length_media") + if (byHand) " · " + s.tool("end_then_manual_short") else ""
                 null -> ""
             }
-            Row(modifier = indent.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
+            val step = remember(element.toString()) { SequencePlan.stepOf(element) }
+            var open by rememberSaveable(depth, i, element.toString()) { mutableStateOf(false) }
+            val unfolds = hasDetail(step)
+            Row(modifier = indent.fillMaxWidth().then(if (unfolds) Modifier.clickable { open = !open } else Modifier),
+                horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.weight(1f)) { UI.Text(listOf(element.optString(SequencePlan.NAME), how).filter { it.isNotEmpty() }.joinToString(" · "), TextType.BODY) }
-                SequencePlan.fixed(element.optJSONObject(SequencePlan.IMAGES)).firstOrNull()?.let { ImageThumbnail(it, height = IMAGE_SMALL_HEIGHT) }
+                // Its first image at the end of its line while folded; unfolded, all of them under it
+                if (!open) step.images.firstOrNull()?.let { ImageThumbnail(it, height = IMAGE_SMALL_HEIGHT) }
+                if (unfolds) UI.Icon(if (open) "chevron-up" else "chevron-down")
             }
+            if (open) Box(modifier = indent.fillMaxWidth()) { StepDetail(step, s) }
         }
     }
 }

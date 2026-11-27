@@ -315,11 +315,17 @@ private fun ProgramPreview(program: JSONObject, shown: List<app.treelune.core.fi
                 }
             }
             UI.Text(s.tool("launch_program_steps").format(steps.size), TextType.LABEL)
-            steps.forEach { step ->
-                Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+            // A step with more than its line unfolds under it when touched (StepDetail)
+            steps.forEachIndexed { i, step ->
+                var open by rememberSaveable(program.toString(), i) { mutableStateOf(false) }
+                val unfolds = hasDetail(step)
+                Row(modifier = Modifier.fillMaxWidth().then(if (unfolds) Modifier.clickable { open = !open } else Modifier),
+                    horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) { UI.Text(step.name, TextType.BODY) }
                     step.duration?.let { UI.Text(clockText(it), TextType.CAPTION) }
+                    if (unfolds) UI.Icon(if (open) "chevron-up" else "chevron-down")
                 }
+                if (open) StepDetail(step, s)
             }
             background()
             Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
