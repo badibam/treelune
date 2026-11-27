@@ -210,12 +210,15 @@ class PathReplayTest {
         val filters = org.json.JSONArray("""[
             {"left": {"field": "timestamp"}, "op": ">=", "right": {"constant": {"relative": {"unit": "DAY", "offset": 0, "edge": "START"}, "from": {"self": "last_move_at"}}}},
             {"left": {"field": "data.level"}, "op": "=", "right": {"self": "id"}},
-            {"left": {"field": "id"}, "op": "in", "right": {"self": "previous"}}]""")
+            {"left": {"field": "id"}, "op": "in", "right": {"self": "previous"}},
+            {"left": {"field": "timestamp"}, "op": ">=", "right": {"self": "run_start"}}]""")
         val written = PathSelf.substituted(filters, of) { it } as org.json.JSONArray
         assertEquals(t0 + day, written.getJSONObject(0).getJSONObject("right").getJSONObject("constant").getLong("from"))
         assertEquals("p2", written.getJSONObject(1).getJSONObject("right").getString("constant"))
         // No stage before: a list of nothing, against which no row is kept
         assertEquals(0, written.getJSONObject(2).getJSONObject("right").getJSONArray("constant").length())
+        // Since the run began: the run's start written as an instant
+        assertEquals(t0, written.getJSONObject(3).getJSONObject("right").getLong("constant"))
     }
 
     @Test
