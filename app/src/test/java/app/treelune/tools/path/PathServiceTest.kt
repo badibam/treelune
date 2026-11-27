@@ -236,8 +236,23 @@ class PathServiceTest {
         assertFalse(coordinator.processUserAction("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to config("{done} / {all}"))).isSuccess)
         val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to config("{done} / {total}")))["tool_instance_id"] as String
         ok("path.start", mapOf("tool_instance_id" to path, "name" to "July"))
-        val ids = ok("path.write_plan", mapOf("tool_instance_id" to path, "stages" to listOf(mapOf("key" to "w", "kind" to "week", "name" to "Week 1", "content" to listOf(
-            mapOf("key" to "a", "kind" to "session", "name" to "Session 1"), mapOf("key" to "b", "kind" to "session", "name" to "Session 2"))))))["ids"] as Map<*, *>
+        // The plan sent flat, a session before the week it goes under: the week written first
+        val plan = mapOf("tool_instance_id" to path, "stages" to listOf(
+            mapOf("key" to "a", "under" to "w", "kind" to "session", "name" to "Session 1"),
+            mapOf("key" to "w", "kind" to "week", "name" to "Week 1"),
+            mapOf("key" to "b", "under" to "w", "kind" to "session", "name" to "Session 2")))
+        // As the AI and the connector send it, held to the operation's schema: a list passes, a text does not
+        val operation = app.treelune.core.tools.ToolOperations.find(app.treelune.core.tools.ToolTypeManager.getToolType(PathRows.TOOLTYPE)!!, "write_plan", context)!!
+        val schema = app.treelune.core.tools.ToolOperations.schema(PathRows.TOOLTYPE, operation, context)
+        val check = app.treelune.core.validation.SchemaValidator.validate(schema, plan - "tool_instance_id", context)
+        assertTrue(check.errorMessage, check.isValid)
+        assertFalse(app.treelune.core.validation.SchemaValidator.validate(schema, mapOf("stages" to "Week 1"), context).isValid)
+        // A stage under a key the send does not have, refused
+        val lost = coordinator.processUserAction("path.write_plan", mapOf("tool_instance_id" to path, "stages" to listOf(
+            mapOf("under" to "x", "kind" to "week", "name" to "Week 0"))))
+        assertFalse(lost.isSuccess)
+        assertTrue(lost.error, lost.error!!.contains("Week 0"))
+        val ids = ok("path.write_plan", plan)["ids"] as Map<*, *>
         ok("path.note", mapOf("tool_instance_id" to path, "stage" to ids["a"], "state" to "done"))
         val read = PathRead.of(context, path)!!
         val now = System.currentTimeMillis()

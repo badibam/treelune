@@ -78,16 +78,20 @@ class PathService(private val context: Context) : ExecutableService {
     // The plan
     // -----------------------------------------------------------------------------------------
 
-    /** One stage of a plan sent, read. */
-    private data class Planned(val key: String?, val kind: String, val name: String, val fields: Map<String, Any?>, val links: List<Pair<String, String>>, val content: List<Planned>)
+    /**
+     * One stage of a plan sent, read. The send is a flat list: [under] names the key of the stage
+     * of the send it goes into, null for the stage the send is written under. Not a data class:
+     * two stages sent alike (two « Session » without a key) stay two, compared by identity.
+     */
+    private class Planned(val key: String?, val under: String?, val kind: String, val name: String, val fields: Map<String, Any?>, val links: List<Pair<String, String>>)
 
     private fun planned(json: JSONObject): Planned = Planned(
         key = json.optString("key").takeIf { it.isNotEmpty() },
+        under = json.optString("under").takeIf { it.isNotEmpty() },
         kind = json.optString("kind").takeIf { it.isNotEmpty() } ?: throw Refused(s.tool("path_error_plan_kind").format(json.optString("name"))),
         name = json.optString("name").takeIf { it.isNotBlank() } ?: throw Refused(s.tool("path_error_plan_name")),
         fields = json.optJSONObject("fields")?.let { JsonUtils.toMap(it) }.orEmpty(),
-        links = objects(json.optJSONArray("links")).map { (it.optString("from") to it.optString("type")) },
-        content = objects(json.optJSONArray("content")).map { planned(it) }
+        links = objects(json.optJSONArray("links")).map { (it.optString("from") to it.optString("type")) }
     )
 
     private suspend fun writePlan(path: PathRead, params: JSONObject): OperationResult {
@@ -97,32 +101,41 @@ class PathService(private val context: Context) : ExecutableService {
         refuseClosed(path, parent)
         val sent = objects(params.optJSONArray("stages")).map { planned(it) }
         if (sent.isEmpty()) throw Refused(s.shared("service_error_missing_required_params").format("stages"))
-        // Every stage of the send, with the parent it goes under and its place there
-        val placed = mutableListOf<Triple<Planned, String, Int>>()
         val keys = mutableMapOf<String, Planned>()
-        fun place(stages: List<Planned>, under: Stage?, underPlanned: Planned?, firstPosition: Int) {
-            val parentKind = under?.kind ?: underPlanned!!.kind
-            stages.forEachIndexed { i, stage ->
+        sent.forEach { stage -> stage.key?.let { key -> if (keys.put(key, stage) != null) throw Refused(s.tool("path_error_plan_key").format(key)) } }
+        sent.forEach { stage -> stage.under?.let { if (it !in keys) throw Refused(s.tool("path_error_plan_under").format(stage.name, it)) } }
+        // Each stage checked against the kind it goes into, numbered among the stages of the send beside it
+        val after = path.stages.filter { it.parent == parent.id }.maxOfOrNull { it.position }?.plus(1) ?: 0
+        val positions = mutableMapOf<Planned, Int>()
+        for ((under, beside) in sent.groupBy { it.under }) {
+            val parentKind = under?.let { keys.getValue(it).kind } ?: parent.kind
+            beside.forEachIndexed { i, stage ->
                 val kind = path.grammar.kind(stage.kind) ?: throw Refused(s.tool("path_problem_kind").format(stage.kind))
-                if (stage.kind !in path.grammar.kind(parentKind)!!.contains) throw Refused(s.tool("path_error_contains").format(stage.name, kind.name, parentKind))
+                val into = path.grammar.kind(parentKind) ?: throw Refused(s.tool("path_problem_kind").format(parentKind))
+                if (stage.kind !in into.contains) throw Refused(s.tool("path_error_contains").format(stage.name, kind.name, into.name))
                 refuseFields(kind, stage.fields, stage.name)
-                stage.key?.let { key -> if (keys.put(key, stage) != null) throw Refused(s.tool("path_error_plan_key").format(key)) }
-                placed += Triple(stage, under?.id ?: "", firstPosition + i)
-                place(stage.content, null, stage, 0)
+                positions[stage] = if (under == null) after + i else i
             }
         }
-        val after = path.stages.filter { it.parent == parent.id }.maxOfOrNull { it.position }?.plus(1) ?: 0
-        place(sent, parent, null, after)
+        // Written a stage's parent before it, whatever the order of the send; a pass that writes
+        // nothing leaves stages that go into one another
+        val placed = mutableListOf<Planned>()
+        while (placed.size < sent.size) {
+            val ready = sent.filter { it !in placed && (it.under == null || keys.getValue(it.under) in placed) }
+            if (ready.isEmpty()) throw Refused(s.tool("path_error_plan_under_loop").format(sent.filter { it !in placed }.joinToString(", ") { it.name }))
+            placed += ready
+        }
         // The links name a stage of the send by its key, or one already there by id
         val readTypes = PathOrder.linkTypesRead(path.grammar)
-        for ((stage, _, _) in placed) for ((from, type) in stage.links) {
+        for (stage in placed) for ((from, type) in stage.links) {
             if (path.grammar.linkTypes.none { it.key == type }) throw Refused(s.tool("path_error_link_type").format(type, path.grammar.linkTypes.joinToString(", ") { it.key }))
             if (from !in keys && path.stage(from) == null) throw Refused(s.tool("path_error_link_from").format(stage.name, from))
         }
         // Written in the order of the tree, a stage's parent before it; links once every id is known
         val ids = mutableMapOf<Planned, String>()
-        for ((stage, parentOf, position) in placed) {
-            val parentOfIt = parentOf.ifEmpty { ids.getValue(placed.first { (p, _, _) -> stage in p.content }.first) }
+        for (stage in placed) {
+            val parentOfIt = stage.under?.let { ids.getValue(keys.getValue(it)) } ?: parent.id
+            val position = positions.getValue(stage)
             val result = coordinator.processUserAction("tool_data.create", mapOf(
                 "tool_instance_id" to path.toolId,
                 "name" to stage.name,
@@ -132,14 +145,14 @@ class PathService(private val context: Context) : ExecutableService {
             if (!result.isSuccess) throw Refused(result.error ?: "")
             ids[stage] = result.data?.get("id") as String
         }
-        val linked = placed.filter { it.first.links.isNotEmpty() }
-        for ((stage, _, _) in linked) {
+        val linked = placed.filter { it.links.isNotEmpty() }
+        for (stage in linked) {
             val links = stage.links.map { (from, type) -> Link(keys[from]?.let { ids.getValue(it) } ?: from, type) }
             setState(ids.getValue(stage), mapOf(PathStages.LINKS to links.map { mapOf("from" to it.from, "type" to it.type) }))
         }
         refuseLoop(path.toolId, readTypes)
         return OperationResult.success(mapOf(
-            "ids" to placed.mapNotNull { (stage, _, _) -> stage.key?.let { it to ids.getValue(stage) } }.toMap(),
+            "ids" to placed.mapNotNull { stage -> stage.key?.let { it to ids.getValue(stage) } }.toMap(),
             "written" to placed.size
         ))
     }

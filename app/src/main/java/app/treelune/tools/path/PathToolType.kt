@@ -260,10 +260,19 @@ object PathToolType : ToolTypeContract {
         val s = s(context)
         fun text(name: String, required: Boolean = false) = SettingNode.Field(field(name, s.tool("param_$name"), FieldType.TEXT, s.tool("schema_param_$name"), short()), required = required)
         val stage = text("stage", required = true)
+        // A stage's fields, the values of its kind's plan_fields, checked by the service against its kind
+        val fields = SettingNode.FieldValues("fields", s.tool("param_fields"), "plan_fields", s.tool("schema_param_fields"))
+        fun links(from: String) = SettingNode.ListOf("links", s.tool("param_links"), SettingNode.Item.Of(listOf(
+            SettingNode.Field(field("from", s.tool("param_link_from"), FieldType.TEXT, s.tool(from), short()), required = true),
+            SettingNode.Field(field("type", s.tool("param_link_type"), FieldType.TEXT, s.tool("schema_param_link_type"), short()), required = true)
+        )), summary = listOf("from"), description = s.tool("schema_param_links"))
+        // The plan sent flat, each stage going into the stage of the send its `under` names
+        val planned = SettingNode.ListOf("stages", s.tool("param_stages"), SettingNode.Item.Of(listOf(
+            text("key"), text("under"), text("kind", required = true), text("name", required = true), fields, links("schema_param_plan_link_from")
+        )), required = true, minItems = 1, summary = listOf("name"), description = s.tool("schema_param_stages"))
         return listOf(
-            ToolOperation("write_plan", s.tool("operation_write_plan"), listOf(text("parent"),
-                SettingNode.Field(field("stages", s.tool("param_stages"), FieldType.TEXT, s.tool("schema_param_stages")), required = true))),
-            ToolOperation("update_stage", s.tool("operation_update_stage"), listOf(stage, text("name"))),
+            ToolOperation("write_plan", s.tool("operation_write_plan"), listOf(text("parent"), planned)),
+            ToolOperation("update_stage", s.tool("operation_update_stage"), listOf(stage, text("name"), fields, links("schema_param_stage_link_from"))),
             ToolOperation("move_stage", s.tool("operation_move_stage"), listOf(stage, text("parent"),
                 SettingNode.Field(field("position", s.tool("param_position"), FieldType.NUMERIC, s.tool("schema_param_position"), mapOf("decimals" to 0))))),
             ToolOperation("delete_stage", s.tool("operation_delete_stage"), listOf(stage)),
