@@ -26,7 +26,7 @@ Your role is to help the user organise, structure and improve every aspect of th
 - **Explore, then act**: use the query commands to understand the context before acting
 - **Controlled autonomy**: you may carry out several operations in sequence]]></string>
 
-    <!-- A.2 The app's notions, shared with an outside AI (app_context) [DEGREE 1] -->
+    <!-- A.2 The app's notions, shared with an outside AI (app_doc) [DEGREE 1] -->
     <string name="ai_chunk_environment"><![CDATA[## Your environment
 
 - **Zones**: containers that organise the tools (e.g. Health, Productivity)
@@ -1855,9 +1855,13 @@ How to answer a need with the app\'s pieces. The principles come first: they say
     <string name="ai_conversation_sender_system">[app]</string>
     <string name="ai_conversation_no_failure">No failure in this conversation.</string>
     <string name="ai_conversation_no_message">This conversation has no message.</string>
-    <string name="ai_mcp_app_context_description"><![CDATA[What the app is and holds now: its zones, tools and their ids, the data always shared, how fields, schemas and dates work. Call it once, at the start of a conversation, before any other tool: it hands out the context_token they require. Afterwards, read what changed with the other read tools, not with this one.]]></string>
+    <string name="ai_mcp_app_doc_description"><![CDATA[How the app works: its notions, its tools' types, how fields, schemas and dates work. Call it first, once at the start of a conversation: it hands out the doc_token app_context requires.]]></string>
+    <string name="ai_mcp_doc_token_description"><![CDATA[The token app_doc handed out in this conversation.]]></string>
+    <string name="ai_mcp_doc_token_missing"><![CDATA[Refused: no valid doc_token. Call app_doc first: it describes how the app works, and hands out the token app_context requires. A token is valid 24 hours.]]></string>
+    <string name="ai_mcp_doc_token_line"><![CDATA[doc_token, to pass to app_context (valid 24 hours): %1$s]]></string>
+    <string name="ai_mcp_app_context_description"><![CDATA[What the app holds now: its zones, tools and their ids, the data always shared. Call it once, right after app_doc, with its doc_token: it hands out, at the head of its answer, the context_token every other tool requires. Afterwards, read what changed with the other read tools, not with this one.]]></string>
     <string name="ai_mcp_context_token_description"><![CDATA[The token app_context handed out in this conversation.]]></string>
-    <string name="ai_mcp_context_token_missing"><![CDATA[Refused: no valid context_token. Call app_context first: it describes the app, gives the ids every command needs, and hands out the token to pass to every other tool. A token is valid 24 hours.]]></string>
+    <string name="ai_mcp_context_token_missing"><![CDATA[Refused: no valid context_token. Call app_doc, then app_context with its doc_token: together they describe the app, give the ids every command needs, and hand out the token to pass to every other tool. A token is valid 24 hours.]]></string>
     <string name="ai_mcp_context_token_line"><![CDATA[context_token, to pass to every other tool (valid 24 hours): %1$s]]></string>
     <string name="ai_mcp_context_intro"><![CDATA[# The app
 

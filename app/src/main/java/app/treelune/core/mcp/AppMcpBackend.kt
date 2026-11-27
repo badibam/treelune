@@ -48,9 +48,12 @@ class AppMcpBackend(private val context: Context) : McpBackend {
         )
     }
 
-    override suspend fun appContext(caller: McpCaller): String = listOfNotNull(
+    override suspend fun appDoc(caller: McpCaller): String = listOf(
         s.shared("ai_mcp_context_intro"),
-        PromptChunks.buildAppNotions(context),
+        PromptChunks.buildAppNotions(context)
+    ).joinToString("\n\n")
+
+    override suspend fun appContext(caller: McpCaller): String = listOfNotNull(
         PromptManager.buildLevel2Content(context, sessionId = null, sessionType = null),
         // What this client may reach, when its access is set
         PromptManager.accessText(context, McpClientAccess.read(context, caller.id)),
@@ -147,11 +150,17 @@ class AppMcpBackend(private val context: Context) : McpBackend {
 
         // Entries are read whole or narrowed; only a read of a single entry goes in slices
         val sliceable = command.type != "TOOL_DATA" || (dataCommand.params["limit"] as? Number)?.toInt() == 1
-        return when (val held = McpReads.hold(message.toPromptText(), maxChars, from, sliceable, readTexts)) {
+        return held(message.toPromptText(), maxChars, from, sliceable, failed)
+    }
+
+    override suspend fun hold(text: String, from: Int?): McpToolResult =
+        held(text, McpAccess.maxDataChars(context), from, sliceable = true, failed = false)
+
+    private fun held(text: String, maxChars: Int, from: Int?, sliceable: Boolean, failed: Boolean): McpToolResult =
+        when (val held = McpReads.hold(text, maxChars, from, sliceable, readTexts)) {
             is McpReads.Held.Sent -> McpToolResult(held.text, isError = failed)
             is McpReads.Held.Refused -> McpToolResult(held.reason, isError = true)
         }
-    }
 
     private val readTexts = object : McpReads.Texts {
         override fun entriesRefused(chars: Int, maxChars: Int) = s.shared("ai_mcp_read_entries_refused").format(chars, maxChars)

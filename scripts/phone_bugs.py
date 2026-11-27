@@ -32,14 +32,15 @@ NEXT_SECTION = "## Bugs"
 CONNECTORS = ("mcp__claude_ai_Treelune_TS__", "mcp__claude_ai_Treelune_Tailscale__", "mcp__claude_ai_Treelune__")
 # ToolSearch: headless, the connectors are still connecting when the model starts, and only
 # ToolSearch waits for them and loads their tools.
-READ_TOOLS = ["ToolSearch"] + [c + name for c in CONNECTORS for name in ("app_context", "zones", "tool_instances", "tool_data")]
-DELETE_TOOLS = ["ToolSearch"] + [c + name for c in CONNECTORS for name in ("app_context", "delete_data")]
+READ_TOOLS = ["ToolSearch"] + [c + name for c in CONNECTORS for name in ("app_doc", "app_context", "zones", "tool_instances", "tool_data")]
+DELETE_TOOLS = ["ToolSearch"] + [c + name for c in CONNECTORS for name in ("app_doc", "app_context", "delete_data")]
 
 MODEL = "sonnet"
 EFFORT = "low"
 TIMEOUT = 300
-# app_context answers some 70,000 characters on a full app, over Claude Code's default for an MCP
-# answer (25,000 tokens), past which the answer is saved to a file the model cannot read here.
+# app_doc and app_context answer about 55,000 and 50,000 characters on a full app (2026-11-27),
+# under Claude Code's default for an MCP answer (25,000 tokens) each, kept raised against an app
+# that grows: past it, an answer is saved to a file the model cannot read here.
 MCP_OUTPUT_TOKENS = "200000"
 
 READ_SCHEMA = {
@@ -71,7 +72,7 @@ DELETE_SCHEMA = {
     "additionalProperties": False,
 }
 
-READ_PROMPT = f"""Use only the tools of the "Treelune" MCP connector; they may still be loading, so load them first with ToolSearch (query "+Treelune"). Call app_context first, as its description asks.
+READ_PROMPT = f"""Use only the tools of the "Treelune" MCP connector; they may still be loading, so load them first with ToolSearch (query "+Treelune"). Call app_doc first, then app_context, as their descriptions ask.
 
 Find the zone named "{ZONE}", and in it the tool named "{TOOL}". Read all of its entries.
 
@@ -84,7 +85,7 @@ Change nothing in the app."""
 
 
 def delete_prompt(tool_instance_id, ids):
-    return f"""Use only the tools of the "Treelune" MCP connector; they may still be loading, so load them first with ToolSearch (query "+Treelune"). Call app_context first, as its description asks.
+    return f"""Use only the tools of the "Treelune" MCP connector; they may still be loading, so load them first with ToolSearch (query "+Treelune"). Call app_doc first, then app_context, as their descriptions ask.
 
 Delete, with delete_data, these entries of the tool {tool_instance_id}, and nothing else:
 {json.dumps(ids)}

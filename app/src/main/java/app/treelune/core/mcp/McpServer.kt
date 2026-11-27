@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/** A tool the server offers, other than app_context: its name, its text, its parameters' schema. */
+/** A tool the server offers, other than app_doc and app_context: its name, its text, its parameters' schema. */
 data class McpTool(val name: String, val description: String, val inputSchema: JSONObject, val readOnly: Boolean)
 
 /** What a tool call gives back to the AI: a text, and whether it failed. */
@@ -21,8 +21,14 @@ interface McpBackend {
     /** The app's commands as tools (AICommands), without the context token. */
     suspend fun tools(): List<McpTool>
 
-    /** What the app is and holds now: its notions, the always-sent data (L2) and its state (L3). */
+    /** How the app works: its notions, the same for every app and every conversation. */
+    suspend fun appDoc(caller: McpCaller): String
+
+    /** What the app holds now: the always-sent data (L2), what [caller] may reach, the app's state (L3). */
     suspend fun appContext(caller: McpCaller): String
+
+    /** A read's [text] held to the data threshold, in slices from [from] (McpReads). */
+    suspend fun hold(text: String, from: Int?): McpToolResult
 
     /** Runs the tool [name] with [arguments] for [caller], the context token already taken out. */
     suspend fun call(name: String, arguments: JSONObject, caller: McpCaller): McpToolResult
@@ -39,9 +45,12 @@ interface McpBackend {
  * initialize, ping, tools/list and tools/call, and nothing else. Transport, authorization and the
  * access window are around it, not in it. It presumes nothing of its client.
  *
- * A tool call other than app_context needs the context token app_context hands out; without it
- * the call is refused, and the refusal says where to get it. Every tool's answer opens with the
- * current date and time.
+ * The context is read in two calls, each within a client's size limit: app_doc, how the app
+ * works, fixed in size, then app_context, what it holds, which grows with the app and goes in
+ * slices past the data threshold. app_context needs the doc token app_doc hands out, every other
+ * tool the context token app_context hands out at the head of its answer, in its first slice;
+ * without it a call is refused, and the refusal says where to get it. Every tool's answer opens
+ * with the current date and time.
  */
 class McpServer(
     private val backend: McpBackend,
@@ -84,8 +93,15 @@ class McpServer(
 
     private suspend fun toolsList(): JSONArray {
         val tools = JSONArray()
-        tools.put(tool(APP_CONTEXT, backend.text("ai_mcp_app_context_description"),
+        tools.put(tool(APP_DOC, backend.text("ai_mcp_app_doc_description"),
             JSONObject().put("type", "object").put("properties", JSONObject()).put("additionalProperties", false), readOnly = true))
+        tools.put(tool(APP_CONTEXT, backend.text("ai_mcp_app_context_description"), JSONObject()
+            .put("type", "object")
+            .put("properties", JSONObject()
+                .put(DOC_TOKEN, JSONObject().put("type", "string").put("description", backend.text("ai_mcp_doc_token_description")))
+                .put(McpReads.PARAM, JSONObject().put("type", "integer").put("description", backend.text("ai_mcp_text_from"))))
+            .put("required", JSONArray().put(DOC_TOKEN))
+            .put("additionalProperties", false), readOnly = true))
         for (tool in backend.tools()) {
             val schema = JSONObject(tool.inputSchema.toString())
             schema.getJSONObject("properties").put(CONTEXT_TOKEN, JSONObject()
@@ -106,15 +122,24 @@ class McpServer(
         val name = params.optString("name")
         val arguments = params.optJSONObject("arguments") ?: JSONObject()
 
-        if (name == APP_CONTEXT) {
-            val text = backend.appContext(caller) + "\n\n" + backend.text("ai_mcp_context_token_line").format(tokens.issue())
+        if (name == APP_DOC) {
+            val text = backend.appDoc(caller) + "\n\n" + backend.text("ai_mcp_doc_token_line").format(tokens.issue(ContextTokens.DOC))
             return result(id, toolResult(McpToolResult(text, isError = false)))
+        }
+        if (name == APP_CONTEXT) {
+            if (!tokens.isValid(arguments.opt(DOC_TOKEN) as? String, ContextTokens.DOC)) {
+                return result(id, toolResult(McpToolResult(backend.text("ai_mcp_doc_token_missing"), isError = true)))
+            }
+            // The token at the head, in the first slice, whatever comes after it
+            val text = backend.text("ai_mcp_context_token_line").format(tokens.issue(ContextTokens.CONTEXT)) + "\n\n" + backend.appContext(caller)
+            val from = (arguments.opt(McpReads.PARAM) as? Number)?.toInt()
+            return result(id, toolResult(backend.hold(text, from)))
         }
         if (backend.tools().none { it.name == name }) return error(id, INVALID_PARAMS, "Unknown tool: $name")
 
         // The token is the server's business: the command never sees it
         val token = arguments.opt(CONTEXT_TOKEN) as? String
-        if (!tokens.isValid(token)) {
+        if (!tokens.isValid(token, ContextTokens.CONTEXT)) {
             return result(id, toolResult(McpToolResult(backend.text("ai_mcp_context_token_missing"), isError = true)))
         }
         val commandArguments = JSONObject(arguments.toString()).apply { remove(CONTEXT_TOKEN) }
@@ -132,7 +157,9 @@ class McpServer(
 
     companion object {
         const val SERVER_NAME = "treelune"
+        const val APP_DOC = "app_doc"
         const val APP_CONTEXT = "app_context"
+        const val DOC_TOKEN = "doc_token"
         const val CONTEXT_TOKEN = "context_token"
 
         /** The protocol versions it speaks, the one it proposes first. */

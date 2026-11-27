@@ -15,6 +15,7 @@ class McpServerTest {
     private val tokens = ContextTokens("secret".toByteArray(), { clock })
 
     private val calls = mutableListOf<Pair<String, JSONObject>>()
+    private val held = mutableListOf<Int?>()
 
     private val CALLER = McpCaller("client", "Claude")
 
@@ -23,7 +24,12 @@ class McpServerTest {
             McpTool("tool_data", "Reads entries.", JSONObject("""{"type":"object","properties":{"id":{"type":"string"}},"required":["id"],"additionalProperties":false}"""), readOnly = true),
             McpTool("delete_zone", "Deletes a zone.", JSONObject("""{"type":"object","properties":{"zone_id":{"type":"string"}},"additionalProperties":false}"""), readOnly = false)
         )
+        override suspend fun appDoc(caller: McpCaller) = "THE DOC"
         override suspend fun appContext(caller: McpCaller) = "THE APP"
+        override suspend fun hold(text: String, from: Int?): McpToolResult {
+            held += from
+            return McpToolResult(if (from == null) text else text.substring(from), isError = false)
+        }
         override suspend fun call(name: String, arguments: JSONObject, caller: McpCaller): McpToolResult {
             calls += name to arguments
             return McpToolResult("done $name", isError = false)
@@ -31,6 +37,7 @@ class McpServerTest {
         override fun dateLine() = "NOW"
         override fun text(key: String) = when (key) {
             "ai_mcp_context_token_line" -> "token: %1\$s"
+            "ai_mcp_doc_token_line" -> "doc: %1\$s"
             else -> key
         }
     }
@@ -44,7 +51,10 @@ class McpServerTest {
 
     private fun text(result: JSONObject) = result.getJSONArray("content").getJSONObject(0).getString("text")
 
-    private fun token(): String = text(call("app_context", "{}")).substringAfter("token: ")
+    private fun docToken(): String = text(call("app_doc", "{}")).substringAfter("doc: ")
+
+    /** The context token, read as a client must: app_doc, then app_context with its token. */
+    private fun token(): String = text(call("app_context", """{"doc_token":"${docToken()}"}""")).substringAfter("token: ").substringBefore("\n")
 
     @Test
     fun initializeAnswersTheVersionAskedWhenSpoken() {
@@ -67,12 +77,14 @@ class McpServerTest {
     }
 
     @Test
-    fun theToolsAreAppContextAndTheCommandsEachRequiringTheToken() {
+    fun theToolsAreTheTwoReadsOfTheContextAndTheCommandsEachRequiringTheToken() {
         val tools = ask("tools/list").getJSONObject("result").getJSONArray("tools")
         val byName = (0 until tools.length()).map { tools.getJSONObject(it) }.associateBy { it.getString("name") }
 
-        assertEquals(setOf("app_context", "tool_data", "delete_zone"), byName.keys)
-        assertFalse(byName.getValue("app_context").getJSONObject("inputSchema").optJSONArray("required")?.length()?.let { it > 0 } ?: false)
+        assertEquals(setOf("app_doc", "app_context", "tool_data", "delete_zone"), byName.keys)
+        assertFalse(byName.getValue("app_doc").getJSONObject("inputSchema").optJSONArray("required")?.length()?.let { it > 0 } ?: false)
+        assertEquals("doc_token", byName.getValue("app_context").getJSONObject("inputSchema").getJSONArray("required").getString(0))
+        assertTrue(byName.getValue("app_context").getJSONObject("inputSchema").getJSONObject("properties").has(McpReads.PARAM))
         for (name in listOf("tool_data", "delete_zone")) {
             val schema = byName.getValue(name).getJSONObject("inputSchema")
             assertTrue("$name takes the token", schema.getJSONObject("properties").has("context_token"))
@@ -96,6 +108,28 @@ class McpServerTest {
     }
 
     @Test
+    fun theContextIsReadOnlyAfterTheDoc() {
+        val refused = call("app_context", "{}")
+        assertTrue(refused.getBoolean("isError"))
+        assertTrue(text(refused).contains("ai_mcp_doc_token_missing"))
+        // One kind of token never passes for the other
+        val context = token()
+        assertTrue(call("app_context", """{"doc_token":"$context"}""").getBoolean("isError"))
+        assertTrue(call("tool_data", """{"id":"t1","context_token":"${docToken()}"}""").getBoolean("isError"))
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun theContextOpensWithItsTokenAndGoesInSlices() {
+        val doc = docToken()
+        val first = text(call("app_context", """{"doc_token":"$doc"}"""))
+        assertTrue(first, first.startsWith("NOW\n\ntoken: "))
+        assertTrue(first.endsWith("THE APP"))
+        call("app_context", """{"doc_token":"$doc","text_from":5}""")
+        assertEquals(listOf(null, 5), held)
+    }
+
+    @Test
     fun withTheTokenACommandRunsWithoutIt() {
         val result = call("tool_data", """{"id":"t1","context_token":"${token()}"}""")
         assertFalse(result.getBoolean("isError"))
@@ -114,7 +148,7 @@ class McpServerTest {
 
     @Test
     fun everyAnswerOpensWithTheDate() {
-        assertTrue(text(call("app_context", "{}")).startsWith("NOW\n\nTHE APP"))
+        assertTrue(text(call("app_doc", "{}")).startsWith("NOW\n\nTHE DOC"))
     }
 
     @Test

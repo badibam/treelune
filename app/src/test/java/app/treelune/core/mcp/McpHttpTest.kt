@@ -51,7 +51,9 @@ class McpHttpTest {
     private val logged = mutableListOf<String>()
     private val backend = object : McpBackend {
         override suspend fun tools() = emptyList<McpTool>()
+        override suspend fun appDoc(caller: McpCaller) = "DOC"
         override suspend fun appContext(caller: McpCaller) = "APP"
+        override suspend fun hold(text: String, from: Int?) = McpToolResult(text, false)
         override suspend fun call(name: String, arguments: JSONObject, caller: McpCaller) = McpToolResult("", false)
         override fun dateLine() = "NOW"
         override fun text(key: String) = if (key == "ai_mcp_context_token_line") "%1\$s" else key
