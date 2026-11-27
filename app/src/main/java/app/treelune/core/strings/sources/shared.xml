@@ -1594,7 +1594,7 @@
     <string name="reading_error_group_keep">The value the groups are compared with could not be read: %1$s</string>
     <string name="reading_error_group_per_entry">A formula per entry is not grouped.</string>
     <string name="reading_failure_no_entry">%1$s: no entry in the period</string>
-    <string name="reading_failure_missing_value">%1$d entr(ies) without an answer to %2$s</string>
+    <string name="reading_failure_missing_value">%1$d entr(ies) without an answer to %2$s: a filter “%2$s answered” leaves them out</string>
     <string name="reading_failure_source_not_found">what is read no longer exists</string>
     <string name="action_verbalize_readings_read">Reading a value from entries</string>
     <string name="variable_error_param">A variable needs "%1$s".</string>
@@ -1645,7 +1645,7 @@
     <string name="formula_function_seconds">seconds</string>
     <string name="formula_function_now">now</string>
     <string name="variable_cause_no_entry">no entry in the period</string>
-    <string name="variable_cause_missing_value">%2$d entr(ies) without %1$s</string>
+    <string name="variable_cause_missing_value">%2$d entr(ies) without %1$s: a filter “%1$s answered” leaves them out</string>
     <string name="variable_cause_source_not_found">the tool read no longer exists</string>
     <string name="variable_cause_division_by_zero">division by zero</string>
     <string name="variable_cause_variable_deleted">variable deleted</string>

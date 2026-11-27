@@ -1594,7 +1594,7 @@
     <string name="reading_error_group_keep">La valeur à laquelle les groupes se comparent n\'a pas pu être lue : %1$s</string>
     <string name="reading_error_group_per_entry">Une formule dans chaque entrée ne se regroupe pas.</string>
     <string name="reading_failure_no_entry">%1$s : aucune entrée dans la période</string>
-    <string name="reading_failure_missing_value">%1$d entrée(s) sans réponse à %2$s</string>
+    <string name="reading_failure_missing_value">%1$d entrée(s) sans réponse à %2$s : un filtre « %2$s avec réponse » les laisse de côté</string>
     <string name="reading_failure_source_not_found">ce qui est lu n\'existe plus</string>
     <string name="action_verbalize_readings_read">Lecture d\'une valeur dans des entrées</string>
     <string name="variable_error_param">Une variable demande "%1$s".</string>
@@ -1645,7 +1645,7 @@
     <string name="formula_function_seconds">secondes</string>
     <string name="formula_function_now">maintenant</string>
     <string name="variable_cause_no_entry">aucune entrée dans la période</string>
-    <string name="variable_cause_missing_value">%2$d entrée(s) sans %1$s</string>
+    <string name="variable_cause_missing_value">%2$d entrée(s) sans %1$s : un filtre « %1$s avec réponse » les laisse de côté</string>
     <string name="variable_cause_source_not_found">l\'outil lu n\'existe plus</string>
     <string name="variable_cause_division_by_zero">division par zéro</string>
     <string name="variable_cause_variable_deleted">variable supprimée</string>
