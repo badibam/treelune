@@ -781,7 +781,7 @@ Changes a variable. Only what you give changes; a `definition` given replaces th
 - `zone_id` (string, optional): the zone to move it to; its group stays behind unless you give one of the new zone's]]></string>
     <string name="ai_command_history"><![CDATA[### HISTORY
 
-Lists the steps of the history of writes, the most recent first: each operation the user, an AI or a client of the connector asked for, kept for a time with what it wrote, to be undone. Each step: `id`, `origin` (`USER`, `AI`, `EXTERNAL`), `timestamp`, `session_id` (the conversation whose command it was), `phrase` (what it did), `state` (`DONE` or `UNDONE`), and once undone or redone, `state_by` and `updated_at`. What the app writes by itself, its schedulers among it, is not listed.
+Lists the steps of the history of writes, the most recent first: each operation the user, an AI or a client of the connector asked for, and each step of a Task, kept for a time with what it wrote, to be undone. Each step: `id`, `origin` (`USER`, `AI`, `EXTERNAL`, `SCHEDULER` for a Task\'s step), `timestamp`, `session_id` (the conversation whose command it was), `phrase` (what it did), `state` (`DONE` or `UNDONE`), and once undone or redone, `state_by` and `updated_at`. What the app writes by itself otherwise (its schedulers\' own upkeep, its start) is not listed.
 
 **Parameters**:
 
