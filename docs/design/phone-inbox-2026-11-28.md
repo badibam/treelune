@@ -136,6 +136,8 @@ La demande : un widget compteur, l'icône d'un Suivi et son compte du jour, qu'u
 
 - Un widget est une tuile de pièces : une rangée ou une colonne de pièces, chacune dans sa forme (`icon`, `pair`, `acts`) et avec son geste (2.2), une case du lanceur par icône. Une seule pièce est le widget d'une case, pas un type à part. Agrandi, il montre une pièce de plus ; réduit, les premières seulement.
 - Pas de widget qui montre le résumé ou le corps d'un outil (un Graphique, une liste) en v1 : un widget est dessiné par le lanceur, d'une description limitée (`RemoteViews`, ou Jetpack Glance qui l'écrit), et chaque type d'outil y serait redessiné hors des thèmes, pour ce qu'un toucher qui ouvre l'app donne déjà.
+- Un widget a sa propre liste de pièces, choisies n'importe où dans l'app, à la pose puis dans ses réglages, avec l'éditeur des pièces d'une tuile (`TilePiecesEditor`) ; l'app la garde sous le numéro que le système donne au widget. Pas le reflet de la tuile d'une zone : ce qu'on veut sous le pouce mêle plusieurs zones, et un widget est une place à part, qui garde son geste (2.2).
+- Les noms : un réglage du widget, « Noms sous les icônes », oui par défaut, le nom de chaque pièce en petit sous son icône, sur une ligne coupée par « … », comme les icônes d'apps du lanceur ; une icône sans nom se distingue mal de ses voisines qui en ont toutes un. Une paire de repère ou de variable garde sa valeur sous l'icône, dans sa couleur d'état, sans nom. Ni titre du widget (une rangée du lanceur pour un mot), ni pièces en texte (une seconde mise en page, large) en v1.
 
 ## 2.4. `UPDATE_ZONE` refuse les pièces de la tuile
 
