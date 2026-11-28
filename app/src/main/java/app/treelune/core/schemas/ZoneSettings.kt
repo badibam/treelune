@@ -53,14 +53,19 @@ object ZoneSettings {
                 SettingNode.Item.Value(FieldDefinition("tool_group", s.shared("label_tool_group"), s.shared("zone_schema_tool_groups"),
                     FieldType.TEXT, false, mapOf("length" to TextLength.SHORT.name))),
                 distinct = true, description = s.shared("zone_schema_tool_groups_list")),
-            // The pieces its tile shows, in order, each with its summary or without (TilePieces);
-            // each is checked to be a piece of the zone by the service
+            // The pieces its tile shows, in order, each in its form and with its gesture (TilePieces);
+            // each is checked by the service to be a piece of the zone, and its gesture one of its own (PieceCheck)
             SettingNode.ListOf(app.treelune.core.look.TilePieces.KEY, s.shared("label_zone_tile_pieces"),
                 SettingNode.Item.Of(listOf(
                     SettingNode.Field(FieldDefinition(app.treelune.core.look.TilePieces.ID, s.shared("label_zone_tile_piece"), s.shared("zone_schema_tile_piece_id"),
                         FieldType.TEXT, false, mapOf("length" to TextLength.SHORT.name)), required = true),
-                    SettingNode.Field(FieldDefinition(app.treelune.core.look.TilePieces.SUMMARY, s.shared("label_zone_tile_piece_summary"), s.shared("zone_schema_tile_piece_summary"),
-                        FieldType.BOOLEAN, false, null), required = true, default = false)
+                    SettingNode.Field(FieldDefinition(app.treelune.core.look.TilePieces.FORM, s.shared("label_zone_tile_piece_form"), s.shared("zone_schema_tile_piece_form"),
+                        FieldType.CHOICE, false, mapOf("options" to app.treelune.core.fields.ChoiceSettings.storedOptions(
+                            app.treelune.core.look.TilePieces.Form.entries.map { it.key },
+                            app.treelune.core.look.TilePieces.Form.entries.associate { it.key to s.shared("zone_tile_piece_form_${it.key}") }))),
+                        required = true, default = app.treelune.core.look.TilePieces.Form.ICON.key),
+                    SettingNode.Field(FieldDefinition(app.treelune.core.look.TilePieces.GESTURE, s.shared("label_zone_tile_piece_gesture"), s.shared("zone_schema_tile_piece_gesture"),
+                        FieldType.TEXT, false, mapOf("length" to TextLength.SHORT.name)))
                 ), description = s.shared("zone_schema_tile_piece")),
                 summary = listOf(app.treelune.core.look.TilePieces.ID), description = s.shared("zone_schema_tile_pieces")),
             // Its pieces drawn in icons rather than in text

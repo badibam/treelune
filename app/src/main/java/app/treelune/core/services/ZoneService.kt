@@ -1,5 +1,7 @@
 package app.treelune.core.services
 
+import app.treelune.core.gestures.PieceCheck
+import app.treelune.core.gestures.PieceGestures
 import app.treelune.core.look.TilePieces
 
 import app.treelune.core.readouts.ReadoutColumns
@@ -109,8 +111,10 @@ class ZoneService(private val context: Context) : ExecutableService {
 
         val readoutColumns = ReadoutColumns.stored(params.givenText(ReadoutColumns.KEY))
         // A new zone holds nothing yet: a piece named for its tile is refused
-        val pieces = TilePieces.of(params.opt(TilePieces.KEY))
-        piecesRefusal(zoneId, pieces, emptyList())?.let { return OperationResult.error(it) }
+        val pieces = when (val checked = piecesGiven(zoneId, params.opt(TilePieces.KEY), emptyList())) {
+            is PieceCheck.Refused -> return OperationResult.error(checked.message)
+            is PieceCheck.Kept -> checked.pieces
+        }
         val piecesInIcons = params.optBoolean(TilePieces.ICONS, false)
 
         if (token.isCancelled) return OperationResult.cancelled()
@@ -164,27 +168,11 @@ class ZoneService(private val context: Context) : ExecutableService {
         put(Looks.TILE_SIZE, zone.tile_size)
     }
 
-    /**
-     * The refusal of [pieces] for [zoneId]'s tile: one named twice, or one that is no piece of the
-     * zone (a tool, a variable, a routine, a Task or a readout of it). Only the pieces [before]
-     * did not hold are checked: one deleted since stays in the list (TilePieces), and the zone
-     * saved again with it stays savable.
-     */
-    private suspend fun piecesRefusal(zoneId: String, pieces: List<TilePieces.Piece>, before: List<TilePieces.Piece>): String? {
-        pieces.groupBy { it.id }.entries.firstOrNull { it.value.size > 1 }?.let { return s.shared("zone_error_tile_piece_twice").format(it.key) }
-        val added = pieces.map { it.id }.filter { id -> before.none { it.id == id } }
-        if (added.isEmpty()) return null
-        val held = piecesOf(zoneId)
-        return added.firstOrNull { it !in held }?.let { s.shared("zone_error_tile_piece_not_held").format(it) }
+    /** The pieces a command gives for [zoneId]'s tile, read and checked against [before] (PieceCheck). */
+    private suspend fun piecesGiven(zoneId: String, given: Any?, before: List<TilePieces.Piece>): PieceCheck.Outcome = when (val read = TilePieces.of(given)) {
+        is TilePieces.Given.Refused -> PieceCheck.Refused(s.shared("zone_error_tile_piece_form").format(read.given))
+        is TilePieces.Given.Read -> PieceCheck.check(read.pieces, before, PieceGestures.ofZone(zoneId, database, context), s)
     }
-
-    /** The ids of [zoneId]'s pieces: its tools, variables, routines, Tasks and readouts. */
-    private suspend fun piecesOf(zoneId: String): Set<String> =
-        (database.toolInstanceDao().getToolInstancesByZone(zoneId).map { it.id } +
-            database.variableDao().getByZone(zoneId).map { it.id } +
-            database.aiDao().getRoutinesByZone(zoneId).map { it.id } +
-            database.taskDao().getByZone(zoneId).map { it.id } +
-            database.readoutDao().getByZone(zoneId).map { it.id }).toSet()
 
     /**
      * Check a zone's settings exactly as they are about to be stored, against the schema
@@ -410,8 +398,10 @@ class ZoneService(private val context: Context) : ExecutableService {
         val readoutColumns = if (params.has(ReadoutColumns.KEY)) ReadoutColumns.stored(params.givenText(ReadoutColumns.KEY)) else existingZone.readout_columns
         // The pieces of its tile: a list given replaces the one it has, null empties it
         val piecesBefore = TilePieces.read(existingZone.tile_pieces)
-        val pieces = if (params.has(TilePieces.KEY)) TilePieces.of(params.opt(TilePieces.KEY)) else piecesBefore
-        piecesRefusal(zoneId, pieces, piecesBefore)?.let { return OperationResult.error(it) }
+        val pieces = if (!params.has(TilePieces.KEY)) piecesBefore else when (val checked = piecesGiven(zoneId, params.opt(TilePieces.KEY), piecesBefore)) {
+            is PieceCheck.Refused -> return OperationResult.error(checked.message)
+            is PieceCheck.Kept -> checked.pieces
+        }
         val piecesInIcons = if (params.has(TilePieces.ICONS)) params.optBoolean(TilePieces.ICONS) else existingZone.tile_pieces_icons
         val updatedZone = existingZone.copy(
             name = name,

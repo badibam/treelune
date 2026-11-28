@@ -138,6 +138,8 @@ object QuestionnaireToolType : ToolTypeContract {
 
     override fun gestures(config: JSONObject, context: Context) = listOf(app.treelune.core.gestures.Gestures.fill(context))
 
+    override fun holdsGesture(config: JSONObject, name: String) = name == app.treelune.core.gestures.Gestures.FILL
+
     @Composable
     override fun rememberTile(tool: ToolInstance, open: (app.treelune.core.tools.OpenAt) -> Unit): app.treelune.core.tools.ToolTile =
         app.treelune.tools.questionnaire.ui.rememberQuestionnaireTile(tool, open)

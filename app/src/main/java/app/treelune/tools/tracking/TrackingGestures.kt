@@ -47,6 +47,14 @@ object TrackingGestures {
         TrackingKind.TIMER, TrackingKind.SCALE, TrackingKind.CHOICE, TrackingKind.TEXT -> false
     }
 
+    /** Whether [name] is a gesture of a tracking of [kind], whatever its shortcuts are now. */
+    fun held(kind: TrackingKind, name: String): Boolean = when (name) {
+        FREE_ENTRY -> true
+        SHORTCUT_ADD -> kind != TrackingKind.BOOLEAN
+        SHORTCUT_EDIT -> kind == TrackingKind.NUMERIC || kind == TrackingKind.OCCURRENCE || kind == TrackingKind.BOOLEAN
+        else -> false
+    }
+
     /** The gestures [config] offers, the free entry first. */
     fun of(config: JSONObject, context: Context): List<Gesture> {
         val s = Strings.`for`(tool = "tracking", context = context)

@@ -148,7 +148,7 @@ fun rememberTrackingTile(tool: ToolInstance): ToolTile {
                     TrackingGestures.FREE_ENTRY -> app.treelune.core.gestures.GesturePlay(ButtonAction.ADD, enabled) { actions.openFreeEntry() }
                     TrackingGestures.SHORTCUT_ADD -> first?.let { actions.shortcutAdd(it, running) }
                         ?.let { (action, touch) -> app.treelune.core.gestures.GesturePlay(action, enabled, touch) } ?: gone(ButtonAction.ADD)
-                    TrackingGestures.SHORTCUT_EDIT -> first?.takeIf { TrackingGestures.editOffered(actions.kind, it) }
+                    TrackingGestures.SHORTCUT_EDIT -> first?.takeIf { actions.shortcutsEdit }
                         ?.let { shortcut -> app.treelune.core.gestures.GesturePlay(ButtonAction.EDIT, enabled) { actions.editShortcut(shortcut) } } ?: gone(ButtonAction.EDIT)
                     else -> gone(ButtonAction.ADD)
                 }

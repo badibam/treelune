@@ -116,7 +116,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 126
+        const val VERSION = 127
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2363,6 +2363,49 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * A piece of a zone's tile has a form and the gesture it shows, in place of its summary, the
+         * history's copies with them: see TilePieceFormsAtV127. A thing deleted since is found in the
+         * history's copies, an undo bringing it back on its zone's tile.
+         */
+        private val MIGRATION_126_127 = object : ConnectionMigration(126, 127) {
+            override fun migrate(database: MigrationDatabase) {
+                val v = app.treelune.core.versioning.TilePieceFormsAtV127
+                val gestures = mutableMapOf<String, String>()
+                database.query("SELECT id, tooltype, config_json FROM tool_instances").use { cursor ->
+                    while (cursor.moveToNext()) v.gestureOfTool(cursor.getString(1), cursor.getString(2))?.let { gestures[cursor.getString(0)] = it }
+                }
+                listOf("tasks", "routines").forEach { table ->
+                    database.query("SELECT id FROM $table").use { cursor -> while (cursor.moveToNext()) gestures[cursor.getString(0)] = v.START }
+                }
+                database.query("SELECT DISTINCT row_id FROM history_rows WHERE table_name IN ('tasks', 'routines')").use { cursor ->
+                    while (cursor.moveToNext()) gestures[cursor.getString(0)] = v.START
+                }
+                // The latest copy of a tool no longer there
+                database.query("SELECT row_id, before FROM history_rows WHERE table_name = 'tool_instances' AND before IS NOT NULL " +
+                    "AND row_id NOT IN (SELECT id FROM tool_instances) ORDER BY id").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        try {
+                            val copy = org.json.JSONObject(cursor.getString(1))
+                            if (copy.has("tooltype") && copy.has("config_json"))
+                                v.gestureOfTool(copy.getString("tooltype"), copy.getString("config_json"))?.let { gestures[cursor.getString(0)] = it }
+                        } catch (e: org.json.JSONException) {
+                            LogManager.database("MIGRATION 126->127: copy of tool ${cursor.getString(0)} not read: ${e.message}", "ERROR", e)
+                        }
+                    }
+                }
+                var rewritten = 0
+                database.query("SELECT id, tile_pieces FROM zones WHERE tile_pieces IS NOT NULL").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        database.execSQL("UPDATE zones SET tile_pieces = ? WHERE id = ?", arrayOf<Any?>(v.pieces(cursor.getString(1), gestures), cursor.getString(0)))
+                        rewritten++
+                    }
+                }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "zones") { v.zone(it, gestures) }
+                LogManager.database("MIGRATION 126->127: the tile pieces of $rewritten zone(s) given their form", "INFO")
+            }
+        }
+
         /** The connector's data threshold at the former default lowered: see ExternalAccessDataAtV126. */
         private val MIGRATION_125_126 = object : ConnectionMigration(125, 126) {
             override fun migrate(database: MigrationDatabase) {
@@ -3851,7 +3894,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_122_123,
                     MIGRATION_123_124,
                     MIGRATION_124_125,
-                    MIGRATION_125_126
+                    MIGRATION_125_126,
+                    MIGRATION_126_127
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the

@@ -662,7 +662,6 @@ Creates a zone.
 - `group` (string, optional): one of the zone groups of the home screen
 - `tile_size` (string, optional): the size of its tile on the home screen, as for every tile; `4x1` (its description beside its name) when left out
 - `tool_groups` (array, optional): the groups its tools are sorted into
-- `identity_id` (string, optional): the identity its tile opens a conversation with (IDENTITIES); none when left out
 - `readout_columns` (string, optional): the columns of the readouts gathered at its head and its tool groups\' heads, `one` or `two`; `home`, as the home screen sets, when left out
 
 **Validation schema**:
@@ -683,8 +682,9 @@ Changes a zone. Only what you give changes; `null` empties a field, except the n
 - `tile_size` (string, optional)
 - `tool_groups` (array, optional): the **whole** list, which replaces the old one. A group still held by a tool, a routine or a variable cannot be removed
 - `renames` (object, optional): the tool groups renamed in `tool_groups`, `{"tool_groups": {"former name": "new name"}}`: what holds a former name takes the new one
-- `identity_id` (string, optional): `null` removes it
 - `readout_columns` (string, optional): `one`, `two`, or `home` to follow the home screen
+- `tile_pieces` (array, optional): the **whole** list of the pieces its tile shows, in order, which replaces the old one, each `{"id", "form", "gesture"}`: `form` `icon` (its icon, which opens it), `pair` (with its summary) or `acts` (its icon plays its gesture); `gesture` only where it shows one, the one it had or its default when left out; `null` empties it
+- `tile_pieces_icons` (boolean, optional): the pieces drawn in icons rather than in text
 
 The zone is held to the schema given with CREATE_ZONE.]]></string>
     <string name="ai_command_arrange_page"><![CDATA[### ARRANGE_PAGE
@@ -698,7 +698,7 @@ Arranges one page, a zone or the home screen, in one step the user can undo: the
 - `home` (boolean, optional): `true` for the home screen; give this or `zone_id`
 - `section_order` (array, optional): every section\'s name once, in order; the ungrouped section stays last
 - `sections` (array, optional): the sections that change, each `{"name", "tiles"}`. `name` `null` is the ungrouped one, a new name creates a section. `tiles` holds **all** its tiles in order: a mark alone (`"T4"`) keeps the tile\'s look, an object `{"tile": "T3", "tile_size": "icons_2x1", "icon_color": "RED"}` changes what it names among `tile_size`, `icon_name`, `icon_color`, `texture`, `item_width` (`halves` or `full`), `item_lines`; `null` takes a colour, an icon or a texture out; `"hidden": true` hides the tile, `false` shows it again, a tile otherwise staying as it was. The shown tiles are laid in the section\'s grid, the hidden ones in its hidden part, each in the order listed. A tile leaving a section requires that section to be listed too; `"tiles": []` removes a section
-- `zone_tile` (object, optional): on a zone\'s page only, the zone\'s own tile, among `tile_size`, `icon_name`, `icon_color`, `texture`, `tile_pieces` (marks in order, or `{"tile": "T7", "summary": true}`) and `tile_pieces_icons`]]></string>
+- `zone_tile` (object, optional): on a zone\'s page only, the zone\'s own tile, among `tile_size`, `icon_name`, `icon_color`, `texture`, `tile_pieces` (marks in order, or `{"tile": "T7", "form": "acts", "gesture": "start"}`, as UPDATE_ZONE says; a mark alone keeps the form it had) and `tile_pieces_icons`]]></string>
     <string name="ai_command_delete_zone"><![CDATA[### DELETE_ZONE
 
 Deletes a zone, with its tools and their entries.

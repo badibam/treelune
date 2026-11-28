@@ -88,7 +88,7 @@ object PagePlan {
     private fun zoneTileLine(tile: PageZoneTile, page: Page): String = buildString {
         append("zone_tile ${tile.size.stored} ${tile.iconName ?: "-"} ${tile.iconColor ?: "-"} ${tile.texture ?: "-"}")
         // A piece no longer in the zone is not drawn (TilePieces)
-        val pieces = tile.pieces.mapNotNull { piece -> page.refs[piece.id]?.let { if (piece.summary) "$it+summary" else it } }
+        val pieces = tile.pieces.mapNotNull { piece -> page.refs[piece.id]?.let { mark -> if (piece.form == TilePieces.Form.ICON) mark else mark + "+" + piece.form.key + (piece.gesture?.let { "($it)" } ?: "") } }
         if (pieces.isNotEmpty()) append(" tile_pieces=${pieces.joinToString(",")}")
         if (tile.piecesInIcons) append(" tile_pieces_icons")
     }

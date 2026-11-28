@@ -148,6 +148,12 @@ interface ToolTypeContract {
     fun defaultGesture(config: JSONObject, context: Context): app.treelune.core.gestures.Gesture? = gestures(config, context).firstOrNull()
 
     /**
+     * Whether [name] is one of its gestures' closed list, which a piece may store: none by
+     * default. Wider than [gestures] when what it offers comes and goes with its config.
+     */
+    fun holdsGesture(config: JSONObject, name: String): Boolean = false
+
+    /**
      * Whether its tile has a summary (ToolTile.Summary). Without one, its tile is laid as a zone's:
      * its header alone on its first row, its body on every row under it (TileSize.bodyWithoutSummary),
      * its glance still beside its header 4×1. For a tool whose body says it all (a schema).

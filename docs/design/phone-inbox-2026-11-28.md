@@ -7,9 +7,8 @@ Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, d
 Décidée le 2026-11-28, à mener en autonomie :
 
 - Tout sur `develop`, un commit par intention, chaque commit compilant (`./run compile`). La suite complète (`./run test`) une seule fois, à la toute fin de l'ensemble ; le seul échec admis, la démo sans Parcours (2.5).
-- L'ordre : 1. `self`, genre de Terme (2.7), fait ; 2. les icônes (4), fait ; 3. la brique Chose étendue et l'éditeur des pièces par `ThingBrowser` (3), fait ; 4. le Geste et les formes de pièce (2.2, avec 2.4 et le retrait d'`identity_id`) ; 5. les widgets (2.3).
-- Où en est l'étape 4 (2026-11-28) : la brique Geste et son dessin sont faits (`78338018a`). Reste le stockage `{"id", "form", "gesture"?}` : le nouveau `TilePieces` est écrit, non branché, dans `tmp/TilePieces.next.kt` ; puis la migration 127 (un `TilePieceFormsAtV127` figé : Note, Journal, Fiche, Agenda, Liste `add`, Questionnaire `fill`, Séance, Tâche, routine `start`, Suivi `shortcut_add` s'il a un raccourci et n'est pas un oui/non, `free_entry` sinon ; la base, les sauvegardes, les copies de l'historique), le refus au service partagé avec `ARRANGE_PAGE` (`PageLayout`), les gestes de la Tâche et de la routine déclarés hors de l'écran, `LocalPieceGesture` et `LocalPieceActs` fournis par `PieceContent`, l'éditeur des pièces (la forme, le sélecteur du geste), `stripCells`, `PagePlan`, le schéma `zone_config`, `UPDATE_ZONE` (2.4) et le retrait d'`identity_id`.
-- Écarts relevés en codant, non tranchés : le sélecteur du geste paraît pour plus de trois sortes de Suivi, d'après le tableau (un nombre sans valeur, une échelle, un choix, un texte et un chronomètre ont aussi la saisie libre et le « + » du raccourci, qui diffèrent) ; la migration qui donne `shortcut_add` à un Suivi qui a un raccourci change ce que fait sa pièce, qui ouvrait la saisie libre ; la tuile d'un outil dans une section, sans pièce, montre le premier geste de son type (la saisie libre d'un Suivi, comme avant) ; les thèmes autres que le défaut et le retro dessinent la marque par leur `ItemIcon` du symbole et le geste coloré par leur bouton standard.
+- L'ordre : 1. `self`, genre de Terme (2.7), fait ; 2. les icônes (4), fait ; 3. la brique Chose étendue et l'éditeur des pièces par `ThingBrowser` (3), fait ; 4. le Geste et les formes de pièce (2.2, avec 2.4 et le retrait d'`identity_id`), fait ; 5. les widgets (2.3).
+- Écarts relevés en codant l'étape 4, non tranchés : le sélecteur du geste paraît pour plus de trois sortes de Suivi, d'après le tableau (un nombre sans valeur, une échelle, un choix, un texte et un chronomètre ont aussi la saisie libre et le « + » du raccourci, qui diffèrent) ; la migration qui donne `shortcut_add` à un Suivi qui a un raccourci change ce que fait sa pièce, qui ouvrait la saisie libre ; la tuile d'un outil dans une section, sans pièce, montre le premier geste de son type (la saisie libre d'un Suivi, comme avant) et le dessine dans la couleur de l'outil, là où le bouton était standard ; les thèmes autres que le défaut et le retro dessinent la marque par leur `ItemIcon` du symbole et le geste coloré par leur bouton standard.
 - Dans le même commit que le code : la doc durable, les textes dans les deux langues, ceux de l'IA. Un point codé est élagué d'ici, ses garanties devenues tests. Ce qui ne se voit que sur le téléphone va dans « À passer sur le téléphone » de `TODO.md`.
 - Un choix que cette conception n'a pas prévu se note ici, non tranché, et le chantier suivant avance s'il n'en dépend pas.
 
@@ -17,10 +16,10 @@ Décidée le 2026-11-28, à mener en autonomie :
 
 1. Une Séance en attente qui bloque celles des autres outils — décidé, rien ne change.
 2. Le retour d'un utilisateur sur la 0.9.12, ce qui restait après la réponse à son premier retour (`write_plan`, `record` sur un plan vide, `AVERAGE`, `app_context`, identifiants courts étant réglés ou expliqués) :
-   1. Le « + » d'un Suivi à un seul raccourci qui note ce raccourci — absorbé par 2.2.
-   2. Une action par défaut, une case unique qui agit sur la tuile d'une zone — décidé.
+   1. Le « + » d'un Suivi à un seul raccourci qui note ce raccourci — fait, par 2.2.
+   2. Une action par défaut, une case unique qui agit sur la tuile d'une zone — fait.
    3. Des widgets Android — décidé pour la v1.
-   4. `UPDATE_ZONE` qui refuse `tile_pieces` et `tile_pieces_icons` — décidé, avec 2.2.
+   4. `UPDATE_ZONE` qui refuse `tile_pieces` et `tile_pieces_icons` — fait, avec 2.2.
    5. `DemoContentTest` « every tool type » qui échoue sur la 0.9.12 — décidé, rien ne change.
    6. L'ordre des tuiles d'un groupe par le connecteur — fait.
    7. Une lecture de Parcours qui affiche un champ du plan — fait.
@@ -36,108 +35,9 @@ C'est voulu : `SequenceService.start` refuse toute Séance de l'app tant qu'une 
 
 ## 2.1 et 2.2. L'action d'une pièce de la tuile de zone
 
-Deux demandes réunies : celle de cet utilisateur (2.1, un compteur noté en un toucher : dans `TrackingTile.kt`, la seconde case d'un Suivi ouvre toujours la saisie libre ; 2.2, une action par défaut et une case unique qui agit) ; celle de l'utilisateur, qui trouve le « + » d'une pièce peu joli sur la tuile (une Note par exemple), et propose un cadre accordé à la couleur de l'icône de l'outil, ou l'icône de l'outil qui fait l'action elle-même, dans un cadre de bouton qui la distingue d'une icône qui ouvre.
+Fait le 2026-11-28 (`docs/BRICKS.md`, « Gesture » ; `docs/UI.md`, « UI.ZoneCard ») : trois formes de pièce (`icon`, `pair`, `acts`), un seul geste par pièce, la brique Geste, la marque de l'icône qui agit et le geste dans la couleur de l'outil, la migration 127. Un geste stocké que la config n'offre plus (le raccourci d'un Suivi retiré) reste accepté s'il est de la sorte du Suivi, et le dit au toucher.
 
-### Ce qui existe
-
-Sur la tuile d'une zone en icônes (`docs/design/icon-tiles.md`, `ZoneTilePieces.kt`), chaque pièce, c'est-à-dire un outil, une Tâche, une routine, un repère ou une variable de la zone, prend :
-
-- une case, l'icône seule, qui ouvre la chose ;
-- ou deux cases si elle est cochée « avec son résumé » : l'icône, plus la seconde case que son type déclare (`ToolTypeContract.tileSecond`, `IconSecond` : `GESTURE` pour un geste, `STATE` pour un état, `WAITING` pour le compte de ce qui attend).
-
-Un repère et une variable avec leur résumé gardent une seule case, leur valeur sous l'icône (`stacked`). Le geste de la seconde case est un bouton d'action standard du thème (`IconGesture`, `UI.ActionButton` en petite taille), qui ignore la couleur de l'outil. Un appui long sur une pièce ouvre la config de l'outil (`ZoneTilePieces.kt`, `Place.ToolConfig`), comme partout dans l'app. Le stockage d'une pièce est `TilePieces.Piece(id, summary)`.
-
-### Ses points
-
-1. Une troisième forme de pièce : l'icône qui porte l'action, sur une seule case.
-2. L'action d'une pièce : une seule par pièce, la même que la pièce la montre sur sa seconde case ou sur son icône.
-3. L'action du Suivi, le seul outil où elle se choisit, et son sélecteur.
-4. Le Suivi oui/non : ses boutons Oui et Non, qu'on écarte.
-5. L'apparence : le cadre de l'icône qui agit, la couleur du geste de la seconde case.
-6. Le stockage de la forme et de l'action d'une pièce, son schéma, et le connecteur (l'IA et les clients MCP).
-
-Voisin : le refus des pièces par `UPDATE_ZONE` (2.4), qui se corrige avec le point 6.
-
-### Décisions actées
-
-#### Les formes d'une pièce
-
-- Trois formes : l'icône seule, qui ouvre la chose ; l'icône et sa seconde case ; l'icône qui porte l'action.
-- Quand l'icône porte l'action, la seconde case disparaît : la pièce tient sur une case.
-- Une pièce n'a qu'une action. Qu'elle soit sur la seconde case ou sur l'icône, c'est la même.
-- L'appui long reste la config de l'outil, sur les trois formes : c'est le geste de toute l'app. Une pièce qui agit n'ouvre donc plus l'outil depuis la tuile ; il s'ouvre depuis la page de la zone.
-
-#### L'action de chaque outil
-
-Une action fixe, sans réglage :
-
-| Pièce | Action |
-|---|---|
-| Note, Journal, Fiche, Agenda, Liste | une nouvelle entrée (le « + ») |
-| Questionnaire | « Remplir » : le remplissage le plus ancien qui attend, sinon un nouveau |
-| Séance | « Démarrer », avec sa fenêtre de lancement (`LaunchDialog`) comme le bouton de l'outil : programme, durée ou vidéo demandés selon sa sorte |
-| Tâche | la lancer |
-| Routine | la lancer, ou ouvrir sa conversation, selon son usage (comme sa seconde case aujourd'hui) |
-
-Pas d'action : Flashcards, Messages, Objectif, Graphique, Schéma, Parcours, repère, variable. Leur pièce reste l'icône seule, ou l'icône et son état ou son compte.
-
-#### L'action du Suivi
-
-Le Suivi est le seul outil où l'action se règle, dans la config de la pièce :
-
-- a. la saisie libre (le « + » d'aujourd'hui) ;
-- b. le « + » du premier raccourci ;
-- c. le crayon du premier raccourci.
-
-Le premier raccourci, plutôt qu'un raccourci désigné par son nom : un nom change, l'ordre se voit dans la config du Suivi. Réordonner les raccourcis change donc l'action de la pièce.
-
-Le choix par défaut est b s'il y a un raccourci, a sinon. Il est écrit au moment où la pièce reçoit une action, et le sélecteur le montre comme un choix fait : jamais une valeur vide qui voudrait dire « le défaut, calculé à l'affichage ». Ajouter ou retirer un raccourci ensuite ne change pas l'action.
-
-Le sélecteur ne propose que les choix qui font quelque chose de différent. Ce que fait chaque bouton d'un raccourci aujourd'hui (`ShortcutButtons`) :
-
-| Sorte de Suivi | b, le « + » du raccourci | c, son crayon |
-|---|---|---|
-| Nombre avec une valeur fixée | note tout de suite | la saisie préremplie |
-| Nombre sans valeur, échelle, choix, texte | ouvre la saisie | comme b, donc pas proposé |
-| Occurrence | note tout de suite | la saisie (l'heure) |
-| Chronomètre | démarre ou arrête | sans objet, donc pas proposé |
-| Oui/non | pas de « + » : ses deux boutons, Oui et Non, non proposés | la saisie préremplie |
-
-#### Le Suivi oui/non
-
-Deux choix : la saisie libre, le crayon du premier raccourci, qui ouvrent tous deux la saisie. Les boutons Oui et Non d'un raccourci ne sont pas proposés : un toucher qui note Non d'office, sous une marque mal lue sur une petite case, risque trop pour ce qu'il fait gagner. À rouvrir sur un cas réel.
-
-#### L'apparence
-
-- L'icône qui agit reste l'icône de l'outil, sa couleur comprise, et porte dans un coin une marque d'action : l'icône de son `ButtonAction` (plus, crayon, lecture…). Elle dit ce que fait le toucher, pas seulement qu'il agit : un Suivi dont le « + » note tout de suite et le même dont le crayon ouvre la saisie auraient le même cadre. Pas de cadre de bouton.
-- La marque et le geste de la seconde case prennent la couleur de l'outil (`icon_color`), dans les tons de son icône inversés : dans le thème par défaut, un disque à l'encre de la pastille, le symbole dans sa couleur de fond, un liseré de la surface autour de la marque ; dans le retro, qui n'a pas de pastille, le carré du bouton rempli de la couleur des pixels de l'icône au lieu de l'encre moyenne, le symbole dans la crème du fond. Un outil sans couleur garde l'apparence standard du bouton du thème. Sur la page de l'outil, le bouton reste standard : tout y appartient à l'outil.
-- Chaque thème dessine la marque, une pièce de plus de `ThemeContract` à côté de `ItemIcon`. En retro, un « + » lisible prend 5 pixels sur 5 dans une icône de 22, sur un coin du dessin : à essayer sur la planche (`pixelize_icons.py --plank`), aux petits crans surtout, avant de la fixer.
-
-#### Le Geste, une brique
-
-Rien dans l'app ne nommait l'action d'une pièce : les opérations du dispatcher n'en couvrent que la moitié (la saisie libre, la fenêtre de lancement d'une Séance, le remplissage d'un Questionnaire, la conversation d'une routine ouvrent quelque chose), et une fenêtre n'est pas un lieu (`Place`). Le Geste devient une brique avant son premier usage (`docs/BRICKS.md`), servie par la tuile d'une zone, l'éditeur des pièces, l'IA et le connecteur, puis le toucher d'un widget (2.3).
-
-- Son modèle : chaque type déclare sa liste fermée de gestes, chacun un nom en snake_case, son `ButtonAction`, son intitulé, et s'il ouvre quelque chose (un widget, qui agit hors de l'app, ne jouera que ceux qui n'ouvrent rien). Le Suivi déclare selon sa sorte `free_entry`, `shortcut_add`, `shortcut_edit` (la table ci-dessus) ; une Note, `add`.
-- Sa forme stockée : son nom seul sur la pièce (`"gesture": "shortcut_add"`), relu contre la liste du type, refusé hors d'elle.
-- Son sélecteur : la liste du type et ses intitulés, dans la config de la pièce ; absent quand le type n'a qu'un geste, c'est-à-dire partout sauf trois sortes de Suivi (un nombre à valeur fixée, une occurrence, un oui/non).
-- Il se règle sur la pièce, non sur l'outil : la forme de la pièce s'y choisit déjà, et un widget, autre place de la même chose, gardera le sien.
-
-#### Le type fournit le geste, le cœur le dessine
-
-`ToolTile` rend, pour un geste demandé, la paire de son `ButtonAction` et de ce que fait le toucher ; le cœur en dessine la seconde case ou la marque de l'icône, dans la couleur de l'outil, selon la forme de la pièce. Une fenêtre qu'ouvre le geste (la fenêtre de lancement d'une Séance) reste dans la composition de la tuile du type. Une seule action par pièce, la même aux deux endroits, tient ainsi par construction, et la couleur et la marque s'écrivent une fois. Les `Second()` à geste (Note, Journal, Fiche, Agenda, Liste, Questionnaire, Séance, Suivi) se réécrivent ; `IconSecond.GESTURE` dit qu'un type a des gestes. La Tâche et la routine, qui ne sont pas des outils, fournissent le leur dans leur propre code de pièce, dessiné de même.
-
-#### Le stockage
-
-Une pièce de `tile_pieces` : `{"id", "form", "gesture"?}`.
-
-- `form` remplace le booléen `summary` : `icon`, `pair` ou `acts`, les mots que le code donne déjà à l'icône et à la paire d'une pièce (`LookSpec.sizes`). Une clé pour trois formes exclusives, plutôt que deux booléens dont une combinaison n'aurait pas de sens.
-- `gesture` est écrit dès que la pièce montre un geste : en `acts`, et en `pair` d'un type à gestes (`IconSecond.GESTURE`), même quand le type n'en a qu'un ; absent en `icon` et en `pair` d'un état ou d'un compte.
-- Refusés à l'écriture : `acts` sur un type sans geste, un geste hors de la liste du type, un `gesture` en `icon`.
-- La migration : `summary` vrai devient `pair`, faux `icon` ; une paire d'un type à gestes reçoit son geste par défaut (`shortcut_add` pour un Suivi qui a un raccourci, le seul de sa liste ailleurs) : ce que fait chaque pièce ne change pas.
-- La forme vaut pour les icônes : sur une tuile en texte (`tile_pieces_icons` faux), une pièce `acts` se montre comme la `pair` de son geste. Basculer la tuile en texte et revenir ne perd rien.
-- La marque montre l'icône du geste telle quelle : la saisie libre d'un Suivi et le « + » de son raccourci, qui note tout de suite, portent tous deux un « + » ; l'utilisateur choisit son réglage.
-
-Ce que le stockage entraîne, à coder avec lui : le schéma `zone_config`, ce qu'en lisent et écrivent l'IA et le connecteur (`UPDATE_ZONE`, `ARRANGE_PAGE`, avec le refus de 2.4), l'éditeur des pièces (`TilePiecesEditor`), le compte des cases (`stripCells`).
+Écartés : un cadre de bouton autour de l'icône qui agit, la marque disant aussi ce que fait le toucher ; un raccourci désigné par son nom, qui change ; les boutons Oui et Non d'un Suivi oui/non, un Non noté d'office sous une marque mal lue risquant trop, à rouvrir sur un cas réel.
 
 ## 2.3. Des widgets Android
 
@@ -166,9 +66,7 @@ La demande : un widget compteur, l'icône d'un Suivi et son compte du jour, qu'u
 
 ## 2.4. `UPDATE_ZONE` refuse les pièces de la tuile
 
-La demande : la commande refuse `tile_pieces` et `tile_pieces_icons`, alors que le schéma `zone_config` les décrit ; les pièces d'une tuile de zone ne se règlent que dans l'app.
-
-Le service les écrit (`ZoneService`, `zones.update`), mais la commande de l'IA ne les déclare pas (`AICommands`, `UPDATE_ZONE`) ; seul `ARRANGE_PAGE` les prend, par `zone_tile` et les repères du plan. Décidé, dans le chantier 2.2 : `UPDATE_ZONE` déclare `tile_pieces` (par id, la forme `{"id", "form", "gesture"?}`) et `tile_pieces_icons` ; `ARRANGE_PAGE` prend la même forme, un repère à la place de l'id ; une seule vérification au service. Dans la même passe, la dette de `TODO.md` : `identity_id`, que `ZoneService` ne lit plus, retiré de `CREATE_ZONE` et `UPDATE_ZONE` (`AICommands`, `ai_prompt_chunks.xml`).
+Fait le 2026-11-28 : `UPDATE_ZONE` prend `tile_pieces` et `tile_pieces_icons`, `ARRANGE_PAGE` la même forme avec un repère à la place de l'id, une seule vérification (`PieceCheck`) ; `identity_id` retiré de `CREATE_ZONE` et `UPDATE_ZONE`.
 
 ## 2.5. `DemoContentTest` « every tool type »
 

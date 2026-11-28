@@ -61,7 +61,7 @@
       "tile_pieces": [
         {
           "id": "demo-readout-water",
-          "summary": true
+          "form": "pair"
         }
       ],
       "tile_pieces_icons": true,

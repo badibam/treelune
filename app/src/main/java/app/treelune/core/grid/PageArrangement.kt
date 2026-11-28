@@ -22,6 +22,8 @@ object PageArrangement {
     private val TILE_KEYS = setOf(TILE) + LOOK_KEYS + listOf(ItemLayout.WIDTH, ItemLayout.LINES)
     private val ZONE_TILE_KEYS = LOOK_KEYS.toSet() + setOf(TilePieces.KEY, TilePieces.ICONS)
 
+    private val PIECE_KEYS = setOf(TILE, TilePieces.FORM, TilePieces.GESTURE)
+
     sealed interface Outcome
 
     /** Refused, nothing written: the text [key] of the shared strings, with [args]. */
@@ -147,7 +149,7 @@ object PageArrangement {
         data class No(val refused: Refused) : ZoneRead
     }
 
-    /** The zone's own tile: its look, and its pieces, each a mark or `{"tile", "summary"}`; a bare mark keeps the summary it had. */
+    /** The zone's own tile: its look, and its pieces, each a mark or `{"tile", "form", "gesture"?}`; a bare mark keeps the form and the gesture it had, its icon alone when it was not listed. */
     private fun zoneTile(given: JSONObject, page: Page, byMark: Map<String, PageTile>): ZoneRead {
         val look = when (val read = changes(given, ZONE_TILE_KEYS - TilePieces.KEY - TilePieces.ICONS)) {
             is Read.No -> return ZoneRead.No(read.refused)
@@ -163,8 +165,14 @@ object PageArrangement {
                 val mark = (if (entry is JSONObject) entry.optString(TILE) else entry as? String).orEmpty().trim().uppercase()
                 val tile = byMark[mark] ?: return ZoneRead.No(Refused("page_error_tile_unknown", listOf(mark)))
                 if (read.any { it.id == tile.id }) return ZoneRead.No(Refused("page_error_tile_twice", listOf(mark)))
-                val summary = if (entry is JSONObject && entry.has(TilePieces.SUMMARY)) entry.optBoolean(TilePieces.SUMMARY) else before[tile.id]?.summary ?: false
-                read += TilePieces.Piece(tile.id, summary)
+                val was = before[tile.id] ?: TilePieces.Piece(tile.id, TilePieces.Form.ICON)
+                val given = entry as? JSONObject
+                (given?.keys()?.asSequence()?.firstOrNull { it !in PIECE_KEYS })?.let { return ZoneRead.No(Refused("page_error_value", listOf(TilePieces.KEY, it))) }
+                val form = if (given?.has(TilePieces.FORM) != true) was.form else TilePieces.Form.of(given.optString(TilePieces.FORM))
+                    ?: return ZoneRead.No(Refused("page_error_value", listOf(TilePieces.FORM, given.get(TilePieces.FORM))))
+                val gesture = given?.optString(TilePieces.GESTURE)?.takeIf { given.has(TilePieces.GESTURE) && !given.isNull(TilePieces.GESTURE) && it.isNotEmpty() }
+                // A form that stays keeps its gesture; one that changes receives it where it is checked (PieceCheck)
+                read += TilePieces.Piece(tile.id, form, gesture ?: was.gesture.takeIf { form == was.form })
             }
             read
         }

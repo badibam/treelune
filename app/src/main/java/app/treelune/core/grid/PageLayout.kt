@@ -12,6 +12,8 @@ import app.treelune.core.look.ItemLayout
 import app.treelune.core.look.ItemWidth
 import app.treelune.core.look.LookSpec
 import app.treelune.core.look.Looks
+import app.treelune.core.gestures.PieceCheck
+import app.treelune.core.gestures.PieceGestures
 import app.treelune.core.look.TilePieces
 import app.treelune.core.look.TileSize
 import app.treelune.core.readouts.ReadoutSettings
@@ -62,9 +64,9 @@ class PageLayout(private val context: Context) {
         val groups = AppConfigService(context).getZoneGroups()
         val tiles = database.zoneDao().getAllZones().map { zone ->
             val size = TileSize.ofStored(zone.tile_size)
-            // A long row of icons folds by its pieces in one column; a piece with its summary counts its two cells
+            // A long row of icons folds by its pieces in one column; a pair counts its two cells
             val folded = if (size.inIcons && !size.vertical && size.length > IconStrips.ONE_COLUMN_ROW)
-                IconStrips.oneColumn(size, listOf(1) + TilePieces.read(zone.tile_pieces).map { if (it.summary) 2 else 1 }) else null
+                IconStrips.oneColumn(size, listOf(1) + TilePieces.read(zone.tile_pieces).map { if (it.form == TilePieces.Form.PAIR) 2 else 1 }) else null
             ZonePositions.section(zone.group, groups) to PageTile(zone.id, "zone", zone.name, size, zone.icon_name, zone.icon_color, zone.texture, zone.grid_x, zone.grid_y, inOneColumn = folded, hidden = zone.hidden)
         }
         return Page(null, sections(groups, tiles) { it.first }, null, oneColumn)
@@ -209,10 +211,16 @@ class PageLayout(private val context: Context) {
 
         val change = arranged.zoneTile
         val look = looked(ZoneSettings.LOOK, zone.icon_name, zone.icon_color, zone.texture, zone.tile_size, change?.changes.orEmpty())
+        val pieces = change?.pieces?.let { given ->
+            when (val checked = PieceCheck.check(given, TilePieces.read(zone.tile_pieces), PieceGestures.ofZone(zoneId, database, context), s)) {
+                is PieceCheck.Refused -> throw Refusal(checked.message)
+                is PieceCheck.Kept -> checked.pieces
+            }
+        }
         val updated = zone.copy(
             tool_groups = if (arranged.groups.isEmpty()) null else JSONArray(arranged.groups).toString(),
             icon_name = look.icon, icon_color = look.color, texture = look.texture, tile_size = look.size,
-            tile_pieces = change?.pieces?.let { TilePieces.write(it) } ?: zone.tile_pieces,
+            tile_pieces = if (pieces != null) TilePieces.write(pieces) else zone.tile_pieces,
             tile_pieces_icons = change?.piecesInIcons ?: zone.tile_pieces_icons
         )
         checkZone(updated)?.let { throw Refusal(it) }

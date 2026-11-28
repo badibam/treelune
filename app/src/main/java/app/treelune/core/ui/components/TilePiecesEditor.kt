@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.treelune.core.fields.settings.SettingEditor
+import app.treelune.core.gestures.PieceCheck
+import app.treelune.core.gestures.PieceGestures
 import app.treelune.core.look.TilePieces
 import app.treelune.core.look.TileSize
 import app.treelune.core.look.ZoneTileBody
@@ -47,8 +49,9 @@ fun shownPieces(size: TileSize, pieces: List<ListedPiece>, icons: Boolean): Int 
 
 /**
  * The editor of a zone's tile pieces in its config (TilePieces): the pieces listed in their order,
- * moved by their grip, each with « With its summary » — which a piece without a second cell (a
- * variable, a Chart) shows with text alone, said under it — and its removal; a piece no longer in
+ * moved by their grip, each with its form — its icon, with its summary (which a piece without a
+ * second cell, a Chart, shows with text alone, said under it), or its icon that acts where its
+ * thing has gestures —, its gesture where it has several, and its removal; a piece no longer in
  * the zone says so; each says its type under its name (« Suivi », « Tâche »). Under them, « Add a
  * piece », the thing browser (the Chose brick) floored at the zone and bounded to a piece's kinds,
  * a piece already listed not taken twice; then those the tile does not show at [size], in text or
@@ -66,7 +69,7 @@ fun tilePiecesEditor(zoneId: String?, size: TileSize, icons: Boolean, s: Strings
         }
         val held = tiles ?: return
         val byId = held.associateBy { it.id }
-        val pieces = TilePieces.of(value as? JSONArray)
+        val pieces = TilePieces.read((value as? JSONArray)?.toString())
         fun set(next: List<TilePieces.Piece>) = onChange(TilePieces.write(next)?.let { JSONArray(it) })
 
         UI.Card(type = CardType.DEFAULT) {
@@ -88,8 +91,9 @@ fun tilePiecesEditor(zoneId: String?, size: TileSize, icons: Boolean, s: Strings
                             when {
                                 tile == null -> UI.Text(s.shared("zone_tile_pieces_gone"), TextType.CAPTION, maxLines = 1)
                                 else -> {
-                                    UI.Checkbox(checked = piece.summary, label = s.shared("label_zone_tile_piece_summary"),
-                                        onCheckedChange = { checked -> set(pieces.map { if (it.id == piece.id) it.copy(summary = checked) else it }) })
+                                    val gestures = gesturesOf(tile, context)
+                                    fun change(next: TilePieces.Piece) = set(pieces.map { if (it.id == piece.id) next else it })
+                                    PieceForm(piece, gestures, s, ::change)
                                     // Its summary shows with text alone: in icons it keeps one cell
                                     if (!hasSecond(tile)) UI.Text(s.shared("zone_tile_pieces_no_summary"), TextType.CAPTION, maxLines = 2)
                                 }
@@ -106,14 +110,40 @@ fun tilePiecesEditor(zoneId: String?, size: TileSize, icons: Boolean, s: Strings
                 }
                 if (adding) PieceChoice(zoneId, null, pieces.map { it.id }.toSet(), s, onDismiss = { adding = false }) { id ->
                     adding = false
-                    set(pieces + TilePieces.Piece(id, summary = false))
+                    set(pieces + TilePieces.Piece(id, TilePieces.Form.ICON))
                 }
                 // What the tile does not show at its size, named
-                val listed = pieces.mapNotNull { piece -> byId[piece.id]?.let { ListedPiece(it, piece.summary) } }
+                val listed = pieces.mapNotNull { piece -> byId[piece.id]?.let { ListedPiece(it, piece.form, piece.gesture) } }
                 val cut = listed.drop(shownPieces(size, listed, icons)).map { it.tile.look.name }
                 if (cut.isNotEmpty()) Box { UI.Text(s.shared("zone_tile_pieces_cut").format(cut.joinToString(", ")), TextType.CAPTION) }
             }
         }
+    }
+}
+
+/** The gestures of [tile]'s thing. */
+private fun gesturesOf(tile: SectionTile, context: android.content.Context): PieceGestures = when (tile) {
+    is SectionTile.Tool -> PieceGestures.ofTool(tile.tool.tooltype, org.json.JSONObject(tile.tool.config_json), context)
+    is SectionTile.TaskTile -> PieceGestures.ofTask(context)
+    is SectionTile.Routine -> PieceGestures.ofRoutine(tile.routine.invites, context)
+    is SectionTile.Variable, is SectionTile.Readout -> PieceGestures.NONE
+}
+
+/**
+ * The form of [piece], and the gesture it shows where its thing offers several: a form that starts
+ * to show a gesture receives the default, written then. A gesture its thing does not offer now (its
+ * shortcut gone) shows none chosen, until another is.
+ */
+@Composable
+private fun PieceForm(piece: TilePieces.Piece, gestures: PieceGestures, s: StringsContext, onChange: (TilePieces.Piece) -> Unit) {
+    val forms = TilePieces.Form.entries.filter { it != TilePieces.Form.ACTS || gestures.default != null }
+    fun label(form: TilePieces.Form) = s.shared("zone_tile_piece_form_${form.key}")
+    UI.FormSelection(label = s.shared("label_zone_tile_piece_form"), options = forms.map { label(it) }, selected = label(piece.form), required = true,
+        onSelect = { chosen -> onChange(PieceCheck.withGesture(piece.copy(form = forms.first { label(it) == chosen }), piece.gesture, gestures)) })
+    if (piece.gesture != null && (gestures.offered.size > 1 || gestures.offered.none { it.name == piece.gesture })) {
+        UI.FormSelection(label = s.shared("label_zone_tile_piece_gesture"), options = gestures.offered.map { it.label },
+            selected = gestures.offered.firstOrNull { it.name == piece.gesture }?.label ?: "", required = true,
+            onSelect = { chosen -> onChange(piece.copy(gesture = gestures.offered.first { it.label == chosen }.name)) })
     }
 }
 

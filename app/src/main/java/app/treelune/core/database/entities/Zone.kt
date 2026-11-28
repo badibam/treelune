@@ -53,8 +53,8 @@ data class Zone(
     val readout_columns: String? = null,
 
     /**
-     * The pieces its tile shows, in order, each with its summary or without (TilePieces,
-     * docs/design/icon-tiles.md): a JSON array of `{"id", "summary"}`; null for none.
+     * The pieces its tile shows, in order, each in its form (TilePieces,
+     * docs/design/icon-tiles.md): a JSON array of `{"id", "form", "gesture"?}`; null for none.
      */
     val tile_pieces: String? = null,
     /** Whether its tile draws its pieces in icons rather than in text (TilePieces.ICONS, ZoneTileBody). */
