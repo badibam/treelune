@@ -83,6 +83,9 @@ class BackupService(private val context: Context) : ExecutableService {
     companion object {
         /** The tables, in the zip */
         private const val BACKUP_JSON = "backup.json"
+        /** The icon packs, under the backup's data: each `{"id", "files": {name: text}}` */
+        const val ICON_PACKS = "icon_packs"
+
         /** The files' folder, in the zip */
         private const val FILES_DIR = "files/"
         /** The folder a backup before v92 held its images in, read as the files' */
@@ -456,6 +459,29 @@ class BackupService(private val context: Context) : ExecutableService {
         val missing: Int get() = missingIds.size
     }
 
+    /** The packs [ids] as a backup holds them: each its id and its files (pack.json, SVGs) as text. */
+    internal fun iconPacksJson(ids: List<String>): JSONArray = JSONArray(ids.map { id ->
+        JSONObject().put("id", id).put("files", JSONObject(app.treelune.core.icons.Icons.packs(context).files(id).mapValues { it.value.toString(Charsets.UTF_8) }))
+    })
+
+    /**
+     * The packs [packs] holds written in the app, each replacing the one of its id when [replace]
+     * holds for it, kept otherwise; the vocabulary read again.
+     */
+    internal fun writeIconPacks(packs: JSONArray?, replace: (String) -> Boolean) {
+        packs ?: return
+        val store = app.treelune.core.icons.Icons.packs(context)
+        val have = store.all().map { it.packs.single().id }.toSet()
+        for (i in 0 until packs.length()) {
+            val pack = packs.getJSONObject(i)
+            val id = pack.getString("id")
+            if (id in have && !replace(id)) continue
+            val files = pack.getJSONObject("files").let { f -> f.keys().asSequence().associateWith { f.getString(it) } }
+            store.import(files, null, replace = true) { s.shared(it) }
+        }
+        app.treelune.core.icons.Icons.changed()
+    }
+
     /** Every table read into a backup's JSON, the files listed; null when [token] stops it. */
     internal suspend fun build(token: CancellationToken): Built? {
             // Query all tables in dependency order
@@ -806,6 +832,9 @@ class BackupService(private val context: Context) : ExecutableService {
                     // The readouts of the zones
                     put("readouts", JSONArray().apply { readouts.forEach { put(readoutJson(it)) } })
 
+                    // Every icon pack imported, its files as text (IconPacks): a backup takes them all
+                    put(ICON_PACKS, iconPacksJson(app.treelune.core.icons.Icons.packs(context).all().map { it.packs.single().id }))
+
                     // The files whose file was missing at the export: their rows go without one
                     put("missing_files", JSONArray(missingFiles.map { it.id }))
 
@@ -904,6 +933,15 @@ class BackupService(private val context: Context) : ExecutableService {
                 // The files' folder emptied and given the backup's, in the same move as the
                 // tables: left to the next sweep, hundreds of files would be orphans
                 Files.replaceDir(context, staging)
+            }
+
+            // The packs restored are the backup's: those it does not hold go, those it holds come
+            // back as they were; a backup from before the packs, which says nothing of them, leaves them
+            data.optJSONArray(ICON_PACKS)?.let { restored ->
+                val keptIds = (0 until restored.length()).map { restored.getJSONObject(it).getString("id") }.toSet()
+                val store = app.treelune.core.icons.Icons.packs(context)
+                store.all().map { it.packs.single().id }.filter { it !in keptIds }.forEach { store.delete(it) }
+                writeIconPacks(restored) { true }
             }
 
             // The links kept as they were: those this phone does not have, said (docs/design/linked-files.md)
