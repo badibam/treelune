@@ -4,11 +4,11 @@ import org.json.JSONObject
 
 /**
  * What a link of a part goes from or to: an element that can be ticked, the entries of a tool
- * (kept by its switch, [id] being the tool's), a routine's provider, which never goes, or an
- * event, which goes with what names it (PartLinks.carried).
+ * (kept by its switch, [id] being the tool's), a routine's provider, which never goes, an
+ * event, which goes with what names it (PartLinks.carried), or an icon pack, beside the zones.
  */
 data class PartElement(val kind: Kind, val id: String) {
-    enum class Kind { ZONE, TOOL, ENTRIES, VARIABLE, ROUTINE, PROVIDER, IDENTITY, TASK, API, EVENT }
+    enum class Kind { ZONE, TOOL, ENTRIES, VARIABLE, ROUTINE, PROVIDER, IDENTITY, TASK, API, EVENT, PACK }
 }
 
 /**
@@ -18,10 +18,12 @@ data class PartElement(val kind: Kind, val id: String) {
  * target, the service refusing it: the link blocks the file, a Task's to the identity it sends
  * included. A routine arrives in a state the app knows (switched off, without provider, an access
  * or a pointer reaching nothing), and a routine without its identity speaks as the app's
- * own AI: these links only warn.
+ * own AI: these links only warn. So does a thing whose icon comes from a pack left out: it arrives
+ * showing two letters, its icon showing once the pack arrives, its stored name already right.
  */
 data class PartLink(val from: PartElement, val to: PartElement) {
-    val blocking: Boolean get() = from.kind != PartElement.Kind.ROUTINE && (to.kind != PartElement.Kind.IDENTITY || from.kind == PartElement.Kind.TASK)
+    val blocking: Boolean get() = from.kind != PartElement.Kind.ROUTINE && to.kind != PartElement.Kind.PACK &&
+        (to.kind != PartElement.Kind.IDENTITY || from.kind == PartElement.Kind.TASK)
 }
 
 /**
@@ -80,6 +82,20 @@ object PartLinks {
             // The identities its steps send, which keep their ids and are no word the scan knows
             app.treelune.core.tasks.StepObject.identitiesOf(task.getString("steps_json")).forEach { links += PartLink(from, PartElement(PartElement.Kind.IDENTITY, it)) }
         }
+        // A thing whose icon is a pack's: any string of its rows that is a stored name of the
+        // pack (`tabler/barbell`), read by the pack's id rather than as words
+        val packs = data.optJSONArray(app.treelune.core.services.BackupService.ICON_PACKS)?.let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } }.orEmpty()
+        if (packs.isNotEmpty()) {
+            val named = Regex("\"(" + packs.joinToString("|") { Regex.escape(it) } + ")/[a-z0-9-]+\"")
+            fun icons(from: PartElement, row: JSONObject) = named.findAll(row.toString().replace("\\\"", "\"")).map { it.groupValues[1] }.toSet()
+                .forEach { links += PartLink(from, PartElement(PartElement.Kind.PACK, it)) }
+            rows(data, "zones").forEach { icons(PartElement(PartElement.Kind.ZONE, it.getString("id")), it) }
+            tools.forEach { icons(PartElement(PartElement.Kind.TOOL, it.getString("id")), it) }
+            rows(data, "variables").forEach { icons(PartElement(PartElement.Kind.VARIABLE, it.getString("id")), it) }
+            rows(data, "routines").forEach { icons(PartElement(PartElement.Kind.ROUTINE, it.getString("id")), it) }
+            rows(data, "tasks").forEach { icons(PartElement(PartElement.Kind.TASK, it.getString("id")), it) }
+            rows(data, "identities").forEach { icons(PartElement(PartElement.Kind.IDENTITY, it.getString("id")), it) }
+        }
         // An event: the tools its values are; its own zone does not hold it back, it arrives
         // where what names it does (PartTree.eventArrivals)
         rows(data, "events").forEach { event ->
@@ -119,6 +135,7 @@ object PartLinks {
         PartElement.Kind.IDENTITY -> element.id in selection.identities
         PartElement.Kind.TASK -> element.id in selection.tasks
         PartElement.Kind.API -> element.id in selection.apis
+        PartElement.Kind.PACK -> element.id in selection.packs
         PartElement.Kind.PROVIDER, PartElement.Kind.EVENT -> false
     }
 
@@ -134,6 +151,7 @@ object PartLinks {
         val toEntries = link.to.kind == PartElement.Kind.ENTRIES
         val key = when {
             link.to.kind == PartElement.Kind.PROVIDER -> return text("share_link_routine_alone").format(name(link.from))
+            link.to.kind == PartElement.Kind.PACK -> "share_link_pack"
             link.to.kind == PartElement.Kind.IDENTITY && link.from.kind == PartElement.Kind.TASK -> "share_link_task_to_element"
             link.to.kind == PartElement.Kind.IDENTITY -> "share_link_routine_identity"
             !link.blocking -> "share_link_routine"
@@ -163,6 +181,7 @@ object PartLinks {
             PartElement.Kind.TASK -> find("tasks").getString("name")
             PartElement.Kind.API -> find("apis").getString("name")
             PartElement.Kind.EVENT -> find("events").getString("name")
+            PartElement.Kind.PACK -> PartTree.packName(rows(data, app.treelune.core.services.BackupService.ICON_PACKS).first { it.getString("id") == element.id })
             PartElement.Kind.PROVIDER -> throw IllegalArgumentException("A ${element.kind} is never named here")
         }
     }

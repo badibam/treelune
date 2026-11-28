@@ -49,7 +49,7 @@ import org.json.JSONObject
  * @property takenApiNames The names of the app's APIs, which one arriving cannot take
  */
 private data class Read(val tree: PartTree, val partial: Boolean, val takenNames: Set<String>, val held: Map<String, Boolean>,
-    val heldApis: Map<String, Boolean>, val takenApiNames: Set<String>)
+    val heldApis: Map<String, Boolean>, val takenApiNames: Set<String>, val heldPacks: Map<String, Boolean> = emptyMap())
 
 /** A zone of the app a zone of the file may go into. */
 private data class AppZone(val id: String, val name: String, val group: String?)
@@ -57,7 +57,8 @@ private data class AppZone(val id: String, val name: String, val group: String?)
 /** What arrived, as the import answers it; [otherNames] each API and event arrived under another name. */
 private data class Imported(val zones: Int, val elements: Int, val entries: Int, val filesMissing: Int, val identitiesAdded: Int, val identitiesReplaced: Int,
     val apisAdded: Int, val apisReplaced: Int, val otherNames: Map<String, String>,
-    val linkIds: List<String>, val links: app.treelune.core.files.LinkSearch.Report?)
+    val linkIds: List<String>, val links: app.treelune.core.files.LinkSearch.Report?,
+    val packsAdded: Int = 0, val packsReplaced: Int = 0, val packsMissing: List<String> = emptyList())
 
 private val SelectionSaver: Saver<PartSelection?, String> = Saver(
     save = { it?.toJson()?.toString() ?: "" },
@@ -96,6 +97,8 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
     var replaced by rememberSaveable { mutableStateOf(listOf<String>()) }
     // The APIs the app holds, different, chosen to be replaced, as the identities
     var replacedApis by rememberSaveable { mutableStateOf(listOf<String>()) }
+    // The icon packs the app holds, different, chosen to be replaced, as the identities
+    var replacedPacks by rememberSaveable { mutableStateOf(listOf<String>()) }
     var opened by rememberSaveable { mutableStateOf(listOf<String>()) }
     var running by remember { mutableStateOf(false) }
     var imported by remember { mutableStateOf<Imported?>(null) }
@@ -129,7 +132,8 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
         val partial = data["partial"] as Boolean
         @Suppress("UNCHECKED_CAST")
         read = Read(tree, partial, (data["taken_variable_names"] as List<String>).toSet(), (data["identities"] as Map<String, String>).mapValues { it.value == "same" },
-            (data["apis"] as Map<String, String>).mapValues { it.value == "same" }, (data["taken_api_names"] as List<String>).toSet())
+            (data["apis"] as Map<String, String>).mapValues { it.value == "same" }, (data["taken_api_names"] as List<String>).toSet(),
+            ((data["icon_packs"] as? Map<String, String>).orEmpty()).mapValues { it.value == "same" })
         // A share is meant whole, its entries included; a whole backup is taken from piece by piece
         if (selection == null) selection = if (partial) everything(tree) else PartSelection(emptySet(), emptyMap(), emptySet(), emptySet(), emptySet())
     }
@@ -190,6 +194,13 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                                 element.name, element.id in replacedApis) { on ->
                                 replacedApis = if (on) replacedApis + element.id else replacedApis - element.id
                             }
+                            // A pack the app holds, different: kept, or replaced; offered only then
+                            element.kind == PartElement.Kind.PACK && shown.heldPacks[element.id] == false -> Column(modifier = Modifier.padding(start = UI.Space.L)) {
+                                UI.Text(s.shared("share_import_pack_differs"), TextType.CAPTION)
+                                UI.Switch(checked = element.id in replacedPacks, onCheckedChange = { on ->
+                                    replacedPacks = if (on) replacedPacks + element.id else replacedPacks - element.id
+                                }, label = s.shared("share_import_pack_replace"))
+                            }
                         }
                     }
                 )
@@ -202,7 +213,7 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                             type = ButtonType.PRIMARY,
                             size = Size.M,
                             // A part brings a zone, or APIs alone
-                            state = if (!running && (chosen.zones.isNotEmpty() || chosen.apis.isNotEmpty() || chosen.identities.isNotEmpty()) && blocking == 0) ComponentState.NORMAL else ComponentState.DISABLED,
+                            state = if (!running && (chosen.zones.isNotEmpty() || chosen.apis.isNotEmpty() || chosen.identities.isNotEmpty() || chosen.packs.isNotEmpty()) && blocking == 0) ComponentState.NORMAL else ComponentState.DISABLED,
                             onClick = {
                                 running = true
                                 scope.launch {
@@ -212,7 +223,8 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                                         // Only the zones ticked arrive: an arrival kept for one unticked would name nothing
                                         "arrivals" to arrivals.filterKeys { it in chosen.zones },
                                         "replace_identities" to replaced.filter { it in chosen.identities && shown.held[it] == false },
-                                        "replace_apis" to replacedApis.filter { it in chosen.apis && shown.heldApis[it] == false }
+                                        "replace_apis" to replacedApis.filter { it in chosen.apis && shown.heldApis[it] == false },
+                                        "replace_packs" to replacedPacks.filter { it in chosen.packs && shown.heldPacks[it] == false }
                                     ))
                                     running = false
                                     if (result.isSuccess) {
@@ -224,7 +236,9 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                                             (data["apis_added"] as Number).toInt(), (data["apis_replaced"] as Number).toInt(),
                                             data["other_names"] as Map<String, String>,
                                             data["link_ids"] as List<String>,
-                                            (data["links"] as? Map<*, *>)?.let { app.treelune.core.files.LinkSearch.Report.of(it) })
+                                            (data["links"] as? Map<*, *>)?.let { app.treelune.core.files.LinkSearch.Report.of(it) },
+                                            (data["packs_added"] as Number).toInt(), (data["packs_replaced"] as Number).toInt(),
+                                            (data["packs_missing"] as List<String>))
                                     } else UI.Toast(result.error ?: "", app.treelune.core.ui.Duration.LONG)
                                 }
                             }
@@ -273,6 +287,9 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                     UI.Text(s.shared("share_import_done_identities").format(done.identitiesAdded, done.identitiesReplaced), TextType.CAPTION)
                 if (done.apisAdded + done.apisReplaced > 0)
                     UI.Text(s.shared("share_import_done_apis").format(done.apisAdded, done.apisReplaced), TextType.CAPTION)
+                if (done.packsAdded + done.packsReplaced > 0)
+                    UI.Text(s.shared("share_import_done_packs").format(done.packsAdded, done.packsReplaced), TextType.CAPTION)
+                if (done.packsMissing.isNotEmpty()) UI.Text(s.shared("share_import_packs_missing").format(done.packsMissing.joinToString(", ")), TextType.WARNING)
                 done.otherNames.forEach { (name, arrived) -> UI.Text(s.shared("share_import_done_renamed").format(name, arrived), TextType.CAPTION) }
                 if (done.filesMissing > 0) UI.Text(s.shared("share_import_files_missing").format(done.filesMissing), TextType.WARNING)
                 done.links?.let { app.treelune.core.files.LinkSearchResult(it, done.linkIds) }
@@ -370,5 +387,6 @@ private fun everything(tree: PartTree): PartSelection = PartSelection(
     tree.identities.map { it.id }.toSet(),
     tree.elements.filter { it.kind == PartElement.Kind.TASK }.map { it.id }.toSet(),
     tree.apis.map { it.id }.toSet(),
-    tree.zones.map { it.id }.toSet()
+    tree.zones.map { it.id }.toSet(),
+    tree.packs.map { it.id }.toSet()
 )

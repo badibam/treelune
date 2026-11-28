@@ -8,7 +8,7 @@ import org.json.JSONObject
 /**
  * What is ticked of the app to share (docs/DATA.md, « A part of the app »): zones, and in them tools — each with
  * its entries or without —, variables, routines, Tasks; beside the zones, APIs and identities, each
- * of which may go alone. An element of a zone is kept only with its zone; a zone may be
+ * of which may go alone, and icon packs, each whole. An element of a zone is kept only with its zone; a zone may be
  * kept alone, empty, and with its own details or as a bare holder. The events go with what names them, unticked.
  */
 data class PartSelection(
@@ -24,11 +24,14 @@ data class PartSelection(
      * The zones kept whose own details go too: name, description, appearance, identity and
      * settings. A zone kept without them goes as a bare holder of what is ticked in it (BackupPart.cut).
      */
-    val zoneDetails: Set<String> = emptySet()
+    val zoneDetails: Set<String> = emptySet(),
+    /** The icon packs kept, each whole: none by default */
+    val packs: Set<String> = emptySet()
 ) {
     /**
      * The stored form: `{"zones": [id], "tools": [{"id", "entries"}], "variables": [id],
-     * "routines": [id], "identities": [id], "tasks": [id], "apis": [id], "zone_details": [id]}`.
+     * "routines": [id], "identities": [id], "tasks": [id], "apis": [id], "zone_details": [id],
+     * "icon_packs": [id]}`, the last left out by a selection written before the packs.
      */
     fun toJson(): JSONObject = JSONObject()
         .put("zones", JSONArray(zones.toList()))
@@ -39,6 +42,7 @@ data class PartSelection(
         .put("tasks", JSONArray(tasks.toList()))
         .put("apis", JSONArray(apis.toList()))
         .put("zone_details", JSONArray(zoneDetails.toList()))
+        .put("icon_packs", JSONArray(packs.toList()))
 
     /**
      * The selection cut to what [tree] offers: a selection the connector gives may name what no
@@ -49,7 +53,7 @@ data class PartSelection(
         return PartSelection(zones.filter { id -> tree.zones.any { it.id == id } }.toSet(), tools.filterKeys { it in offered },
             variables.filter { it in offered }.toSet(), routines.filter { it in offered }.toSet(), identities.filter { id -> tree.identities.any { it.id == id } }.toSet(),
             tasks.filter { it in offered }.toSet(), apis.filter { id -> tree.apis.any { it.id == id } }.toSet(),
-            zoneDetails.filter { id -> tree.zones.any { it.id == id } }.toSet())
+            zoneDetails.filter { id -> tree.zones.any { it.id == id } }.toSet(), packs.filter { id -> tree.packs.any { it.id == id } }.toSet())
     }
 
     companion object {
@@ -59,7 +63,8 @@ data class PartSelection(
             val tools = json.getJSONArray("tools").let { array ->
                 (0 until array.length()).associate { array.getJSONObject(it).let { tool -> tool.getString("id") to tool.getBoolean("entries") } }
             }
-            return PartSelection(ids("zones"), tools, ids("variables"), ids("routines"), ids("identities"), ids("tasks"), ids("apis"), ids("zone_details"))
+            val packs = json.optJSONArray("icon_packs")?.let { array -> (0 until array.length()).map { array.getString(it) }.toSet() }.orEmpty()
+            return PartSelection(ids("zones"), tools, ids("variables"), ids("routines"), ids("identities"), ids("tasks"), ids("apis"), ids("zone_details"), packs)
         }
     }
 }
@@ -214,6 +219,8 @@ object BackupPart {
                 .put("events", JSONArray(keptEvents))
                 .put("readouts", JSONArray(keptReadouts))
                 .put("identities", JSONArray(identities.filter { it.getString("id") in selection.identities }))
+                // Each pack ticked goes whole, its files and its credit
+                .put(app.treelune.core.services.BackupService.ICON_PACKS, JSONArray(rows(data, app.treelune.core.services.BackupService.ICON_PACKS).filter { it.getString("id") in selection.packs }))
                 .put("ai_sessions", JSONArray(sessions))
                 .put("session_messages", JSONArray(messages))
                 .put("files", JSONArray(files))

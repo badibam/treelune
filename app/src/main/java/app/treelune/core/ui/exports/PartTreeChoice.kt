@@ -27,7 +27,7 @@ import app.treelune.core.ui.UI
 
 /**
  * The boxes of [tree]: its zones under their home group, each opened on its elements under their
- * tool group, then its APIs; [left] the links from what is ticked to what is not, each said under
+ * tool group, then its APIs, then its icon packs; [left] the links from what is ticked to what is not, each said under
  * its element, a zone's under the zone, an event's under the zone it arrives in, with the event
  * itself when it comes from another zone (PartTree.eventArrivals).
  * Under a zone ticked, [zoneExtra]; under an element ticked, [elementExtra]: what the screen adds
@@ -134,6 +134,17 @@ fun PartTreeChoice(
             tree.apis.forEach { api -> ElementChoice(tree, null, api, selection, onSelection, left, elementExtra) }
         }
     }
+
+    // The icon packs, beside the zones: each goes whole when ticked, none by default
+    if (tree.packs.isNotEmpty()) {
+        UI.Card(type = CardType.SECTION_HEADER) {
+            Box(modifier = Modifier.fillMaxWidth().padding(UI.Space.M)) { UI.Text(s.shared("share_packs_title"), TextType.HEADING) }
+        }
+        Column(modifier = Modifier.padding(horizontal = UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+            UI.Text(s.shared("share_packs_help"), TextType.CAPTION)
+            tree.packs.forEach { pack -> ElementChoice(tree, null, pack, selection, onSelection, left, elementExtra) }
+        }
+    }
 }
 
 /** An element's box, a tool's switch for its entries, and what its links left say; a Task ticked, how it arrives. */
@@ -161,6 +172,7 @@ private fun ElementChoice(
                 PartElement.Kind.IDENTITY -> s.shared("share_element_identity").format(element.name)
                 PartElement.Kind.TASK -> s.shared("share_element_task").format(element.name)
                 PartElement.Kind.API -> s.shared("share_element_api").format(element.name)
+                PartElement.Kind.PACK -> s.shared("share_element_pack").format(element.name)
                 else -> s.shared("share_element_routine").format(element.name)
             }
         )
@@ -252,6 +264,7 @@ internal object Ticks {
                     identities = if (on) selection.identities + sent else selection.identities)
             }
             PartElement.Kind.API -> selection.copy(apis = if (on) selection.apis + element.id else selection.apis - element.id)
+            PartElement.Kind.PACK -> selection.copy(packs = if (on) selection.packs + element.id else selection.packs - element.id)
             else -> {
                 // A routine ticked takes the identity it speaks as, which can be unticked on its own
                 val identity = tree.links.firstOrNull { it.from == PartElement(PartElement.Kind.ROUTINE, element.id) && it.to.kind == PartElement.Kind.IDENTITY }?.to?.id

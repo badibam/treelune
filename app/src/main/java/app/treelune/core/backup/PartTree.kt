@@ -14,13 +14,13 @@ import org.json.JSONObject
  * @property demoLeftOut Whether the backup held the demo, which no part carries (withoutDemo)
  */
 data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: List<Element> = emptyList(), val events: List<Event> = emptyList(),
-                    val demoLeftOut: Boolean = false, val identities: List<Element> = emptyList()) {
+                    val demoLeftOut: Boolean = false, val identities: List<Element> = emptyList(), val packs: List<Element> = emptyList()) {
 
     data class Zone(val id: String, val name: String, val group: String?, val elements: List<Element>)
 
     /**
      * A tool, a variable, a routine, a Task, under the tool group [group] of its zone or none; or
-     * an API or an identity, beside the zones, each once whatever names it.
+     * an API, an identity or an icon pack, beside the zones, each once whatever names it.
      *
      * @property tooltype A tool's type, null for anything else
      * @property entries A tool's number of entries, 0 for anything else
@@ -36,6 +36,7 @@ data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: L
         PartElement.Kind.ENTRIES -> elements.first { it.kind == PartElement.Kind.TOOL && it.id == element.id }.name
         PartElement.Kind.API -> apis.first { it.id == element.id }.name
         PartElement.Kind.IDENTITY -> identities.first { it.id == element.id }.name
+        PartElement.Kind.PACK -> packs.first { it.id == element.id }.name
         PartElement.Kind.EVENT -> events.first { it.id == element.id }.name
         else -> elements.first { it.kind == element.kind && it.id == element.id }.name
     }
@@ -69,6 +70,7 @@ data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: L
         .put("links", JSONArray(links.map { link -> JSONObject().put("from", element(link.from)).put("to", element(link.to)) }))
         .put("apis", JSONArray(apis.map { element(it) }))
         .put("identities", JSONArray(identities.map { element(it) }))
+        .put("icon_packs", JSONArray(packs.map { element(it) }))
         .put("events", JSONArray(events.map { JSONObject().put("id", it.id).put("name", it.name).put("zone_id", it.zoneId) }))
         .put("demo_left_out", demoLeftOut)
 
@@ -91,11 +93,17 @@ data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: L
             apis.filter { !demo(PartElement(PartElement.Kind.API, it.id)) || it.id in called },
             events.filter { it.zoneId !in demoZones },
             demoLeftOut = demoZones.isNotEmpty(),
-            identities = identities.filter { !demo(PartElement(PartElement.Kind.IDENTITY, it.id)) || it.id in spoken }
+            identities = identities.filter { !demo(PartElement(PartElement.Kind.IDENTITY, it.id)) || it.id in spoken },
+            // A pack is the user's: the demo has none
+            packs = packs
         )
     }
 
     companion object {
+
+        /** The name of a pack as a backup holds it (BackupService.iconPacksJson): its pack.json's, its id without one. */
+        fun packName(pack: JSONObject): String = pack.getJSONObject("files").optString(app.treelune.core.icons.IconPacks.PACK_JSON).takeIf { it.isNotEmpty() }
+            ?.let { JSONObject(it).optString("name") }?.takeIf { it.isNotEmpty() } ?: pack.getString("id")
 
         /**
          * The tree of [document], a whole backup at the current version or a part. The zones in
@@ -139,7 +147,10 @@ data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: L
             }, PartLinks.all(document),
                 rows(data, "apis").sortedBy { it.getString("name").lowercase() }.map { Element(PartElement.Kind.API, it.getString("id"), it.getString("name"), null, null, 0) },
                 rows(data, "events").map { Event(it.getString("id"), it.getString("name"), it.getString("zone_id")) },
-                identities = rows(data, "identities").sortedBy { it.getString("name").lowercase() }.map { Element(PartElement.Kind.IDENTITY, it.getString("id"), it.getString("name"), null, null, 0) }).withoutDemo()
+                identities = rows(data, "identities").sortedBy { it.getString("name").lowercase() }.map { Element(PartElement.Kind.IDENTITY, it.getString("id"), it.getString("name"), null, null, 0) },
+                packs = rows(data, app.treelune.core.services.BackupService.ICON_PACKS).map { pack ->
+                    Element(PartElement.Kind.PACK, pack.getString("id"), packName(pack), null, null, 0)
+                }).withoutDemo()
         }
 
         /** The tree in its stored form [json]; one that does not read throws (org.json's JSONException). */
@@ -161,7 +172,8 @@ data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: L
                 (0 until events.length()).map { events.getJSONObject(it) }.map { Event(it.getString("id"), it.getString("name"), it.getString("zone_id")) }
             },
             json.getBoolean("demo_left_out"),
-            json.getJSONArray("identities").let { identities -> (0 until identities.length()).map { treeElement(identities.getJSONObject(it)) } }
+            json.getJSONArray("identities").let { identities -> (0 until identities.length()).map { treeElement(identities.getJSONObject(it)) } },
+            json.optJSONArray("icon_packs")?.let { packs -> (0 until packs.length()).map { treeElement(packs.getJSONObject(it)) } }.orEmpty()
         )
 
         private fun element(element: PartElement): JSONObject = JSONObject().put("kind", element.kind.name).put("id", element.id)

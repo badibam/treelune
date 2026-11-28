@@ -375,7 +375,17 @@ class BackupService(private val context: Context) : ExecutableService {
                         }
                     }.toMap()
                 },
-                "taken_api_names" to database.apiDao().getAll().map { it.name }
+                "taken_api_names" to database.apiDao().getAll().map { it.name },
+                // Each pack of the file the app holds, whether its files are the same
+                "icon_packs" to (document.getJSONObject("data").optJSONArray(ICON_PACKS) ?: JSONArray()).let { rows ->
+                    val store = app.treelune.core.icons.Icons.packs(context)
+                    val held = store.all().map { it.packs.single().id }.toSet()
+                    (0 until rows.length()).map { rows.getJSONObject(it) }.filter { it.getString("id") in held }.associate { pack ->
+                        val files = pack.getJSONObject("files").let { f -> f.keys().asSequence().associateWith { f.getString(it) } }
+                        val own = store.files(pack.getString("id")).mapValues { it.value.toString(Charsets.UTF_8) }
+                        pack.getString("id") to if (files == own) "same" else "different"
+                    }
+                }
             ))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -981,6 +991,7 @@ class BackupService(private val context: Context) : ExecutableService {
             val arrivals = params.optJSONObject("arrivals")?.let { given -> given.keys().asSequence().associateWith { given.getString(it) } }.orEmpty()
             val replaced = params.optJSONArray("replace_identities")?.let { ids -> (0 until ids.length()).map { ids.getString(it) }.toSet() }.orEmpty()
             val replacedApis = params.optJSONArray("replace_apis")?.let { ids -> (0 until ids.length()).map { ids.getString(it) }.toSet() }.orEmpty()
+            val replacedPacks = params.optJSONArray("replace_packs")?.let { ids -> (0 until ids.length()).map { ids.getString(it) }.toSet() }.orEmpty()
             val part = try {
                 app.treelune.core.backup.BackupPart.cut(document, selection, app.treelune.core.secrets.SecretSettings.names(app.treelune.core.apis.ApiSettings.nodes(context)), ::holderName)
             } catch (e: IllegalArgumentException) {
@@ -998,6 +1009,18 @@ class BackupService(private val context: Context) : ExecutableService {
                 LogManager.service("Part import refused: ${e.message}", "ERROR")
                 return OperationResult.error(s.shared("share_import_refused").format(e.message ?: ""))
             }
+            // The packs ticked: one the app lacks added, one it holds kept unless chosen to be replaced
+            val store = app.treelune.core.icons.Icons.packs(context)
+            val heldPacks = store.all().map { it.packs.single().id }.toSet()
+            val arrivingPacks = part.getJSONObject("data").optJSONArray(ICON_PACKS) ?: JSONArray()
+            val packIds = (0 until arrivingPacks.length()).map { arrivingPacks.getJSONObject(it).getString("id") }
+            writeIconPacks(arrivingPacks) { it in replacedPacks }
+            // The packs what arrived uses and the app still lacks, by their ids, named in the report:
+            // their icons show as two letters until they come, their stored names already right
+            val nowHeld = store.all().map { it.packs.single().id }.toSet()
+            val packsMissing = Regex("\"icon(?:_name)?\\\\?\":\\\\?\"([a-z0-9-]+)/[a-z0-9-]+").findAll(part.getJSONObject("data").toString())
+                .map { it.groupValues[1] }.distinct().filter { it !in nowHeld }.toList()
+
             // The links that arrived look for their files; the import is done whatever they find
             val arrivedLinks = AppDatabase.getDatabase(context).fileDao().getLinked().map { it.id }.filter { it !in linksBefore }
             val links = if (arrivedLinks.isEmpty()) null
@@ -1014,6 +1037,9 @@ class BackupService(private val context: Context) : ExecutableService {
                 "identities_replaced" to report.identitiesReplaced,
                 "apis_added" to report.apisAdded,
                 "apis_replaced" to report.apisReplaced,
+                "packs_added" to packIds.count { it !in heldPacks },
+                "packs_replaced" to packIds.count { it in heldPacks && it in replacedPacks },
+                "packs_missing" to packsMissing,
                 "other_names" to report.otherNames,
                 "link_ids" to arrivedLinks
             ) + (links?.let { mapOf("links" to it.toMap()) } ?: emptyMap()))

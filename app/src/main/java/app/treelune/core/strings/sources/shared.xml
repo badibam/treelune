@@ -3600,4 +3600,12 @@
     <string name="icon_uses_routines">the routines %1$s</string>
     <string name="icon_uses_identities">the identities %1$s</string>
     <string name="icon_pack_refused">%1$d files were not imported:</string>
+    <string name="share_packs_title">Icon packs</string>
+    <string name="share_packs_help">A pack goes whole, its icons and its credit. Left out, what uses its icons shows two letters until the pack arrives.</string>
+    <string name="share_element_pack">Pack “%1$s”</string>
+    <string name="share_link_pack">“%1$s” uses icons of “%2$s”: without the pack, they show two letters.</string>
+    <string name="share_import_pack_differs">The app has this pack, different: kept, unless replaced.</string>
+    <string name="share_import_pack_replace">Replace mine</string>
+    <string name="share_import_done_packs">Icon packs: %1$d added, %2$d replaced.</string>
+    <string name="share_import_packs_missing">Icons of packs the app lacks, shown as two letters until they come: %1$s.</string>
 </resources>
