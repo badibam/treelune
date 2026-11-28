@@ -130,7 +130,7 @@ object AICommands {
         query("CURRENT_DATETIME"),
         query("DESIGN_GUIDE"),
         query("SCHEMA", p("tooltype", "string"), p("tool_instance_id", "string"), p("id", "string")),
-        query("ICONS", p("categories", "array"), p("query", "array")),
+        query("ICONS", p("categories", "array"), p("query", "array"), p("pack", "string")),
         query("APP_CONFIG", p("category", "string", true)),
         query("IDENTITIES"),
         query("IDENTITY", p("id", "string", true), p("language", "string")),

@@ -3572,4 +3572,9 @@
     <string name="icon_pack_error_name">An icon\'s file name gives no name: letters or digits are needed.</string>
     <string name="icon_pack_error_last">It is the pack\'s last icon: delete the pack instead.</string>
     <string name="icon_pack_error_unknown">There is no pack “%1$s”.</string>
+    <string name="icon_pack_error_read">The file “%1$s” cannot be read.</string>
+    <string name="action_verbalize_icon_packs_read">Read the icon packs</string>
+    <string name="action_verbalize_icon_packs_write">Change an icon pack</string>
+    <string name="icon_source_all">All</string>
+    <string name="icon_packs_title">Packs</string>
 </resources>

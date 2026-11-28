@@ -415,7 +415,7 @@ object CommandTransformer {
      * lists go through as given, and the service refuses what is not a list.
      */
     private fun transformIconsCommand(command: DataCommand): ExecutableCommand {
-        val searchParams = command.params.filterKeys { it == "categories" || it == "query" }
+        val searchParams = command.params.filterKeys { it == "categories" || it == "query" || it == "pack" }
         return ExecutableCommand(
             resource = "icons",
             operation = if (searchParams.isEmpty()) "overview" else "search",

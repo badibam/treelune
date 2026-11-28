@@ -3572,4 +3572,9 @@
     <string name="icon_pack_error_name">Le nom de fichier d\'une icône ne donne pas de nom : il faut des lettres ou des chiffres.</string>
     <string name="icon_pack_error_last">C\'est la dernière icône du pack : supprime plutôt le pack.</string>
     <string name="icon_pack_error_unknown">Il n\'y a pas de pack « %1$s ».</string>
+    <string name="icon_pack_error_read">Le fichier « %1$s » ne se lit pas.</string>
+    <string name="action_verbalize_icon_packs_read">Lire les packs d\'icônes</string>
+    <string name="action_verbalize_icon_packs_write">Modifier un pack d\'icônes</string>
+    <string name="icon_source_all">Toutes</string>
+    <string name="icon_packs_title">Packs</string>
 </resources>

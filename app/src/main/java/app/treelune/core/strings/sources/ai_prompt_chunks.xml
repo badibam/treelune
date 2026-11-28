@@ -522,19 +522,20 @@ Retrieves a JSON schema, asked for by what it describes. A tool type's schema, i
 - `id` (string, optional): any other schema, by its name (`zone_config`, `field_type_TEXT`, `communication_module`)]]></string>
     <string name="ai_command_icons"><![CDATA[### ICONS
 
-Searches the icons a zone or a tool can take.
+Searches the icons a zone or a tool can take: Lucide\'s, built in, and those of the packs the user imported.
 
-**Parameters** (both optional):
+**Parameters** (all optional):
 
-- `categories` (array, optional): category ids, as strings; an icon in any of them matches
-- `query` (array, optional): words, as strings, searched in the icon names and tags, in English; an icon holding any of them matches, one holding several ranks higher. Give synonyms: `["weight", "scale", "balance"]`
+- `categories` (array, optional): category ids, as strings; an icon in any of them matches. A pack\'s are prefixed by its id (`tabler/sport`)
+- `query` (array, optional): words, as strings, searched in the icon names and tags, in English; an icon holding any of them matches, one holding several ranks higher. Give synonyms: `["weight", "scale", "balance"]`. A pack whose words are in another language is found badly by English ones
+- `pack` (string, optional): a pack\'s id, `lucide` for the built-in one; the search within it alone
 
 **Returns**:
 
-- Without parameters: `total`, the `categories` (`id`, `count`) and `max_results`. No icon is listed.
-- With parameters: at most `max_results` `icons` (`name`, `tags`), best first; `total`; `truncated`; and `count_by_category`, which says where to narrow a search too wide to list.
+- Without parameters: `total`, the `packs` (`id`, `name`, `count`), the `categories` (`id`, `count`) and `max_results`. No icon is listed.
+- With parameters: at most `max_results` `icons` (`name`, `tags`), Lucide\'s first, best first; `total`; `truncated`; `count_by_category` and `count_by_pack`, which say where to narrow a search too wide to list.
 
-Both parameters together: an icon must match both.]]></string>
+An icon\'s `name` is the one to store as `icon_name`: Lucide\'s bare, a pack\'s with its id (`tabler/barbell`). Parameters together: an icon must match each.]]></string>
     <string name="ai_command_app_config"><![CDATA[### APP_CONFIG
 
 Reads the settings of a category of the app open to you.
