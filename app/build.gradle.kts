@@ -320,13 +320,28 @@ tasks.named("preBuild") {
     dependsOn("generateStringResources")
 }
 
-// The app's own SQLite built for the computer the tests run on (Linux x64): the Android build
-// only holds the phone's, and its loader takes a file named by the two properties set below
+// The app's own SQLite built for the computer the tests run on: the Android build only holds the
+// phone's, and its loader takes a file named by the two properties set below. The JVM package
+// holds one per platform, under natives/<platform>/; one it does not hold fails the build, named.
+val hostSqliteNative: Pair<String, String> = run {
+    val os = System.getProperty("os.name").lowercase()
+    val arch = when (val a = System.getProperty("os.arch").lowercase()) {
+        "amd64", "x86_64" -> "x64"
+        "aarch64", "arm64" -> "arm64"
+        else -> a
+    }
+    when {
+        os.contains("linux") && arch in setOf("x64", "arm64") -> "linux_$arch" to "libsqliteJni.so"
+        os.contains("mac") && arch in setOf("x64", "arm64") -> "osx_$arch" to "libsqliteJni.dylib"
+        os.contains("windows") && arch == "x64" -> "windows_x64" to "sqliteJni.dll"
+        else -> throw GradleException("No SQLite for the tests on this computer: ${System.getProperty("os.name")} ${System.getProperty("os.arch")}")
+    }
+}
 val hostSqlite: Configuration by configurations.creating { isTransitive = false }
 val hostSqliteDir = layout.buildDirectory.dir("host-sqlite")
 val extractHostSqlite by tasks.registering(Copy::class) {
     from({ zipTree(hostSqlite.singleFile) }) {
-        include("natives/linux_x64/libsqliteJni.so")
+        include("natives/${hostSqliteNative.first}/${hostSqliteNative.second}")
         eachFile { path = name }
     }
     includeEmptyDirs = false
@@ -384,7 +399,7 @@ dependencies {
 tasks.withType<Test>().configureEach {
     dependsOn(extractHostSqlite)
     systemProperty("androidx.sqlite.driver.bundled.path", hostSqliteDir.get().asFile.absolutePath)
-    systemProperty("androidx.sqlite.driver.bundled.name", "libsqliteJni.so")
+    systemProperty("androidx.sqlite.driver.bundled.name", hostSqliteNative.second)
     inputs.dir("src/main/assets/icons")
     inputs.dir("src/main/assets/demo")
     inputs.dir("src/main/res/drawable")
