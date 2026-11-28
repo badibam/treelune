@@ -101,12 +101,12 @@ fun rememberQuestionnaireTile(tool: ToolInstance, open: (app.treelune.core.tools
                 }
             }
 
-            // In icons: fill in — the oldest entry waiting, else a passing on demand
+            // Its one gesture, fill: the oldest entry waiting, else a passing on demand
 
             @Composable
-            override fun Second() {
-                val loaded = passings ?: return
-                app.treelune.core.ui.components.IconGesture(app.treelune.core.ui.ButtonAction.FILL) {
+            override fun Gesture(name: String): app.treelune.core.gestures.GesturePlay? {
+                val loaded = passings ?: return null
+                return app.treelune.core.gestures.GesturePlay(app.treelune.core.ui.ButtonAction.FILL) {
                     open(loaded.oldestToFill?.let { app.treelune.core.tools.OpenAt.Entry(it) } ?: app.treelune.core.tools.OpenAt.New)
                 }
             }

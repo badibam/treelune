@@ -58,6 +58,11 @@
     <string name="usage_entry_updated">Entrée modifiée</string>
     <string name="usage_entry_deleted">Entrée supprimée</string>
     <string name="usage_entry_saved">Entrée sauvegardée</string>
+    <string name="gesture_free_entry">Saisie libre</string>
+    <string name="gesture_shortcut_add">« %1$s », son +</string>
+    <string name="gesture_shortcut_timer">« %1$s », démarré ou arrêté</string>
+    <string name="gesture_shortcut_edit">« %1$s », son crayon</string>
+    <string name="gesture_gone">Ce Suivi n\'a plus de premier raccourci : choisis un autre geste dans les réglages de la pièce.</string>
     <string name="tile_no_entry">Aucune entrée</string>
     <string name="usage_no_entries">Aucune entrée enregistrée</string>
     <string name="usage_custom_date">Date personnalisée</string>

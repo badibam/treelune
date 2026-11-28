@@ -90,10 +90,10 @@ fun rememberNotesTile(tool: ToolInstance, open: (OpenAt) -> Unit): ToolTile {
                 }
             }
 
-            // In icons: + writes a new entry, as the summary's button does
+            // Its one gesture, add: a new entry, as the summary's button does
 
             @Composable
-            override fun Second() = app.treelune.core.ui.components.IconGesture(app.treelune.core.ui.ButtonAction.ADD) { open(OpenAt.New) }
+            override fun Gesture(name: String) = app.treelune.core.gestures.GesturePlay(app.treelune.core.ui.ButtonAction.ADD) { open(OpenAt.New) }
 
             @Composable
             override fun Body(room: app.treelune.core.look.TileSize.Room) {

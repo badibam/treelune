@@ -134,6 +134,20 @@ interface ToolTypeContract {
     val tileSecond: IconSecond get() = IconSecond.NONE
 
     /**
+     * The gestures a piece of it may show (docs/BRICKS.md, « Gesture »), as [config] makes them,
+     * each doing something different: none by default. A type with gestures has [tileSecond]
+     * [IconSecond.GESTURE], and its tile plays them (ToolTile.Gesture).
+     */
+    fun gestures(config: JSONObject, context: Context): List<app.treelune.core.gestures.Gesture> = emptyList()
+
+    /**
+     * The gesture a piece of it receives when it starts to show one, written then and never
+     * computed at drawing: the first of [gestures] by default. The first of [gestures] is also
+     * the one its own tile in a section shows, which has no piece to hold a choice.
+     */
+    fun defaultGesture(config: JSONObject, context: Context): app.treelune.core.gestures.Gesture? = gestures(config, context).firstOrNull()
+
+    /**
      * Whether its tile has a summary (ToolTile.Summary). Without one, its tile is laid as a zone's:
      * its header alone on its first row, its body on every row under it (TileSize.bodyWithoutSummary),
      * its glance still beside its header 4×1. For a tool whose body says it all (a schema).

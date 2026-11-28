@@ -1,5 +1,6 @@
 package app.treelune.themes.retro
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -74,6 +75,8 @@ internal fun Framed(
     fillContent: Boolean = false,
     filled: Boolean = false,
     off: Boolean = false,
+    /** The inside's colour of a [filled] frame, in place of the dim ink: a gesture in its tool's colour. */
+    fillColor: Color? = null,
     /** A motif laid inside the frame, over its fill, from the panel's corner (docs/THEMES.md, « What a theme is in the app »); none when null. */
     texture: androidx.compose.ui.graphics.Brush? = null,
     content: @Composable BoxScope.() -> Unit,
@@ -83,7 +86,7 @@ internal fun Framed(
     val swapped = pressed || LocalRetroLifted.current
     val outer = (if (off) surface.dim else if (swapped) surface.borderInner else surface.borderOuter).srgb
     val inner = (if (off) surface.dim else if (swapped) surface.borderOuter else surface.borderInner).srgb
-    val fill = (if (filled) surface.dim else surface.ground).srgb
+    val fill = if (filled) fillColor ?: surface.dim.srgb else surface.ground.srgb
     val measurer = rememberTextMeasurer()
     val style = grid.text
     val tile = grid.cellPx

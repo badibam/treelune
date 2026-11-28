@@ -83,10 +83,10 @@ fun rememberAgendaTile(tool: ToolInstance, open: (OpenAt) -> Unit): ToolTile {
                 }
             }
 
-            // In icons: + opens a new event on the calendar's page
+            // Its one gesture, add: a new event on the calendar's page
 
             @Composable
-            override fun Second() = app.treelune.core.ui.components.IconGesture(app.treelune.core.ui.ButtonAction.ADD) { open(OpenAt.New) }
+            override fun Gesture(name: String) = app.treelune.core.gestures.GesturePlay(app.treelune.core.ui.ButtonAction.ADD) { open(OpenAt.New) }
 
             @Composable
             override fun Body(room: app.treelune.core.look.TileSize.Room) {

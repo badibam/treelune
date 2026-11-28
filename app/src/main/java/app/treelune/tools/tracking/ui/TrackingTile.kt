@@ -30,6 +30,7 @@ import app.treelune.core.utils.DataChangeEvent
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.FormatUtils
 import app.treelune.core.utils.LogManager
+import app.treelune.tools.tracking.TrackingGestures
 import app.treelune.tools.tracking.TrackingKind
 import app.treelune.tools.tracking.TrackingShortcut
 import org.json.JSONObject
@@ -128,12 +129,29 @@ fun rememberTrackingTile(tool: ToolInstance): ToolTile {
                 }
             }
 
-            // In icons: + opens the free entry, no shortcut
+            // The gesture a piece names (TrackingGestures): the free entry, or the first
+            // shortcut's « + » or pencil, as the tool's screen does them; one the config no longer
+            // offers (its shortcut gone) says so when touched
 
             @Composable
-            override fun Second() {
+            override fun Gesture(name: String): app.treelune.core.gestures.GesturePlay? {
+                if (!loaded) return null
                 actions.Dialog()
-                app.treelune.core.ui.components.IconGesture(ButtonAction.ADD) { actions.openFreeEntry() }
+                val enabled = !actions.isSaving
+                val first = actions.shortcuts.firstOrNull()
+                val gone = { action: ButtonAction ->
+                    app.treelune.core.gestures.GesturePlay(action) {
+                        UI.Toast(Strings.`for`(tool = "tracking", context = context).tool("gesture_gone"), app.treelune.core.ui.Duration.LONG)
+                    }
+                }
+                return when (name) {
+                    TrackingGestures.FREE_ENTRY -> app.treelune.core.gestures.GesturePlay(ButtonAction.ADD, enabled) { actions.openFreeEntry() }
+                    TrackingGestures.SHORTCUT_ADD -> first?.let { actions.shortcutAdd(it, running) }
+                        ?.let { (action, touch) -> app.treelune.core.gestures.GesturePlay(action, enabled, touch) } ?: gone(ButtonAction.ADD)
+                    TrackingGestures.SHORTCUT_EDIT -> first?.takeIf { TrackingGestures.editOffered(actions.kind, it) }
+                        ?.let { shortcut -> app.treelune.core.gestures.GesturePlay(ButtonAction.EDIT, enabled) { actions.editShortcut(shortcut) } } ?: gone(ButtonAction.EDIT)
+                    else -> gone(ButtonAction.ADD)
+                }
             }
 
             @Composable

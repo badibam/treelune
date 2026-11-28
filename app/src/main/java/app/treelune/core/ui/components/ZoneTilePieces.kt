@@ -64,6 +64,12 @@ val LocalZonePiece = androidx.compose.runtime.staticCompositionLocalOf { false }
 /** Whether the piece drawn here in one cell shows its second cell under its icon ([stacked]). */
 val LocalStackedPiece = androidx.compose.runtime.staticCompositionLocalOf { false }
 
+/** The gesture the piece drawn here names (TilePieces.Piece.gesture), null outside a piece or for a piece without one. */
+val LocalPieceGesture = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
+
+/** Whether the piece drawn here is of the form `acts`: its icon plays its gesture (UI.LookCard). */
+val LocalPieceActs = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 /** What a piece of a zone's tile does when touched, from the home screen: what its own tile does in its zone. */
 @Composable
 fun PieceContent(tile: SectionTile, zoneId: String, stacked: Boolean = false) {

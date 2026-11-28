@@ -150,6 +150,34 @@ class TrackingActions internal constructor(
     fun openFreeEntry(timestamp: Long? = null) =
         openDialog(if (shortcuts.isEmpty()) config.optString("name") else "", null, null, nameEditable = true, offerShortcut = true, timestamp = timestamp)
 
+    /**
+     * What [shortcut]'s « + » does, at [timestamp] or now: its button and its touch — saved at
+     * once, its form, its stopwatch started, or stopped when it runs among [running]. Null for a
+     * yes/no, whose two buttons stand in its place (TrackingGestures.addOpens).
+     */
+    fun shortcutAdd(shortcut: TrackingShortcut, running: List<RunningEntry>, timestamp: Long? = null): Pair<ButtonAction, () -> Unit>? = when (kind) {
+        TrackingKind.NUMERIC -> ButtonAction.ADD to {
+            if (shortcut.value != null) quickSave(shortcut.name, shortcut.value, shortcut.unit, timestamp, extraOf(shortcut))
+            else openDialog(shortcut.name, null, shortcut.unit, nameEditable = false, offerShortcut = false, timestamp = timestamp, extra = extraOf(shortcut))
+        }
+        TrackingKind.BOOLEAN -> null
+        TrackingKind.TIMER -> running.firstOrNull { it.name == shortcut.name }
+            ?.let { entry -> ButtonAction.STOP to { stop(entry) } }
+            ?: (ButtonAction.START to { start(shortcut.name, extraOf(shortcut)) })
+        TrackingKind.OCCURRENCE -> ButtonAction.ADD to { quickSave(shortcut.name, null, null, timestamp, extraOf(shortcut)) }
+        TrackingKind.SCALE, TrackingKind.CHOICE, TrackingKind.TEXT -> ButtonAction.ADD to {
+            openDialog(shortcut.name, null, null, nameEditable = false, offerShortcut = false, timestamp = timestamp, extra = extraOf(shortcut))
+        }
+    }
+
+    /** Whether a shortcut has a pencil on the tool's screen: a number, a yes/no, an occurrence. */
+    val shortcutsEdit: Boolean get() = kind == TrackingKind.NUMERIC || kind == TrackingKind.BOOLEAN || kind == TrackingKind.OCCURRENCE
+
+    /** [shortcut]'s pencil, at [timestamp] or now: its form prefilled, to change its value or its fields first. */
+    fun editShortcut(shortcut: TrackingShortcut, timestamp: Long? = null) =
+        openDialog(shortcut.name, shortcut.value.takeIf { kind == TrackingKind.NUMERIC }, shortcut.unit.takeIf { kind == TrackingKind.NUMERIC },
+            nameEditable = false, offerShortcut = false, timestamp = timestamp, extra = extraOf(shortcut))
+
     fun stop(entry: RunningEntry) = save {
         val result = coordinator.processUserAction("tool_data.stop_duration", mapOf("id" to entry.id, "container" to "data", "field" to "value"))
         if (!result.isSuccess) UI.Toast(result.error ?: s.tool("error_entry_update_failed"), Duration.LONG)
@@ -298,29 +326,16 @@ fun ShortcutButtons(actions: TrackingActions, shortcut: TrackingShortcut, runnin
     val s = remember { Strings.`for`(tool = "tracking", context = context) }
     val enabled = !actions.isSaving
     Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.XS), verticalAlignment = Alignment.CenterVertically) {
-        when (actions.kind) {
-            TrackingKind.NUMERIC -> QuickButton(ButtonAction.ADD, enabled) {
-                if (shortcut.value != null) actions.quickSave(shortcut.name, shortcut.value, shortcut.unit, timestamp, actions.extraOf(shortcut))
-                else actions.openDialog(shortcut.name, null, shortcut.unit, nameEditable = false, offerShortcut = false, timestamp = timestamp, extra = actions.extraOf(shortcut))
-            }
-            TrackingKind.BOOLEAN -> {
-                val labels = actions.valueField?.config
-                TextButton(labels?.get("true_label") as? String ?: s.shared("label_yes"), enabled) { actions.quickSave(shortcut.name, true, null, timestamp, actions.extraOf(shortcut)) }
-                TextButton(labels?.get("false_label") as? String ?: s.shared("label_no"), enabled) { actions.quickSave(shortcut.name, false, null, timestamp, actions.extraOf(shortcut)) }
-            }
-            TrackingKind.TIMER -> {
-                val entry = running.firstOrNull { it.name == shortcut.name }
-                if (entry != null) {
-                    if (withElapsed) ElapsedText(entry, actions.valueField?.config, s)
-                    QuickButton(ButtonAction.STOP, enabled) { actions.stop(entry) }
-                } else {
-                    QuickButton(ButtonAction.START, enabled) { actions.start(shortcut.name, actions.extraOf(shortcut)) }
-                }
-            }
-            TrackingKind.OCCURRENCE -> QuickButton(ButtonAction.ADD, enabled) { actions.quickSave(shortcut.name, null, null, timestamp, actions.extraOf(shortcut)) }
-            TrackingKind.SCALE, TrackingKind.CHOICE, TrackingKind.TEXT -> QuickButton(ButtonAction.ADD, enabled) {
-                actions.openDialog(shortcut.name, null, null, nameEditable = false, offerShortcut = false, timestamp = timestamp, extra = actions.extraOf(shortcut))
-            }
+        val add = actions.shortcutAdd(shortcut, running, timestamp)
+        if (add == null) {
+            // A yes/no: its two answers, each saved at once
+            val labels = actions.valueField?.config
+            TextButton(labels?.get("true_label") as? String ?: s.shared("label_yes"), enabled) { actions.quickSave(shortcut.name, true, null, timestamp, actions.extraOf(shortcut)) }
+            TextButton(labels?.get("false_label") as? String ?: s.shared("label_no"), enabled) { actions.quickSave(shortcut.name, false, null, timestamp, actions.extraOf(shortcut)) }
+        } else {
+            // A running stopwatch's time before its stop button
+            if (withElapsed && actions.kind == TrackingKind.TIMER) running.firstOrNull { it.name == shortcut.name }?.let { ElapsedText(it, actions.valueField?.config, s) }
+            QuickButton(add.first, enabled, add.second)
         }
     }
 }

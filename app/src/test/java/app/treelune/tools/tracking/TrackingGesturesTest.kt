@@ -1,0 +1,64 @@
+package app.treelune.tools.tracking
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/**
+ * The gestures a Tracking's piece may show (docs/TOOLS.md, « Tracking »): the free entry always,
+ * then the first shortcut's « + » and pencil, each only when it does something the others do not;
+ * a piece receives the « + » when there is a shortcut, the free entry otherwise.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class TrackingGesturesTest {
+
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+
+    private fun config(type: String, vararg shortcuts: JSONObject) =
+        JSONObject().put("type", type).put("items", JSONArray(shortcuts.toList()))
+
+    private fun names(config: JSONObject) = TrackingGestures.of(config, context).map { it.name }
+
+    private val free = TrackingGestures.FREE_ENTRY
+    private val add = TrackingGestures.SHORTCUT_ADD
+    private val edit = TrackingGestures.SHORTCUT_EDIT
+
+    @Test
+    fun `without a shortcut, the free entry alone`() {
+        assertEquals(listOf(free), names(config("numeric")))
+        assertEquals(free, TrackingGestures.default(config("numeric"), context).name)
+    }
+
+    @Test
+    fun `each kind offers what its first shortcut does differently`() {
+        val named = JSONObject().put("name", "Coffee")
+        assertEquals(listOf(free, add, edit), names(config("numeric", JSONObject().put("name", "Coffee").put("value", 1))))
+        assertEquals(listOf(free, add), names(config("numeric", named)))
+        assertEquals(listOf(free, add, edit), names(config("occurrence", named)))
+        assertEquals(listOf(free, add), names(config("timer", named)))
+        assertEquals(listOf(free, add), names(config("scale", named)))
+        assertEquals(listOf(free, add), names(config("text", named)))
+        // A yes/no's Yes and No are not offered
+        assertEquals(listOf(free, edit), names(config("boolean", named)))
+    }
+
+    @Test
+    fun `a piece receives the first shortcut's plus when it has one`() {
+        val named = JSONObject().put("name", "Coffee")
+        assertEquals(add, TrackingGestures.default(config("occurrence", named), context).name)
+        assertEquals(free, TrackingGestures.default(config("boolean", named), context).name)
+    }
+
+    @Test
+    fun `what opens something is said, for a widget`() {
+        val gestures = TrackingGestures.of(config("numeric", JSONObject().put("name", "Coffee").put("value", 1)), context).associate { it.name to it.opens }
+        assertEquals(mapOf(free to true, add to false, edit to true), gestures)
+    }
+}

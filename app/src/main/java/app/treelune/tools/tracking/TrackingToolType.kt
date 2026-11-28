@@ -215,6 +215,10 @@ object TrackingToolType : ToolTypeContract {
      */
     override val tileSecond = app.treelune.core.tools.IconSecond.GESTURE
 
+    override fun gestures(config: JSONObject, context: Context) = TrackingGestures.of(config, context)
+
+    override fun defaultGesture(config: JSONObject, context: Context) = TrackingGestures.default(config, context)
+
     @Composable
     override fun rememberTile(tool: app.treelune.core.database.entities.ToolInstance, open: (app.treelune.core.tools.OpenAt) -> Unit): app.treelune.core.tools.ToolTile =
         app.treelune.tools.tracking.ui.rememberTrackingTile(tool)

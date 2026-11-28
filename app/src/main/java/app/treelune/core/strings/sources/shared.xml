@@ -2354,6 +2354,9 @@
     <string name="zone_schema_tile_pieces_icons">Whether the tile draws its pieces in icons, each its icon or with its summary its icon and its second cell, rather than in text; 4 wide, they start beside the zone\'s name</string>
     <string name="label_zone_tile_piece">Piece</string>
     <string name="label_zone_tile_piece_summary">With its summary</string>
+    <string name="gesture_add">New entry</string>
+    <string name="gesture_fill">Fill in</string>
+    <string name="gesture_start">Start</string>
     <string name="zone_schema_tile_pieces">The pieces of the zone its tile shows, in order, to reach them without opening the zone. In icons, after the zone\'s icon, each takes one cell (its icon, which opens it), two with its summary (its icon and its gesture or state); what does not fit is not shown. With text, they are the tile\'s body, each drawn as its own tile: with its summary 4×1 in a zone 4 wide and 2×2 in a zone 2 wide, without it 2×1; what does not fit is counted (“+2”). Empty or absent: none</string>
     <string name="zone_schema_tile_piece">One piece of the zone\'s tile</string>
     <string name="zone_schema_tile_piece_id">The id of a piece of this zone: a tool, a variable, a routine, a Task or a readout</string>

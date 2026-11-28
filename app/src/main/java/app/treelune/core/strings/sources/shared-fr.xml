@@ -2354,6 +2354,9 @@
     <string name="zone_schema_tile_pieces_icons">Si la tuile dessine ses pièces en icônes, chacune son icône ou avec son résumé son icône et sa seconde case, plutôt qu\'en texte ; en pleine largeur, elles commencent à côté du nom de la zone</string>
     <string name="label_zone_tile_piece">Pièce</string>
     <string name="label_zone_tile_piece_summary">Avec son résumé</string>
+    <string name="gesture_add">Nouvelle entrée</string>
+    <string name="gesture_fill">Remplir</string>
+    <string name="gesture_start">Démarrer</string>
     <string name="zone_schema_tile_pieces">Les pièces de la zone que montre sa tuile, dans l\'ordre, pour les atteindre sans ouvrir la zone. En icônes, après l\'icône de la zone, chacune prend une case (son icône, qui l\'ouvre), deux avec son résumé (son icône et son geste ou son état) ; ce qui ne tient pas n\'est pas montré. En texte, elles sont le corps de la tuile, chacune dessinée comme sa tuile : avec son résumé en 4×1 dans une zone de largeur 4 et en 2×2 dans une zone de largeur 2, sans en 2×1 ; ce qui ne tient pas est compté (« +2 »). Vide ou absente : aucune</string>
     <string name="zone_schema_tile_piece">Une pièce de la tuile de la zone</string>
     <string name="zone_schema_tile_piece_id">L\'identifiant d\'une pièce de cette zone : un outil, une variable, une routine, une Tâche ou un Repère</string>

@@ -105,6 +105,18 @@ object UI {
         }
     }
 
+    /**
+     * A gesture's button on a tile's second cell (docs/BRICKS.md, « Gesture »), in the tool's
+     * [color] as the theme draws it (ThemeContract.GestureButton).
+     */
+    @Composable
+    fun GestureButton(play: app.treelune.core.gestures.GesturePlay, color: TagColor?) {
+        val sound = rememberUISound()
+        RefusedWhenDisabled(play.enabled) {
+            CurrentTheme.current.GestureButton(play.action, color, play.enabled) { play.action.signal()?.let(sound); play.onTouch() }
+        }
+    }
+
     /** A button floating over the content, on a fill of its own (ThemeContract.FloatingButton). */
     @Composable
     fun FloatingButton(action: ButtonAction, onClick: () -> Unit) {
@@ -743,12 +755,12 @@ object UI {
      * tile (LocalZonePiece) takes two thirds of it, which tells the zone's own icon from its pieces'.
      */
     @Composable
-    fun TileIcon(iconName: String?, iconColor: TagColor?, waiting: Boolean, running: Boolean) {
+    fun TileIcon(iconName: String?, iconColor: TagColor?, waiting: Boolean, running: Boolean, acting: ButtonAction? = null) {
         val full = (app.treelune.core.ui.components.LocalGridIconRow.current - CurrentTheme.current.tileFrame(app.treelune.core.look.TileSize.Icon)) / 2
         val piece = app.treelune.core.ui.components.LocalZonePiece.current
         Box(modifier = Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
             MarkedIcon(iconName, iconColor, waiting, running, if (piece) full * 2f / 3 else full,
-                if (piece) app.treelune.core.themes.SmallIcon.PIECE else null)
+                if (piece) app.treelune.core.themes.SmallIcon.PIECE else null, acting)
         }
     }
 
@@ -798,18 +810,27 @@ object UI {
      * waiting at the top, a stopwatch running at the bottom. The marks show without an icon too.
      * The theme may set the icon on a badge larger than [size] (ItemIcon), which the marks follow.
      * The marks are drawn on the icon (CurrentTheme.LocalOnTileIcon): the icon does not grow with
-     * the size step, so neither do they, and they keep covering the same part of it.
+     * the size step, so neither do they, and they keep covering the same part of it. An icon that
+     * acts ([acting], a piece of the form `acts`) bears its gesture's mark at the bottom left, in
+     * its colour (ThemeContract.ActionMark): what the touch does, not only that it acts.
      */
     @Composable
-    fun MarkedIcon(iconName: String?, iconColor: TagColor?, waiting: Boolean, running: Boolean, size: Dp = 24.dp, small: app.treelune.core.themes.SmallIcon? = null) {
+    fun MarkedIcon(iconName: String?, iconColor: TagColor?, waiting: Boolean, running: Boolean, size: Dp = 24.dp, small: app.treelune.core.themes.SmallIcon? = null,
+                   acting: ButtonAction? = null) {
         Box(modifier = Modifier.defaultMinSize(minWidth = size, minHeight = size)) {
             if (!iconName.isNullOrBlank()) ItemIcon(iconName, iconColor, size, small)
             androidx.compose.runtime.CompositionLocalProvider(CurrentTheme.LocalOnTileIcon provides true) {
                 if (waiting) Box(modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp)) { WaitingMark() }
                 if (running) Box(modifier = Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp)) { RunningMark() }
+                if (acting != null) Box(modifier = Modifier.align(Alignment.BottomStart).offset(x = (-4).dp, y = 4.dp)) {
+                    CurrentTheme.current.ActionMark(acting, size * ACTION_MARK_SCALE, iconColor)
+                }
             }
         }
     }
+
+    /** An action mark's size against its icon's. */
+    private const val ACTION_MARK_SCALE = 0.45f
 
     /**
      * A zone's tile on the home screen (LookCard, in the theme's zone frame): its icon, or its
@@ -943,9 +964,18 @@ object UI {
             body = { room ->
                 androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.components.LocalItemLayout provides items) { tile.Body(room) }
             },
-            // In icons, what its summary says without words
-            second = if (toolType.tileSecond == app.treelune.core.tools.IconSecond.NONE) null else ({ tile.Second() }),
-            secondWaits = toolType.tileSecond == app.treelune.core.tools.IconSecond.WAITING
+            // In icons, what its summary says without words: its state, or its gesture, the one
+            // its piece names or, its own tile in a section, the first its type offers
+            second = when (toolType.tileSecond) {
+                app.treelune.core.tools.IconSecond.STATE, app.treelune.core.tools.IconSecond.WAITING -> ({ tile.Second() })
+                else -> null
+            },
+            secondWaits = toolType.tileSecond == app.treelune.core.tools.IconSecond.WAITING,
+            gesture = if (toolType.tileSecond != app.treelune.core.tools.IconSecond.GESTURE) null else {
+                val named = app.treelune.core.ui.components.LocalPieceGesture.current
+                val name = named ?: remember(tool.config_json) { toolType.gestures(config, context).firstOrNull()?.name }
+                name?.let { ({ tile.Gesture(it) }) }
+            }
         )
     }
 
@@ -969,6 +999,11 @@ object UI {
      *
      * Inside another tile (LocalInnerTile, a zone's pieces), it takes the size given there and no
      * frame of its own: a touch and a long touch still answer, on the whole of it.
+     *
+     * [gesture] gives what its gesture does (docs/BRICKS.md, « Gesture »), asked only where it
+     * shows: on its second cell in icons, drawn in its colour (UI.GestureButton) when [second] is
+     * not given; and on its icon alone, a piece of the form `acts` (LocalPieceActs), which bears its
+     * mark and plays it when touched, the long touch still opening its config.
      */
     @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
     @Composable
@@ -988,7 +1023,8 @@ object UI {
         secondWaits: Boolean = false,
         pieces: List<app.treelune.core.ui.components.IconPiece> = emptyList(),
         /** A zone's tile: its pieces drawn in icons, 4 wide from beside its header (ZoneTileBody). */
-        zonePiecesInIcons: Boolean = false
+        zonePiecesInIcons: Boolean = false,
+        gesture: (@Composable () -> app.treelune.core.gestures.GesturePlay?)? = null
     ) {
         // Inside another tile (a zone's pieces), at the size it is given and without a frame
         val inner = app.treelune.core.ui.components.LocalInnerTile.current
@@ -996,6 +1032,14 @@ object UI {
         val stacked = inner != null && app.treelune.core.ui.components.LocalStackedPiece.current
         val size = inner ?: look.tileSize
         val color = IconColor.of(look.iconColor)
+        // Its gesture, asked only where it shows, so that a window it opens is composed once: its
+        // icon that acts, or its second cell in icons
+        val acts = inner != null && inner.isIcon && app.treelune.core.ui.components.LocalPieceActs.current
+        val shownSize = if (CurrentTheme.oneColumn) size.inOneColumn() else size
+        val play = if (gesture != null && (acts || shownSize.inIcons && !shownSize.isIcon)) gesture() else null
+        // Its cell kept while the gesture loads, the tile not changing shape when it comes
+        val gestureCell: (@Composable () -> Unit)? = second ?: gesture?.let { { play?.let { UI.GestureButton(it, color) } } }
+        val touch = if (acts) ({ play?.takeIf { it.enabled }?.onTouch?.invoke(); Unit }) else onClick
         val texture = ItemTexture.of(look.texture, look.iconName, color)
         // A section tile's preview stands centered
         val glanceAlign = Alignment.Center
@@ -1003,7 +1047,7 @@ object UI {
         fun Header() = TileHeader(look.iconName, color, look.name, waiting, running, TextType.HEADING, subtitle = subtitle)
         @Composable
         fun Frame(content: @Composable () -> Unit) = if (inner != null) {
-            Box(modifier = Modifier.fillMaxSize().combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
+            Box(modifier = Modifier.fillMaxSize().combinedClickable(onClick = touch, onLongClick = onLongClick)) {
                 // Its own children are drawn at their own sizes again
                 androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.components.LocalInnerTile provides null) { content() }
             }
@@ -1042,7 +1086,7 @@ object UI {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = glanceAlign) { other() }
             }
 
-            /** Its icon, centered where it stands, marked as [marked] says. */
+            /** Its icon, centered where it stands, marked as [marked] says, and with its gesture's mark when it acts. */
             @Composable
             fun OwnIcon(marked: Boolean) = Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (look.iconName.isNullOrBlank()) {
@@ -1054,7 +1098,7 @@ object UI {
                     if (marked) Box(modifier = Modifier.align(Alignment.TopEnd)) { WaitingMark() }
                     if (running) Box(modifier = Modifier.align(Alignment.BottomEnd)) { RunningMark() }
                 } else {
-                    TileIcon(look.iconName, color, marked, running)
+                    TileIcon(look.iconName, color, marked, running, play?.action?.takeIf { acts })
                 }
             }
 
@@ -1065,12 +1109,12 @@ object UI {
                         Box(modifier = Modifier.weight(3f).fillMaxWidth(), contentAlignment = Alignment.Center) { second() }
                     } else OwnIcon(waiting)
                 // In icons: its icon, its second cell and a zone's pieces on its cells; its icon alone without them
-                laid.inIcons -> if (second == null && pieces.isEmpty()) OwnIcon(waiting)
+                laid.inIcons -> if (gestureCell == null && pieces.isEmpty()) OwnIcon(waiting)
                     else {
                         val vertical = laid.vertical
-                        val own = if (second == null) app.treelune.core.ui.components.IconPiece(seed, 1) { OwnIcon(waiting) }
+                        val own = if (gestureCell == null) app.treelune.core.ui.components.IconPiece(seed, 1) { OwnIcon(waiting) }
                             else app.treelune.core.ui.components.IconPiece(seed, 2) {
-                                app.treelune.core.ui.components.IconPair(vertical, { OwnIcon(waiting && !secondWaits) }, second)
+                                app.treelune.core.ui.components.IconPair(vertical, { OwnIcon(waiting && !secondWaits) }, gestureCell)
                             }
                         app.treelune.core.ui.components.IconStrip(laid, listOf(own) + pieces)
                     }

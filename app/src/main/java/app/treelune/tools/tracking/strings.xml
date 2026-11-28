@@ -58,6 +58,11 @@
     <string name="usage_entry_updated">Entry updated</string>
     <string name="usage_entry_deleted">Entry deleted</string>
     <string name="usage_entry_saved">Entry saved</string>
+    <string name="gesture_free_entry">Free entry</string>
+    <string name="gesture_shortcut_add">“%1$s”, its +</string>
+    <string name="gesture_shortcut_timer">“%1$s”, started or stopped</string>
+    <string name="gesture_shortcut_edit">“%1$s”, its pencil</string>
+    <string name="gesture_gone">This Tracking has no first shortcut any more: choose another gesture in the piece\'s settings.</string>
     <string name="tile_no_entry">No entry yet</string>
     <string name="usage_no_entries">No entry recorded</string>
     <string name="usage_custom_date">Custom date</string>

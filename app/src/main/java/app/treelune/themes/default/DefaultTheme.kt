@@ -990,13 +990,7 @@ object DefaultTheme : ThemeContract {
      */
     @Composable
     override fun ItemIcon(icon: app.treelune.core.icons.IconImage, size: Dp, color: app.treelune.core.themes.TagColor?) {
-        val scheme = CurrentTheme.getCurrentColorScheme()
-        val mode = CurrentTheme.paletteMode
-        val (badge, ink) = when {
-            color == null || color == app.treelune.core.themes.TagColor.GREY -> scheme.surfaceVariant to scheme.onSurfaceVariant
-            mode == PaletteMode.DARK -> itemIconDeepTone(color, mode) to getTagColor(color, mode)
-            else -> getTagColor(color, mode) to itemIconDeepTone(color, mode)
-        }
+        val (badge, ink) = badgeTones(color)
         Box(
             modifier = Modifier.size(size * ITEM_BADGE_SCALE).background(badge, RoundedCornerShape(size * 0.4f)),
             contentAlignment = Alignment.Center
@@ -1007,6 +1001,55 @@ object DefaultTheme : ThemeContract {
 
     /** A badge's size against its icon's. */
     private const val ITEM_BADGE_SCALE = 1.5f
+
+    /** The badge of an item's icon in [color] (ItemIcon): its fill, then its ink. */
+    @Composable
+    private fun badgeTones(color: app.treelune.core.themes.TagColor?): Pair<Color, Color> {
+        val scheme = CurrentTheme.getCurrentColorScheme()
+        val mode = CurrentTheme.paletteMode
+        return when {
+            color == null || color == app.treelune.core.themes.TagColor.GREY -> scheme.surfaceVariant to scheme.onSurfaceVariant
+            mode == PaletteMode.DARK -> itemIconDeepTone(color, mode) to getTagColor(color, mode)
+            else -> getTagColor(color, mode) to itemIconDeepTone(color, mode)
+        }
+    }
+
+    /**
+     * A coloured gesture in its badge's tones reversed: a disc in the badge's ink, the symbol in
+     * its fill, on a button's room; a neutral one the standard button.
+     */
+    @Composable
+    override fun GestureButton(action: ButtonAction, color: app.treelune.core.themes.TagColor?, enabled: Boolean, onClick: () -> Unit) {
+        if (color == null || color == app.treelune.core.themes.TagColor.GREY) return super.GestureButton(action, color, enabled, onClick)
+        val (badge, ink) = badgeTones(color)
+        val config = getButtonConfig(Size.S, ButtonType.DEFAULT)
+        val symbol = getButtonIconSize(Size.S)
+        Box(
+            modifier = Modifier.defaultMinSize(minWidth = config.minWidth, minHeight = config.minHeight).clip(CircleShape).clickable(enabled = enabled) { onClick() },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier.size(symbol * ITEM_BADGE_SCALE).background(if (enabled) ink else ink.copy(alpha = 0.38f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(painter = app.treelune.core.icons.Icons.painter(app.treelune.core.icons.Icons.named(action.iconName)), contentDescription = action.label(),
+                    modifier = Modifier.size(symbol), tint = badge)
+            }
+        }
+    }
+
+    /** The mark of an icon that acts: a disc in its badge's ink, the symbol in its fill, ringed by the surface to stand off the badge it covers. */
+    @Composable
+    override fun ActionMark(action: ButtonAction, size: Dp, color: app.treelune.core.themes.TagColor?) {
+        val (badge, ink) = badgeTones(color)
+        Box(
+            modifier = Modifier.size(size).background(CurrentTheme.getCurrentColorScheme().surface, CircleShape).padding(1.dp).background(ink, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(painter = app.treelune.core.icons.Icons.painter(app.treelune.core.icons.Icons.named(action.iconName)), contentDescription = null,
+                modifier = Modifier.size(size * 0.65f), tint = badge)
+        }
+    }
 
     /**
      * How the motifs are laid (docs/THEMES.md, « What a theme is in the app »): a cell's unit is a dp, smoothed; an

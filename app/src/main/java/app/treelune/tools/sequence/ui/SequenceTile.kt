@@ -118,18 +118,19 @@ fun rememberSequenceTile(tool: ToolInstance): ToolTile {
                     onAnswer = { answer -> asking = false; start(answer) }, onCancel = { asking = false })
             }
 
-            // In icons: its summary's button — a session started, or the one going on opened
+            // Its one gesture, start, as its summary's button: a session started through its
+            // launch window, or the one going on opened
 
             @Composable
-            override fun Second() {
-                val loaded = entries ?: return
-                val going = loaded.any { it.run != null || it.status == SequenceToolType.Status.TO_FINISH }
-                if (going) app.treelune.core.ui.components.IconGesture(app.treelune.core.ui.ButtonAction.VIEW, onClick = open)
-                else app.treelune.core.ui.components.IconGesture(app.treelune.core.ui.ButtonAction.START) {
-                    if (!SequenceVariants.asksAtLaunch(config)) start(emptyMap()) else asking = true
-                }
+            override fun Gesture(name: String): app.treelune.core.gestures.GesturePlay? {
+                val loaded = entries ?: return null
                 if (asking) LaunchDialog(config, loaded.filter { it.status != SequenceToolType.Status.PLANNED && it.status != SequenceToolType.Status.TO_FINISH }, s,
                     onAnswer = { answer -> asking = false; start(answer) }, onCancel = { asking = false })
+                val going = loaded.any { it.run != null || it.status == SequenceToolType.Status.TO_FINISH }
+                return if (going) app.treelune.core.gestures.GesturePlay(app.treelune.core.ui.ButtonAction.VIEW, onTouch = open)
+                else app.treelune.core.gestures.GesturePlay(app.treelune.core.ui.ButtonAction.START) {
+                    if (!SequenceVariants.asksAtLaunch(config)) start(emptyMap()) else asking = true
+                }
             }
 
             @Composable

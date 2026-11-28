@@ -13,9 +13,6 @@ import androidx.compose.ui.Modifier
 import app.treelune.core.grid.Grid
 import app.treelune.core.look.TileSize
 import app.treelune.core.themes.CurrentTheme
-import app.treelune.core.ui.ButtonAction
-import app.treelune.core.ui.ButtonDisplay
-import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 
@@ -126,11 +123,6 @@ fun IconStrip(size: TileSize, pieces: List<IconPiece>) {
 /** Whether a strip of [size] folds by rows of two: a row longer than two cells, in one column. */
 @Composable
 fun folds(size: TileSize): Boolean = CurrentTheme.oneColumn && !size.vertical && size.length > IconStrips.ONE_COLUMN_ROW
-
-/** A second cell's gesture: the action's button, its icon alone (ToolTile.Second). */
-@Composable
-fun IconGesture(action: ButtonAction, onClick: () -> Unit) =
-    UI.ActionButton(action = action, display = ButtonDisplay.ICON, size = Size.S, onClick = onClick)
 
 /** A second cell that counts what waits: the number, or a check when nothing does (ToolTile.Second). */
 @Composable

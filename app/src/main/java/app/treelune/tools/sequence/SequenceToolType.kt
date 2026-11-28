@@ -442,6 +442,9 @@ object SequenceToolType : ToolTypeContract {
 
     override val tileSecond = app.treelune.core.tools.IconSecond.GESTURE
 
+    override fun gestures(config: JSONObject, context: Context) =
+        listOf(app.treelune.core.gestures.Gestures.start(context, app.treelune.core.ui.ButtonAction.START, opens = true))
+
     @Composable
     override fun rememberTile(tool: ToolInstance, open: (OpenAt) -> Unit): ToolTile = rememberSequenceTile(tool)
 }

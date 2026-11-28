@@ -129,10 +129,10 @@ fun rememberListTile(tool: ToolInstance): ToolTile {
                 }
             }
 
-            // In icons: + adds an item, as the summary's button does
+            // Its one gesture, add: an item, as the summary's button does
 
             @Composable
-            override fun Second() = app.treelune.core.ui.components.IconGesture(ButtonAction.ADD) { adding = true }
+            override fun Gesture(name: String) = app.treelune.core.gestures.GesturePlay(ButtonAction.ADD) { adding = true }
 
             @Composable
             override fun Body(room: app.treelune.core.look.TileSize.Room) {

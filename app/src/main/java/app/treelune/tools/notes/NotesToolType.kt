@@ -137,6 +137,8 @@ object NotesToolType : ToolTypeContract {
 
     override val tileSecond = app.treelune.core.tools.IconSecond.GESTURE
 
+    override fun gestures(config: JSONObject, context: Context) = listOf(app.treelune.core.gestures.Gestures.add(context))
+
     @Composable
     override fun rememberTile(tool: app.treelune.core.database.entities.ToolInstance, open: (app.treelune.core.tools.OpenAt) -> Unit): app.treelune.core.tools.ToolTile =
         app.treelune.tools.notes.ui.rememberNotesTile(tool, open)

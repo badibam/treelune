@@ -93,15 +93,7 @@ fun TrackingQuickEntry(
             ShortcutRow(label = shortcutLabel(shortcut, actions.kind) { app.treelune.core.utils.NumberFormatting.formatForDisplay(it.toDouble(), context = context) }) {
                 ShortcutButtons(actions, shortcut, running, customTimestamp)
                 // The dialog opened on the shortcut, to change its value or its fields first
-                val edits = when (actions.kind) {
-                    TrackingKind.NUMERIC -> shortcut.value
-                    TrackingKind.BOOLEAN, TrackingKind.OCCURRENCE -> null
-                    else -> return@ShortcutRow
-                }
-                QuickButton(ButtonAction.EDIT, !actions.isSaving) {
-                    actions.openDialog(shortcut.name, edits, shortcut.unit.takeIf { actions.kind == TrackingKind.NUMERIC }, nameEditable = false, offerShortcut = false,
-                        timestamp = customTimestamp, extra = actions.extraOf(shortcut))
-                }
+                if (actions.shortcutsEdit) QuickButton(ButtonAction.EDIT, !actions.isSaving) { actions.editShortcut(shortcut, customTimestamp) }
             }
         }
 

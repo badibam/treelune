@@ -37,17 +37,27 @@ interface ToolTile {
 
     /**
      * The second cell of the tile in icons (docs/design/icon-tiles.md, « La tuile d'un outil »),
-     * one cell, without a word: the gesture's button ([IconSecond.GESTURE], IconGesture), or the
-     * state ([IconSecond.STATE], [IconSecond.WAITING], IconCount), which a touch passes to the
-     * tile, opening the tool. Composed only when its tool type's tileSecond is not [IconSecond.NONE].
+     * one cell, without a word, for a type whose second cell is a state ([IconSecond.STATE],
+     * [IconSecond.WAITING], IconCount), which a touch passes to the tile, opening the tool.
+     * Composed only for those: a gesture's cell is drawn by the core from [Gesture].
      */
     @Composable
     fun Second() {}
+
+    /**
+     * What the gesture [name] does on this tile now (docs/BRICKS.md, « Gesture »): its button and
+     * its touch, which the core draws on the second cell or as the mark of an icon that acts, in
+     * the tool's colour; null while the tile loads what it needs. A window the gesture opens (a
+     * Session's launch window, an entry's form) is composed here. A name its type no longer
+     * offers (a shortcut gone since) gives a touch that says so.
+     */
+    @Composable
+    fun Gesture(name: String): app.treelune.core.gestures.GesturePlay? = null
 }
 
 /**
  * What a tile's second cell in icons is (docs/design/icon-tiles.md): nothing, the icon alone
- * centred; a gesture, the canonical one of the summary, which does something else than opening;
+ * centred; a gesture (ToolTypeContract.gestures), which does something else than opening;
  * a state, which opens the tool as the icon does; or what waits, counted, which takes the place of
  * the icon's waiting mark — the same thing is not read twice.
  */

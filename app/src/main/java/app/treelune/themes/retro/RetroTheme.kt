@@ -282,6 +282,39 @@ object RetroTheme : ThemeContract {
         }
     }
 
+    /**
+     * A coloured gesture: the button's square filled with its icon's pixels' colour rather than
+     * the dim ink, the symbol in the ground's cream; a neutral one the standard button.
+     */
+    @Composable
+    override fun GestureButton(action: ButtonAction, color: TagColor?, enabled: Boolean, onClick: () -> Unit) {
+        if (color == null || color == TagColor.GREY || !enabled) return super.GestureButton(action, color, enabled, onClick)
+        Pressable(onClick = onClick) { pressed ->
+            IconFrame(action.iconName, action.label(), retroColors.panel.ground.srgb, retroGrid().touch, pressed, filled = true,
+                fillColor = retroColors.icon(color, retroColors.panel).srgb)
+        }
+    }
+
+    /**
+     * The mark of an icon that acts: a square in its icon's pixels' colour (the ink for a neutral
+     * one), the symbol in the cream of the ground, on whole pixels — one drawing pixel per screen
+     * pixel at least, the largest that holds in [size].
+     */
+    @Composable
+    override fun ActionMark(action: ButtonAction, size: Dp, color: TagColor?) {
+        val grid = retroGrid()
+        val density = LocalDensity.current
+        val unit = with(density) { (size.toPx() / RetroGrid.ICON).toInt().coerceAtLeast(1) }
+        val side = with(density) { (RetroGrid.ICON * unit).toDp() }
+        val fill = color?.takeIf { it != TagColor.GREY }?.let { retroColors.icon(it, retroSurface).srgb } ?: retroSurface.ink.srgb
+        Image(
+            painter = RetroIcons.painter(app.treelune.core.icons.Icons.named(action.iconName)),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(retroSurface.ground.srgb),
+            modifier = Modifier.background(fill).padding(with(density) { grid.scale.toDp() }).size(side)
+        )
+    }
+
     /** A button's ink: off is dim, a destructive action the error's colour, a main one strong. */
     @Composable
     private fun buttonInk(type: ButtonType, enabled: Boolean): Color {
@@ -1293,8 +1326,9 @@ object RetroTheme : ThemeContract {
 
     /** An icon in a square frame [side] cells wide, centred; the icon drawn at [grid]'s scale. */
     @Composable
-    private fun IconFrame(name: String, description: String?, ink: Color, side: Int, pressed: Boolean, grid: RetroGrid = retroGrid(), off: Boolean = false, filled: Boolean = false) {
-        Framed(modifier = Modifier.size(retroGrid().cells(side)), pressed = pressed, off = off, filled = filled) {
+    private fun IconFrame(name: String, description: String?, ink: Color, side: Int, pressed: Boolean, grid: RetroGrid = retroGrid(), off: Boolean = false, filled: Boolean = false,
+                          fillColor: Color? = null) {
+        Framed(modifier = Modifier.size(retroGrid().cells(side)), pressed = pressed, off = off, filled = filled, fillColor = fillColor) {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 CompositionLocalProvider(LocalRetroInk provides ink) { NamedIcon(name, description, grid) }
             }

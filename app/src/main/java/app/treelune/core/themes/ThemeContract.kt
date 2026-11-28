@@ -156,6 +156,25 @@ interface ThemeContract {
         icon: String? = null,
         onClick: () -> Unit
     )
+
+    /**
+     * A gesture's button on a tile's second cell (docs/BRICKS.md, « Gesture »), its icon alone at
+     * the small size, in the tool's [color]: in the tones of its icon reversed where the theme
+     * says how (the default theme, the retro), its own standard button otherwise. Without a
+     * colour, the standard button.
+     */
+    @Composable
+    fun GestureButton(action: ButtonAction, color: TagColor?, enabled: Boolean, onClick: () -> Unit) =
+        ActionButton(action, ButtonDisplay.ICON, Size.S, null, enabled, false, null, false, null, onClick)
+
+    /**
+     * The mark at the corner of an icon that acts (a piece of the form `acts`, TilePieces): its
+     * gesture's [action], [size] across, in the tool's [color], to read over the icon it covers.
+     * By default the theme's own item icon of the action's symbol.
+     */
+    @Composable
+    fun ActionMark(action: ButtonAction, size: Dp, color: TagColor?) =
+        ItemIcon(app.treelune.core.icons.Icons.named(action.iconName), size, color)
     
     // =====================================
     // DISPLAY

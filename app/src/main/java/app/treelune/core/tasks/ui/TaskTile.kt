@@ -180,7 +180,7 @@ fun TaskTile(task: Task) {
                 if (room.rows == null || room.rows > 1) runs.forEach { RunRow(it, task) }
             }
         },
-        // In icons: play runs it
-        second = { app.treelune.core.ui.components.IconGesture(ButtonAction.START) { actions.run(task) } }
+        // Its one gesture, start: play runs it
+        gesture = { app.treelune.core.gestures.GesturePlay(ButtonAction.START) { actions.run(task) } }
     )
 }
