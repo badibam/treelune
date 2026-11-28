@@ -13,7 +13,7 @@ Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, d
    5. `DemoContentTest` « every tool type » qui échoue sur la 0.9.12 — décidé, rien ne change.
    6. L'ordre des tuiles d'un groupe par le connecteur — fait.
    7. Une lecture de Parcours qui affiche un champ du plan — pas encore discuté.
-   8. `zone_contents` sans zone, trop long — pas encore discuté.
+   8. `zone_contents` sans zone, trop long — fait.
    9. Une liste d'accès vide sur une routine — vérifié, déjà écrit partout.
    10. Robolectric en local sur macOS — pas encore discuté.
 
@@ -175,7 +175,9 @@ La demande : une valeur de lecture qui lit un champ du plan (« {c} / {plafond} 
 
 ## 2.8. `zone_contents` sans zone, trop long
 
-La demande : environ 96 000 caractères, comme l'ancien `app_context` ; la même lecture par tranches. Pas encore discuté.
+La demande : environ 96 000 caractères, comme l'ancien `app_context` ; la même lecture par tranches.
+
+Toute lecture du connecteur sauf celle de plusieurs entrées va déjà par tranches au-delà du seuil (`McpReads`, `text_from`), mais le seuil valait 200 000 par défaut, au-dessus des 98 000 où le client de l'utilisateur coupe. Fait : 90 000 par défaut, migration 126 (`ExternalAccessDataAtV126`) qui y passe un réglage resté à 200 000, une autre valeur étant celle de l'utilisateur. Une lecture de plusieurs entrées entre 90 000 et 200 000 est désormais refusée par l'app avec la façon de demander moins, au lieu de partir et d'être coupée par le client.
 
 ## 2.9. Une liste d'accès vide sur une routine
 
