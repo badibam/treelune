@@ -1185,13 +1185,17 @@ class BackupService(private val context: Context) : ExecutableService {
     }
 
     /**
-     * Wipe all tables in reverse dependency order
+     * Wipe all tables but the widgets'
      * Must be called within a Room transaction
      */
-    private fun wipeAllTables() {
+    private suspend fun wipeAllTables() {
+        // The widgets of the phone's home screen kept as they are: the launcher still holds them,
+        // and the things they name keep their ids across a restoration (WidgetEntity)
+        val widgets = database.widgetDao().getAll()
         // Every table Room knows, the history of writes among them: restored data has no history
         // that could undo it (docs/DATA.md, « History of writes »)
         database.clearAllTables()
+        database.widgetDao().upsertAll(widgets)
     }
 
     /**

@@ -43,6 +43,11 @@ class PieceGestures(val offered: List<Gesture>, val default: Gesture?, val held:
             database.taskDao().getByZone(zoneId).forEach { put(it.id, ofTask(context)) }
             database.readoutDao().getByZone(zoneId).forEach { put(it.id, NONE) }
         }
+
+        /** The gestures of every piece of the app, by id: what a widget may list. */
+        suspend fun ofApp(database: AppDatabase, context: Context): Map<String, PieceGestures> = buildMap {
+            database.zoneDao().getAllZones().forEach { putAll(ofZone(it.id, database, context)) }
+        }
     }
 }
 
@@ -58,15 +63,17 @@ object PieceCheck {
      * one it can take, its gesture one of its closed list. A piece that shows a gesture and names
      * none receives the one it had, else its type's default, written with it. A piece as it was
      * [before] is not checked again: one deleted since stays in the list (TilePieces), and what
-     * lists it stays savable.
+     * lists it stays savable. A [widget]'s refusals name the app rather than a zone.
      */
-    fun check(pieces: List<TilePieces.Piece>, before: List<TilePieces.Piece>, held: Map<String, PieceGestures>, s: StringsContext): Outcome {
-        pieces.groupBy { it.id }.entries.firstOrNull { it.value.size > 1 }?.let { return Refused(s.shared("zone_error_tile_piece_twice").format(it.key)) }
+    fun check(pieces: List<TilePieces.Piece>, before: List<TilePieces.Piece>, held: Map<String, PieceGestures>, s: StringsContext, widget: Boolean = false): Outcome {
+        pieces.groupBy { it.id }.entries.firstOrNull { it.value.size > 1 }
+            ?.let { return Refused(s.shared(if (widget) "widget_error_piece_twice" else "zone_error_tile_piece_twice").format(it.key)) }
         val kept = pieces.map { piece ->
             val was = before.firstOrNull { it.id == piece.id }
             if (piece == was) return@map piece
             val gestures = held[piece.id]
-                ?: if (was != null) return@map piece else return Refused(s.shared("zone_error_tile_piece_not_held").format(piece.id))
+                ?: if (was != null) return@map piece
+                else return Refused(s.shared(if (widget) "widget_error_piece_not_held" else "zone_error_tile_piece_not_held").format(piece.id))
             val shows = showsGesture(piece.form, gestures)
             if (piece.form == TilePieces.Form.ACTS && !shows) return Refused(s.shared("zone_error_tile_piece_no_gesture").format(piece.id))
             if (!shows && piece.gesture != null) return Refused(s.shared("zone_error_tile_piece_gesture_unshown").format(piece.id, piece.gesture))

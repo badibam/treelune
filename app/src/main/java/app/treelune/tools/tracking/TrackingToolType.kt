@@ -221,6 +221,10 @@ object TrackingToolType : ToolTypeContract {
 
     override fun holdsGesture(config: JSONObject, name: String) = TrackingGestures.held(TrackingKind.of(config), name)
 
+    override suspend fun gestureNow(tool: app.treelune.core.database.entities.ToolInstance, name: String, context: Context) = TrackingAtOnce.now(tool, name, context)
+
+    override suspend fun playAtOnce(tool: app.treelune.core.database.entities.ToolInstance, name: String, context: Context) = TrackingAtOnce.play(tool, name, context)
+
     @Composable
     override fun rememberTile(tool: app.treelune.core.database.entities.ToolInstance, open: (app.treelune.core.tools.OpenAt) -> Unit): app.treelune.core.tools.ToolTile =
         app.treelune.tools.tracking.ui.rememberTrackingTile(tool)

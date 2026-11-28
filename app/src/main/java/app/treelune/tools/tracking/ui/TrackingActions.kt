@@ -81,10 +81,10 @@ class TrackingActions internal constructor(
     private val userFields = config.optJSONArray("extra_fields")?.toFieldDefinitions().orEmpty()
 
     // A new entry takes the default values of the user's fields
-    val extraDefaults: Map<String, Any?> = userFields.defaultValues()
+    val extraDefaults: Map<String, Any?> = TrackingConfig.extraDefaults(config)
 
     /** The user's fields an entry of [shortcut] takes: its values, over the fields' default values. */
-    fun extraOf(shortcut: TrackingShortcut): Map<String, Any?> = extraDefaults + shortcut.extra
+    fun extraOf(shortcut: TrackingShortcut): Map<String, Any?> = TrackingConfig.extraOf(config, shortcut)
 
     val isSaving: Boolean get() = saving.value
 
@@ -96,15 +96,7 @@ class TrackingActions internal constructor(
 
     /** Creates an entry; on success returns its id. */
     suspend fun create(name: String, timestamp: Long, value: Any?, unit: String?, extra: Map<String, Any?> = extraDefaults): String? {
-        val params = mutableMapOf<String, Any>(
-            "tool_instance_id" to toolInstanceId,
-            "tooltype" to "tracking",
-            "name" to name,
-            "timestamp" to timestamp,
-            "data" to TrackingConfig.entryData(value, unit)
-        )
-        if (extra.isNotEmpty()) params["extra"] = JSONObject(extra)
-        val result = coordinator.processUserAction("tool_data.create", params)
+        val result = coordinator.processUserAction("tool_data.create", TrackingConfig.createParams(toolInstanceId, name, timestamp, value, unit, extra))
         return if (result.isSuccess) {
             result.data?.get("id") as? String
         } else {

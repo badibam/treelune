@@ -63,6 +63,9 @@
     <string name="gesture_shortcut_timer">« %1$s », démarré ou arrêté</string>
     <string name="gesture_shortcut_edit">« %1$s », son crayon</string>
     <string name="gesture_gone">Ce Suivi n\'a plus de premier raccourci : choisis un autre geste dans les réglages de la pièce.</string>
+    <string name="gesture_noted">%1$s, c'est noté</string>
+    <string name="gesture_timer_started">Chronomètre de « %1$s » lancé</string>
+    <string name="gesture_timer_stopped">Chronomètre de « %1$s » arrêté</string>
     <string name="tile_no_entry">Aucune entrée</string>
     <string name="usage_no_entries">Aucune entrée enregistrée</string>
     <string name="usage_custom_date">Date personnalisée</string>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Which of a widget's cell images shows (layout/widget_cell.xml): the light one, the dark one gone (View.VISIBLE, View.GONE) -->
+    <integer name="widget_light_visibility">0</integer>
+    <integer name="widget_dark_visibility">8</integer>
+</resources>

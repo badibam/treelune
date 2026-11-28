@@ -68,55 +68,69 @@ fun tilePiecesEditor(zoneId: String?, size: TileSize, icons: Boolean, s: Strings
             zonePieceTiles(coordinator, zoneId).onSuccess { tiles = it }.onFailure { UI.Toast(it.message ?: s.shared("error_operation_failed"), app.treelune.core.ui.Duration.LONG) }
         }
         val held = tiles ?: return
-        val byId = held.associateBy { it.id }
         val pieces = TilePieces.read((value as? JSONArray)?.toString())
-        fun set(next: List<TilePieces.Piece>) = onChange(TilePieces.write(next)?.let { JSONArray(it) })
+        PiecesEditor(s.shared("label_zone_tile_pieces"), pieces, held, zoneId, s, onChange = { next -> onChange(TilePieces.write(next)?.let { JSONArray(it) }) }) { listed ->
+            // What the tile does not show at its size, named
+            val cut = listed.drop(shownPieces(size, listed, icons)).map { it.tile.look.name }
+            if (cut.isNotEmpty()) s.shared("zone_tile_pieces_cut").format(cut.joinToString(", ")) else null
+        }
+    }
+}
 
-        UI.Card(type = CardType.DEFAULT) {
-            Column(modifier = Modifier.padding(UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
-                UI.Text(s.shared("label_zone_tile_pieces"), TextType.SUBTITLE)
-                UI.ReorderableColumn(
-                    items = pieces,
-                    key = { it.id },
-                    spacing = UI.Space.S,
-                    onMove = { from, to -> set(pieces.toMutableList().apply { add(to, removeAt(from)) }) }
-                ) { _, piece ->
-                    val tile = byId[piece.id]
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
-                        DragHandle()
-                        tile?.look?.iconName?.let { UI.ItemIcon(it, IconColor.of(tile.look.iconColor), 20.dp) }
-                        Column(modifier = Modifier.weight(1f)) {
-                            UI.Text(tile?.look?.name ?: piece.id, TextType.BODY, maxLines = 2)
-                            tile?.let { UI.Text(typeOf(it, s, context), TextType.CAPTION, maxLines = 1) }
-                            when {
-                                tile == null -> UI.Text(s.shared("zone_tile_pieces_gone"), TextType.CAPTION, maxLines = 1)
-                                else -> {
-                                    val gestures = gesturesOf(tile, context)
-                                    fun change(next: TilePieces.Piece) = set(pieces.map { if (it.id == piece.id) next else it })
-                                    PieceForm(piece, gestures, s, ::change)
-                                    // Its summary shows with text alone: in icons it keeps one cell
-                                    if (!hasSecond(tile)) UI.Text(s.shared("zone_tile_pieces_no_summary"), TextType.CAPTION, maxLines = 2)
-                                }
+/**
+ * The pieces of a tile being edited under [title], [pieces] found among [held]: listed in their order, moved by
+ * their grip, each with its icon, its name, its type under it, its form and its gesture, and its
+ * removal; one no longer in [held] says so. Under them « Add a piece », the thing browser floored
+ * at [zoneId] or across the app without one (PieceChoice); then what [cut] says of the list.
+ */
+@Composable
+fun PiecesEditor(title: String, pieces: List<TilePieces.Piece>, held: List<SectionTile>, zoneId: String?, s: StringsContext,
+                 onChange: (List<TilePieces.Piece>) -> Unit, cut: (List<ListedPiece>) -> String? = { null }) {
+    val context = LocalContext.current
+    val byId = held.associateBy { it.id }
+    fun set(next: List<TilePieces.Piece>) = onChange(next)
+    UI.Card(type = CardType.DEFAULT) {
+        Column(modifier = Modifier.padding(UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
+            UI.Text(title, TextType.SUBTITLE)
+            UI.ReorderableColumn(
+                items = pieces,
+                key = { it.id },
+                spacing = UI.Space.S,
+                onMove = { from, to -> set(pieces.toMutableList().apply { add(to, removeAt(from)) }) }
+            ) { _, piece ->
+                val tile = byId[piece.id]
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
+                    DragHandle()
+                    tile?.look?.iconName?.let { UI.ItemIcon(it, IconColor.of(tile.look.iconColor), 20.dp) }
+                    Column(modifier = Modifier.weight(1f)) {
+                        UI.Text(tile?.look?.name ?: piece.id, TextType.BODY, maxLines = 2)
+                        tile?.let { UI.Text(typeOf(it, s, context), TextType.CAPTION, maxLines = 1) }
+                        when {
+                            tile == null -> UI.Text(s.shared("zone_tile_pieces_gone"), TextType.CAPTION, maxLines = 1)
+                            else -> {
+                                val gestures = gesturesOf(tile, context)
+                                fun change(next: TilePieces.Piece) = set(pieces.map { if (it.id == piece.id) next else it })
+                                PieceForm(piece, gestures, s, ::change)
+                                // Its summary shows with text alone: in icons it keeps one cell
+                                if (!hasSecond(tile)) UI.Text(s.shared("zone_tile_pieces_no_summary"), TextType.CAPTION, maxLines = 2)
                             }
                         }
-                        UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S,
-                            onClick = { set(pieces.filter { it.id != piece.id }) })
                     }
+                    UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S,
+                        onClick = { set(pieces.filter { it.id != piece.id }) })
                 }
-                // A piece of the zone not listed yet, chosen through the browser, added at the end
-                var adding by remember { mutableStateOf(false) }
-                if (held.any { tile -> pieces.none { it.id == tile.id } }) {
-                    UI.Button(type = app.treelune.core.ui.ButtonType.DEFAULT, onClick = { adding = true }) { UI.Text(s.shared("zone_tile_pieces_add"), TextType.BODY) }
-                }
-                if (adding) PieceChoice(zoneId, null, pieces.map { it.id }.toSet(), s, onDismiss = { adding = false }) { id ->
-                    adding = false
-                    set(pieces + TilePieces.Piece(id, TilePieces.Form.ICON))
-                }
-                // What the tile does not show at its size, named
-                val listed = pieces.mapNotNull { piece -> byId[piece.id]?.let { ListedPiece(it, piece.form, piece.gesture) } }
-                val cut = listed.drop(shownPieces(size, listed, icons)).map { it.tile.look.name }
-                if (cut.isNotEmpty()) Box { UI.Text(s.shared("zone_tile_pieces_cut").format(cut.joinToString(", ")), TextType.CAPTION) }
             }
+            // A piece not listed yet, chosen through the browser, added at the end
+            var adding by remember { mutableStateOf(false) }
+            if (held.any { tile -> pieces.none { it.id == tile.id } }) {
+                UI.Button(type = app.treelune.core.ui.ButtonType.DEFAULT, onClick = { adding = true }) { UI.Text(s.shared("zone_tile_pieces_add"), TextType.BODY) }
+            }
+            if (adding) PieceChoice(zoneId, null, pieces.map { it.id }.toSet(), s, onDismiss = { adding = false }) { id ->
+                adding = false
+                set(pieces + TilePieces.Piece(id, TilePieces.Form.ICON))
+            }
+            val listed = pieces.mapNotNull { piece -> byId[piece.id]?.let { ListedPiece(it, piece.form, piece.gesture) } }
+            cut(listed)?.let { Box { UI.Text(it, TextType.CAPTION) } }
         }
     }
 }

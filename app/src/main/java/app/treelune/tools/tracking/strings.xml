@@ -63,6 +63,9 @@
     <string name="gesture_shortcut_timer">“%1$s”, started or stopped</string>
     <string name="gesture_shortcut_edit">“%1$s”, its pencil</string>
     <string name="gesture_gone">This Tracking has no first shortcut any more: choose another gesture in the piece\'s settings.</string>
+    <string name="gesture_noted">%1$s noted</string>
+    <string name="gesture_timer_started">Stopwatch of “%1$s” started</string>
+    <string name="gesture_timer_stopped">Stopwatch of “%1$s” stopped</string>
     <string name="tile_no_entry">No entry yet</string>
     <string name="usage_no_entries">No entry recorded</string>
     <string name="usage_custom_date">Custom date</string>

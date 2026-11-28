@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The phone in its dark theme: the dark image shows, the light one gone -->
+    <integer name="widget_light_visibility">8</integer>
+    <integer name="widget_dark_visibility">0</integer>
+</resources>

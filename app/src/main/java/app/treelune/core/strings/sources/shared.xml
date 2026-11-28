@@ -2373,6 +2373,17 @@
     <string name="zone_error_tile_piece_twice">The piece %1$s is twice on the zone\'s tile.</string>
     <string name="zone_error_tile_piece_not_held">%1$s is no piece of this zone: its tile lists its own tools, variables, routines, Tasks and readouts.</string>
     <string name="zone_tile_pieces_add">Add a piece</string>
+    <string name="widget_name">Pieces</string>
+    <string name="widget_description">Tools, Tasks and readouts of the app, a touch away on the home screen</string>
+    <string name="widget_nothing">Nothing left to show</string>
+    <string name="widget_settings_title">Widget</string>
+    <string name="widget_settings_intro">The widget shows pieces of the app on the phone\'s home screen: a tool, a variable, a Task, a routine or a readout. A touch opens it, or plays its gesture.</string>
+    <string name="widget_settings_pieces">On the widget</string>
+    <string name="widget_settings_names">Names under the icons</string>
+    <string name="widget_error_piece_twice">The piece %1$s is twice on the widget.</string>
+    <string name="widget_error_piece_not_held">%1$s is no piece of the app: a widget lists tools, variables, routines, Tasks and readouts.</string>
+    <string name="widget_piece_gone">This piece is no longer in the app.</string>
+    <string name="widget_verbalize">Widget saved</string>
     <string name="zone_tile_pieces_cut">Not on the tile at this size: %1$s.</string>
     <string name="zone_tile_pieces_gone">No longer in the zone</string>
     <string name="zone_tile_pieces_no_summary">In icons, its icon alone: what it says is text.</string>

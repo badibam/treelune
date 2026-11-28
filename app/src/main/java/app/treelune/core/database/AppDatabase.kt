@@ -82,7 +82,8 @@ import app.treelune.core.ai.data.LegacyCatchUp
         app.treelune.core.tasks.TaskRunEntity::class,
         app.treelune.core.events.EventEntity::class,
         app.treelune.core.triggers.ConditionJudgementEntity::class,
-        app.treelune.core.readouts.ReadoutEntity::class
+        app.treelune.core.readouts.ReadoutEntity::class,
+        app.treelune.core.widgets.WidgetEntity::class
         // Note: Tool entities will be added dynamically
         // via build system and ToolTypeRegistry
     ],
@@ -110,13 +111,14 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun eventDao(): app.treelune.core.events.EventDao
     abstract fun readoutDao(): app.treelune.core.readouts.ReadoutDao
     abstract fun conditionJudgementDao(): app.treelune.core.triggers.ConditionJudgementDao
+    abstract fun widgetDao(): app.treelune.core.widgets.WidgetDao
 
     companion object {
         /**
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 127
+        const val VERSION = 128
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2363,6 +2365,14 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** The widgets of the phone's home screen (WidgetEntity): their table, empty. */
+        private val MIGRATION_127_128 = object : ConnectionMigration(127, 128) {
+            override fun migrate(database: MigrationDatabase) {
+                database.execSQL("CREATE TABLE IF NOT EXISTS `widgets` (`app_widget_id` INTEGER NOT NULL, `tile_pieces` TEXT, `names` INTEGER NOT NULL, PRIMARY KEY(`app_widget_id`))")
+                LogManager.database("MIGRATION 127->128: widgets added, none", "INFO")
+            }
+        }
+
         /**
          * A piece of a zone's tile has a form and the gesture it shows, in place of its summary, the
          * history's copies with them: see TilePieceFormsAtV127. A thing deleted since is found in the
@@ -3895,7 +3905,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_123_124,
                     MIGRATION_124_125,
                     MIGRATION_125_126,
-                    MIGRATION_126_127
+                    MIGRATION_126_127,
+                    MIGRATION_127_128
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the

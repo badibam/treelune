@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget of pieces (core/widgets/Widgets.kt): from one cell to the screen's width, set up
+     by its settings screen when placed and from its own « Settings » (Android 12 and later);
+     drawn again by the app at each write and at the start of its day, never on a period -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="app.treelune.core.widgets.WidgetConfigActivity"
+    android:description="@string/shared_widget_description"
+    android:initialLayout="@layout/widget_message"
+    android:minWidth="40dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="40dp"
+    android:minResizeHeight="40dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="1"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />

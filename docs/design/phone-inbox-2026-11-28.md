@@ -7,7 +7,7 @@ Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, d
 Décidée le 2026-11-28, à mener en autonomie :
 
 - Tout sur `develop`, un commit par intention, chaque commit compilant (`./run compile`). La suite complète (`./run test`) une seule fois, à la toute fin de l'ensemble ; le seul échec admis, la démo sans Parcours (2.5).
-- L'ordre : 1. `self`, genre de Terme (2.7), fait ; 2. les icônes (4), fait ; 3. la brique Chose étendue et l'éditeur des pièces par `ThingBrowser` (3), fait ; 4. le Geste et les formes de pièce (2.2, avec 2.4 et le retrait d'`identity_id`), fait ; 5. les widgets (2.3).
+- L'ordre : 1. `self`, genre de Terme (2.7), fait ; 2. les icônes (4), fait ; 3. la brique Chose étendue et l'éditeur des pièces par `ThingBrowser` (3), fait ; 4. le Geste et les formes de pièce (2.2, avec 2.4 et le retrait d'`identity_id`), fait ; 5. les widgets (2.3), fait.
 - Écarts relevés en codant l'étape 4, non tranchés : le sélecteur du geste paraît pour plus de trois sortes de Suivi, d'après le tableau (un nombre sans valeur, une échelle, un choix, un texte et un chronomètre ont aussi la saisie libre et le « + » du raccourci, qui diffèrent) ; la migration qui donne `shortcut_add` à un Suivi qui a un raccourci change ce que fait sa pièce, qui ouvrait la saisie libre ; la tuile d'un outil dans une section, sans pièce, montre le premier geste de son type (la saisie libre d'un Suivi, comme avant) et le dessine dans la couleur de l'outil, là où le bouton était standard ; les thèmes autres que le défaut et le retro dessinent la marque par leur `ItemIcon` du symbole et le geste coloré par leur bouton standard.
 - Dans le même commit que le code : la doc durable, les textes dans les deux langues, ceux de l'IA. Un point codé est élagué d'ici, ses garanties devenues tests. Ce qui ne se voit que sur le téléphone va dans « À passer sur le téléphone » de `TODO.md`.
 - Un choix que cette conception n'a pas prévu se note ici, non tranché, et le chantier suivant avance s'il n'en dépend pas.
@@ -18,7 +18,7 @@ Décidée le 2026-11-28, à mener en autonomie :
 2. Le retour d'un utilisateur sur la 0.9.12, ce qui restait après la réponse à son premier retour (`write_plan`, `record` sur un plan vide, `AVERAGE`, `app_context`, identifiants courts étant réglés ou expliqués) :
    1. Le « + » d'un Suivi à un seul raccourci qui note ce raccourci — fait, par 2.2.
    2. Une action par défaut, une case unique qui agit sur la tuile d'une zone — fait.
-   3. Des widgets Android — décidé pour la v1.
+   3. Des widgets Android — fait.
    4. `UPDATE_ZONE` qui refuse `tile_pieces` et `tile_pieces_icons` — fait, avec 2.2.
    5. `DemoContentTest` « every tool type » qui échoue sur la 0.9.12 — décidé, rien ne change.
    6. L'ordre des tuiles d'un groupe par le connecteur — fait.
@@ -41,28 +41,17 @@ Fait le 2026-11-28 (`docs/BRICKS.md`, « Gesture » ; `docs/UI.md`, « UI.ZoneCa
 
 ## 2.3. Des widgets Android
 
-La demande : un widget compteur, l'icône d'un Suivi et son compte du jour, qu'un toucher note sans ouvrir l'app ; puis un widget général, chaque instance montrant une pièce. Un prototype en a tourné dans un fork de test, jeté : la conception repart de zéro ici.
+Fait le 2026-11-29 (`docs/UI.md`, « Widgets ») : un widget est une tuile de pièces, ses pièces à lui choisies dans toute l'app par l'éditeur de la tuile d'une zone, la table `widgets` (migration 128), un dessin unique en clair et en sombre, un geste qui n'ouvre rien joué sans ouvrir l'app, un geste qui ouvre joué sur la page de l'outil, le retour qui ramène à l'écran du téléphone. Les deux vérifications prévues : une routine se lance hors écran une fois l'orchestrateur mis en place, comme le fait l'alarme du planificateur ; une restauration vide toutes les tables (`clearAllTables`), la table `widgets` est donc relue avant et remise après.
 
-### Décisions actées
+Écarts relevés en codant, non tranchés :
 
-- Un widget est une tuile de pièces : une rangée ou une colonne de pièces, chacune dans sa forme (`icon`, `pair`, `acts`) et avec son geste (2.2), une case du lanceur par icône. Une seule pièce est le widget d'une case, pas un type à part. Agrandi, il montre une pièce de plus ; réduit, les premières seulement.
-- Pas de widget qui montre le résumé ou le corps d'un outil (un Graphique, une liste) en v1 : un widget est dessiné par le lanceur, d'une description limitée (`RemoteViews`, ou Jetpack Glance qui l'écrit), et chaque type d'outil y serait redessiné hors des thèmes, pour ce qu'un toucher qui ouvre l'app donne déjà.
-- Un widget a sa propre liste de pièces, choisies n'importe où dans l'app, à la pose puis dans ses réglages, avec l'éditeur des pièces d'une tuile (`TilePiecesEditor`) ; l'app la garde sous le numéro que le système donne au widget. Pas le reflet de la tuile d'une zone : ce qu'on veut sous le pouce mêle plusieurs zones, et un widget est une place à part, qui garde son geste (2.2).
-- Les noms : un réglage du widget, « Noms sous les icônes », oui par défaut, le nom de chaque pièce en petit sous son icône, sur une ligne coupée par « … », comme les icônes d'apps du lanceur ; une icône sans nom se distingue mal de ses voisines qui en ont toutes un. Une paire de repère ou de variable garde sa valeur sous l'icône, dans sa couleur d'état, sans nom. Ni titre du widget (une rangée du lanceur pour un mot), ni pièces en texte (une seconde mise en page, large) en v1.
-- Le toucher : un geste qui n'ouvre rien (le « + » d'un raccourci qui note sur-le-champ, lancer une Tâche) se joue sans ouvrir l'app, par le dispatcher ; un geste qui ouvre quelque chose ouvre l'app sur la page de l'outil, sa fenêtre ouverte (un `EXTRA_GESTURE` à côté de `EXTRA_TOOL_INSTANCE_ID` et `EXTRA_PLACE`, `MainActivity`), le retour ramenant à l'écran du téléphone ; l'icône seule, ou celle d'une paire, ouvre l'app sur la chose, comme une notification. Le drapeau « ouvre quelque chose » de la brique Geste fait la coupure.
-- Rien ne marque qu'un toucher ouvrira l'app, le cas attendu d'un widget. Un toucher qui agit sans rien ouvrir se dit après coup : le compte ou la valeur rafraîchis, sinon un toast (« Expresso noté », « Tâche lancée ») ; un échec aussi, par un toast, jamais un toucher sans effet visible.
-- L'apparence : un seul dessin, quel que soit le thème de l'app, celui du thème par défaut (la pastille dans la couleur de l'outil, son icône Lucide), en clair ou en sombre selon le téléphone ; la marque d'action et le geste de la seconde case en tons de la pastille inversés (2.2). Un widget ne reprend ni les composants d'un thème, ni sa police, ni ses textures : un dessin par thème n'en rendrait qu'une ombre, pour neuf dessins à écrire. Si l'écart gêne, l'étape suivante : les couleurs de la palette du thème choisi, une fonction par thème, aucun dessin.
-- Le rafraîchissement : à chaque écriture, par les événements de `DataChangeNotifier` (tout s'écrit dans le processus de l'app, planificateur compris), chaque widget recalculé, sans trier par ce que lisent ses pièces tant que ça ne pèse pas ; au début du jour de l'app (`TimeResolver`), par une alarme. Pas de rafraîchissement périodique : une pièce qui lit une période plus fine que le jour (« les 2 dernières heures ») retarde jusqu'à la prochaine écriture. Si ça gêne, toutes les 30 minutes, le plancher du système, pour un widget qui porte une telle pièce seulement.
-- Où il vit : le lanceur tient le widget (sa place, sa taille, le numéro qu'Android lui donne, `appWidgetId`) ; Treelune tient ce qu'il montre, une ligne de sa table `widgets` (ce numéro, ses pièces sous la forme de `tile_pieces`, le réglage des noms), ajoutée par une migration. En base plutôt qu'en DataStore : une liste de pièces relue contre les choses de l'app va avec elles.
-- Sa création : un appui long sur l'écran d'accueil, « Widgets », Treelune, le widget glissé à sa place ; Android ouvre alors l'écran de réglage du widget dans l'app (déclaré dans le manifeste), qui écrit la ligne à la validation, Android retirant le widget sur une annulation ; un appui long sur le widget, « Réglages », le rouvre (Android 12 et au-delà). Étape suivante, hors v1 : un bouton « Sur l'écran du téléphone » sur la page d'un outil, qui demande au lanceur un widget déjà réglé (`requestPinAppWidget`), un confort que certains lanceurs ne prennent pas.
-- Une pièce dont la chose est supprimée ne se dessine plus, la liste n'étant pas nettoyée, pour qu'annuler la suppression la ramène, comme sur la tuile d'une zone (`TilePieces`) ; un widget dont toutes les pièces ont disparu dit « Plus rien à montrer », et un toucher ouvre ses réglages. Un widget retiré de l'écran efface sa ligne (le système prévient l'app).
-- Hors des sauvegardes et des parties : un numéro de widget n'a de sens que pour le lanceur de ce téléphone, que quitte toute réinstallation ; une sauvegarde restaurée sur le même téléphone laisse la table telle quelle, les identifiants des choses gardés, ses widgets continuant. L'IA et le connecteur ne voient pas les widgets, que seul un geste sur le lanceur pose.
-- La disposition suit la forme que l'utilisateur donne au widget, sans réglage : plus large que haut, une rangée ; plus haut que large, une colonne ; un carré de plus d'une case, une grille ligne par ligne, comme une tuile de zone repliée en rangées de deux (`folds`). Une paire prend deux cases dans ce sens ; ce qui ne tient pas n'est pas montré, les premières pièces d'abord. Bornes déclarées : de 1×1 à la largeur de l'écran.
-
-### À vérifier en codant
-
-- Qu'une routine se lance par le dispatcher sans écran.
-- Qu'une restauration (`BackupService`) ne vide que les tables qu'elle liste ; sinon, la table `widgets` exclue nommément.
+- `RemoteViews` plutôt que Jetpack Glance : aucune dépendance de plus, chaque case étant une image dessinée par l'app.
+- Le verdict d'un Objectif en paire n'est pas dessiné, son état ne se calculant que dans sa tuile : l'icône seule. L'outil est appelé à disparaître.
+- Une Tâche lancée depuis le widget tourne sans service au premier plan, comme celle du planificateur (`TODO.md`, « À surveiller »).
+- Le nombre de cases du lanceur est estimé à 73 dp la case, la règle d'Android ; un lanceur aux cases plus larges peut montrer une pièce de moins.
+- Une remise à zéro des données garde les lignes des widgets, qui disent alors « Plus rien à montrer ».
+- Les réglages du widget sont une seconde activité, Android ouvrant celle que le widget déclare : la règle du manifeste « une seule activité » vise les lieux, que celle-ci ne dessine pas.
+- Restent, hors v1 : un bouton « Sur l'écran du téléphone » sur la page d'un outil (`requestPinAppWidget`) ; les couleurs de la palette du thème choisi, si l'écart avec l'app gêne ; un rafraîchissement toutes les 30 minutes pour une pièce qui lit une période plus fine que le jour, si le retard gêne.
 
 ## 2.4. `UPDATE_ZONE` refuse les pièces de la tuile
 

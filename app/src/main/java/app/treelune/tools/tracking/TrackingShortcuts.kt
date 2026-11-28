@@ -1,5 +1,7 @@
 package app.treelune.tools.tracking
 
+import app.treelune.core.fields.defaultValues
+import app.treelune.core.fields.toFieldDefinitions
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -64,5 +66,24 @@ object TrackingConfig {
     fun entryData(value: Any?, unit: String?): JSONObject = JSONObject().apply {
         value?.let { put("value", if (it is List<*>) JSONArray(it) else it) }
         unit?.let { put("unit", it) }
+    }
+
+    /** The default values of [config]'s user's fields, which a new entry takes. */
+    fun extraDefaults(config: JSONObject): Map<String, Any?> {
+        val fields = config.optJSONArray("extra_fields") ?: return emptyMap()
+        return fields.toFieldDefinitions().defaultValues()
+    }
+
+    /** The user's fields an entry of [shortcut] takes: its values, over the fields' default values. */
+    fun extraOf(config: JSONObject, shortcut: TrackingShortcut): Map<String, Any?> = extraDefaults(config) + shortcut.extra
+
+    /** What `tool_data.create` takes for an entry of [toolInstanceId] named [name], holding [value], [unit] and [extra], at [timestamp]. */
+    fun createParams(toolInstanceId: String, name: String, timestamp: Long, value: Any?, unit: String?, extra: Map<String, Any?>): Map<String, Any> = buildMap {
+        put("tool_instance_id", toolInstanceId)
+        put("tooltype", "tracking")
+        put("name", name)
+        put("timestamp", timestamp)
+        put("data", entryData(value, unit))
+        if (extra.isNotEmpty()) put("extra", JSONObject(extra))
     }
 }

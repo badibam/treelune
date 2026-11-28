@@ -56,11 +56,16 @@ import app.treelune.core.utils.LogManager
  * @param openEntryId The entry of that tool the notification is about, opened on it (an event's
  *   reminder, a Session running)
  * @param openPlace The address of a place to open, the one a touched notification is about (a
- *   routine's run); [onPlaceOpened] once it is opened
+ *   routine's run), or a widget's piece; [onPlaceOpened] once it is opened
+ * @param openGesture A gesture of a widget's piece to play on that place once open (WidgetGestureHost); [onGestureTaken] once taken
+ * @param fromOutside Whether that place comes from outside the app (a widget): back on it calls
+ *   [onLeave], which returns to the phone's screen, rather than walking up the app
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun MainScreen(openToolId: String? = null, openEntryId: String? = null, onToolOpened: () -> Unit = {}, openPlace: String? = null, onPlaceOpened: () -> Unit = {}) {
+fun MainScreen(openToolId: String? = null, openEntryId: String? = null, onToolOpened: () -> Unit = {}, openPlace: String? = null, onPlaceOpened: () -> Unit = {},
+               openGesture: app.treelune.core.widgets.WidgetGestureHost.Asked? = null, onGestureTaken: () -> Unit = {},
+               fromOutside: Boolean = false, onLeave: () -> Unit = {}) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
@@ -104,12 +109,21 @@ fun MainScreen(openToolId: String? = null, openEntryId: String? = null, onToolOp
         Navigator.open(Place.Tool(toolId, zoneId), openEntryId?.let { OpenAt.Entry(it) })
         onToolOpened()
     }
-    // The place a notification asked for
+    // The place a notification or a widget asked for, and the gesture a widget plays there
+    var playing by remember { mutableStateOf<Pair<Place, app.treelune.core.widgets.WidgetGestureHost.Asked>?>(null) }
     LaunchedEffect(openPlace) {
         val address = openPlace ?: return@LaunchedEffect
-        Navigator.open(Place.of(address))
+        val place = Place.of(address)
+        // A gesture opens its place itself, once played (WidgetGestureHost)
+        when {
+            openGesture != null -> playing = place to openGesture
+            fromOutside -> Navigator.openFromOutside(place, onLeave)
+            else -> Navigator.open(place)
+        }
+        onGestureTaken()
         onPlaceOpened()
     }
+    playing?.let { (place, asked) -> app.treelune.core.widgets.WidgetGestureHost.Play(place, asked, onLeave, onEnd = { playing = null }) }
     // A tool asked for from any screen, where its tool type opens
     LaunchedEffect(Unit) {
         app.treelune.core.tools.ToolRequests.requests.collect { (toolId, at) ->

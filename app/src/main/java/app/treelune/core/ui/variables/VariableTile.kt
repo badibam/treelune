@@ -59,6 +59,28 @@ data class VariableRow(
 /** One value of a variable as its tile shows it: its label (null for a variable of one value) and its value written, or why it has none. */
 data class ShownValue(val label: String?, val text: String)
 
+/** [variable]'s values now as its tile shows them (rememberVariableValues), read once: a widget reads them so. */
+suspend fun variableValues(variable: VariableRow, context: android.content.Context): List<ShownValue> {
+    val s = Strings.`for`(context = context)
+    val result = Coordinator(context).processUserAction("variables.evaluate", mapOf(
+        "variable_id" to variable.id, "at" to listOf(System.currentTimeMillis())
+    ))
+    if (!result.isSuccess) return listOf(ShownValue(null, result.error ?: s.shared("field_reference_unreadable")))
+    val results = (result.data?.get("results") as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
+    return results.filter { results.size == 1 || it["on_tile"] != false }.map { value ->
+        val field = (value["field"] as? Map<*, *>)?.let { fieldOf(variable.name, it) }
+        val row = (value["values"] as? List<*>)?.firstOrNull() as? Map<*, *>
+        ShownValue(
+            label = if (results.size == 1) null else value["label"] as? String,
+            text = when {
+                row?.get("failure") != null -> s.shared("variable_no_value").format(((row["failure"] as Map<*, *>)["message"] as? String) ?: "")
+                field != null && row?.get("value") != null -> field.formatValue(row["value"], context)
+                else -> s.shared("field_reference_unreadable")
+            }
+        )
+    }
+}
+
 /**
  * A variable's values now as its tile shows them, those « On the tile » in their order, or why
  * none can be read; null while they are read. Read again when an entry of a tool it reads
@@ -77,26 +99,7 @@ fun rememberVariableValues(variable: VariableRow): List<ShownValue>? {
             if (read || event is DataChangeEvent.VariablesChanged) version++
         }
     }
-    LaunchedEffect(variable, version) {
-        val result = Coordinator(context).processUserAction("variables.evaluate", mapOf(
-            "variable_id" to variable.id, "at" to listOf(System.currentTimeMillis())
-        ))
-        shown = if (!result.isSuccess) listOf(ShownValue(null, result.error ?: s.shared("field_reference_unreadable"))) else {
-            val results = (result.data?.get("results") as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
-            results.filter { results.size == 1 || it["on_tile"] != false }.map { value ->
-                val field = (value["field"] as? Map<*, *>)?.let { fieldOf(variable.name, it) }
-                val row = (value["values"] as? List<*>)?.firstOrNull() as? Map<*, *>
-                ShownValue(
-                    label = if (results.size == 1) null else value["label"] as? String,
-                    text = when {
-                        row?.get("failure") != null -> s.shared("variable_no_value").format(((row["failure"] as Map<*, *>)["message"] as? String) ?: "")
-                        field != null && row?.get("value") != null -> field.formatValue(row["value"], context)
-                        else -> s.shared("field_reference_unreadable")
-                    }
-                )
-            }
-        }
-    }
+    LaunchedEffect(variable, version) { shown = variableValues(variable, context) }
     return shown
 }
 

@@ -106,6 +106,14 @@ object Navigator {
     }
 
     fun pop() {
+        // The place a widget opened: back leaves the app, as it was entered
+        outside?.let { (place, leave) ->
+            if (top == place) {
+                outside = null
+                leave()
+                return
+            }
+        }
         if (stack.size == 1) return
         val leaving = top
         set(PlaceStack.pop(stack), "pop")
@@ -125,8 +133,22 @@ object Navigator {
         UISounds.play(UISignal.BACK)
     }
 
+    /**
+     * The place opened from outside the app (a widget, docs/UI.md, « Widgets »), back on which
+     * leaves the app by what it holds rather than walking up the app; forgotten once left, or
+     * when another place is opened from outside the screen.
+     */
+    private var outside: Pair<Place, () -> Unit>? = null
+
+    /** [place] opened from outside the app, on [opening] when given, back on it calling [leave] (the phone's screen shown again). */
+    fun openFromOutside(place: Place, leave: () -> Unit, opening: OpenAt? = null) {
+        open(place, opening)
+        outside = place to leave
+    }
+
     /** [place] opened from outside the screen on display: a notification, a tool asked for elsewhere. */
     fun open(place: Place, opening: OpenAt? = null) {
+        outside = null
         opening?.let { openings[place.address] = it }
         set(PlaceStack.open(stack, place), "open")
         if (!place.overlay) UISounds.play(UISignal.ENTER)

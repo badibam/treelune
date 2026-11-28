@@ -154,6 +154,23 @@ interface ToolTypeContract {
     fun holdsGesture(config: JSONObject, name: String): Boolean = false
 
     /**
+     * The button the gesture [name] shows now outside the app's screens, on a widget (docs/UI.md,
+     * « Widgets »), which may follow a state (a stopwatch running shown as « stop »); the one it
+     * declares by default, null for a name it does not offer now.
+     */
+    suspend fun gestureNow(tool: app.treelune.core.database.entities.ToolInstance, name: String, context: Context): app.treelune.core.ui.ButtonAction? =
+        gestures(JSONObject(tool.config_json), context).firstOrNull { it.name == name }?.action
+
+    /**
+     * The gesture [name] played outside the app's screens, for one that opens nothing
+     * (Gesture.opens false): its work done through the dispatcher, the sentence that says it
+     * done returned (« Expresso noted »). A failure throws, its message the one said. A type whose
+     * gestures all open something has none.
+     */
+    suspend fun playAtOnce(tool: app.treelune.core.database.entities.ToolInstance, name: String, context: Context): String =
+        throw IllegalStateException("${this::class.simpleName}: the gesture '$name' opens something, it plays on a screen only")
+
+    /**
      * Whether its tile has a summary (ToolTile.Summary). Without one, its tile is laid as a zone's:
      * its header alone on its first row, its body on every row under it (TileSize.bodyWithoutSummary),
      * its glance still beside its header 4×1. For a tool whose body says it all (a schema).

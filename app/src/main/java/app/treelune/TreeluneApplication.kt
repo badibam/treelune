@@ -21,5 +21,7 @@ class TreeluneApplication : Application() {
         AppConfigManager.initialize(this)
         // The scheduler's tick may be the first thing to run, when the alarm starts the process
         CoreScheduler.attach(this)
+        // The home screen's widgets drawn again at each write, whatever made it
+        app.treelune.core.widgets.Widgets.watch(this)
     }
 }

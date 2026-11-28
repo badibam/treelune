@@ -45,6 +45,13 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_PLACE = "place"
         /** With a tool, the entry a notification is about, opened in it */
         const val EXTRA_ENTRY_ID = "entry_id"
+
+        /** With a place, the gesture a widget's piece plays there once it is open (docs/UI.md, « Widgets »): its name, and [EXTRA_GESTURE_THING] the thing it is of. */
+        const val EXTRA_GESTURE = "gesture"
+        const val EXTRA_GESTURE_THING = "gesture_thing"
+
+        /** With a place, opened from outside the app (a widget): back on it returns to the phone's screen rather than walking up the app. */
+        const val EXTRA_FROM_OUTSIDE = "from_outside"
     }
 
     /** The tool asked for by the notification that opened the app, until the screens have opened it. */
@@ -55,13 +62,26 @@ class MainActivity : ComponentActivity() {
     /** The place asked for by the notification that opened the app, until the screens have opened it. */
     private var openPlace by androidx.compose.runtime.mutableStateOf<String?>(null)
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
+    /** The gesture a widget asked to play on that place, until the screens have played it. */
+    private var openGesture by androidx.compose.runtime.mutableStateOf<app.treelune.core.widgets.WidgetGestureHost.Asked?>(null)
+
+    /** Whether that place was asked for from outside the app, back on it leaving the app. */
+    private var openFromOutside by androidx.compose.runtime.mutableStateOf(false)
+
+    /** What [intent] asks for: a tool, a place, a gesture to play there. */
+    private fun read(intent: Intent) {
         intent.getStringExtra(EXTRA_TOOL_INSTANCE_ID)?.let {
             openEntryId = intent.getStringExtra(EXTRA_ENTRY_ID)
             openToolId = it
         }
+        openFromOutside = intent.getBooleanExtra(EXTRA_FROM_OUTSIDE, false)
+        openGesture = intent.getStringExtra(EXTRA_GESTURE_THING)?.let { thing -> intent.getStringExtra(EXTRA_GESTURE)?.let { app.treelune.core.widgets.WidgetGestureHost.Asked(thing, it) } }
         intent.getStringExtra(EXTRA_PLACE)?.let { openPlace = it }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        read(intent)
     }
 
     // Said again whenever the window comes back (a dialog closed, the app reopened): the system
@@ -74,11 +94,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Once only: a rotation recreates the activity with the same intent
-        if (savedInstanceState == null) {
-            openToolId = intent.getStringExtra(EXTRA_TOOL_INSTANCE_ID)
-            openPlace = intent.getStringExtra(EXTRA_PLACE)
-            openEntryId = intent.getStringExtra(EXTRA_ENTRY_ID)
-        }
+        if (savedInstanceState == null) read(intent)
 
         // The phone's dark theme setting from the first frame on
         CurrentTheme.systemDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
@@ -193,7 +209,9 @@ class MainActivity : ComponentActivity() {
                         }
                         // The end of any list of the screens heard
                         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().scrollEndSound()) {
-                            MainScreen(openToolId = openToolId, openEntryId = openEntryId, onToolOpened = { openToolId = null; openEntryId = null }, openPlace = openPlace, onPlaceOpened = { openPlace = null })
+                            MainScreen(openToolId = openToolId, openEntryId = openEntryId, onToolOpened = { openToolId = null; openEntryId = null }, openPlace = openPlace,
+                                onPlaceOpened = { openPlace = null }, openGesture = openGesture, onGestureTaken = { openGesture = null },
+                                fromOutside = openFromOutside, onLeave = { openFromOutside = false; moveTaskToBack(true) })
                             // A long operation running, floating over the screen without moving it
                             app.treelune.core.ui.components.LongOperationBar()
                             // A request for external access waiting for its code, over any screen

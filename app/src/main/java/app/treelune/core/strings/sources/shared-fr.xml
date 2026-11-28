@@ -2373,6 +2373,17 @@
     <string name="zone_error_tile_piece_twice">La pièce %1$s est deux fois sur la tuile de la zone.</string>
     <string name="zone_error_tile_piece_not_held">%1$s n\'est pas une pièce de cette zone : sa tuile liste ses propres outils, variables, routines, Tâches et Repères.</string>
     <string name="zone_tile_pieces_add">Ajouter une pièce</string>
+    <string name="widget_name">Pièces</string>
+    <string name="widget_description">Des outils, des Tâches et des Repères de l\'app, à un toucher depuis l\'écran d\'accueil</string>
+    <string name="widget_nothing">Plus rien à montrer</string>
+    <string name="widget_settings_title">Widget</string>
+    <string name="widget_settings_intro">Le widget montre des pièces de l\'app sur l\'écran d\'accueil du téléphone : un outil, une variable, une Tâche, une routine ou un Repère. Un toucher l\'ouvre, ou joue son geste.</string>
+    <string name="widget_settings_pieces">Sur le widget</string>
+    <string name="widget_settings_names">Noms sous les icônes</string>
+    <string name="widget_error_piece_twice">La pièce %1$s est deux fois sur le widget.</string>
+    <string name="widget_error_piece_not_held">%1$s n\'est pas une pièce de l\'app : un widget liste des outils, variables, routines, Tâches et Repères.</string>
+    <string name="widget_piece_gone">Cette pièce n\'est plus dans l\'app.</string>
+    <string name="widget_verbalize">Widget enregistré</string>
     <string name="zone_tile_pieces_cut">Pas sur la tuile à cette taille : %1$s.</string>
     <string name="zone_tile_pieces_gone">N\'est plus dans la zone</string>
     <string name="zone_tile_pieces_no_summary">En icônes, son icône seule : ce qu\'elle dit est du texte.</string>

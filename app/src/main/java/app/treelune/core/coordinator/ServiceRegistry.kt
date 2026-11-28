@@ -28,6 +28,7 @@ import app.treelune.core.notifications.NotificationService
 import app.treelune.core.demo.DemoService
 import app.treelune.core.history.HistoryService
 import app.treelune.core.mcp.McpClientService
+import app.treelune.core.widgets.WidgetService
 import app.treelune.core.tools.ToolTypeManager
 import app.treelune.core.utils.LogManager
 
@@ -64,7 +65,8 @@ class ServiceRegistry(private val context: Context) {
         "notifications" to ::NotificationService,
         "demo" to ::DemoService,
         "mcp_clients" to ::McpClientService,
-        "history" to ::HistoryService
+        "history" to ::HistoryService,
+        "widgets" to ::WidgetService
     )
     
     /**

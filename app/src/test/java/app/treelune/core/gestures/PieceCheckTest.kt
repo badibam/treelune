@@ -80,4 +80,12 @@ class PieceCheckTest {
             tracking.gestures(config, context).forEach { assertTrue("$kind ${it.name}", tracking.holdsGesture(config, it.name)) }
         }
     }
+
+    @Test
+    fun aWidgetsRefusals_nameTheWidget() {
+        val twice = PieceCheck.check(listOf(Piece("tool", Form.ICON), Piece("tool", Form.ICON)), emptyList(), held, s, widget = true)
+        assertEquals(s.shared("widget_error_piece_twice").format("tool"), (twice as PieceCheck.Refused).message)
+        val absent = PieceCheck.check(listOf(Piece("elsewhere", Form.ICON)), emptyList(), held, s, widget = true)
+        assertEquals(s.shared("widget_error_piece_not_held").format("elsewhere"), (absent as PieceCheck.Refused).message)
+    }
 }

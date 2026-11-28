@@ -108,27 +108,37 @@ fun rememberReadoutShown(readout: ReadoutRow): ReadoutShown? {
             if (read || event is DataChangeEvent.VariablesChanged) version++
         }
     }
-    LaunchedEffect(readout, version) {
-        val result = Coordinator(context).processUserAction("readouts.read", mapOf("readout_id" to readout.id))
-        shown = if (!result.isSuccess) (result.error ?: s.shared("field_reference_unreadable")).let { ReadoutShown(it, it, null, false) }
-        else ReadoutShown(result.data?.get("core") as? String ?: "", result.data?.get("text") as? String ?: "",
-            IconColor.of(result.data?.get("color") as? String), result.data?.get("signal") == true,
-            (result.data?.get("gauge") as? Number)?.toFloat(), result.data?.get("gauge_failure") as? String)
-    }
+    LaunchedEffect(readout, version) { shown = readoutShown(readout.id, context) }
     return shown
+}
+
+/** What the readout [readoutId] says now (rememberReadoutShown), read once: a widget reads it so. A read that fails says why in its place. */
+suspend fun readoutShown(readoutId: String, context: android.content.Context): ReadoutShown {
+    val s = Strings.`for`(context = context)
+    val result = Coordinator(context).processUserAction("readouts.read", mapOf("readout_id" to readoutId))
+    return if (!result.isSuccess) (result.error ?: s.shared("field_reference_unreadable")).let { ReadoutShown(it, it, null, false) }
+    else ReadoutShown(result.data?.get("core") as? String ?: "", result.data?.get("text") as? String ?: "",
+        IconColor.of(result.data?.get("color") as? String), result.data?.get("signal") == true,
+        (result.data?.get("gauge") as? Number)?.toFloat(), result.data?.get("gauge_failure") as? String)
 }
 
 /** Opens what [readout] leads to: the home screen, a zone, a tool. */
 fun openTarget(readout: ReadoutRow) {
-    val target = ReferenceTarget.referenceOf(readout.settings.opt(ReadoutSettings.TARGET)) ?: return
-    when (target.kind) {
-        ReferenceKind.APP -> Navigator.popTo(0)
-        ReferenceKind.ZONE -> target.id?.let { Navigator.push(Place.Zone(it)) }
-        ReferenceKind.TOOL_INSTANCE -> {
-            val zoneId = readout.targetZoneId ?: return
-            target.id?.let { Navigator.push(Place.Tool(it, zoneId)) }
-        }
-        else -> {}
+    when (val place = targetPlace(readout)) {
+        null -> {}
+        Place.Home -> Navigator.popTo(0)
+        else -> Navigator.push(place)
+    }
+}
+
+/** The place [readout] leads to: the home screen, a zone, a tool; null for none. */
+fun targetPlace(readout: ReadoutRow): Place? {
+    val target = ReferenceTarget.referenceOf(readout.settings.opt(ReadoutSettings.TARGET)) ?: return null
+    return when (target.kind) {
+        ReferenceKind.APP -> Place.Home
+        ReferenceKind.ZONE -> target.id?.let { Place.Zone(it) }
+        ReferenceKind.TOOL_INSTANCE -> readout.targetZoneId?.let { zoneId -> target.id?.let { Place.Tool(it, zoneId) } }
+        else -> null
     }
 }
 

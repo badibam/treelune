@@ -38,9 +38,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Treelune"
         tools:targetApi="31">
-        <!-- One activity, ever: the places are one stack for the whole app (Navigator), which every
+        <!-- One activity for the places, ever: they are one stack for the whole app (Navigator), which every
              activity would draw, each with its own copy of a screen's state; some launchers start
-             the app again on top of itself, and a notification comes in by onNewIntent -->
+             the app again on top of itself, and a notification comes in by onNewIntent. The widget's
+             settings, which draw no place, are the only other, in a task of their own -->
         <activity
             android:name=".MainActivity"
             android:launchMode="singleTask"
@@ -67,6 +68,32 @@
                 android:resource="@xml/file_paths" />
         </provider>
         <!-- The scheduler's alarm, the phone restarted, the app updated: the tick runs and the alarm is set again -->
+        <!-- The widget of pieces (core/widgets): the launcher's provider, the gestures it plays without opening the app, its settings -->
+        <receiver
+            android:name=".core.widgets.WidgetProvider"
+            android:exported="true"
+            android:label="@string/shared_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
+        <receiver
+            android:name=".core.widgets.WidgetGestureReceiver"
+            android:exported="false" />
+        <activity
+            android:name=".core.widgets.WidgetConfigActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Treelune">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".core.scheduling.SchedulerAlarmReceiver"
             android:exported="false">

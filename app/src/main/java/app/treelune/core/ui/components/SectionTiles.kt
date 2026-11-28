@@ -88,6 +88,15 @@ suspend fun zonePieceTiles(coordinator: app.treelune.core.coordinator.Coordinato
     }
 }
 
+/** Every piece of the app, zone by zone in the home screen's order, each with its zone's id: what a widget may list. */
+suspend fun appPieceTiles(coordinator: app.treelune.core.coordinator.Coordinator): Result<List<Pair<String, SectionTile>>> = runCatching {
+    val zones = coordinator.processUserAction("zones.list", emptyMap())
+    if (zones.status != app.treelune.core.commands.CommandStatus.SUCCESS) throw IllegalStateException(zones.error ?: "zones.list")
+    (zones.data?.get("zones") as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { it["id"] as String }.flatMap { zoneId ->
+        zonePieceTiles(coordinator, zoneId).getOrThrow().map { zoneId to it }
+    }
+}
+
 /**
  * The tiles of one group section laid on their grid (GridLayout), tools, variables, routines, Tasks and readouts together,
  * each at its column and row as many cells as its size takes, in edit mode when [edit] is given.
