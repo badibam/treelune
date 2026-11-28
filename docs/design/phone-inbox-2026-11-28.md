@@ -9,7 +9,7 @@ Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, d
    1. Le « + » d'un Suivi à un seul raccourci qui note ce raccourci — absorbé par 2.2.
    2. Une action par défaut, une case unique qui agit sur la tuile d'une zone — décidé.
    3. Des widgets Android — décidé pour la v1.
-   4. `UPDATE_ZONE` qui refuse `tile_pieces` et `tile_pieces_icons` — pas encore discuté.
+   4. `UPDATE_ZONE` qui refuse `tile_pieces` et `tile_pieces_icons` — décidé, avec 2.2.
    5. `DemoContentTest` « every tool type » qui échoue sur la 0.9.12 — décidé, rien ne change.
    6. L'ordre des tuiles d'un groupe par le connecteur — fait.
    7. Une lecture de Parcours qui affiche un champ du plan — décidé.
@@ -155,7 +155,9 @@ La demande : un widget compteur, l'icône d'un Suivi et son compte du jour, qu'u
 
 ## 2.4. `UPDATE_ZONE` refuse les pièces de la tuile
 
-La demande : la commande refuse `tile_pieces` et `tile_pieces_icons`, alors que le schéma `zone_config` les décrit ; les pièces d'une tuile de zone ne se règlent que dans l'app. Le chantier 2.2 touchant ces clés, les deux se traitent ensemble. Pas encore discuté.
+La demande : la commande refuse `tile_pieces` et `tile_pieces_icons`, alors que le schéma `zone_config` les décrit ; les pièces d'une tuile de zone ne se règlent que dans l'app.
+
+Le service les écrit (`ZoneService`, `zones.update`), mais la commande de l'IA ne les déclare pas (`AICommands`, `UPDATE_ZONE`) ; seul `ARRANGE_PAGE` les prend, par `zone_tile` et les repères du plan. Décidé, dans le chantier 2.2 : `UPDATE_ZONE` déclare `tile_pieces` (par id, la forme `{"id", "form", "gesture"?}`) et `tile_pieces_icons` ; `ARRANGE_PAGE` prend la même forme, un repère à la place de l'id ; une seule vérification au service. Dans la même passe, la dette de `TODO.md` : `identity_id`, que `ZoneService` ne lit plus, retiré de `CREATE_ZONE` et `UPDATE_ZONE` (`AICommands`, `ai_prompt_chunks.xml`).
 
 ## 2.5. `DemoContentTest` « every tool type »
 
