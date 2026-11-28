@@ -12,7 +12,7 @@ Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, d
    4. `UPDATE_ZONE` qui refuse `tile_pieces` et `tile_pieces_icons` — pas encore discuté.
    5. `DemoContentTest` « every tool type » qui échoue sur la 0.9.12 — décidé, rien ne change.
    6. L'ordre des tuiles d'un groupe par le connecteur — fait.
-   7. Une lecture de Parcours qui affiche un champ du plan — en cours de conception.
+   7. Une lecture de Parcours qui affiche un champ du plan — décidé.
    8. `zone_contents` sans zone, trop long — fait.
    9. Une liste d'accès vide sur une routine — vérifié, déjà écrit partout.
    10. Robolectric en local sur macOS — pas encore discuté.
@@ -182,7 +182,9 @@ Une sorte d'étape porte un repère calculé sur chacune de ses étapes (`readou
 - `self` est l'élément pour lequel le contexte calcule (l'étape qu'une règle juge, celle dont la sorte affiche le repère) : un quatrième genre de Terme, offert là seulement où le contexte en fournit un. Pas une exception du Parcours : le prochain contexte qui en aura besoin le prend tel quel.
 - Le contexte déclare ce que `self` atteint : ses clés, chacune avec son type de champ, et comment en lire la valeur ; `PathSelf` devient le premier fournisseur de cette déclaration du cœur. Le schéma que lit l'IA, la vérification de la config (une clé inconnue refusée) et le sélecteur à l'écran passent par elle seule.
 - Une seule règle : partout où un Terme se tient, `self` est offert si le contexte en fournit un — un côté de comparaison, la valeur d'un repère ; dans une lecture (la valeur d'un filtre) et dans une date relative (son départ, son décalage), le remplacement de `PathSelf.substituted` passe au cœur : avant toute lecture, chaque `self`, à toute profondeur, mis à sa place en valeur écrite, lue une fois sur l'élément jugé, comme `FilterTerms` y met une variable. Le Parcours ne garde que sa déclaration et sa lecture des valeurs ; deux mécanismes pour la même notion forceraient le prochain contexte à réécrire le remplacement.
+- À l'écran, le contexte nomme son élément, déclaré avec ses clés : « Cette étape » pour le Parcours, plus tard « L'entrée reçue » pour une Tâche ; ses clés suivent avec leurs intitulés (« Cette étape › Plafond »). Comme la référence, que nomme son contexte (« Relative to: the instant read »). L'IA lit `self` dans le schéma, décrit là où il se tient.
 - `docs/BRICKS.md`, « What the context supplies », gagne l'élément jugé, à côté de la référence et de l'entrée jugée.
+- À coder : `Term.Kind.SELF` et sa déclaration par le contexte (ses clés, leurs types, la lecture d'une valeur, le nom de l'élément) ; `SettingNode.Term` et `SettingNode.Condition` qui la reçoivent ; le schéma (`SettingsSchemaGenerator`), la vérification de la config, le remplacement au cœur, le sélecteur (`TermPicker`) ; `PathSelf` réduit à sa déclaration ; `docs/BRICKS.md` ; le test du repère d'une sorte qui lit `{"self": "cap"}` (gardé hors commit), puis une phrase et un exemple pour l'IA, au repère d'une sorte.
 - Candidats suivants, pour éprouver la notion, non codés : l'entrée reçue par une Tâche lancée par une écriture (`TODO.md`, la suppression d'une copie). Distinct du côté `{"field"}` d'un filtre, lu ligne à ligne en SQL, que `self` ne fusionne pas : `self` se lit une fois, sur un élément en main.
 
 ## 2.8. `zone_contents` sans zone, trop long
