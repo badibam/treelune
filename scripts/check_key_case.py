@@ -43,7 +43,7 @@ FOREIGN = {
     # Tailscale's, in the access policy block the external access screen gives to copy
     "nodeAttrs",
     # SVG's, in a theme's cell of a motif (TextureCell)
-    "viewBox",
+    "viewBox", "clipPath", "currentColor", "foreignObject", "linearGradient", "radialGradient",
     # Android's vector drawables', read as XML for an icon's strokes (IconStrokes)
     "pathData", "fillColor",
     # PNG's, a chunk's name read in a file's first bytes to tell an animated one (Images.animated)
