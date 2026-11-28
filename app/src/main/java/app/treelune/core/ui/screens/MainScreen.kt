@@ -260,7 +260,11 @@ private fun PlaceScreen(place: Place, zones: ZonesState, demoInstalled: Boolean)
                     "ai_limits" -> AppSettingsScreen(category = AppSettingCategories.AI_LIMITS, onBack = back,
                         below = { app.treelune.core.ai.budget.ui.BudgetCard() })
                     "validation" -> AppSettingsScreen(category = AppSettingCategories.VALIDATION_CONFIG, onBack = back)
-                    "ui" -> AppSettingsScreen(category = AppSettingCategories.UI, onBack = back)
+                    // Under its form, the way to the icon packs
+                    "ui" -> AppSettingsScreen(category = AppSettingCategories.UI, onBack = back, below = {
+                        UI.Button(type = ButtonType.DEFAULT, onClick = { Navigator.push(Place.SettingsPage("icons")) }) { UI.Text(s.shared("settings_icons"), TextType.BODY) }
+                    })
+                    "icons" -> app.treelune.core.ui.screens.settings.IconPacksScreen(onBack = back)
                     "github" -> AppSettingsScreen(category = AppSettingCategories.GITHUB, onBack = back)
                     "demo" -> DemoSettingsScreen(onBack = back)
                     "external_access" -> app.treelune.core.mcp.ui.ExternalAccessSettingsScreen(onBack = back)

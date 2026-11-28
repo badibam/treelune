@@ -3577,4 +3577,27 @@
     <string name="action_verbalize_icon_packs_write">Modifier un pack d\'icônes</string>
     <string name="icon_source_all">Toutes</string>
     <string name="icon_packs_title">Packs</string>
+    <string name="settings_icons">Icônes</string>
+    <string name="settings_icons_description">Les icônes que tes zones et tes outils peuvent prendre : Lucide, intégré, et les packs que tu importes, un .zip ou des SVG choisis ensemble, chacun un dessin d\'une seule encre.</string>
+    <string name="icon_pack_import">Importer un pack</string>
+    <string name="icon_pack_count">%1$d icônes</string>
+    <string name="icon_pack_builtin">Intégré, toujours là.</string>
+    <string name="icon_pack_pixel">Pixel art, une grille de %1$d.</string>
+    <string name="icon_pack_restyle">Chaque thème le redessine</string>
+    <string name="icon_pack_icons">Ses icônes</string>
+    <string name="icon_pack_add">Ajouter des icônes</string>
+    <string name="icon_pack_rename">Renommer</string>
+    <string name="icon_pack_name">Nom du pack</string>
+    <string name="icon_pack_icons_hint">Retirer une icône te dit d\'abord ce qui l\'emploie.</string>
+    <string name="icon_delete_title">Supprimer « %1$s » ?</string>
+    <string name="icon_uses_none">Rien ne l\'emploie.</string>
+    <string name="icon_uses_some">Employé par %1$s : ils montreront deux lettres à la place, jusqu\'à ce que tu choisisses une autre icône.</string>
+    <string name="icon_uses_zones">les zones %1$s</string>
+    <string name="icon_uses_tools">les outils %1$s</string>
+    <string name="icon_uses_variables">les variables %1$s</string>
+    <string name="icon_uses_readouts">les repères %1$s</string>
+    <string name="icon_uses_tasks">les Tâches %1$s</string>
+    <string name="icon_uses_routines">les routines %1$s</string>
+    <string name="icon_uses_identities">les identités %1$s</string>
+    <string name="icon_pack_refused">%1$d fichiers n\'ont pas été importés :</string>
 </resources>

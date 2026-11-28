@@ -3577,4 +3577,27 @@
     <string name="action_verbalize_icon_packs_write">Change an icon pack</string>
     <string name="icon_source_all">All</string>
     <string name="icon_packs_title">Packs</string>
+    <string name="settings_icons">Icons</string>
+    <string name="settings_icons_description">The icons your zones and tools can take: Lucide, built in, and the packs you import, a .zip or SVGs chosen together, each a drawing in one ink.</string>
+    <string name="icon_pack_import">Import a pack</string>
+    <string name="icon_pack_count">%1$d icons</string>
+    <string name="icon_pack_builtin">Built in, always there.</string>
+    <string name="icon_pack_pixel">Pixel art, a grid of %1$d.</string>
+    <string name="icon_pack_restyle">Every theme redraws it</string>
+    <string name="icon_pack_icons">Its icons</string>
+    <string name="icon_pack_add">Add icons</string>
+    <string name="icon_pack_rename">Rename</string>
+    <string name="icon_pack_name">Name of the pack</string>
+    <string name="icon_pack_icons_hint">Removing an icon first tells you what uses it.</string>
+    <string name="icon_delete_title">Delete “%1$s”?</string>
+    <string name="icon_uses_none">Nothing uses it.</string>
+    <string name="icon_uses_some">Used by %1$s: they will show two letters instead, until you choose another icon.</string>
+    <string name="icon_uses_zones">the zones %1$s</string>
+    <string name="icon_uses_tools">the tools %1$s</string>
+    <string name="icon_uses_variables">the variables %1$s</string>
+    <string name="icon_uses_readouts">the readouts %1$s</string>
+    <string name="icon_uses_tasks">the Tasks %1$s</string>
+    <string name="icon_uses_routines">the routines %1$s</string>
+    <string name="icon_uses_identities">the identities %1$s</string>
+    <string name="icon_pack_refused">%1$d files were not imported:</string>
 </resources>
