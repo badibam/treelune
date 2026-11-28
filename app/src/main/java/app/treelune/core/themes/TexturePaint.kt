@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.LayoutDirection
 
 /**
@@ -60,11 +59,17 @@ fun rememberTextureBrush(item: ItemTexture?, surface: Color, style: TextureStyle
         // The thing's icon is the cell: the service never stores ICON on a thing without one
         val iconName = requireNotNull(item.iconName?.takeIf { it.isNotBlank() }) { "An ICON texture on a thing without an icon" }
         val context = LocalContext.current
-        val resource = remember(iconName, CurrentTheme.current) { app.treelune.core.icons.Icons.drawable(context, iconName) }
+        val icon = remember(iconName) { app.treelune.core.icons.Icons.image(context, iconName) }
             ?: error("No icon '$iconName' to repeat as a texture: a stored icon name is one of the index (ToolInstanceService, ZoneService)")
-        val painter = painterResource(resource)
         val density = LocalDensity.current
-        return remember(themeId, item, color, style, resource, density) { iconBrush(painter, color, style, density) }
+        val theme = CurrentTheme.current
+        return remember(themeId, item, color, style, icon, density) {
+            // The theme's own rendering of the icon, its pixels kept whole in a pixel theme
+            val px = kotlin.math.round(style.iconUnits * style.unitPx).toInt().coerceAtLeast(1)
+            val painter = androidx.compose.ui.graphics.painter.BitmapPainter(theme.iconRaster(icon, px),
+                filterQuality = if (style.pixel) androidx.compose.ui.graphics.FilterQuality.None else androidx.compose.ui.graphics.FilterQuality.Low)
+            iconBrush(painter, color, style, density)
+        }
     }
     return remember(themeId, item.texture, color, style) { cellBrush(TextureCell.of(themeId, item.texture), color, style) }
 }

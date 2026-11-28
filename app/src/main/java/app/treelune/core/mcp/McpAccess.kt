@@ -240,7 +240,7 @@ object McpAccess {
             val intent = Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP }
             val pending = PendingIntent.getActivity(context, REQUEST_NOTIFICATION_ID, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val notification = NotificationCompat.Builder(context, NotificationChannels.CHANNEL_HIGH)
-                .setSmallIcon(Icons.lucideDrawable(context, NotificationService.APP_ICON) ?: android.R.drawable.ic_dialog_info)
+                .setSmallIcon(requireNotNull(Icons.notificationIcon(context, NotificationService.APP_ICON)) { "No icon '${NotificationService.APP_ICON}' for the notification" })
                 .setContentTitle(s.shared("external_access_request_title"))
                 .setContentText(s.shared("external_access_request_text").format(request.client.name))
                 .setContentIntent(pending)

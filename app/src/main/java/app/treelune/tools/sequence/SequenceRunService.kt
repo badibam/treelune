@@ -266,7 +266,7 @@ class SequenceRunService : Service() {
             manager.createNotificationChannel(NotificationChannel(CHANNEL, s.tool("channel"), NotificationManager.IMPORTANCE_LOW))
         }
         val builder = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(Icons.lucideDrawable(this, settings.icon) ?: android.R.drawable.ic_media_play)
+            .setSmallIcon((Icons.notificationIcon(this, settings.icon) ?: androidx.core.graphics.drawable.IconCompat.createWithResource(this, android.R.drawable.ic_media_play)))
             .setContentTitle(settings.name.ifEmpty { s.tool("display_name") })
             .setContentIntent(openTool())
             .setOngoing(true)
@@ -295,7 +295,7 @@ class SequenceRunService : Service() {
     private fun ended(): Notification {
         val s = Strings.`for`(tool = "sequence", context = this)
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(Icons.lucideDrawable(this, settings.icon) ?: android.R.drawable.ic_media_play)
+            .setSmallIcon((Icons.notificationIcon(this, settings.icon) ?: androidx.core.graphics.drawable.IconCompat.createWithResource(this, android.R.drawable.ic_media_play)))
             .setContentTitle(settings.name.ifEmpty { s.tool("display_name") })
             .setContentText(s.tool("notification_to_finish"))
             .setContentIntent(openTool())

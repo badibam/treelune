@@ -332,14 +332,13 @@ internal fun Modifier.brushed(shape: InkBrush.Shape, thickness: Dp, color: Color
     }
 
 /**
- * A Lucide icon traced by the brush, [size] square, in [tint]: its mask made once per size
+ * An icon traced by the brush, [size] square, in [tint]: its mask made once per size
  * (InkBrush.iconMask) and coloured as it is laid.
  */
 @Composable
-internal fun InkIcon(resourceId: Int, size: Dp, tint: Color, description: String? = null, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
+internal fun InkIcon(icon: app.treelune.core.icons.IconImage, size: Dp, tint: Color, description: String? = null, modifier: Modifier = Modifier) {
     val px = with(LocalDensity.current) { size.roundToPx() }
-    val mask = remember(resourceId, px) { InkBrush.iconMask(resourceId, IconStrokes.of(context, resourceId), px) }
+    val mask = remember(icon, px) { InkBrush.iconMask(icon, IconStrokes.of(icon), px) }
     Image(bitmap = mask, contentDescription = description, colorFilter = ColorFilter.tint(tint), modifier = modifier.size(size))
 }
 

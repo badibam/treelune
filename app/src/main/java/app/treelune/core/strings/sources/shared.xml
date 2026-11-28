@@ -3557,4 +3557,13 @@
     <string name="term_error_self_unknown">The term %1$s reads %2$s, which the element does not have; it has: %3$s.</string>
     <string name="term_schema_self">{\"self\": \"key\"}, a value of the element the context computes for, read on it each time (a Path\'s stage: its facts, its links with \"type\", its fields)</string>
     <string name="variable_term_self_value">Value</string>
+    <string name="icon_refused_element">The icon holds a &lt;%1$s&gt;, which the app does not draw: an icon is a drawing of shapes in one ink.</string>
+    <string name="icon_refused_transform">A &lt;%1$s&gt; of the icon is moved by a transform, which the app does not read: flatten it first (Inkscape, SVGO).</string>
+    <string name="icon_refused_colours">The icon is drawn in several colours (%1$s): an icon has one ink, which the theme tints.</string>
+    <string name="icon_refused_paint">The icon is painted with %1$s, a gradient or a pattern: an icon has one ink.</string>
+    <string name="icon_refused_not_svg">This is not an SVG the app reads.</string>
+    <string name="icon_refused_empty">The icon draws nothing.</string>
+    <string name="icon_refused_view_box">The icon\'s size cannot be read (viewBox %1$s).</string>
+    <string name="icon_refused_shape">A &lt;%1$s&gt; of the icon lacks its %2$s.</string>
+    <string name="icon_refused_path">A path of the icon cannot be read near “%1$s”.</string>
 </resources>

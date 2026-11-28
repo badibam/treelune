@@ -375,10 +375,10 @@ object UI {
         background: androidx.compose.ui.graphics.Color? = null
     ) {
         val context = androidx.compose.ui.platform.LocalContext.current
-        val iconResource = app.treelune.core.icons.Icons.drawable(context, iconName)
-        if (iconResource != null) {
+        val image = androidx.compose.runtime.remember(iconName) { app.treelune.core.icons.Icons.image(context, iconName) }
+        if (image != null) {
             CurrentTheme.current.Icon(
-                resourceId = iconResource,
+                icon = image,
                 size = size,
                 contentDescription = contentDescription ?: iconName,
                 tint = tint,
@@ -402,10 +402,10 @@ object UI {
     @Composable
     fun ItemIcon(iconName: String, color: TagColor?, size: Dp = 24.dp, small: app.treelune.core.themes.SmallIcon? = null) {
         val context = androidx.compose.ui.platform.LocalContext.current
-        val iconResource = app.treelune.core.icons.Icons.drawable(context, iconName)
-        if (iconResource != null) {
-            if (small != null) CurrentTheme.current.SmallItemIcon(iconResource, size, small, color)
-            else CurrentTheme.current.ItemIcon(iconResource, size, color)
+        val image = androidx.compose.runtime.remember(iconName) { app.treelune.core.icons.Icons.image(context, iconName) }
+        if (image != null) {
+            if (small != null) CurrentTheme.current.SmallItemIcon(image, size, small, color)
+            else CurrentTheme.current.ItemIcon(image, size, color)
         } else Text(text = iconName.take(2).uppercase(), type = TextType.CAPTION, fillMaxWidth = false)
     }
 

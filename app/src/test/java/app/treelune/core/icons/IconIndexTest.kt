@@ -16,7 +16,7 @@ import java.io.File
  */
 class IconIndexTest {
 
-    private val index = IconIndex.parse(File("src/main/assets/icons/index.json").readText())
+    private val index = IconIndex.parse(File("src/main/assets/icons/lucide/pack.json").readText())
 
     // ==================== Names ====================
 

@@ -78,7 +78,7 @@ class McpAccessService : Service() {
         val text = lastCallAt?.let { s.shared("external_access_notification_last").format(app.treelune.core.utils.DateUtils.formatTimeForDisplay(it)) }
             ?: s.shared("external_access_notification_text")
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(Icons.lucideDrawable(this, ICON) ?: android.R.drawable.stat_sys_upload)
+            .setSmallIcon(requireNotNull(Icons.notificationIcon(this, ICON)) { "No icon '${ICON}' for the notification" })
             .setContentTitle(s.shared("external_access_notification_title"))
             .setContentText(text)
             .setContentIntent(open)
@@ -91,7 +91,7 @@ class McpAccessService : Service() {
     companion object {
         const val ACTION_CLOSE = "app.treelune.mcp.CLOSE"
         const val CHANNEL = "treelune_external_access"
-        const val ICON = "radio_tower"
+        const val ICON = "radio-tower"
         private const val NOTIFICATION_ID = 0x4d41 // "MA"
     }
 }

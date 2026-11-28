@@ -42,7 +42,7 @@ Before proposing the look of a piece, the AI reads its piece in `ThemeContract` 
 6. **The size**: Android's text size followed or not, and what each step from 0 to 3 does. A step enlarges what is read and what is touched (text, icons, targets, frames), never the air around: the named spacings, the edge margin and the grid's gaps keep the length of step 0 (decided on 2026-10-17: in retro at size 3, the margins ate the room gained).
 7. **The components**, one line per family of the contract: frames (card, tile, dialog, floating window, bubble, interaction card); buttons (normal, disabled, active, floating); input (field, selection, checkbox, switch, yes/no, slider, gauge, hue, tabs; the gauge also in a readout's colour, which paints it whole, the part filled strong and the rest a pale share of it, `GAUGE_PALE`); marks (tag, separator, handles, waiting and stopwatch marks, coloured icon, tile and page background textures; the waiting mark says something to read, not an alarm: no "!", in the theme's signal colour, never a state's); waiting (loading, AI thinking); messages (the snackbar, which also draws the toasts: the core holds their queue and their place); date and time pickers; page header and the app's mark; the bar of a selected text.
 8. **Touch and motion**: the element pressed, an appearance, the element lifted, and animations turned off in Android.
-9. **The icons**: Lucide (`LUCIDE`), or its own (`OWN`), with their conversion script and their file of touch-ups.
+9. **The icons**: how the theme renders any icon of the vocabulary, Lucide's or a pack's (`ThemeContract.Icon`, `ItemIcon`, `iconRaster`): Lucide's even stroke tinted, or its own way from the drawing (`IconImage`: its vector, its paths on a grid of 24, `IconStrokes`), never a set of its own drawn in advance; what a render costs is kept by the core (`IconRenders`).
 10. **The charts**: drawn by the theme, or the default's (`DefaultDrawing`).
 11. **The grid's edit mode**: the cells and the chosen tile (`GridCell`, `GridTile`).
 12. **The sound register**: the theme's line on the sound map (`docs/themes/sounds.md`: material, note, attack, main source), specified signal by signal; a theme absent from the map enters it first, beside the others. Their choice is made apart.
@@ -64,7 +64,6 @@ Everything is in `themes/<id>/` (under `app/src/main/java/app/treelune/`), excep
 | `bench/` | the bench: a zone's screen and a board of components at a phone's resolution, in the theme's font, both modes, the hue tried without being saved | by hand, linked from `themes/bench.html`; a smooth theme in HTML and CSS, both modes side by side, its contrasts measured at every shift (the Swiss's as a model), a pixel theme in canvas (the retro's) |
 | `resources/app/treelune/themes/<id>/textures/*.svg`, `textures.json` | one SVG cell per texture pattern (`ICON` apart), and the tones of each by mode and by intensity | the cells by hand, the tones at the textures bench (`texture-bench.html`), which saves them |
 | `strings.xml`, `strings-fr.xml` | `name`, `tagline`, the palettes' names | by hand |
-| `icons/` (`OWN` theme) | one SVG per Lucide icon, all of them | a script (`pixelize_icons.py` for the pixel), plus the touch-ups by hand |
 | `res/font/<font>_*.ttf`, `assets/fonts/<font>/` | the font and its licence | a script from `third_party/` or a neighbouring project |
 | `sounds-choice.json` | families, preselections, choice per signal, gain, recipes | the listening board |
 | `res/raw/<id>_<signal>.flac`, `sounds.json` | the sounds played and their credits | `scripts/theme_sounds.py make <id>` |
@@ -81,7 +80,6 @@ A theme also registers outside its folder: in `ThemeScanner`; in the list of the
 | The theme offered in Settings › Interface and the README | its registration in `ThemeScanner`, read by `AppSettings` and `make_readme.py --check` |
 | `name` and `tagline` in both languages | `check_string_locales.py`, `check_string_keys.py`, `make_readme.py --check` |
 | Tu in the French texts | `check_french_address.py` |
-| An `OWN` theme has all of Lucide's icons | `generate_icons.py`, which refuses an incomplete theme |
 | The font's copy up to date | `check_font_copy.py` (Cartouche); the font's script (Baloo 2) |
 | A cell for each texture pattern, nothing else in the folder, in whole pixels for a pixel theme; the two tones of each pattern in both modes | `TextureCellTest`, `TextureTonesTest` (the list of themes is written there) |
 | The palettes' contrasts, at every 15° shift | `<Id>PaletteTest`, to write with the theme (`SwissPaletteTest` as a model) |

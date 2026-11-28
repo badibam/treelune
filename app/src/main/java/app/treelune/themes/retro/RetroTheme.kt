@@ -84,7 +84,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import app.treelune.R
 import app.treelune.core.ai.data.MessageSender
-import app.treelune.core.icons.IconSource
 import app.treelune.core.icons.Icons
 import app.treelune.core.strings.Strings
 import app.treelune.core.themes.SelectionAction
@@ -146,11 +145,6 @@ object RetroTheme : ThemeContract {
     override fun name(context: android.content.Context): String =
         app.treelune.core.strings.Strings.`for`(context = context, theme = "retro").theme("name")
 
-    /**
-     * Its own icons, every one: Lucide's pixelized in the register's box (icons/, written by
-     * scripts/pixelize_icons.py, hand retouches in icon-retouches.txt).
-     */
-    override val iconSource = IconSource.OWN
     override val hueShifts = true
 
     // =====================================
@@ -517,17 +511,20 @@ object RetroTheme : ThemeContract {
     @Composable
     override fun LoadingIndicator(size: Size) = Dots()
 
+    /** Any icon in the register's pixels (RetroIcons). */
+    override fun iconRaster(icon: app.treelune.core.icons.IconImage, sizePx: Int): androidx.compose.ui.graphics.ImageBitmap = RetroIcons.raster(icon, sizePx)
+
     /**
      * The icon's box at a whole multiple, the nearest to the size asked for and at least one:
      * every pixel of the icon then covers whole pixels of the screen.
      */
     @Composable
-    override fun Icon(resourceId: Int, size: Dp, contentDescription: String?, tint: Color?, background: Color?) {
+    override fun Icon(icon: app.treelune.core.icons.IconImage, size: Dp, contentDescription: String?, tint: Color?, background: Color?) {
         val grid = retroGrid()
         val times = with(LocalDensity.current) { (size.toPx() / grid.px(RetroGrid.ICON)).roundToInt().coerceAtLeast(1) }
         val pixels = times * RetroGrid.ICON
         Image(
-            painter = painterResource(resourceId),
+            painter = RetroIcons.painter(icon),
             contentDescription = contentDescription,
             colorFilter = ColorFilter.tint(tint ?: LocalRetroInk.current ?: retroSurface.ink.srgb),
             modifier = Modifier.size(grid.dp(pixels)).let { m -> background?.let { m.background(it) } ?: m }
@@ -536,8 +533,8 @@ object RetroTheme : ThemeContract {
 
     /** The icon's own pixels in its colour, which read on the surface it is drawn on; no badge, a frame in a frame. */
     @Composable
-    override fun ItemIcon(resourceId: Int, size: Dp, color: TagColor?) {
-        Icon(resourceId, size, null, color?.takeIf { it != TagColor.GREY }?.let { retroColors.icon(it, retroSurface).srgb }, null)
+    override fun ItemIcon(icon: app.treelune.core.icons.IconImage, size: Dp, color: TagColor?) {
+        Icon(icon, size, null, color?.takeIf { it != TagColor.GREY }?.let { retroColors.icon(it, retroSurface).srgb }, null)
     }
 
     /**
@@ -547,7 +544,7 @@ object RetroTheme : ThemeContract {
      * size step. [size] is not read: the unit follows the tile's icon on this screen.
      */
     @Composable
-    override fun SmallItemIcon(resourceId: Int, size: Dp, kind: app.treelune.core.themes.SmallIcon, color: TagColor?) {
+    override fun SmallItemIcon(icon: app.treelune.core.icons.IconImage, size: Dp, kind: app.treelune.core.themes.SmallIcon, color: TagColor?) {
         val grid = retroGrid()
         val density = LocalDensity.current
         // The tile's icon as GridLayout and UI.TileIcon size it, on a page's width: a readout may stand outside any grid
@@ -559,7 +556,7 @@ object RetroTheme : ThemeContract {
         val zoneUnit = (tileIconPx / grid.px(RetroGrid.ICON)).roundToInt().coerceAtLeast(1) * grid.scale
         val side = with(density) { (RetroGrid.ICON * RetroGrid.smallIconUnit(kind, zoneUnit, grid.scale)).toDp() }
         Image(
-            painter = painterResource(resourceId),
+            painter = RetroIcons.painter(icon),
             contentDescription = null,
             colorFilter = ColorFilter.tint(color?.takeIf { it != TagColor.GREY }?.let { retroColors.icon(it, retroSurface).srgb } ?: LocalRetroInk.current ?: retroSurface.ink.srgb),
             modifier = Modifier.size(side)
@@ -1332,13 +1329,13 @@ object RetroTheme : ThemeContract {
         }
     }
 
-    /** A Lucide icon by name, in the register's icon box. */
+    /** An icon by name, in the register's icon box. */
     @Composable
     private fun NamedIcon(name: String, description: String?, grid: RetroGrid = retroGrid(), tint: Color? = null) {
-        val resource = requireNotNull(Icons.drawable(LocalContext.current, name)) { "No drawable for the icon $name" }
+        val icon = app.treelune.core.icons.Icons.named(name)
         // Its box once, at [grid]'s scale: drawn here rather than by Icon, which counts in the screen's grid
         Image(
-            painter = painterResource(resource),
+            painter = RetroIcons.painter(icon),
             contentDescription = description,
             colorFilter = ColorFilter.tint(tint ?: LocalRetroInk.current ?: retroSurface.ink.srgb),
             modifier = Modifier.size(grid.dp(RetroGrid.ICON))

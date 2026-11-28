@@ -3,7 +3,6 @@ package app.treelune.themes.blueprint
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -47,15 +46,14 @@ internal object BlueprintIcons {
     private const val CORNER_DEGREES = 25.0
     private const val SPREAD = 1.5
 
-    private val masks = LruCache<Long, ImageBitmap>(CACHE_SIZE)
-
     /**
-     * The icon [resourceId] at [sizePx] square, white on transparent, to be tinted as it is laid:
-     * drawn once per size and kept.
+     * The icon [icon] at [sizePx] square, white on transparent, to be tinted as it is laid:
+     * drawn once per size and kept by the core (IconRenders).
      */
-    fun mask(resourceId: Int, drawing: IconDrawing, sizePx: Int): ImageBitmap {
-        val key = resourceId.toLong() shl 16 or sizePx.toLong()
-        masks.get(key)?.let { return it }
+    fun mask(icon: app.treelune.core.icons.IconImage, drawing: IconDrawing, sizePx: Int): ImageBitmap =
+        app.treelune.core.icons.IconRenders.of("blueprint", icon, sizePx) { drawn(drawing, sizePx) }
+
+    private fun drawn(drawing: IconDrawing, sizePx: Int): ImageBitmap {
         val bitmap = Bitmap.createBitmap(max(1, sizePx), max(1, sizePx), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.scale(sizePx / ICON_GRID, sizePx / ICON_GRID)
@@ -77,7 +75,7 @@ internal object BlueprintIcons {
         }
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
         drawing.fills.forEach { canvas.drawPath(it.asAndroidPath(), fill) }
-        return bitmap.asImageBitmap().also { masks.put(key, it) }
+        return bitmap.asImageBitmap()
     }
 
     /**
@@ -147,16 +145,12 @@ internal object BlueprintIcons {
     /** A point's index [i] on a stroke of [n] points: round the loop when [closed], held to its ends otherwise. */
     private fun index(i: Int, n: Int, closed: Boolean): Int =
         if (closed) ((i % n) + n) % n else i.coerceIn(0, n - 1)
-
-    /** The icons a screen shows at once, at their sizes, and more. */
-    private const val CACHE_SIZE = 384
 }
 
-/** A Lucide icon redrawn by the theme, [size] square, in [tint]. */
+/** An icon redrawn by the theme, [size] square, in [tint]. */
 @Composable
-internal fun BlueprintIcon(resourceId: Int, size: Dp, tint: Color, description: String? = null, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
+internal fun BlueprintIcon(icon: app.treelune.core.icons.IconImage, size: Dp, tint: Color, description: String? = null, modifier: Modifier = Modifier) {
     val px = with(LocalDensity.current) { size.roundToPx() }
-    val mask = remember(resourceId, px) { BlueprintIcons.mask(resourceId, IconStrokes.of(context, resourceId), px) }
+    val mask = remember(icon, px) { BlueprintIcons.mask(icon, IconStrokes.of(icon), px) }
     Image(bitmap = mask, contentDescription = description, colorFilter = ColorFilter.tint(tint), modifier = modifier.size(size))
 }

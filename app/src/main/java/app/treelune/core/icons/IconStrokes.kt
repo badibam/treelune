@@ -1,47 +1,30 @@
 package app.treelune.core.icons
 
-import android.content.Context
 import android.graphics.PathMeasure
-import android.util.LruCache
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidPath
-import androidx.compose.ui.graphics.vector.PathParser
-import org.xmlpull.v1.XmlPullParser
 
 /**
- * A Lucide icon's drawing as strokes, for a theme that traces Lucide its own way rather than
- * showing its even stroke (docs/themes/ink.md, line 9): each contour of each path walked
- * along its length, a point every [IconDrawing.step] units of the icon's grid of 24, and the
- * paths Lucide fills, kept whole. The drawable is read as the XML it is (generate_icons.py writes
- * paths only, no group nor transform), so that what is filled is told by its fill colour.
+ * An icon's drawing as strokes, for a theme that traces an icon its own way rather than showing
+ * its even stroke (docs/themes/ink.md, line 9): each contour of each path walked along its
+ * length, a point every [IconDrawing.step] units of the grid of 24 the icon is laid on
+ * (IconImage.onGrid), and the paths it fills, kept whole. Read once per icon, kept by the core
+ * (IconRenders).
  */
 object IconStrokes {
 
     /** The units between two points of a stroke, on the icon's grid of 24. */
     const val STEP = 0.08f
 
-    private val drawings = LruCache<Int, IconDrawing>(CACHE_SIZE)
+    /** The strokes of [icon], read once and kept. */
+    fun of(icon: IconImage): IconDrawing = IconRenders.of("strokes", icon, 0) { read(icon) }
 
-    /** The strokes of the drawable [resourceId], read once and kept. */
-    fun of(context: Context, resourceId: Int): IconDrawing =
-        drawings.get(resourceId) ?: read(context, resourceId).also { drawings.put(resourceId, it) }
-
-    private fun read(context: Context, resourceId: Int): IconDrawing {
+    private fun read(icon: IconImage): IconDrawing {
         val strokes = mutableListOf<IconStroke>()
         val fills = mutableListOf<Path>()
-        val transparent = "@${android.R.color.transparent}"
-        val xml = context.resources.getXml(resourceId)
-        try {
-            while (xml.next() != XmlPullParser.END_DOCUMENT) {
-                if (xml.eventType != XmlPullParser.START_TAG || xml.name != "path") continue
-                val data = requireNotNull(xml.getAttributeValue(ANDROID, "pathData")) { "A path without data in the icon $resourceId" }
-                val path = PathParser().parsePathString(data).toPath()
-                strokes += walk(path, STEP)
-                val fill = xml.getAttributeValue(ANDROID, "fillColor")
-                if (fill != null && fill != transparent) fills += path
-            }
-        } finally {
-            xml.close()
+        icon.onGrid.forEach { (layer, path) ->
+            strokes += walk(path, STEP)
+            if (layer.filled) fills += path
         }
         return IconDrawing(strokes, fills, STEP)
     }
@@ -69,10 +52,6 @@ object IconStrokes {
         return out
     }
 
-    private const val ANDROID = "http://schemas.android.com/apk/res/android"
-
-    /** The icons a screen shows at once, and more. */
-    private const val CACHE_SIZE = 256
 }
 
 /**

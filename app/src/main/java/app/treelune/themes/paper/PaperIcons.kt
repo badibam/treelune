@@ -1,7 +1,6 @@
 package app.treelune.themes.paper
 
 import android.content.Context
-import android.util.LruCache
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -67,15 +66,12 @@ internal object PaperIcons {
     /** An icon cut: its strips, the squares of its dots and the paths it fills, on the grid of 24. */
     class Cut(val strips: Path, val solids: Path)
 
-    private val cuts = LruCache<Int, Cut>(CACHE_SIZE)
+    /** [icon] cut, once and kept by the core (IconRenders). */
+    fun of(icon: app.treelune.core.icons.IconImage): Cut =
+        app.treelune.core.icons.IconRenders.of("paper", icon, 0) { cut(IconStrokes.of(icon), seed(icon)) }
 
-    /** The drawable [resourceId] cut, once and kept. */
-    fun of(context: Context, resourceId: Int): Cut =
-        cuts.get(resourceId) ?: cut(IconStrokes.of(context, resourceId), seed(context, resourceId)).also { cuts.put(resourceId, it) }
-
-    /** The trembling's seed, as the bench takes it: the length of the icon's Lucide name. */
-    private fun seed(context: Context, resourceId: Int): Int =
-        context.resources.getResourceEntryName(resourceId).removePrefix(DRAWABLE_PREFIX).length
+    /** The trembling's seed, as the bench takes it: the length of the icon's name, a pack's without its prefix. */
+    private fun seed(icon: app.treelune.core.icons.IconImage): Int = icon.name.substringAfter('/').length
 
     private fun cut(drawing: IconDrawing, seed: Int): Cut {
         val strips = Path()
@@ -168,12 +164,7 @@ internal object PaperIcons {
 
     private const val GRID = 24f
 
-    /** Lucide's drawables are named lucide_<name> (generate_icons.py). */
-    private const val DRAWABLE_PREFIX = "lucide_"
     private const val MITER = 4f
-
-    /** The icons a screen shows at once, and more. */
-    private const val CACHE_SIZE = 256
 }
 
 /** The numbers of the cut, as icons.json holds them, all on the icon's grid of 24 but the corner's angle. */
@@ -191,11 +182,10 @@ data class PaperIconNumbers(
     val jitter: Float,
 )
 
-/** The icon [resourceId] cut from paper, [size] across, in [tint], on a shadow of [shadow] (none when null). */
+/** The icon [icon] cut from paper, [size] across, in [tint], on a shadow of [shadow] (none when null). */
 @Composable
-internal fun CutIcon(resourceId: Int, size: Dp, tint: Color, shadow: Color?, contentDescription: String? = null) {
-    val context = LocalContext.current
-    val cut = remember(resourceId) { PaperIcons.of(context, resourceId) }
+internal fun CutIcon(icon: app.treelune.core.icons.IconImage, size: Dp, tint: Color, shadow: Color?, contentDescription: String? = null) {
+    val cut = remember(icon) { PaperIcons.of(icon) }
     val described = if (contentDescription == null) Modifier else Modifier.semantics {
         this.contentDescription = contentDescription
         role = Role.Image

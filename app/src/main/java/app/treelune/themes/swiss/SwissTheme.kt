@@ -90,7 +90,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.treelune.R
 import app.treelune.core.ai.data.MessageSender
-import app.treelune.core.icons.IconSource
 import app.treelune.core.icons.Icons
 import app.treelune.core.strings.Strings
 import app.treelune.core.themes.CurrentTheme
@@ -147,7 +146,6 @@ object SwissTheme : ThemeContract {
         Strings.`for`(context = context, theme = "swiss").theme("name")
 
     /** Lucide's icons as they are: their even stroke suits a grotesque. */
-    override val iconSource = IconSource.LUCIDE
     override val hueShifts = true
 
     // =====================================
@@ -520,9 +518,9 @@ object SwissTheme : ThemeContract {
 
     /** Lucide's drawing; a background, when asked, is a square of it behind the icon. */
     @Composable
-    override fun Icon(resourceId: Int, size: Dp, contentDescription: String?, tint: Color?, background: Color?) {
+    override fun Icon(icon: app.treelune.core.icons.IconImage, size: Dp, contentDescription: String?, tint: Color?, background: Color?) {
         Image(
-            painter = painterResource(resourceId),
+            painter = app.treelune.core.icons.Icons.painter(icon),
             contentDescription = contentDescription,
             colorFilter = ColorFilter.tint(tint ?: LocalSwissInk.current ?: swissColors.ink.srgb),
             modifier = Modifier.size(size).let { m -> background?.let { m.background(it) } ?: m }
@@ -535,12 +533,12 @@ object SwissTheme : ThemeContract {
      * icon's room: a neutral icon takes the same, so names beside icons line up.
      */
     @Composable
-    override fun ItemIcon(resourceId: Int, size: Dp, color: TagColor?) {
+    override fun ItemIcon(icon: app.treelune.core.icons.IconImage, size: Dp, color: TagColor?) {
         val s = swissSize()
         val c = swissColors
         val ink = LocalSwissInk.current ?: c.ink.srgb
         Box(modifier = Modifier.size(size)) {
-            Image(painter = painterResource(resourceId), contentDescription = null, colorFilter = ColorFilter.tint(ink), modifier = Modifier.size(size))
+            Image(painter = app.treelune.core.icons.Icons.painter(icon), contentDescription = null, colorFilter = ColorFilter.tint(ink), modifier = Modifier.size(size))
             if (color != null) {
                 val mark = s.dp(6f)
                 Box(
@@ -1443,9 +1441,9 @@ object SwissTheme : ThemeContract {
     /** A Lucide icon by name, at [size], in [tint]. */
     @Composable
     private fun NamedIcon(name: String, description: String?, size: Dp, tint: Color) {
-        val resource = requireNotNull(Icons.drawable(LocalContext.current, name)) { "No drawable for the icon $name" }
+        val resource = app.treelune.core.icons.Icons.named(name)
         Image(
-            painter = painterResource(resource),
+            painter = app.treelune.core.icons.Icons.painter(resource),
             contentDescription = description,
             colorFilter = ColorFilter.tint(tint),
             modifier = Modifier.size(size)

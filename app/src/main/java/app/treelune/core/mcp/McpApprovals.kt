@@ -68,7 +68,7 @@ object McpApprovals {
         )
         val text = lines.joinToString("\n")
         return NotificationCompat.Builder(context, NotificationChannels.CHANNEL_HIGH)
-            .setSmallIcon(Icons.lucideDrawable(context, NotificationService.APP_ICON) ?: android.R.drawable.ic_dialog_info)
+            .setSmallIcon(requireNotNull(Icons.notificationIcon(context, NotificationService.APP_ICON)) { "No icon '${NotificationService.APP_ICON}' for the notification" })
             .setContentTitle(s.shared("external_access_approval_title").format(client))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))

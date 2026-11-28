@@ -96,7 +96,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.treelune.R
 import app.treelune.core.ai.data.MessageSender
-import app.treelune.core.icons.IconSource
 import app.treelune.core.icons.Icons
 import app.treelune.core.strings.Strings
 import app.treelune.core.themes.CurrentTheme
@@ -155,7 +154,6 @@ object BlueprintTheme : ThemeContract {
         Strings.`for`(context = context, theme = "blueprint").theme("name")
 
     /** Lucide, redrawn by the theme with its own line (BlueprintIcons). */
-    override val iconSource = IconSource.LUCIDE
     override val hueShifts = true
 
     // =====================================
@@ -536,19 +534,19 @@ object BlueprintTheme : ThemeContract {
 
     /** The theme's drawing of a Lucide icon; a background, when asked, is a round of it behind the icon. */
     @Composable
-    override fun Icon(resourceId: Int, size: Dp, contentDescription: String?, tint: Color?, background: Color?) {
+    override fun Icon(icon: app.treelune.core.icons.IconImage, size: Dp, contentDescription: String?, tint: Color?, background: Color?) {
         BlueprintIcon(
-            resourceId, size, tint ?: LocalBlueprintInk.current ?: blueprintColors.ink.srgb, contentDescription,
+            icon, size, tint ?: LocalBlueprintInk.current ?: blueprintColors.ink.srgb, contentDescription,
             Modifier.let { m -> background?.let { m.background(it, CircleShape) } ?: m }
         )
     }
 
     /** A zone's or a tool's icon drawn in its pencil, a neutral one in the ink: no badge, so every icon takes the same room. */
     @Composable
-    override fun ItemIcon(resourceId: Int, size: Dp, color: TagColor?) {
+    override fun ItemIcon(icon: app.treelune.core.icons.IconImage, size: Dp, color: TagColor?) {
         val c = blueprintColors
         val tint = LocalBlueprintInk.current ?: color?.let { c.crayon(it).srgb } ?: c.ink.srgb
-        BlueprintIcon(resourceId, size, tint)
+        BlueprintIcon(icon, size, tint)
     }
 
     @Composable
@@ -1548,7 +1546,7 @@ object BlueprintTheme : ThemeContract {
     /** A Lucide icon by name, redrawn by the theme, at [size], in [tint]. */
     @Composable
     private fun NamedIcon(name: String, description: String?, size: Dp, tint: Color) {
-        val resource = requireNotNull(Icons.drawable(LocalContext.current, name)) { "No drawable for the icon $name" }
+        val resource = app.treelune.core.icons.Icons.named(name)
         BlueprintIcon(resource, size, tint, description)
     }
 

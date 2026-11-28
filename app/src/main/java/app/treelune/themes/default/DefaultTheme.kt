@@ -85,8 +85,6 @@ object DefaultTheme : ThemeContract {
 
     override fun name(context: android.content.Context): String =
         app.treelune.core.strings.Strings.`for`(context = context, theme = "default").theme("name")
-
-    override val iconSource = app.treelune.core.icons.IconSource.LUCIDE
     override val hueShifts = true
 
     /** A quarter of the width, the grid growing no wider than 480 dp. */
@@ -405,10 +403,10 @@ object DefaultTheme : ThemeContract {
     @Composable
     override fun FloatingButton(action: ButtonAction, onClick: () -> Unit) {
         val context = LocalContext.current
-        val icon = requireNotNull(app.treelune.core.icons.Icons.drawable(context, action.iconName)) { "No drawable for the icon ${action.iconName} of $action" }
+        val icon = app.treelune.core.icons.Icons.named(action.iconName)
         val scheme = CurrentTheme.getCurrentColorScheme()
         androidx.compose.material3.FloatingActionButton(onClick = onClick, containerColor = scheme.primary, contentColor = scheme.onPrimary) {
-            Icon(painter = painterResource(icon), contentDescription = action.label(), modifier = Modifier.size(getButtonIconSize(Size.L)))
+            Icon(painter = app.treelune.core.icons.Icons.painter(icon), contentDescription = action.label(), modifier = Modifier.size(getButtonIconSize(Size.L)))
         }
     }
 
@@ -450,12 +448,10 @@ object DefaultTheme : ThemeContract {
                 // Every action's icon is in the index (ButtonAction's test), so a missing
                 // drawable is a broken build, not a case to draw around.
                 val context = LocalContext.current
-                val iconResource = requireNotNull(app.treelune.core.icons.Icons.drawable(context, (icon ?: action.iconName))) {
-                    "No drawable for the icon ${(icon ?: action.iconName)} of $action"
-                }
+                val iconResource = app.treelune.core.icons.Icons.named((icon ?: action.iconName))
                 // No tint given: the icon takes the button's content colour, as its text would
                 Icon(
-                    painter = painterResource(iconResource),
+                    painter = app.treelune.core.icons.Icons.painter(iconResource),
                     contentDescription = action.label(),
                     modifier = Modifier.size(getButtonIconSize(size))
                 )
@@ -570,7 +566,7 @@ object DefaultTheme : ThemeContract {
                 {
                     androidx.compose.material3.IconButton(onClick = { revealed = !revealed }) {
                         Icon(
-                            painter = painterResource(if (revealed) app.treelune.R.drawable.lucide_eye_off else app.treelune.R.drawable.lucide_eye),
+                            painter = app.treelune.core.icons.Icons.painter(app.treelune.core.icons.Icons.named(if (revealed) "eye-off" else "eye")),
                             contentDescription = null,
                             tint = CurrentTheme.getCurrentColorScheme().onSurface
                         )
@@ -805,12 +801,10 @@ object DefaultTheme : ThemeContract {
     @Composable
     override fun DragHandle() {
         val context = LocalContext.current
-        val iconResource = requireNotNull(app.treelune.core.icons.Icons.drawable(context, "grip-vertical")) {
-            "No drawable for the icon grip-vertical"
-        }
+        val iconResource = app.treelune.core.icons.Icons.named("grip-vertical")
         // As wide as the grip, a finger's height: the text beside it keeps the width
         Icon(
-            painter = painterResource(iconResource),
+            painter = app.treelune.core.icons.Icons.painter(iconResource),
             contentDescription = null,
             modifier = Modifier
                 .padding(vertical = 14.dp)
@@ -822,11 +816,9 @@ object DefaultTheme : ThemeContract {
     @Composable
     override fun DragBar() {
         val context = LocalContext.current
-        val iconResource = requireNotNull(app.treelune.core.icons.Icons.drawable(context, "grip-horizontal")) {
-            "No drawable for the icon grip-horizontal"
-        }
+        val iconResource = app.treelune.core.icons.Icons.named("grip-horizontal")
         Icon(
-            painter = painterResource(iconResource),
+            painter = app.treelune.core.icons.Icons.painter(iconResource),
             contentDescription = null,
             modifier = Modifier.padding(vertical = 2.dp).size(20.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -969,7 +961,7 @@ object DefaultTheme : ThemeContract {
     
     @Composable
     override fun Icon(
-        resourceId: Int,
+        icon: app.treelune.core.icons.IconImage,
         size: Dp,
         contentDescription: String?,
         tint: androidx.compose.ui.graphics.Color?,
@@ -984,7 +976,7 @@ object DefaultTheme : ThemeContract {
         }
         
         Icon(
-            painter = painterResource(id = resourceId),
+            painter = app.treelune.core.icons.Icons.painter(icon),
             contentDescription = contentDescription,
             modifier = iconModifier,
             tint = tint ?: CurrentTheme.getCurrentColorScheme().onSurface
@@ -997,7 +989,7 @@ object DefaultTheme : ThemeContract {
      * one on the pale surface, in its ink.
      */
     @Composable
-    override fun ItemIcon(resourceId: Int, size: Dp, color: app.treelune.core.themes.TagColor?) {
+    override fun ItemIcon(icon: app.treelune.core.icons.IconImage, size: Dp, color: app.treelune.core.themes.TagColor?) {
         val scheme = CurrentTheme.getCurrentColorScheme()
         val mode = CurrentTheme.paletteMode
         val (badge, ink) = when {
@@ -1009,7 +1001,7 @@ object DefaultTheme : ThemeContract {
             modifier = Modifier.size(size * ITEM_BADGE_SCALE).background(badge, RoundedCornerShape(size * 0.4f)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(painter = painterResource(id = resourceId), contentDescription = null, modifier = Modifier.size(size), tint = ink)
+            Icon(painter = app.treelune.core.icons.Icons.painter(icon), contentDescription = null, modifier = Modifier.size(size), tint = ink)
         }
     }
 
@@ -1689,7 +1681,7 @@ object DefaultTheme : ThemeContract {
                 // A zone's or a tool's icon, on its badge like on its tile
                 else icon?.let { iconName ->
                     val context = LocalContext.current
-                    app.treelune.core.icons.Icons.drawable(context, iconName)?.let { iconResource ->
+                    app.treelune.core.icons.Icons.image(context, iconName)?.let { iconResource ->
                         ItemIcon(iconResource, 24.dp, iconColor)
                     }
                 }

@@ -1,5 +1,6 @@
 package app.treelune.core.themes
 
+import androidx.compose.ui.graphics.asImageBitmap
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
@@ -42,8 +43,13 @@ interface ThemeContract {
     /** The theme's name, in the app's language, from its own strings (themes/<id>/strings.xml). */
     fun name(context: Context): String
 
-    /** Who draws this theme's icons: Lucide, or the theme itself, all of them. */
-    val iconSource: app.treelune.core.icons.IconSource
+    /**
+     * [icon] as a bitmap [sizePx] square, its ink white on transparent, tinted where it is laid:
+     * the icons of drawings, of a texture, of a widget. Lucide's even drawing by default; a theme
+     * that transforms its icons gives its own (the retro's pixels), kept by the core (IconRenders).
+     */
+    fun iconRaster(icon: app.treelune.core.icons.IconImage, sizePx: Int): androidx.compose.ui.graphics.ImageBitmap =
+        app.treelune.core.icons.IconRenders.of("plain", icon, sizePx) { app.treelune.core.icons.IconRaster.mask(icon, sizePx).asImageBitmap() }
 
     /**
      * Whether a hue shift turns any of the theme's colours (Appearance.hueShift): false for a
@@ -322,9 +328,13 @@ interface ThemeContract {
     @Composable
     fun LoadingIndicator(size: Size)
     
+    /**
+     * An icon of the vocabulary, drawn [size] across: each theme renders any icon its own way,
+     * whatever pack it comes from (docs/reference.md, « Icons »).
+     */
     @Composable
     fun Icon(
-        resourceId: Int,
+        icon: app.treelune.core.icons.IconImage,
         size: Dp,
         contentDescription: String?,
         tint: androidx.compose.ui.graphics.Color?,
@@ -338,14 +348,14 @@ interface ThemeContract {
      * the names beside icons line up whatever their colours.
      */
     @Composable
-    fun ItemIcon(resourceId: Int, size: Dp, color: TagColor?)
+    fun ItemIcon(icon: app.treelune.core.icons.IconImage, size: Dp, color: TagColor?)
 
     /**
      * An item's icon of the small [kind], [size] across as the core computes it. A theme whose
      * icons only exist at certain sizes (the retro's whole pixels) chooses its own from [kind].
      */
     @Composable
-    fun SmallItemIcon(resourceId: Int, size: Dp, kind: SmallIcon, color: TagColor?) = ItemIcon(resourceId, size, color)
+    fun SmallItemIcon(icon: app.treelune.core.icons.IconImage, size: Dp, kind: SmallIcon, color: TagColor?) = ItemIcon(icon, size, color)
 
     @Composable
     fun Dialog(

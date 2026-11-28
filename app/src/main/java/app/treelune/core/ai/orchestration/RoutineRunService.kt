@@ -78,7 +78,7 @@ class RoutineRunService : Service() {
         }
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(Icons.lucideDrawable(this, NotificationService.APP_ICON) ?: android.R.drawable.ic_dialog_info)
+            .setSmallIcon(requireNotNull(Icons.notificationIcon(this, NotificationService.APP_ICON)) { "No icon '${NotificationService.APP_ICON}' for the notification" })
             .setContentTitle(routineName ?: s.shared("routine_run_notification_text"))
             .setContentText(routineName?.let { s.shared("routine_run_notification_text") })
             .setContentIntent(open)

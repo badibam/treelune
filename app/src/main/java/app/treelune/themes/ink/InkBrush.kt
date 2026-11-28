@@ -101,22 +101,21 @@ internal object InkBrush {
         }
     }
 
-    private val masks = LruCache<Long, ImageBitmap>(MASK_CACHE)
-
     /**
      * An icon traced by the brush, [sizePx] square, white on transparent for a tint to colour:
      * its rim at half its opacity, its core over it, and its filled parts whole. Made once per
-     * icon and size, and kept.
+     * icon and size, and kept by the core (IconRenders).
      */
-    fun iconMask(resourceId: Int, drawing: IconDrawing, sizePx: Int): ImageBitmap {
-        val key = resourceId.toLong() shl 16 or sizePx.toLong()
-        masks.get(key)?.let { return it }
+    fun iconMask(icon: app.treelune.core.icons.IconImage, drawing: IconDrawing, sizePx: Int): ImageBitmap =
+        app.treelune.core.icons.IconRenders.of("ink", icon, sizePx) { traced(icon, drawing, sizePx) }
+
+    private fun traced(icon: app.treelune.core.icons.IconImage, drawing: IconDrawing, sizePx: Int): ImageBitmap {
         val bitmap = Bitmap.createBitmap(max(1, sizePx), max(1, sizePx), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.scale(sizePx / ICON_GRID, sizePx / ICON_GRID)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
         val widths = drawing.strokes.mapIndexed { index, stroke ->
-            widths(stroke.points, stroke.size, stroke.closed, drawing.step, 1f, resourceId + index)
+            widths(stroke.points, stroke.size, stroke.closed, drawing.step, 1f, icon.name.hashCode() + index)
         }
         fun stamp(scale: Float) = drawing.strokes.forEachIndexed { index, stroke ->
             val w = widths[index]
@@ -132,7 +131,7 @@ internal object InkBrush {
         canvas.restore()
         stamp(CORE)
         drawing.fills.forEach { canvas.drawPath(it.asAndroidPath(), paint) }
-        return bitmap.asImageBitmap().also { masks.put(key, it) }
+        return bitmap.asImageBitmap()
     }
 
     /**
@@ -265,7 +264,6 @@ internal object InkBrush {
 
     private const val ICON_GRID = 24f
 
-    /** The icons of a few screens, at the sizes they are shown. */
-    private const val MASK_CACHE = 384
+    /** The shapes of a few screens, at the sizes they are shown. */
     private const val SHAPE_CACHE = 256
 }

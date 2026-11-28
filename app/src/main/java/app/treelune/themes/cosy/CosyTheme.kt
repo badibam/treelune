@@ -94,7 +94,6 @@ import androidx.compose.ui.unit.dp
 import app.treelune.R
 import app.treelune.core.ui.horizontalPick
 import app.treelune.core.ai.data.MessageSender
-import app.treelune.core.icons.IconSource
 import app.treelune.core.icons.Icons
 import app.treelune.core.strings.Strings
 import app.treelune.core.themes.SelectionAction
@@ -149,7 +148,6 @@ object CosyTheme : ThemeContract {
         Strings.`for`(context = context, theme = "cosy").theme("name")
 
     /** Lucide's icons, drawn again thicker by the theme on their solid shadow (CosyIcons): the drawables stay Lucide's. */
-    override val iconSource = IconSource.LUCIDE
     override val hueShifts = true
 
     // =====================================
@@ -512,10 +510,10 @@ object CosyTheme : ThemeContract {
      * of it behind the icon.
      */
     @Composable
-    override fun Icon(resourceId: Int, size: Dp, contentDescription: String?, tint: Color?, background: Color?) {
+    override fun Icon(icon: app.treelune.core.icons.IconImage, size: Dp, contentDescription: String?, tint: Color?, background: Color?) {
         val onPiece = LocalCosyInk.current
         Box(modifier = Modifier.size(size).let { m -> background?.let { m.background(it, CircleShape) } ?: m }, contentAlignment = Alignment.Center) {
-            CosyIcon(resourceId, size, tint ?: onPiece ?: cosyColors.ink.srgb, if (onPiece == null) cosyColors.shadow.srgb else null, contentDescription)
+            CosyIcon(icon, size, tint ?: onPiece ?: cosyColors.ink.srgb, if (onPiece == null) cosyColors.shadow.srgb else null, contentDescription)
         }
     }
 
@@ -525,11 +523,11 @@ object CosyTheme : ThemeContract {
      * is half again the icon's size, whatever the colour, so names beside icons line up.
      */
     @Composable
-    override fun ItemIcon(resourceId: Int, size: Dp, color: TagColor?) {
+    override fun ItemIcon(icon: app.treelune.core.icons.IconImage, size: Dp, color: TagColor?) {
         val c = cosyColors
         val (round, ink) = if (color == null) well() to c.ink.srgb else c.tag(color).srgb to c.tagInk(color).srgb
         Box(modifier = Modifier.size(size * ITEM_ROUND).background(round, CircleShape), contentAlignment = Alignment.Center) {
-            CosyIcon(resourceId, size, ink, c.shadow.srgb)
+            CosyIcon(icon, size, ink, c.shadow.srgb)
         }
     }
 
@@ -1413,7 +1411,7 @@ object CosyTheme : ThemeContract {
     /** A Lucide icon by name, thickened (CosyIcons), at [size], in [tint]: on a piece that has its own shadow, without one. */
     @Composable
     private fun NamedIcon(name: String, description: String?, size: Dp, tint: Color) {
-        val resource = requireNotNull(Icons.drawable(LocalContext.current, name)) { "No drawable for the icon $name" }
+        val resource = app.treelune.core.icons.Icons.named(name)
         CosyIcon(resource, size, tint, null, description)
     }
 

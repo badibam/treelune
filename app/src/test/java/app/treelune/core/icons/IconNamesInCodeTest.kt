@@ -14,7 +14,7 @@ import java.io.File
  */
 class IconNamesInCodeTest {
 
-    private val index = IconIndex.parse(File("src/main/assets/icons/index.json").readText())
+    private val index = IconIndex.parse(File("src/main/assets/icons/lucide/pack.json").readText())
 
     /** The names the code asks for, with where each comes from. */
     private fun namesInCode(): List<Pair<String, String>> {
@@ -78,7 +78,7 @@ class IconNamesInCodeTest {
 
     private companion object {
         /** Each call drawing an icon by its name, with the argument that names it. */
-        val ICON_CALLS = listOf("UI.Icon" to 0, "UI.ItemIcon" to 0, "NamedIcon" to 0, "Icons.drawable" to 1)
+        val ICON_CALLS = listOf("UI.Icon" to 0, "UI.ItemIcon" to 0, "NamedIcon" to 0, "Icons.named" to 0, "Icons.image" to 1)
     }
 
     /** A current name, not a former one: the code writes the names it means today. */

@@ -72,7 +72,7 @@ class NotificationService(private val context: Context) : ExecutableService {
      * Optional params:
      * - content: String? (notification body)
      * - notification_id: Int? (for updating/replacing notifications, auto-generated if null)
-     * - icon_name: String? (a Lucide name, the icon of the tool that sends; the app's own,
+     * - icon_name: String? (an icon's name, the icon of the tool that sends; the app's own,
      *   APP_ICON, when nothing sends on a tool's behalf). Lucide's drawing whatever the theme.
      * - tool_instance_id: String? (the tool opened on its page when it is touched)
      * - entry_id: String? (with tool_instance_id, the entry it is opened on instead: an event's reminder)
@@ -113,7 +113,7 @@ class NotificationService(private val context: Context) : ExecutableService {
                 return OperationResult.success(mapOf("shown" to false))
             }
             val iconName = params.optString("icon_name").ifEmpty { APP_ICON }
-            val icon = Icons.lucideDrawable(context, iconName)
+            val icon = Icons.notificationIcon(context, iconName)
             if (icon == null) {
                 val error = s.shared("notification_error_unknown_icon").format(iconName)
                 LogManager.service("NotificationService.send: $error", "ERROR")
@@ -165,7 +165,7 @@ class NotificationService(private val context: Context) : ExecutableService {
      * @param channelId Notification channel ID
      * @param title Notification title
      * @param content Notification body (optional)
-     * @param icon The small icon's drawable, of which the status bar keeps the silhouette
+     * @param icon The small icon, of which the status bar keeps the silhouette (Icons.notificationIcon)
      * @param toolInstanceId The tool the app opens when it is touched, null for the app alone
      * @param place The address of the place the app opens when it is touched, instead of a tool
      * @param entryId The entry of that tool it opens on, null for its page
@@ -176,7 +176,7 @@ class NotificationService(private val context: Context) : ExecutableService {
         channelId: String,
         title: String,
         content: String?,
-        icon: Int,
+        icon: androidx.core.graphics.drawable.IconCompat,
         toolInstanceId: String?,
         place: String?,
         entryId: String?,

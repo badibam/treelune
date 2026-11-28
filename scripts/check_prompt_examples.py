@@ -68,7 +68,7 @@ PROMPT = ROOT / "app/src/main/java/app/treelune/core/strings/sources/ai_prompt_c
 FIELD_TYPE = ROOT / "app/src/main/java/app/treelune/core/fields/FieldType.kt"
 ENTRY_FIELDS = ROOT / "app/src/main/java/app/treelune/core/fields/EntryFields.kt"
 MESSAGE_SCHEMAS = ROOT / "app/src/main/java/app/treelune/core/ai/data/AIMessageSchemas.kt"
-ICON_INDEX = ROOT / "app/src/main/assets/icons/index.json"
+ICON_INDEX = ROOT / "app/src/main/assets/icons/lucide/pack.json"
 COMMANDS = ROOT / "app/src/main/java/app/treelune/core/ai/data/AICommands.kt"
 
 # What AICommandProcessor adds to an entry command itself, from the tool it names.

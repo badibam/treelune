@@ -3557,4 +3557,13 @@
     <string name="term_error_self_unknown">Le terme %1$s lit %2$s, que l\'élément n\'a pas ; il a : %3$s.</string>
     <string name="term_schema_self">{\"self\": \"clé\"}, une valeur de l\'élément pour lequel le contexte calcule, lue sur lui à chaque fois (une étape d\'un Parcours : ses faits, ses liens avec \"type\", ses champs)</string>
     <string name="variable_term_self_value">Valeur</string>
+    <string name="icon_refused_element">L\'icône contient un &lt;%1$s&gt;, que l\'app ne dessine pas : une icône est un dessin de formes d\'une seule encre.</string>
+    <string name="icon_refused_transform">Un &lt;%1$s&gt; de l\'icône est déplacé par une transformation, que l\'app ne lit pas : aplatis-la d\'abord (Inkscape, SVGO).</string>
+    <string name="icon_refused_colours">L\'icône est dessinée en plusieurs couleurs (%1$s) : une icône a une seule encre, que le thème teinte.</string>
+    <string name="icon_refused_paint">L\'icône est peinte avec %1$s, un dégradé ou un motif : une icône a une seule encre.</string>
+    <string name="icon_refused_not_svg">Ce n\'est pas un SVG que l\'app lit.</string>
+    <string name="icon_refused_empty">L\'icône ne dessine rien.</string>
+    <string name="icon_refused_view_box">La taille de l\'icône ne se lit pas (viewBox %1$s).</string>
+    <string name="icon_refused_shape">Un &lt;%1$s&gt; de l\'icône n\'a pas son %2$s.</string>
+    <string name="icon_refused_path">Un tracé de l\'icône ne se lit pas près de « %1$s ».</string>
 </resources>

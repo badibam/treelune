@@ -89,7 +89,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.treelune.R
 import app.treelune.core.ai.data.MessageSender
-import app.treelune.core.icons.IconSource
 import app.treelune.core.icons.Icons
 import app.treelune.core.strings.Strings
 import app.treelune.core.themes.CurrentTheme
@@ -147,7 +146,6 @@ object InkTheme : ThemeContract {
         Strings.`for`(context = context, theme = "ink").theme("name")
 
     /** Lucide's drawings, traced by the theme's brush (InkIcon). */
-    override val iconSource = IconSource.LUCIDE
     override val hueShifts = true
 
     // =====================================
@@ -508,10 +506,10 @@ object InkTheme : ThemeContract {
 
     /** Lucide's drawing traced by the brush; a background, when asked, is a soft square of it behind the icon. */
     @Composable
-    override fun Icon(resourceId: Int, size: Dp, contentDescription: String?, tint: Color?, background: Color?) {
+    override fun Icon(icon: app.treelune.core.icons.IconImage, size: Dp, contentDescription: String?, tint: Color?, background: Color?) {
         val ink = tint ?: LocalInkInk.current ?: inkColors.ink
         InkIcon(
-            resourceId, size, ink, contentDescription,
+            icon, size, ink, contentDescription,
             Modifier.let { m -> background?.let { m.background(it, RoundedCornerShape(size * 0.25f)) } ?: m }
         )
     }
@@ -522,11 +520,11 @@ object InkTheme : ThemeContract {
      * beside icons line up.
      */
     @Composable
-    override fun ItemIcon(resourceId: Int, size: Dp, color: TagColor?) {
+    override fun ItemIcon(icon: app.treelune.core.icons.IconImage, size: Dp, color: TagColor?) {
         val c = inkColors
         val ink = LocalInkInk.current ?: c.ink
-        Box(modifier = Modifier.size(size).let { if (color != null) it.gouache(c.gouache(color), resourceId) else it }) {
-            InkIcon(resourceId, size, ink)
+        Box(modifier = Modifier.size(size).let { if (color != null) it.gouache(c.gouache(color), icon.name.hashCode()) else it }) {
+            InkIcon(icon, size, ink)
         }
     }
 
@@ -1389,7 +1387,7 @@ object InkTheme : ThemeContract {
     /** A Lucide icon by name, traced by the brush, at [size], in [tint]. */
     @Composable
     private fun NamedIcon(name: String, description: String?, size: Dp, tint: Color) {
-        val resource = requireNotNull(Icons.drawable(LocalContext.current, name)) { "No drawable for the icon $name" }
+        val resource = app.treelune.core.icons.Icons.named(name)
         InkIcon(resource, size, tint, description)
     }
 

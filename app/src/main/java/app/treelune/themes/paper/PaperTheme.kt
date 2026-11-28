@@ -94,7 +94,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.treelune.R
 import app.treelune.core.ai.data.MessageSender
-import app.treelune.core.icons.IconSource
 import app.treelune.core.icons.Icons
 import app.treelune.core.strings.Strings
 import app.treelune.core.themes.CurrentTheme
@@ -152,7 +151,6 @@ object PaperTheme : ThemeContract {
         Strings.`for`(context = context, theme = "paper").theme("name")
 
     /** Lucide's icons, cut again by the theme as it draws them (PaperIcons): the drawables stay Lucide's. */
-    override val iconSource = IconSource.LUCIDE
     override val hueShifts = true
 
     // =====================================
@@ -538,9 +536,9 @@ object PaperTheme : ThemeContract {
 
     /** Lucide cut from paper, on its shadow; a background, when asked, is a round cut by hand behind it. */
     @Composable
-    override fun Icon(resourceId: Int, size: Dp, contentDescription: String?, tint: Color?, background: Color?) {
+    override fun Icon(icon: app.treelune.core.icons.IconImage, size: Dp, contentDescription: String?, tint: Color?, background: Color?) {
         Box(modifier = Modifier.size(size).let { m -> background?.let { m.background(it, BLOB) } ?: m }, contentAlignment = Alignment.Center) {
-            CutIcon(resourceId, size, tint ?: LocalPaperInk.current ?: paperColors.ink.srgb, paperColors.shadow, contentDescription)
+            CutIcon(icon, size, tint ?: LocalPaperInk.current ?: paperColors.ink.srgb, paperColors.shadow, contentDescription)
         }
     }
 
@@ -551,7 +549,7 @@ object PaperTheme : ThemeContract {
      * the icon's room, so names beside icons line up.
      */
     @Composable
-    override fun ItemIcon(resourceId: Int, size: Dp, color: TagColor?) {
+    override fun ItemIcon(icon: app.treelune.core.icons.IconImage, size: Dp, color: TagColor?) {
         val s = paperSize()
         val c = paperColors
         val onTile = LocalPaperInTile.current
@@ -560,7 +558,7 @@ object PaperTheme : ThemeContract {
             modifier = Modifier.size(size * BADGE_SCALE).sheet(fill, BLOB, c.shadow, s.dp(1f), s.dp(2f)),
             contentAlignment = Alignment.Center
         ) {
-            CutIcon(resourceId, size * ICON_IN_BADGE, ink, null)
+            CutIcon(icon, size * ICON_IN_BADGE, ink, null)
         }
     }
 
@@ -1535,7 +1533,7 @@ object PaperTheme : ThemeContract {
     /** A Lucide icon by name, cut from paper, at [size], in [tint], on its shadow unless told not to be. */
     @Composable
     private fun NamedIcon(name: String, description: String?, size: Dp, tint: Color, shadow: Boolean = true) {
-        val resource = requireNotNull(Icons.drawable(LocalContext.current, name)) { "No drawable for the icon $name" }
+        val resource = app.treelune.core.icons.Icons.named(name)
         CutIcon(resource, size, tint, if (shadow) paperColors.shadow else null, description)
     }
 

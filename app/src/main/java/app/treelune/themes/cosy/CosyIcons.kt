@@ -1,7 +1,6 @@
 package app.treelune.themes.cosy
 
 import android.content.Context
-import android.util.LruCache
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -54,14 +53,12 @@ internal object CosyIcons {
     /** An icon read: its strokes, the shapes they close, and the paths Lucide fills, on the grid of 24. */
     class Drawn(val strokes: Path, val closed: Path, val solids: Path)
 
-    private val drawn = LruCache<Int, Drawn>(CACHE_SIZE)
+    /** [icon] read, once and kept by the core (IconRenders). */
+    fun of(icon: app.treelune.core.icons.IconImage): Drawn =
+        app.treelune.core.icons.IconRenders.of("cosy", icon, 0) { read(icon) }
 
-    /** The drawable [resourceId] read, once and kept. */
-    fun of(context: Context, resourceId: Int): Drawn =
-        drawn.get(resourceId) ?: read(context, resourceId).also { drawn.put(resourceId, it) }
-
-    private fun read(context: Context, resourceId: Int): Drawn {
-        val drawing = IconStrokes.of(context, resourceId)
+    private fun read(icon: app.treelune.core.icons.IconImage): Drawn {
+        val drawing = IconStrokes.of(icon)
         val strokes = Path()
         val closed = Path()
         drawing.strokes.forEach { stroke ->
@@ -100,9 +97,6 @@ internal object CosyIcons {
     }
 
     private const val GRID = 24f
-
-    /** The icons a screen shows at once, and more. */
-    private const val CACHE_SIZE = 256
 }
 
 /** The numbers of the drawing, as icons.json holds them, on the icon's grid of 24 but the fill. */
@@ -116,14 +110,13 @@ data class CosyIconNumbers(
     val fill: Float,
 )
 
-/** The icon [resourceId] in the cosy's register, [size] across, in [tint], on a shadow of [shadow] (none when null). */
+/** The icon [icon] in the cosy's register, [size] across, in [tint], on a shadow of [shadow] (none when null). */
 @Composable
-internal fun CosyIcon(resourceId: Int, size: Dp, tint: Color, shadow: Color?, contentDescription: String? = null) {
-    val context = LocalContext.current
-    val icon = remember(resourceId) { CosyIcons.of(context, resourceId) }
+internal fun CosyIcon(icon: app.treelune.core.icons.IconImage, size: Dp, tint: Color, shadow: Color?, contentDescription: String? = null) {
+    val drawn = remember(icon) { CosyIcons.of(icon) }
     val described = if (contentDescription == null) Modifier else Modifier.semantics {
         this.contentDescription = contentDescription
         role = Role.Image
     }
-    Canvas(modifier = described.size(size)) { with(CosyIcons) { draw(icon, tint, shadow) } }
+    Canvas(modifier = described.size(size)) { with(CosyIcons) { draw(drawn, tint, shadow) } }
 }

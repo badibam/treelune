@@ -19,7 +19,7 @@ each chapter and step:
   the demo rewritten, a tutorial would send the user to a place that is not there;
 - the Guide's texts, and the tool types' texts it shows (usage, guide_config, guide_screen), keep
   to its markup (core/markup/Markup.kt): an icon only as `{name}` at the head of a list line, a name of the
-  icon vocabulary (assets/icons/index.json), and no brace anywhere else;
+  icon vocabulary (assets/icons/lucide/pack.json), and no brace anywhere else;
 - a chapter that covers a form ("covers", a name of FORMS) names each of its settings: the label of
   every setting the form declares appears in the chapter's texts, in each language. The labels are
   read from the form's declaration (its SettingNode list), a setting added there breaking the check
@@ -47,7 +47,7 @@ DEMO = ROOT / "app" / "src" / "main" / "assets" / "demo" / "structure.json"
 DEMO_ID = re.compile(r"demo-[a-z0-9-]+")
 
 KEPT = re.compile(r"\{([a-z_]+)\}")
-ICONS = ROOT / "app" / "src" / "main" / "assets" / "icons" / "index.json"
+ICONS = ROOT / "app" / "src" / "main" / "assets" / "icons" / "lucide" / "pack.json"
 TOOLS = CORE.parent / "tools"
 TOOL_TEXTS = ("usage", "guide_config", "guide_screen")
 LIST_ICON = re.compile(r"^- \{([a-z0-9-]+)\} ")
