@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,9 +49,10 @@ fun shownPieces(size: TileSize, pieces: List<ListedPiece>, icons: Boolean): Int 
  * The editor of a zone's tile pieces in its config (TilePieces): the pieces listed in their order,
  * moved by their grip, each with « With its summary » — which a piece without a second cell (a
  * variable, a Chart) shows with text alone, said under it — and its removal; a piece no longer in
- * the zone says so. Under them, the pieces of the zone not
- * listed yet, one to add; then those the tile does not show at [size], in text or in [icons], named. A zone being created
- * holds nothing yet: nothing is shown.
+ * the zone says so; each says its type under its name (« Suivi », « Tâche »). Under them, « Add a
+ * piece », the thing browser (the Chose brick) floored at the zone and bounded to a piece's kinds,
+ * a piece already listed not taken twice; then those the tile does not show at [size], in text or
+ * in [icons], named. A zone being created holds nothing yet: nothing is shown.
  */
 fun tilePiecesEditor(zoneId: String?, size: TileSize, icons: Boolean, s: StringsContext): SettingEditor = object : SettingEditor {
     @Composable
@@ -82,6 +84,7 @@ fun tilePiecesEditor(zoneId: String?, size: TileSize, icons: Boolean, s: Strings
                         tile?.look?.iconName?.let { UI.ItemIcon(it, IconColor.of(tile.look.iconColor), 20.dp) }
                         Column(modifier = Modifier.weight(1f)) {
                             UI.Text(tile?.look?.name ?: piece.id, TextType.BODY, maxLines = 2)
+                            tile?.let { UI.Text(typeOf(it, s, context), TextType.CAPTION, maxLines = 1) }
                             when {
                                 tile == null -> UI.Text(s.shared("zone_tile_pieces_gone"), TextType.CAPTION, maxLines = 1)
                                 else -> {
@@ -96,19 +99,60 @@ fun tilePiecesEditor(zoneId: String?, size: TileSize, icons: Boolean, s: Strings
                             onClick = { set(pieces.filter { it.id != piece.id }) })
                     }
                 }
-                // The zone's pieces not listed yet, one chosen to add at the end
-                val free = held.filter { tile -> pieces.none { it.id == tile.id } }
-                if (free.isNotEmpty()) {
-                    val names = free.map { it.look.name }
-                    UI.FormSelection(label = s.shared("zone_tile_pieces_add"), options = names, selected = "", required = false, onSelect = { chosen ->
-                        free.getOrNull(names.indexOf(chosen))?.let { tile -> set(pieces + TilePieces.Piece(tile.id, summary = false)) }
-                    })
+                // A piece of the zone not listed yet, chosen through the browser, added at the end
+                var adding by remember { mutableStateOf(false) }
+                if (held.any { tile -> pieces.none { it.id == tile.id } }) {
+                    UI.Button(type = app.treelune.core.ui.ButtonType.DEFAULT, onClick = { adding = true }) { UI.Text(s.shared("zone_tile_pieces_add"), TextType.BODY) }
+                }
+                if (adding) PieceChoice(zoneId, null, pieces.map { it.id }.toSet(), s, onDismiss = { adding = false }) { id ->
+                    adding = false
+                    set(pieces + TilePieces.Piece(id, summary = false))
                 }
                 // What the tile does not show at its size, named
                 val listed = pieces.mapNotNull { piece -> byId[piece.id]?.let { ListedPiece(it, piece.summary) } }
                 val cut = listed.drop(shownPieces(size, listed, icons)).map { it.tile.look.name }
                 if (cut.isNotEmpty()) Box { UI.Text(s.shared("zone_tile_pieces_cut").format(cut.joinToString(", ")), TextType.CAPTION) }
             }
+        }
+    }
+}
+
+/** What a piece is, as its row says it under its name: a tool's type, a variable, a Task, a routine, a readout. */
+private fun typeOf(tile: SectionTile, s: StringsContext, context: android.content.Context): String = when (tile) {
+    is SectionTile.Tool -> app.treelune.core.tools.ToolTypeManager.getToolType(tile.tool.tooltype)?.getDisplayName(context) ?: tile.tool.tooltype
+    is SectionTile.Variable -> s.shared("reference_kind_variable")
+    is SectionTile.TaskTile -> s.shared("reference_kind_task")
+    is SectionTile.Routine -> s.shared("reference_kind_routine")
+    is SectionTile.Readout -> s.shared("reference_kind_readout")
+}
+
+/** The kinds a tile's piece is: what the tile of a zone or a widget lists. */
+val PIECE_KINDS = setOf(app.treelune.core.selection.ReferenceKind.TOOL_INSTANCE, app.treelune.core.selection.ReferenceKind.VARIABLE,
+    app.treelune.core.selection.ReferenceKind.TASK, app.treelune.core.selection.ReferenceKind.ROUTINE, app.treelune.core.selection.ReferenceKind.READOUT)
+
+/**
+ * A piece chosen through the thing browser, among [PIECE_KINDS]: within the zone [zoneId] when
+ * given, across the app otherwise (a widget's); one [listed] already cannot be confirmed.
+ */
+@Composable
+fun PieceChoice(zoneId: String?, start: app.treelune.core.ui.selectors.ThingPath?, listed: Set<String>, s: StringsContext, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val context = LocalContext.current
+    var floor by remember { mutableStateOf<app.treelune.core.ui.selectors.Named?>(null) }
+    var path by remember { mutableStateOf(start ?: app.treelune.core.ui.selectors.ThingPath()) }
+    LaunchedEffect(zoneId) {
+        if (zoneId == null) return@LaunchedEffect
+        val zone = app.treelune.core.database.AppDatabase.getDatabase(context).zoneDao().getZoneById(zoneId) ?: return@LaunchedEffect
+        floor = app.treelune.core.ui.selectors.Named(zone.id, zone.name)
+        path = app.treelune.core.ui.selectors.ThingPath(floor)
+    }
+    if (zoneId != null && floor == null) return
+    val reached = path.kind.takeIf { it in PIECE_KINDS }?.let { path.reference.id }
+    UI.Dialog(type = app.treelune.core.ui.DialogType.CONFIRM, confirmEnabled = reached != null && reached !in listed,
+        onConfirm = { reached?.let(onPick) }, onCancel = onDismiss) {
+        Column(modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
+            UI.Text(s.shared("zone_tile_pieces_add"), TextType.SUBTITLE)
+            app.treelune.core.ui.selectors.ThingBrowser(path, { path = it }, app.treelune.core.fields.ReferenceTarget(PIECE_KINDS, emptyList()), floor = floor)
+            if (reached != null && reached in listed) UI.Text(s.shared("zone_tile_pieces_listed"), TextType.CAPTION)
         }
     }
 }

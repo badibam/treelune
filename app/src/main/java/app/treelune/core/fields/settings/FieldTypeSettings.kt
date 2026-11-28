@@ -178,8 +178,9 @@ object FieldTypeSettings {
                 field(ReferenceTarget.KINDS, "field_config_reference_kinds", FieldType.CHOICE, text, required = true,
                     description = "field_type_reference_kinds_description",
                     // An event is wiring, designated by a trigger alone: never a field's value
-                    config = choice((ReferenceKind.entries - ReferenceKind.EVENT).map { it.name },
-                        (ReferenceKind.entries - ReferenceKind.EVENT).associate { it.name to text("reference_kind_${it.name.lowercase()}") }) + ("multiple" to true)),
+                    // A field never designates an event, a Task, a routine or a readout: no use takes them yet
+                    config = choice((ReferenceKind.entries - FIELD_LEFT_OUT).map { it.name },
+                        (ReferenceKind.entries - FIELD_LEFT_OUT).associate { it.name to text("reference_kind_${it.name.lowercase()}") }) + ("multiple" to true)),
                 // The tools whose entries it takes, each a reference to a tool instance
                 SettingNode.ListOf(
                     name = ReferenceTarget.TOOL_INSTANCES,
@@ -255,4 +256,7 @@ object FieldTypeSettings {
     private fun clockFormat(name: String, text: (String) -> String) =
         field(name, "field_config_time_format", FieldType.CHOICE, text, default = "24h",
             description = "field_type_time_format_description", config = choice(listOf("24h", "12h")))
+
+    /** The kinds a REFERENCE field is not offered (docs/BRICKS.md, « Thing »). */
+    private val FIELD_LEFT_OUT = setOf(ReferenceKind.EVENT, ReferenceKind.TASK, ReferenceKind.ROUTINE, ReferenceKind.READOUT)
 }

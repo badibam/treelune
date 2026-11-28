@@ -56,10 +56,21 @@ class ThingPathTest {
     /** A browser at a tool leads to its entries alone; at a variable, to nothing. */
     @Test
     fun `what lies below each kind`() {
-        // An event is reached through its zone, beside its tools and its variables
-        assertEquals(setOf(ReferenceKind.TOOL_INSTANCE, ReferenceKind.VARIABLE, ReferenceKind.ENTRY, ReferenceKind.EVENT), ReferenceKind.ZONE.below)
+        // An event, a Task, a routine and a readout are reached through their zone, beside its tools and its variables
+        assertEquals(setOf(ReferenceKind.TOOL_INSTANCE, ReferenceKind.VARIABLE, ReferenceKind.ENTRY, ReferenceKind.EVENT,
+            ReferenceKind.TASK, ReferenceKind.ROUTINE, ReferenceKind.READOUT), ReferenceKind.ZONE.below)
         assertEquals(setOf(ReferenceKind.ENTRY), ReferenceKind.TOOL_INSTANCE.below)
         assertEquals(emptySet<ReferenceKind>(), ReferenceKind.VARIABLE.below)
         assertEquals(emptySet<ReferenceKind>(), ReferenceKind.EVENT.below)
+    }
+
+    /** A Task, a routine or a readout: beside its zone's tools, designated as itself, back up to its zone. */
+    @Test
+    fun `a Task is reached beside its zone's tools`() {
+        val task = ThingPath(zone, beside = Named("t1", "Morning"), besideKind = ReferenceKind.TASK)
+        assertEquals(ReferenceKind.TASK, task.kind)
+        assertEquals(Reference(ReferenceKind.TASK, "t1"), task.reference)
+        assertEquals(ThingPath(zone), task.upTo(ReferenceKind.ZONE))
+        assertEquals(task, ThingPath.fromJson(task.toJson()))
     }
 }

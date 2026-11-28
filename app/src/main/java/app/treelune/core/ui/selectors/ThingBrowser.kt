@@ -47,9 +47,13 @@ private data class Place(
  *
  * It only moves [path]: what the place reached means, and whether it can be chosen, is the
  * caller's. With [series], the variables offered are those with a series, a reading's source.
+ * With [floor], a zone, the browser never goes above it: the trail starts there (a zone's tile's
+ * pieces, chosen in that zone). Beside a zone's tools stand its Tasks, routines and readouts when
+ * [target] takes them, each with its kind under its name.
  */
 @Composable
-fun ThingBrowser(path: ThingPath, onPath: (ThingPath) -> Unit, target: ReferenceTarget, fields: ((app.treelune.core.fields.FieldDefinition) -> Boolean)? = null, series: Boolean = false) {
+fun ThingBrowser(path: ThingPath, onPath: (ThingPath) -> Unit, target: ReferenceTarget, fields: ((app.treelune.core.fields.FieldDefinition) -> Boolean)? = null, series: Boolean = false,
+                 floor: Named? = null) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     var query by rememberSaveable(path.tool?.id) { mutableStateOf("") }
@@ -120,6 +124,10 @@ fun ThingBrowser(path: ThingPath, onPath: (ThingPath) -> Unit, target: Reference
             } +
             rows("variables").map { row -> Place(ThingPath(path.zone, variable = named(row)), s.shared("reference_kind_variable"), row["group"] as? String) } +
             rows("events").takeIf { path.zone != null }.orEmpty().map { row -> Place(ThingPath(path.zone, event = named(row)), s.shared("reference_kind_event"), icon = "zap") } +
+            rows("besides").takeIf { path.zone != null }.orEmpty().map { row ->
+                val kind = ReferenceKind.valueOf(row["kind"] as String)
+                Place(ThingPath(path.zone, beside = named(row), besideKind = kind), s.shared("reference_kind_${kind.name.lowercase()}"), row["group"] as? String, icon(row), iconColor(row))
+            } +
             rows("entries").map { row ->
                 // Under a name of its own, its moment: its date, or when it has none, its creation
                 val at = (row["at"] as Number).toLong()
@@ -130,7 +138,7 @@ fun ThingBrowser(path: ThingPath, onPath: (ThingPath) -> Unit, target: Reference
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
-        Trail(path, s.shared("pointer_level_app")) { onPath(path.upTo(it)) }
+        Trail(path, s.shared("pointer_level_app"), floor != null) { onPath(path.upTo(it)) }
         // An event is made where it is chosen, without leaving: its name now, its values in its zone's
         // card; from the app, its zone chosen first, any zone, one without events included
         if (creatingEvent) NewEvent(path.zone) { zone, event -> onPath(ThingPath(zone, event = event)) }
@@ -180,7 +188,7 @@ private fun PlaceRow(place: Place, onPath: (ThingPath) -> Unit) {
     ) {
         place.icon?.takeIf { it.isNotBlank() }?.let { UI.ItemIcon(iconName = it, color = place.iconColor) }
         Column(modifier = Modifier.weight(1f)) {
-            UI.Text(text = place.path.field?.name ?: place.path.entry?.name ?: place.path.variable?.name ?: place.path.event?.name ?: place.path.tool?.name ?: place.path.zone!!.name, type = TextType.BODY)
+            UI.Text(text = place.path.field?.name ?: place.path.entry?.name ?: place.path.variable?.name ?: place.path.event?.name ?: place.path.beside?.name ?: place.path.tool?.name ?: place.path.zone!!.name, type = TextType.BODY)
             place.detail?.let { UI.Text(text = it, type = TextType.CAPTION) }
         }
         UI.ActionButton(action = ButtonAction.RIGHT, display = app.treelune.core.ui.ButtonDisplay.ICON, onClick = { onPath(place.path) })
@@ -218,15 +226,19 @@ private fun NewEvent(zone: Named?, onCreated: (Named, Named) -> Unit) {
     }
 }
 
-/** App › zone › tool or variable › entry, each step but the last taking the user back up to it. */
+/**
+ * App › zone › tool or variable › entry, each step but the last taking the user back up to it;
+ * from the zone when the browser is [floored] there.
+ */
 @Composable
-private fun Trail(path: ThingPath, appName: String, onUp: (ReferenceKind) -> Unit) {
+private fun Trail(path: ThingPath, appName: String, floored: Boolean, onUp: (ReferenceKind) -> Unit) {
     val steps = listOfNotNull(
-        ReferenceKind.APP to appName,
+        (ReferenceKind.APP to appName).takeIf { !floored },
         path.zone?.let { ReferenceKind.ZONE to it.name },
         path.tool?.let { ReferenceKind.TOOL_INSTANCE to it.name },
         path.variable?.let { ReferenceKind.VARIABLE to it.name },
         path.event?.let { ReferenceKind.EVENT to it.name },
+        path.beside?.let { path.besideKind!! to it.name },
         path.entry?.let { ReferenceKind.ENTRY to it.name },
         // The field, the last notch, goes back up to its entry like any step
         path.field?.let { null to it.name }

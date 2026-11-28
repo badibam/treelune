@@ -12,14 +12,25 @@ enum class ReferenceKind {
     /** An event of a zone (docs/CORE.md, « Events »), reached through its zone beside its tools */
     EVENT,
     /** A row of a tool's or a variable's view (core/views) that is no entry: a deck's card, a program; not browsed */
-    ROW;
+    ROW,
+    /** A Task of a zone, beside its tools: a piece of a tile, reached by what declares it alone */
+    TASK,
+    /** A routine of a zone, beside its tools, as a Task */
+    ROUTINE,
+    /** A readout of a zone, beside its tools, as a Task */
+    READOUT;
 
     /** The kinds reached by going down from this one: what a browser standing here can still lead to. */
     val below: Set<ReferenceKind> get() = when (this) {
-        APP -> setOf(ZONE, TOOL_INSTANCE, VARIABLE, ENTRY, EVENT)
-        ZONE -> setOf(TOOL_INSTANCE, VARIABLE, ENTRY, EVENT)
+        APP -> setOf(ZONE, TOOL_INSTANCE, VARIABLE, ENTRY, EVENT, TASK, ROUTINE, READOUT)
+        ZONE -> setOf(TOOL_INSTANCE, VARIABLE, ENTRY, EVENT, TASK, ROUTINE, READOUT)
         TOOL_INSTANCE -> setOf(ENTRY)
-        ENTRY, VARIABLE, EVENT, ROW -> emptySet()
+        ENTRY, VARIABLE, EVENT, ROW, TASK, ROUTINE, READOUT -> emptySet()
+    }
+
+    companion object {
+        /** The kinds that stand in a zone beside its tools, each a thing of its own (a variable, an event, a Task, a routine, a readout). */
+        val BESIDE_TOOLS = setOf(VARIABLE, EVENT, TASK, ROUTINE, READOUT)
     }
 }
 

@@ -26,7 +26,8 @@ import org.json.JSONObject
  *   what leads to something of `kinds`, the entries restricted to those of `tool_instances` when
  *   given: at the app, the zones, or when only such restricted entries are taken, those tools
  *   directly; in the zone `zone_id`, its tools and its variables, each with its group (null outside
- *   the zone's groups), and the zone's groups in order; in the tool `tool_instance_id`, its entries,
+ *   the zone's groups), its Tasks, routines and readouts when taken (`besides`, each with its kind),
+ *   and the zone's groups in order; in the tool `tool_instance_id`, its entries,
  *   their label holding `query` when one is given. A tool comes with its type and its zone. With
  *   `series`, only the variables that have a series (a reading's source).
  */
@@ -69,6 +70,9 @@ class ReferenceService(private val context: Context) : ExecutableService {
         }
         ReferenceKind.VARIABLE -> database.variableDao().getById(reference.id!!)?.name
         ReferenceKind.EVENT -> database.eventDao().get(reference.id!!)?.name
+        ReferenceKind.TASK -> database.taskDao().get(reference.id!!)?.name
+        ReferenceKind.ROUTINE -> database.aiDao().getRoutineById(reference.id!!)?.name
+        ReferenceKind.READOUT -> database.readoutDao().get(reference.id!!)?.name
         // A view's row: its own name, and its field's label (core/views)
         ReferenceKind.ROW -> app.treelune.core.views.Views.row(reference, context, s)?.let { row ->
             val label = row.name ?: row.id
@@ -88,6 +92,9 @@ class ReferenceService(private val context: Context) : ExecutableService {
         ReferenceKind.ENTRY -> database.toolDataDao().getById(reference.id!!)
             ?.let { database.toolInstanceDao().getToolInstanceById(it.toolInstanceId) }?.let { toolIcon(it) }
         ReferenceKind.VARIABLE -> database.variableDao().getById(reference.id!!)?.iconName
+        ReferenceKind.TASK -> database.taskDao().get(reference.id!!)?.iconName
+        ReferenceKind.ROUTINE -> database.aiDao().getRoutineById(reference.id!!)?.iconName
+        ReferenceKind.READOUT -> database.readoutDao().get(reference.id!!)?.iconName
         // A row shows its tool's
         ReferenceKind.ROW -> database.toolInstanceDao().getToolInstanceById(reference.id!!)?.let { toolIcon(it) }
     }
@@ -112,6 +119,12 @@ class ReferenceService(private val context: Context) : ExecutableService {
             !params.optBoolean("series") || JSONObject(variable.definitionJson).has(app.treelune.core.variables.VariableDefinition.SERIES)
         } else emptyList()
         val events = if (ReferenceKind.EVENT in kinds) database.eventDao().getAll() else emptyList()
+        // The Tasks, routines and readouts, beside the tools, each with its icon in its colour
+        val besides = buildList {
+            if (ReferenceKind.TASK in kinds) database.taskDao().getAll().forEach { add(Beside(ReferenceKind.TASK, it.id, it.name, it.zoneId, it.group, it.iconName, it.iconColor)) }
+            if (ReferenceKind.ROUTINE in kinds) database.aiDao().getAllRoutines().forEach { add(Beside(ReferenceKind.ROUTINE, it.id, it.name, it.zoneId, it.group, it.iconName, it.iconColor)) }
+            if (ReferenceKind.READOUT in kinds) database.readoutDao().getAll().forEach { add(Beside(ReferenceKind.READOUT, it.id, it.name, it.zoneId, it.group, it.iconName, it.iconColor)) }
+        }
         // A tool leads somewhere when it is taken itself, or when its entries are
         fun leads(tool: ToolInstance) = ReferenceKind.TOOL_INSTANCE in kinds ||
             (ReferenceKind.ENTRY in kinds && (restricted.isEmpty() || tool.id in restricted))
@@ -149,7 +162,9 @@ class ReferenceService(private val context: Context) : ExecutableService {
                     "variables" to variables.filter { it.zoneId == zoneId }.map { variable ->
                         mapOf("id" to variable.id, "name" to variable.name, "group" to variable.group?.takeIf { it in groups })
                     },
-                    "events" to events.filter { it.zoneId == zoneId }.map { mapOf("id" to it.id, "name" to it.name) }
+                    "events" to events.filter { it.zoneId == zoneId }.map { mapOf("id" to it.id, "name" to it.name) },
+                    "besides" to besides.filter { it.zoneId == zoneId }.map { mapOf("kind" to it.kind.name, "id" to it.id, "name" to it.name,
+                        "group" to it.group?.takeIf { g -> g in groups }, "icon_name" to it.iconName, IconColor.KEY to it.iconColor) }
                 )
             }
             // Only the entries of some tools taken: those tools, wherever they are
@@ -162,7 +177,7 @@ class ReferenceService(private val context: Context) : ExecutableService {
                     "groups" to homeGroups,
                     "zones" to zones
                         .filter { zone -> ReferenceKind.ZONE in kinds || tools.any { it.zone_id == zone.id && leads(it) } || variables.any { it.zoneId == zone.id } ||
-                            events.any { it.zoneId == zone.id } }
+                            events.any { it.zoneId == zone.id } || besides.any { it.zoneId == zone.id } }
                         .map { mapOf("id" to it.id, "name" to it.name, "icon_name" to it.icon_name, IconColor.KEY to it.icon_color,
                             "group" to app.treelune.core.grid.ZonePositions.section(it.group, homeGroups), "grid_x" to it.grid_x, "grid_y" to it.grid_y) },
                     "events" to events.map { mapOf("id" to it.id, "name" to it.name, "zone_id" to it.zoneId) }
@@ -172,6 +187,9 @@ class ReferenceService(private val context: Context) : ExecutableService {
     }
 
     private fun toolName(tool: ToolInstance): String = JSONObject(tool.config_json).optString("name")
+
+    /** A Task, a routine or a readout as a choice: its kind, id, name, zone, group, icon and colour. */
+    private data class Beside(val kind: ReferenceKind, val id: String, val name: String, val zoneId: String, val group: String?, val iconName: String?, val iconColor: String?)
 
     /** The home screen's zone groups, in its order. */
     private suspend fun homeGroups(): List<String> {

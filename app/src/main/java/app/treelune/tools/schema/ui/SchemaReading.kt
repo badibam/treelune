@@ -41,6 +41,8 @@ suspend fun openThing(thing: Reference, context: Context) {
             val zone = (result.data?.get("variable") as? Map<*, *>)?.get("zone_id") as? String
             if (zone != null) Navigator.open(Place.Variable(zone, id)) else UI.Toast(result.error ?: s.tool("thing_deleted"))
         }
+        // A box designates none of them (SchemaConfig's kinds): the zone that would hold it, never
+        ReferenceKind.TASK, ReferenceKind.ROUTINE, ReferenceKind.READOUT -> UI.Toast(s.tool("thing_deleted"))
         // An event has no page of its own: the zone that holds it
         ReferenceKind.EVENT -> {
             val result = coordinator.processUserAction("events.get", mapOf("event_id" to id))

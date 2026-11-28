@@ -3608,4 +3608,8 @@
     <string name="share_import_pack_replace">Remplacer le mien</string>
     <string name="share_import_done_packs">Packs d\'icônes : %1$d ajoutés, %2$d remplacés.</string>
     <string name="share_import_packs_missing">Des icônes de packs que l\'app n\'a pas, en deux lettres jusqu\'à leur arrivée : %1$s.</string>
+    <string name="reference_kind_task">Tâche</string>
+    <string name="reference_kind_routine">Routine</string>
+    <string name="reference_kind_readout">Repère</string>
+    <string name="zone_tile_pieces_listed">Déjà sur la tuile.</string>
 </resources>

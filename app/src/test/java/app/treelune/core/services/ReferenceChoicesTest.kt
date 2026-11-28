@@ -70,4 +70,16 @@ class ReferenceChoicesTest {
         assertEquals(true, entries.first()["dated"])
         assertEquals(true, entries.first()["named"])
     }
+
+    /** A zone's Tasks, beside its tools, only when they are taken: a REFERENCE field is not offered them. */
+    @Test
+    fun `a zone's Tasks come beside its tools when taken, named as they are`() = runBlocking {
+        val zone = ok("zones.create", mapOf("name" to "Morning"))["zone_id"] as String
+        val task = ok("tasks.create", mapOf("zone_id" to zone, "name" to "Wake", "steps" to emptyList<Any>()))["task_id"] as String
+        val taken = ok("references.choices", mapOf("kinds" to listOf("TOOL_INSTANCE", "TASK"), "zone_id" to zone))
+        assertEquals(listOf("TASK" to task), rows(taken, "besides").map { it["kind"] to it["id"] })
+        assertTrue(rows(ok("references.choices", mapOf("kinds" to listOf("TOOL_INSTANCE"), "zone_id" to zone)), "besides").isEmpty())
+        val named = rows(ok("references.names", mapOf("references" to listOf(mapOf("kind" to "TASK", "id" to task)))), "references").single()
+        assertEquals("Wake", named["name"])
+    }
 }

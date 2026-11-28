@@ -7,7 +7,7 @@ Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, d
 Décidée le 2026-11-28, à mener en autonomie :
 
 - Tout sur `develop`, un commit par intention, chaque commit compilant (`./run compile`). La suite complète (`./run test`) une seule fois, à la toute fin de l'ensemble ; le seul échec admis, la démo sans Parcours (2.5).
-- L'ordre : 1. `self`, genre de Terme (2.7), fait ; 2. les icônes (4), fait ; 3. la brique Chose étendue et l'éditeur des pièces par `ThingBrowser` (3) ; 4. le Geste et les formes de pièce (2.2, avec 2.4 et le retrait d'`identity_id`) ; 5. les widgets (2.3).
+- L'ordre : 1. `self`, genre de Terme (2.7), fait ; 2. les icônes (4), fait ; 3. la brique Chose étendue et l'éditeur des pièces par `ThingBrowser` (3), fait ; 4. le Geste et les formes de pièce (2.2, avec 2.4 et le retrait d'`identity_id`) ; 5. les widgets (2.3).
 - Dans le même commit que le code : la doc durable, les textes dans les deux langues, ceux de l'IA. Un point codé est élagué d'ici, ses garanties devenues tests. Ce qui ne se voit que sur le téléphone va dans « À passer sur le téléphone » de `TODO.md`.
 - Un choix que cette conception n'a pas prévu se note ici, non tranché, et le chantier suivant avance s'il n'en dépend pas.
 
@@ -208,15 +208,7 @@ Le build prenait en dur la version Linux x64 du SQLite des tests, que le paquet 
 
 Demande de l'utilisateur (2026-11-28) : le sélecteur des pièces d'une tuile devrait montrer le type de chaque élément et son icône, et réutiliser le sélecteur d'éléments existant.
 
-### Ce qui existe
-
-L'éditeur des pièces (`TilePiecesEditor`) liste les pièces choisies avec leur icône et leur nom, sans leur type ; il en ajoute une par une liste de noms seuls (`UI.FormSelection`), sans icône ni type. Le navigateur des choses (`ThingBrowser`, la brique Chose) montre chaque ligne avec son icône, son nom et un détail, zone par zone et groupe par groupe ; mais ses sortes (`ReferenceKind` : l'app, une zone, un outil, une entrée, une variable, un événement) n'ont ni la Tâche, ni la routine, ni le repère.
-
-### Décisions actées
-
-- La brique Chose gagne trois sortes, la Tâche, la routine et le repère : `ReferenceKind`, la liste du navigateur (`references.choices`), le nom d'une chose supprimée (`references.names`). Chaque usage déclarant ses sortes (`ReferenceTarget.kinds`), un champ Référence ou un pointeur ne les voit pas tant qu'on ne le décide pas.
-- L'éditeur des pièces choisit par `ThingBrowser`, borné aux sortes d'une pièce, et à sa zone pour la tuile d'une zone, à toute l'app pour un widget (2.3) : une ligne montre l'icône, le nom et le type.
-- À vérifier en codant : que le détail d'une ligne du navigateur dise déjà le type (« Suivi », « Note ») ; sinon il l'ajoute.
+Fait le 2026-11-28 (`docs/BRICKS.md`, « Thing ») : la brique Chose gagne la Tâche, la routine et le repère, offerts là seulement où un usage les déclare ; l'éditeur des pièces choisit par `ThingBrowser`, borné à la zone et aux sortes d'une pièce (`PieceChoice`, prêt pour toute l'app, le widget de 2.3), chaque ligne son icône, son nom et son type. Le détail d'une ligne du navigateur disait déjà le type d'un outil (« Suivi ») ; il dit désormais celui de la variable, de la Tâche, de la routine et du repère.
 
 ## 4. Des packs d'icônes importables
 

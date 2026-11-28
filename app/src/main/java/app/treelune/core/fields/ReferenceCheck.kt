@@ -22,6 +22,9 @@ object ReferenceCheck {
             ReferenceKind.TOOL_INSTANCE -> s.shared("field_value_reference_not_found").takeIf { database.toolInstanceDao().getToolInstanceById(reference.id!!) == null }
             ReferenceKind.VARIABLE -> s.shared("field_value_reference_not_found").takeIf { database.variableDao().getById(reference.id!!) == null }
             ReferenceKind.EVENT -> s.shared("field_value_reference_not_found").takeIf { database.eventDao().get(reference.id!!) == null }
+            ReferenceKind.TASK -> s.shared("field_value_reference_not_found").takeIf { database.taskDao().get(reference.id!!) == null }
+            ReferenceKind.ROUTINE -> s.shared("field_value_reference_not_found").takeIf { database.aiDao().getRoutineById(reference.id!!) == null }
+            ReferenceKind.READOUT -> s.shared("field_value_reference_not_found").takeIf { database.readoutDao().get(reference.id!!) == null }
             // A view's row, given by its view now, down to one of its fields
             ReferenceKind.ROW -> try {
                 if (app.treelune.core.views.Views.row(reference, context, s) == null) s.shared("field_value_reference_not_found")
