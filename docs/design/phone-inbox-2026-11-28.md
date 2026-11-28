@@ -1,0 +1,141 @@
+# Les points arrivés du téléphone (2026-11-28)
+
+Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, discutés un à un, plus une demande de l'utilisateur sur la tuile d'une zone, rattachée au point 2.2. Chaque point dit où il en est : décidé, ou pas encore discuté. Le tri précédent, du 2026-11-26, est `docs/design/phone-inbox.md`.
+
+## Les points
+
+1. Une Séance en attente qui bloque celles des autres outils — décidé, rien ne change.
+2. Le retour d'un utilisateur sur la 0.9.12, ce qui restait après la réponse à son premier retour (`write_plan`, `record` sur un plan vide, `AVERAGE`, `app_context`, identifiants courts étant réglés ou expliqués) :
+   1. Le « + » d'un Suivi à un seul raccourci qui note ce raccourci — absorbé par 2.2.
+   2. Une action par défaut, une case unique qui agit sur la tuile d'une zone — en partie décidé.
+   3. Des widgets Android — pas encore discuté.
+   4. `UPDATE_ZONE` qui refuse `tile_pieces` et `tile_pieces_icons` — pas encore discuté.
+   5. `DemoContentTest` « every tool type » qui échoue sur la 0.9.12 — pas encore discuté.
+   6. L'ordre des tuiles d'un groupe par le connecteur — pas encore discuté.
+   7. Une lecture de Parcours qui affiche un champ du plan — pas encore discuté.
+   8. `zone_contents` sans zone, trop long — pas encore discuté.
+   9. Une liste d'accès vide sur une routine — pas encore discuté.
+   10. Robolectric en local sur macOS — pas encore discuté.
+
+## 1. Une Séance en attente qui bloque les autres
+
+La demande : une Séance finie qui attend « Terminer la séance » (l'état `to_finish`) empêche une Séance d'un autre outil de démarrer.
+
+C'est voulu : `SequenceService.start` refuse toute Séance de l'app tant qu'une autre tourne ou attend d'être terminée (`unfinished()`), et `docs/TOOLS.md` l'écrit. Décidé : on n'y touche pas. Noté dans `TODO.md`, « Écarté ».
+
+## 2.1 et 2.2. L'action d'une pièce de la tuile de zone
+
+Deux demandes réunies : celle de cet utilisateur (2.1, un compteur noté en un toucher : dans `TrackingTile.kt`, la seconde case d'un Suivi ouvre toujours la saisie libre ; 2.2, une action par défaut et une case unique qui agit) ; celle de l'utilisateur, qui trouve le « + » d'une pièce peu joli sur la tuile (une Note par exemple), et propose un cadre accordé à la couleur de l'icône de l'outil, ou l'icône de l'outil qui fait l'action elle-même, dans un cadre de bouton qui la distingue d'une icône qui ouvre.
+
+### Ce qui existe
+
+Sur la tuile d'une zone en icônes (`docs/design/icon-tiles.md`, `ZoneTilePieces.kt`), chaque pièce, c'est-à-dire un outil, une Tâche, une routine, un repère ou une variable de la zone, prend :
+
+- une case, l'icône seule, qui ouvre la chose ;
+- ou deux cases si elle est cochée « avec son résumé » : l'icône, plus la seconde case que son type déclare (`ToolTypeContract.tileSecond`, `IconSecond` : `GESTURE` pour un geste, `STATE` pour un état, `WAITING` pour le compte de ce qui attend).
+
+Un repère et une variable avec leur résumé gardent une seule case, leur valeur sous l'icône (`stacked`). Le geste de la seconde case est un bouton d'action standard du thème (`IconGesture`, `UI.ActionButton` en petite taille), qui ignore la couleur de l'outil. Un appui long sur une pièce ouvre la config de l'outil (`ZoneTilePieces.kt`, `Place.ToolConfig`), comme partout dans l'app. Le stockage d'une pièce est `TilePieces.Piece(id, summary)`.
+
+### Ses points
+
+1. Une troisième forme de pièce : l'icône qui porte l'action, sur une seule case.
+2. L'action d'une pièce : une seule par pièce, la même que la pièce la montre sur sa seconde case ou sur son icône.
+3. L'action du Suivi, le seul outil où elle se choisit, et son sélecteur.
+4. Le Suivi oui/non : deux actions de plus, et leurs icônes.
+5. L'apparence : le cadre de l'icône qui agit, la couleur du geste de la seconde case.
+6. Le stockage de la forme et de l'action d'une pièce, son schéma, et le connecteur (l'IA et les clients MCP).
+
+Voisin : le refus des pièces par `UPDATE_ZONE` (2.4), qui se corrige avec le point 6.
+
+### Décisions actées
+
+#### Les formes d'une pièce
+
+- Trois formes : l'icône seule, qui ouvre la chose ; l'icône et sa seconde case ; l'icône qui porte l'action.
+- Quand l'icône porte l'action, la seconde case disparaît : la pièce tient sur une case.
+- Une pièce n'a qu'une action. Qu'elle soit sur la seconde case ou sur l'icône, c'est la même.
+- L'appui long reste la config de l'outil, sur les trois formes : c'est le geste de toute l'app. Une pièce qui agit n'ouvre donc plus l'outil depuis la tuile ; il s'ouvre depuis la page de la zone.
+
+#### L'action de chaque outil
+
+Une action fixe, sans réglage :
+
+| Pièce | Action |
+|---|---|
+| Note, Journal, Fiche, Agenda, Liste | une nouvelle entrée (le « + ») |
+| Questionnaire | « Remplir » : le remplissage le plus ancien qui attend, sinon un nouveau |
+| Séance | « Démarrer », avec sa fenêtre de lancement (`LaunchDialog`) comme le bouton de l'outil : programme, durée ou vidéo demandés selon sa sorte |
+| Tâche | la lancer |
+| Routine | la lancer, ou ouvrir sa conversation, selon son usage (comme sa seconde case aujourd'hui) |
+
+Pas d'action : Flashcards, Messages, Objectif, Graphique, Schéma, Parcours, repère, variable. Leur pièce reste l'icône seule, ou l'icône et son état ou son compte.
+
+#### L'action du Suivi
+
+Le Suivi est le seul outil où l'action se règle, dans la config de la pièce :
+
+- a. la saisie libre (le « + » d'aujourd'hui) ;
+- b. le « + » du premier raccourci ;
+- c. le crayon du premier raccourci.
+
+Le premier raccourci, plutôt qu'un raccourci désigné par son nom : un nom change, l'ordre se voit dans la config du Suivi. Réordonner les raccourcis change donc l'action de la pièce.
+
+Le choix par défaut est b s'il y a un raccourci, a sinon. Il est écrit au moment où la pièce reçoit une action, et le sélecteur le montre comme un choix fait : jamais une valeur vide qui voudrait dire « le défaut, calculé à l'affichage ». Ajouter ou retirer un raccourci ensuite ne change pas l'action.
+
+Le sélecteur ne propose que les choix qui font quelque chose de différent. Ce que fait chaque bouton d'un raccourci aujourd'hui (`ShortcutButtons`) :
+
+| Sorte de Suivi | b, le « + » du raccourci | c, son crayon |
+|---|---|---|
+| Nombre avec une valeur fixée | note tout de suite | la saisie préremplie |
+| Nombre sans valeur, échelle, choix, texte | ouvre la saisie | comme b, donc pas proposé |
+| Occurrence | note tout de suite | la saisie (l'heure) |
+| Chronomètre | démarre ou arrête | sans objet, donc pas proposé |
+
+#### Le Suivi oui/non
+
+Quatre choix : la saisie libre, Oui du premier raccourci, Non du premier raccourci, le crayon. Sur la seconde case, une coche pour Oui, une croix pour Non. Deux actions de bouton nouvelles, `YES("check")` et `NO("x")` dans `ButtonAction`, pour que le code dise « oui » et « non » plutôt que `CONFIRM` ou `CANCEL`, qui ont un autre sens. Les intitulés réglés dans la config du Suivi (`true_label`, `false_label`) ne se voient pas sur une case d'icône ; le sélecteur de l'action les montre.
+
+### Ouvert
+
+- L'apparence de l'icône qui agit : un cadre de bouton autour de l'icône de l'outil, dessiné par chaque thème (une pièce de plus de `ThemeContract`, à côté de `ItemIcon`). Proposition de l'IA, non retenue encore : dans le thème par défaut, un contour fin dans la couleur de l'outil (`icon_color`) ; dans le retro, un cadre de bouton en pixels.
+- La couleur du geste de la seconde case : la couleur de l'outil quand il en a une, l'apparence standard du thème sinon. Proposition de l'IA, non retenue encore : un même geste a deux apparences selon l'endroit, mais sur la tuile d'une zone il doit dire à quel outil il appartient, ce que la page de l'outil n'a pas à dire.
+- Le stockage : `TilePieces.Piece` passe d'un booléen `summary` à une forme parmi trois, plus l'action choisie pour un Suivi ; une migration des pièces enregistrées ; le schéma `zone_config` ; ce qu'en lisent et écrivent l'IA et le connecteur ; l'éditeur des pièces (`TilePiecesEditor`) ; le compte des cases (`stripCells`).
+- L'action dans le contrat d'un type d'outil (`ToolTypeContract`, à côté de `tileSecond`) : ce qu'un type déclare, et comment le Suivi déclare ses choix.
+
+## 2.3. Des widgets Android
+
+La demande : un prototype qui tourne, dans un fork de test sur la base de la 0.9.12 :
+
+- un widget compteur d'une case : l'icône du Suivi et le compte du jour ; un toucher note le raccourci sans ouvrir l'app ;
+- un bouton « Sur l'écran du téléphone » sur l'écran d'un Suivi, qui pose le widget déjà réglé (`requestPinAppWidget`), grisé quand il est déjà posé ;
+- un rafraîchissement à chaque écriture, par un crochet dans `Coordinator.execute` sur `tool_data`, hors lectures, sans tâche répétée.
+
+Sa conception, ce qui reste ouvert et ce qu'il faut reprendre pour l'intégrer sont dans la conception de ce fork. L'étape d'après proposée : un widget général, dont chaque instance montre une pièce (compteur, lecture, Tâche, zone), avec une place « widget du téléphone » à côté des places des lectures. Lien avec 2.2 : le toucher du widget est l'action d'une pièce. Pas encore discuté.
+
+## 2.4. `UPDATE_ZONE` refuse les pièces de la tuile
+
+La demande : la commande refuse `tile_pieces` et `tile_pieces_icons`, alors que le schéma `zone_config` les décrit ; les pièces d'une tuile de zone ne se règlent que dans l'app. Le chantier 2.2 touchant ces clés, les deux se traitent ensemble. Pas encore discuté.
+
+## 2.5. `DemoContentTest` « every tool type »
+
+La demande : le test échoue déjà sur la 0.9.12, vu en compilant un fork sans y toucher. Non vérifié sur `develop`. Pas encore discuté.
+
+## 2.6. L'ordre des tuiles d'un groupe par le connecteur
+
+La demande : un nouvel outil arrive en bas de son groupe. `arrange_page` le fait peut-être déjà, comme il cache une tuile ; si oui, il suffirait que la doc de l'apparence et celle de `create_tool` y renvoient. Non vérifié. Pas encore discuté.
+
+## 2.7. Une lecture de Parcours qui affiche un champ du plan
+
+La demande : une valeur de lecture qui lit un champ du plan (« {c} / {plafond} choisies », une jauge c / plafond) ; peut-on lire `self` pour un champ du plan ? Sinon, ce serait utile. Non vérifié. Pas encore discuté.
+
+## 2.8. `zone_contents` sans zone, trop long
+
+La demande : environ 96 000 caractères, comme l'ancien `app_context` ; la même lecture par tranches. Pas encore discuté.
+
+## 2.9. Une liste d'accès vide sur une routine
+
+La demande : confirmer qu'une liste vide veut dire « aucune restriction », et l'écrire dans la doc. Non vérifié. Pas encore discuté.
+
+## 2.10. Robolectric en local sur macOS
+
+La demande : `libsqliteJni.so` est compilé pour Linux, d'où une `UnsatisfiedLinkError` ; ça ne gêne que pour lancer les tests sur un Mac. Pas encore discuté.
