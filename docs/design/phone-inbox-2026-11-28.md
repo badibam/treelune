@@ -7,7 +7,7 @@ Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, d
 1. Une Séance en attente qui bloque celles des autres outils — décidé, rien ne change.
 2. Le retour d'un utilisateur sur la 0.9.12, ce qui restait après la réponse à son premier retour (`write_plan`, `record` sur un plan vide, `AVERAGE`, `app_context`, identifiants courts étant réglés ou expliqués) :
    1. Le « + » d'un Suivi à un seul raccourci qui note ce raccourci — absorbé par 2.2.
-   2. Une action par défaut, une case unique qui agit sur la tuile d'une zone — en partie décidé.
+   2. Une action par défaut, une case unique qui agit sur la tuile d'une zone — en partie décidé (restent le stockage et le contrat du type d'outil).
    3. Des widgets Android — pas encore discuté.
    4. `UPDATE_ZONE` qui refuse `tile_pieces` et `tile_pieces_icons` — pas encore discuté.
    5. `DemoContentTest` « every tool type » qui échoue sur la 0.9.12 — pas encore discuté.
@@ -95,10 +95,14 @@ Le sélecteur ne propose que les choix qui font quelque chose de différent. Ce 
 
 Quatre choix : la saisie libre, Oui du premier raccourci, Non du premier raccourci, le crayon. Sur la seconde case, une coche pour Oui, une croix pour Non. Deux actions de bouton nouvelles, `YES("check")` et `NO("x")` dans `ButtonAction`, pour que le code dise « oui » et « non » plutôt que `CONFIRM` ou `CANCEL`, qui ont un autre sens. Les intitulés réglés dans la config du Suivi (`true_label`, `false_label`) ne se voient pas sur une case d'icône ; le sélecteur de l'action les montre.
 
+#### L'apparence
+
+- L'icône qui agit reste l'icône de l'outil, sa couleur comprise, et porte dans un coin une marque d'action : l'icône de son `ButtonAction` (plus, crayon, coche, croix, lecture). Elle dit ce que fait le toucher, pas seulement qu'il agit : un Suivi oui/non réglé sur Oui et le même réglé sur Non auraient le même cadre. Pas de cadre de bouton.
+- La marque et le geste de la seconde case prennent la couleur de l'outil (`icon_color`), dans les tons de son icône inversés : dans le thème par défaut, un disque à l'encre de la pastille, le symbole dans sa couleur de fond, un liseré de la surface autour de la marque ; dans le retro, qui n'a pas de pastille, le carré du bouton rempli de la couleur des pixels de l'icône au lieu de l'encre moyenne, le symbole dans la crème du fond. Un outil sans couleur garde l'apparence standard du bouton du thème. Sur la page de l'outil, le bouton reste standard : tout y appartient à l'outil.
+- Chaque thème dessine la marque, une pièce de plus de `ThemeContract` à côté de `ItemIcon`. En retro, un « + » lisible prend 5 pixels sur 5 dans une icône de 22, sur un coin du dessin : à essayer sur la planche (`pixelize_icons.py --plank`), aux petits crans surtout, avant de la fixer.
+
 ### Ouvert
 
-- L'apparence de l'icône qui agit : un cadre de bouton autour de l'icône de l'outil, dessiné par chaque thème (une pièce de plus de `ThemeContract`, à côté de `ItemIcon`). Proposition de l'IA, non retenue encore : dans le thème par défaut, un contour fin dans la couleur de l'outil (`icon_color`) ; dans le retro, un cadre de bouton en pixels.
-- La couleur du geste de la seconde case : la couleur de l'outil quand il en a une, l'apparence standard du thème sinon. Proposition de l'IA, non retenue encore : un même geste a deux apparences selon l'endroit, mais sur la tuile d'une zone il doit dire à quel outil il appartient, ce que la page de l'outil n'a pas à dire.
 - Le stockage : `TilePieces.Piece` passe d'un booléen `summary` à une forme parmi trois, plus l'action choisie pour un Suivi ; une migration des pièces enregistrées ; le schéma `zone_config` ; ce qu'en lisent et écrivent l'IA et le connecteur ; l'éditeur des pièces (`TilePiecesEditor`) ; le compte des cases (`stripCells`).
 - L'action dans le contrat d'un type d'outil (`ToolTypeContract`, à côté de `tileSecond`) : ce qu'un type déclare, et comment le Suivi déclare ses choix.
 
