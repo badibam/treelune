@@ -776,7 +776,7 @@ Changes a variable. Only what you give changes; a `definition` given replaces th
 - `icon_color` (string, optional): null empties it
 - `texture` (string, optional): null empties it
 - `tile_size` (string, optional): as CREATE_VARIABLE
-- `item_width` (string, optional): as CREATE_VARIABLE
+- `item_width` (string, optional): as CREATE_VARIABLE; `null` puts the default back
 - `definition` (object, optional)
 - `group` (string, optional): one of its zone's tool groups
 - `zone_id` (string, optional): the zone to move it to; its group stays behind unless you give one of the new zone's]]></string>
