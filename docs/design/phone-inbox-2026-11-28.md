@@ -2,6 +2,15 @@
 
 Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, discutés un à un, plus une demande de l'utilisateur sur la tuile d'une zone, rattachée au point 2.2. Chaque point dit où il en est : décidé, ou pas encore discuté. Le tri précédent, du 2026-11-26, est `docs/design/phone-inbox.md`.
 
+## L'implémentation
+
+Décidée le 2026-11-28, à mener en autonomie :
+
+- Tout sur `develop`, un commit par intention, chaque commit compilant (`./run compile`). La suite complète (`./run test`) une seule fois, à la toute fin de l'ensemble ; le seul échec admis, la démo sans Parcours (2.5).
+- L'ordre : 1. `self`, genre de Terme (2.7) ; 2. les icônes (4) : Lucide en pack intégré, le rendu par thème et le cache, puis l'import des packs, leur recherche, leur export ; 3. la brique Chose étendue et l'éditeur des pièces par `ThingBrowser` (3) ; 4. le Geste et les formes de pièce (2.2, avec 2.4 et le retrait d'`identity_id`) ; 5. les widgets (2.3).
+- Dans le même commit que le code : la doc durable, les textes dans les deux langues, ceux de l'IA. Un point codé est élagué d'ici, ses garanties devenues tests. Ce qui ne se voit que sur le téléphone va dans « À passer sur le téléphone » de `TODO.md`.
+- Un choix que cette conception n'a pas prévu se note ici, non tranché, et le chantier suivant avance s'il n'en dépend pas.
+
 ## Les points
 
 1. Une Séance en attente qui bloque celles des autres outils — décidé, rien ne change.
