@@ -1,0 +1,95 @@
+package app.treelune.core.icons
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+/**
+ * Covers the packs the user imports (IconPacks) and the vocabulary they join (IconIndex.merged):
+ * an icon's name from its file, a refused SVG said and left out, a line pack restyled and any
+ * other laid as drawn, a pixel pack's grid found, a pack.json's word winning, and one search over
+ * every pack, Lucide first, a pack's names and categories prefixed by its id.
+ */
+class IconPacksTest {
+
+    @get:Rule val folder = TemporaryFolder()
+
+    private fun packs() = IconPacks(folder.newFolder("packs"))
+    private val lucide = IconIndex.parse(File("src/main/assets/icons/lucide/pack.json").readText())
+
+    private val line = """<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>"""
+    private val filled = """<svg viewBox="0 0 24 24"><path d="M2 2h20v20H2z"/></svg>"""
+    private val pixel = """<svg viewBox="0 0 16 16"><path d="M2 2h4v1H2zM2 3h1v4H2z"/><rect x="8" y="8" width="3" height="3"/></svg>"""
+
+    @Test
+    fun aZipOfSvgsAlone_namesItsIconsByTheirFiles_andSaysWhatItRefuses() {
+        val store = packs()
+        val imported = store.import(mapOf("My Barbell.svg" to line, "two-colours.svg" to """<svg viewBox="0 0 24 24"><path d="M0 0h1v1z" fill="#000"/><path d="M2 0h1v1z" fill="red"/></svg>"""), "Gym", replace = false) { it }
+        assertEquals("Gym", imported.pack.name)
+        assertEquals(1, imported.pack.count)
+        assertEquals(listOf("two-colours.svg"), imported.refused.map { it.file })
+        assertTrue(imported.pack.restyle)
+        assertNull(imported.pack.pixel)
+        val index = IconIndex.merged(lucide, store.all())
+        val id = imported.pack.id
+        assertEquals("$id/my-barbell", index.resolve("$id/my-barbell"))
+        assertEquals(id, index.packOf("$id/my-barbell")!!.id)
+        assertEquals("""<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>""", store.svg(id, "my-barbell"))
+    }
+
+    @Test
+    fun aFilledPack_isLaidAsDrawn_aPixelPackHasItsGrid_aPackJsonsWordWins() {
+        val store = packs()
+        assertFalse(store.import(mapOf("a.svg" to filled), "Solid", false) { it }.pack.restyle)
+        val pixels = store.import(mapOf("a.svg" to pixel), "Pixels", false) { it }.pack
+        assertEquals(16, pixels.pixel)
+        assertFalse(pixels.restyle)
+        val declared = store.import(mapOf("pack.json" to """{"id": "tabler", "name": "Tabler", "credit": "MIT", "restyle": false,
+            "icons": [{"name": "barbell", "tags": ["gym", "weight"], "categories": ["sport"]}], "categories": [{"id": "sport", "icon": "barbell"}]}""",
+            "icons/barbell.svg" to line), null, false) { it }.pack
+        assertEquals("tabler", declared.id)
+        assertFalse(declared.restyle)
+        // The same id again is refused, unless replaced
+        assertThrows(IconPacks.Refused::class.java) { store.import(mapOf("pack.json" to """{"id": "tabler"}""", "x.svg" to line), null, false) { it } }
+        assertEquals("tabler", store.import(mapOf("pack.json" to """{"id": "tabler"}""", "x.svg" to line), null, true) { it }.pack.id)
+    }
+
+    @Test
+    fun oneSearchOverEveryPack_lucideFirst_countedByPack_aPacksCategoriesPrefixed() {
+        val store = packs()
+        store.import(mapOf("pack.json" to """{"id": "tabler", "name": "Tabler", "icons": [{"name": "barbell", "tags": ["dumbbell"], "categories": ["sport"]}],
+            "categories": [{"id": "sport", "icon": "barbell"}]}""", "barbell.svg" to line), null, false) { it }
+        val index = IconIndex.merged(lucide, store.all())
+        val found = index.search(listOf("dumbbell"), emptyList(), 100)
+        assertEquals("lucide", found.matches.first().pack)
+        assertEquals("tabler/barbell", found.matches.last().name)
+        assertEquals(1, found.countByPack["tabler"])
+        assertTrue(index.isCategory("tabler/sport"))
+        assertEquals(listOf("tabler/barbell"), index.search(emptyList(), emptyList(), 100, packs = listOf("tabler")).matches.map { it.name })
+        // A pack's name is searched without its prefix
+        assertEquals("tabler/barbell", index.search(listOf("barbell"), emptyList(), 100, packs = listOf("tabler")).matches.single().name)
+    }
+
+    @Test
+    fun anIconRemoved_renamed_restyled_added_andTheLastOneKept() {
+        val store = packs()
+        val id = store.import(mapOf("a.svg" to line, "b.svg" to line), "P", false) { it }.pack.id
+        store.removeIcon(id, "a") { it }
+        assertThrows(IconPacks.Refused::class.java) { store.removeIcon(id, "b") { it } }
+        store.rename(id, "Renamed") { it }
+        store.setRestyle(id, false) { it }
+        assertEquals(listOf("bad.svg"), store.addIcons(id, mapOf("c.svg" to line, "bad.svg" to "<html/>")) { it }.map { it.file })
+        val pack = store.all().single()
+        assertEquals("Renamed", pack.packs.single().name)
+        assertFalse(pack.packs.single().restyle)
+        assertEquals(listOf("b", "c"), pack.icons.map { it.name })
+        store.delete(id)
+        assertTrue(store.all().isEmpty())
+    }
+}

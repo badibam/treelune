@@ -337,6 +337,11 @@ internal fun Modifier.brushed(shape: InkBrush.Shape, thickness: Dp, color: Color
  */
 @Composable
 internal fun InkIcon(icon: app.treelune.core.icons.IconImage, size: Dp, tint: Color, description: String? = null, modifier: Modifier = Modifier) {
+    // A pack every theme lays as drawn (IconImage.restyle): the theme's colour alone
+    if (!icon.restyle) {
+        androidx.compose.foundation.Image(app.treelune.core.icons.Icons.painter(icon), description, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint), modifier = modifier.size(size))
+        return
+    }
     val px = with(LocalDensity.current) { size.roundToPx() }
     val mask = remember(icon, px) { InkBrush.iconMask(icon, IconStrokes.of(icon), px) }
     Image(bitmap = mask, contentDescription = description, colorFilter = ColorFilter.tint(tint), modifier = modifier.size(size))

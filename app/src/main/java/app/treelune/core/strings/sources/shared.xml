@@ -3566,4 +3566,10 @@
     <string name="icon_refused_view_box">The icon\'s size cannot be read (viewBox %1$s).</string>
     <string name="icon_refused_shape">A &lt;%1$s&gt; of the icon lacks its %2$s.</string>
     <string name="icon_refused_path">A path of the icon cannot be read near “%1$s”.</string>
+    <string name="icon_pack_error_lucide">“lucide” is the built-in pack\'s id: another pack cannot take it.</string>
+    <string name="icon_pack_error_exists">A pack “%1$s” is already there: keep it, or replace it.</string>
+    <string name="icon_pack_error_empty">Nothing in it is an icon the app reads.</string>
+    <string name="icon_pack_error_name">An icon\'s file name gives no name: letters or digits are needed.</string>
+    <string name="icon_pack_error_last">It is the pack\'s last icon: delete the pack instead.</string>
+    <string name="icon_pack_error_unknown">There is no pack “%1$s”.</string>
 </resources>

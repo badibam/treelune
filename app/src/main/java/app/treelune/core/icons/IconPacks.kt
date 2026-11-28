@@ -1,0 +1,225 @@
+package app.treelune.core.icons
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.zip.ZipInputStream
+
+/**
+ * The packs of icons the user imported (docs/reference.md, « Icons »): each in its folder of
+ * [root] named by its id, its SVGs and its pack.json, in the form of the built-in one
+ * (assets/icons/lucide). Every write goes to a folder beside it, then swapped in whole, so an
+ * interrupted write leaves the pack as it was. Holds no Android type: [root] is given.
+ */
+class IconPacks(private val root: File) {
+
+    /** A file of an import refused, and why in words. */
+    data class Refusal(val file: String, val reason: String)
+
+    /** What an import gave: the pack written, and the files refused, each said. */
+    data class Imported(val pack: IconIndex.Pack, val refused: List<Refusal>)
+
+    /** Why a write of a pack is refused, in words. */
+    class Refused(message: String) : IllegalArgumentException(message)
+
+    /** Every pack imported, by its id's order of creation (its folder's date), each as its pack.json says. */
+    fun all(): List<IconIndex> = root.listFiles { f -> f.isDirectory && !f.name.endsWith(PART) }.orEmpty()
+        .sortedBy { it.lastModified() }
+        .mapNotNull { dir -> File(dir, PACK_JSON).takeIf { it.exists() }?.let { IconIndex.parse(it.readText(Charsets.UTF_8)) } }
+
+    /** The SVG of the icon [name] of [packId], null when it has none. */
+    fun svg(packId: String, name: String): String? = File(File(root, packId), "$name.svg").takeIf { it.exists() }?.readText(Charsets.UTF_8)
+
+    /**
+     * A pack made of [files] (an SVG's file name to its text, a pack.json among them or not),
+     * named [name] when no pack.json names it. Its id is its pack.json's, or one drawn at random;
+     * an id the app already has is refused unless [replace]. Each SVG read (IconShape), those it
+     * refuses said, never written; without `restyle` in the pack.json, a pack of strokes alone is
+     * restyled, any other not; without `pixel`, a pack whose icons are all whole pixels on their
+     * view box is a pixel pack of that grid.
+     *
+     * @throws Refused when nothing of it is an icon, or its id is taken
+     */
+    fun import(files: Map<String, String>, name: String?, replace: Boolean, text: (String) -> String): Imported {
+        val declared = files.entries.firstOrNull { it.key.substringAfterLast('/') == PACK_JSON }?.value?.let { JSONObject(it) }
+        val id = declared?.optString("id")?.let { keyOf(it) }?.takeIf { it.isNotEmpty() } ?: randomId()
+        if (id == IconIndex.LUCIDE) throw Refused(text("icon_pack_error_lucide"))
+        if (File(root, id).exists() && !replace) throw Refused(text("icon_pack_error_exists").format(id))
+        val described = declared?.optJSONArray("icons")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.associateBy { it.optString("name") } }.orEmpty()
+        val read = mutableMapOf<String, Pair<String, IconShape>>()
+        val refused = mutableListOf<Refusal>()
+        files.filterKeys { it.endsWith(".svg", ignoreCase = true) }.toSortedMap().forEach { (file, svg) ->
+            val iconName = keyOf(file.substringAfterLast('/').substringBeforeLast('.'))
+            if (iconName.isEmpty()) { refused += Refusal(file, text("icon_pack_error_name")); return@forEach }
+            try {
+                read[iconName] = svg to IconShape.parse(svg, text)
+            } catch (e: IconShape.Refused) {
+                refused += Refusal(file, e.message ?: "")
+            }
+        }
+        if (read.isEmpty()) throw Refused(text("icon_pack_error_empty"))
+        val shapes = read.values.map { it.second }
+        val pixel = declared?.optInt("pixel", 0)?.takeIf { it > 0 } ?: pixelGrid(shapes)
+        val index = JSONObject()
+            .put("id", id)
+            .put("name", declared?.optString("name")?.takeIf { it.isNotBlank() } ?: name?.takeIf { it.isNotBlank() } ?: id)
+            .put("credit", declared?.optString("credit").orEmpty())
+            .put("restyle", if (declared?.has("restyle") == true) declared.optBoolean("restyle") else shapes.all { strokesOnly(it) })
+            .apply { pixel?.let { put("pixel", it) } }
+            .put("icons", JSONArray(read.keys.sorted().map { iconName ->
+                val meta = described[iconName]
+                JSONObject().put("name", iconName)
+                    // Without words of its own, an icon is found by those of its name
+                    .put("tags", meta?.optJSONArray("tags") ?: JSONArray(iconName.split('-').filter { it.isNotEmpty() }))
+                    .put("categories", meta?.optJSONArray("categories") ?: JSONArray())
+            }))
+            .put("categories", declared?.optJSONArray("categories") ?: JSONArray())
+        write(id) { dir ->
+            read.forEach { (iconName, svg) -> File(dir, "$iconName.svg").writeText(svg.first, Charsets.UTF_8) }
+            File(dir, PACK_JSON).writeText(index.toString(2), Charsets.UTF_8)
+        }
+        return Imported(IconIndex.parse(index.toString()).packs.single(), refused)
+    }
+
+    /** [packId] renamed [name]: its id, and so its icons' stored names, unchanged. */
+    fun rename(packId: String, name: String, text: (String) -> String) = edit(packId, text) { it.put("name", name) }
+
+    /** Whether every theme restyles [packId]'s icons. */
+    fun setRestyle(packId: String, restyle: Boolean, text: (String) -> String) = edit(packId, text) { it.put("restyle", restyle) }
+
+    /** [packId] without its icon [name]. @throws Refused for the pack's last icon: the pack is deleted instead */
+    fun removeIcon(packId: String, name: String, text: (String) -> String) {
+        val json = read(packId, text)
+        val icons = json.getJSONArray("icons")
+        val kept = JSONArray((0 until icons.length()).map { icons.getJSONObject(it) }.filter { it.optString("name") != name })
+        if (kept.length() == 0) throw Refused(text("icon_pack_error_last"))
+        write(packId, copyFrom = File(root, packId)) { dir ->
+            File(dir, "$name.svg").delete()
+            File(dir, PACK_JSON).writeText(json.put("icons", kept).toString(2), Charsets.UTF_8)
+        }
+    }
+
+    /** [files] added to [packId], an icon of a name it has replaced; the refused said. */
+    fun addIcons(packId: String, files: Map<String, String>, text: (String) -> String): List<Refusal> {
+        val json = read(packId, text)
+        val icons = json.getJSONArray("icons")
+        val byName = (0 until icons.length()).map { icons.getJSONObject(it) }.associateBy { it.optString("name") }.toMutableMap()
+        val refused = mutableListOf<Refusal>()
+        val added = mutableMapOf<String, String>()
+        files.filterKeys { it.endsWith(".svg", ignoreCase = true) }.forEach { (file, svg) ->
+            val iconName = keyOf(file.substringAfterLast('/').substringBeforeLast('.'))
+            if (iconName.isEmpty()) { refused += Refusal(file, text("icon_pack_error_name")); return@forEach }
+            try {
+                IconShape.parse(svg, text)
+                added[iconName] = svg
+                byName.putIfAbsent(iconName, JSONObject().put("name", iconName).put("tags", JSONArray(iconName.split('-'))).put("categories", JSONArray()))
+            } catch (e: IconShape.Refused) {
+                refused += Refusal(file, e.message ?: "")
+            }
+        }
+        if (added.isNotEmpty()) write(packId, copyFrom = File(root, packId)) { dir ->
+            added.forEach { (iconName, svg) -> File(dir, "$iconName.svg").writeText(svg, Charsets.UTF_8) }
+            File(dir, PACK_JSON).writeText(json.put("icons", JSONArray(byName.keys.sorted().map { byName.getValue(it) })).toString(2), Charsets.UTF_8)
+        }
+        return refused
+    }
+
+    /** [packId] deleted, its folder gone. */
+    fun delete(packId: String) {
+        File(root, packId).deleteRecursively()
+    }
+
+    /** The files of [packId] as they would travel in an export: its pack.json and its SVGs, by name. */
+    fun files(packId: String): Map<String, ByteArray> = File(root, packId).listFiles().orEmpty().filter { it.isFile }.associate { it.name to it.readBytes() }
+
+    private fun read(packId: String, text: (String) -> String): JSONObject =
+        File(File(root, packId), PACK_JSON).takeIf { it.exists() }?.let { JSONObject(it.readText(Charsets.UTF_8)) }
+            ?: throw Refused(text("icon_pack_error_unknown").format(packId))
+
+    private fun edit(packId: String, text: (String) -> String, change: (JSONObject) -> Unit) {
+        val json = read(packId, text).also(change)
+        write(packId, copyFrom = File(root, packId)) { File(it, PACK_JSON).writeText(json.toString(2), Charsets.UTF_8) }
+    }
+
+    /** [packId]'s folder written beside it by [fill] (from a copy of [copyFrom]), then swapped in whole. */
+    private fun write(packId: String, copyFrom: File? = null, fill: (File) -> Unit) {
+        root.mkdirs()
+        val partial = File(root, "$packId$PART")
+        partial.deleteRecursively()
+        if (copyFrom != null && copyFrom.exists()) copyFrom.copyRecursively(partial) else partial.mkdirs()
+        fill(partial)
+        val target = File(root, packId)
+        target.deleteRecursively()
+        check(partial.renameTo(target)) { "The pack $packId could not be swapped in" }
+    }
+
+    companion object {
+        const val PACK_JSON = "pack.json"
+        private const val PART = ".part"
+
+        /** A name as an icon's or a pack's key: lower case, every run of other characters a hyphen, as Lucide names its icons. */
+        fun keyOf(name: String): String = name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
+
+        private fun randomId(): String = "pack-" + java.util.UUID.randomUUID().toString().take(8)
+
+        /** Whether [shape] is strokes alone, of one opacity: the even line every theme is built to restyle. */
+        fun strokesOnly(shape: IconShape): Boolean = shape.layers.all { !it.filled && it.stroke != null && it.opacity == 1f }
+
+        /**
+         * The pixel grid [shapes] are all drawn on, null when one is not: filled shapes alone, no
+         * curve, every edge horizontal or vertical on a whole number of a view box of the same
+         * whole side.
+         */
+        fun pixelGrid(shapes: List<IconShape>): Int? {
+            val side = shapes.firstOrNull()?.side ?: return null
+            if (side != Math.rint(side.toDouble()).toFloat() || shapes.any { it.side != side || it.left != 0f || it.top != 0f }) return null
+            return side.toInt().takeIf { shapes.all { shape -> shape.layers.all { it.filled && it.stroke == null && onGrid(it.pathData) } } }
+        }
+
+        /** Whether [data] draws only whole, axis-aligned edges. */
+        private fun onGrid(data: String): Boolean {
+            val tokens = data.split(' ', ',').filter { it.isNotEmpty() }
+                // A command written against its first number (« M8,8 ») stands alone
+                .flatMap { if (it.length > 1 && it[0].isLetter()) listOf(it.substring(0, 1), it.substring(1)) else listOf(it) }
+            var x = 0f; var y = 0f; var startX = 0f; var startY = 0f
+            var i = 0
+            var command = 'M'
+            fun whole(v: Float) = v == Math.rint(v.toDouble()).toFloat()
+            while (i < tokens.size) {
+                val t = tokens[i]
+                if (t.length == 1 && t[0].isLetter()) { command = t[0]; i++; if (command.lowercaseChar() == 'z') { x = startX; y = startY }; continue }
+                when (command) {
+                    'M', 'm', 'L', 'l' -> {
+                        val nx = tokens[i].toFloat() + if (command.isLowerCase()) x else 0f
+                        val ny = tokens[i + 1].toFloat() + if (command.isLowerCase()) y else 0f
+                        if (command.lowercaseChar() == 'l' && nx != x && ny != y) return false
+                        if (command.lowercaseChar() == 'm') { startX = nx; startY = ny; command = if (command == 'm') 'l' else 'L' }
+                        x = nx; y = ny; i += 2
+                    }
+                    'H', 'h' -> { x = tokens[i].toFloat() + if (command == 'h') x else 0f; i++ }
+                    'V', 'v' -> { y = tokens[i].toFloat() + if (command == 'v') y else 0f; i++ }
+                    else -> return false
+                }
+                if (!whole(x) || !whole(y)) return false
+            }
+            return true
+        }
+
+        /**
+         * The files of a `.zip` as text, by their path inside it: its SVGs and its pack.json,
+         * anything else left out. A path that climbs out of the archive is left out too.
+         */
+        fun unzip(zip: java.io.InputStream): Map<String, String> {
+            val out = linkedMapOf<String, String>()
+            ZipInputStream(zip).use { stream ->
+                while (true) {
+                    val entry = stream.nextEntry ?: break
+                    val path = entry.name
+                    if (entry.isDirectory || path.contains("..") || path.substringAfterLast('/').startsWith(".")) continue
+                    if (path.endsWith(".svg", ignoreCase = true) || path.substringAfterLast('/') == PACK_JSON) out[path] = stream.readBytes().toString(Charsets.UTF_8)
+                }
+            }
+            return out
+        }
+    }
+}

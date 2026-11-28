@@ -49,7 +49,12 @@ interface ThemeContract {
      * that transforms its icons gives its own (the retro's pixels), kept by the core (IconRenders).
      */
     fun iconRaster(icon: app.treelune.core.icons.IconImage, sizePx: Int): androidx.compose.ui.graphics.ImageBitmap =
-        app.treelune.core.icons.IconRenders.of("plain", icon, sizePx) { app.treelune.core.icons.IconRaster.mask(icon, sizePx).asImageBitmap() }
+        app.treelune.core.icons.IconRenders.of("plain", icon, sizePx) {
+            // A pixel icon's own pixels, scaled without smoothing
+            val grid = icon.pixel
+            if (grid != null) android.graphics.Bitmap.createScaledBitmap(app.treelune.core.icons.IconRaster.mask(icon, grid), sizePx, sizePx, false).asImageBitmap()
+            else app.treelune.core.icons.IconRaster.mask(icon, sizePx).asImageBitmap()
+        }
 
     /**
      * Whether a hue shift turns any of the theme's colours (Appearance.hueShift): false for a

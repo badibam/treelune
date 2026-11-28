@@ -150,6 +150,11 @@ internal object BlueprintIcons {
 /** An icon redrawn by the theme, [size] square, in [tint]. */
 @Composable
 internal fun BlueprintIcon(icon: app.treelune.core.icons.IconImage, size: Dp, tint: Color, description: String? = null, modifier: Modifier = Modifier) {
+    // A pack every theme lays as drawn (IconImage.restyle): the theme's colour alone
+    if (!icon.restyle) {
+        androidx.compose.foundation.Image(app.treelune.core.icons.Icons.painter(icon), description, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint), modifier = modifier.size(size))
+        return
+    }
     val px = with(LocalDensity.current) { size.roundToPx() }
     val mask = remember(icon, px) { BlueprintIcons.mask(icon, IconStrokes.of(icon), px) }
     Image(bitmap = mask, contentDescription = description, colorFilter = ColorFilter.tint(tint), modifier = modifier.size(size))

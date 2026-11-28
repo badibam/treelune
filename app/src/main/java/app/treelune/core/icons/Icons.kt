@@ -2,6 +2,7 @@ package app.treelune.core.icons
 
 import android.content.Context
 import android.util.LruCache
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -13,13 +14,17 @@ import app.treelune.core.utils.LogManager
  * every theme renders its own way (ThemeContract.Icon).
  *
  * The built-in pack, Lucide, lives in assets/icons/lucide/ (its SVGs and its pack.json, written by
- * scripts/generate_icons.py): the index is read once, on first use; an icon's SVG is read the
- * first time it is shown, and its drawing kept.
+ * scripts/generate_icons.py); the packs the user imports in the app's files (IconPacks). The
+ * index, every pack merged, is read once, on first use, and again after a pack changes
+ * ([changed]); an icon's SVG is read the first time it is shown, and its drawing kept.
  */
 object Icons {
 
     /** Where the built-in pack lives in the assets. */
     private const val LUCIDE = "icons/lucide"
+
+    /** Where the imported packs live in the app's files, a folder each. */
+    const val PACKS = "icon_packs"
 
     @Volatile
     private var loaded: IconIndex? = null
@@ -27,13 +32,24 @@ object Icons {
     /** The icons read, by stored name: those a few screens show, and more. */
     private val images = LruCache<String, IconImage>(512)
 
-    /** The icon vocabulary. */
+    /** The packs the user imported, in the app's files. */
+    fun packs(context: Context): IconPacks = IconPacks(java.io.File(context.applicationContext.filesDir, PACKS))
+
+    /** The icon vocabulary: Lucide, then each pack imported. */
     fun index(context: Context): IconIndex =
         loaded ?: synchronized(this) {
-            loaded ?: IconIndex.parse(
-                context.applicationContext.assets.open("$LUCIDE/pack.json").bufferedReader().use { it.readText() }
+            loaded ?: IconIndex.merged(
+                IconIndex.parse(context.applicationContext.assets.open("$LUCIDE/pack.json").bufferedReader().use { it.readText() }),
+                packs(context).all()
             ).also { loaded = it }
         }
+
+    /** A pack was imported, changed or deleted: the index and the drawings are read again. */
+    fun changed() {
+        synchronized(this) { loaded = null }
+        images.evictAll()
+        IconRenders.clear()
+    }
 
     /**
      * What an icon name becomes when a zone or a tool stores it: itself when current, the
@@ -48,16 +64,20 @@ object Icons {
      * built-in pack the reader refuses is a mistake of the build, said in the log.
      */
     fun image(context: Context, iconName: String): IconImage? {
-        val name = index(context).resolve(iconName) ?: return null
+        val index = index(context)
+        val name = index.resolve(iconName) ?: return null
         images.get(name)?.let { return it }
-        val svg = context.applicationContext.assets.open("$LUCIDE/$name.svg").bufferedReader().use { it.readText() }
+        val pack = index.packOf(name) ?: return null
+        val svg = if (pack.id == IconIndex.LUCIDE) context.applicationContext.assets.open("$LUCIDE/$name.svg").bufferedReader().use { it.readText() }
+            else packs(context).svg(pack.id, name.substringAfter('/')) ?: return null
         val shape = try {
             IconShape.parse(svg) { app.treelune.core.strings.Strings.`for`(context = context).shared(it) }
         } catch (e: IconShape.Refused) {
-            LogManager.ui("Icons.image: the built-in icon '$name' is refused: ${e.message}", "ERROR")
+            // Checked when it was written: a file changed under the app
+            LogManager.ui("Icons.image: the icon '$name' is refused: ${e.message}", "ERROR")
             return null
         }
-        return IconImage(name, shape).also { images.put(name, it) }
+        return IconImage(name, shape, pack.restyle, pack.pixel).also { images.put(name, it) }
     }
 
     /**
@@ -71,9 +91,21 @@ object Icons {
         return androidx.compose.runtime.remember(iconName) { requireNotNull(image(context, iconName)) { "No icon '$iconName' in the vocabulary" } }
     }
 
-    /** [icon] as Compose draws a vector, tinted by whoever lays it. */
+    /**
+     * [icon] as Compose draws a vector, tinted by whoever lays it; a pixel icon as its pixels,
+     * scaled without smoothing (IconImage.pixel).
+     */
     @Composable
-    fun painter(icon: IconImage): Painter = rememberVectorPainter(icon.vector)
+    fun painter(icon: IconImage): Painter {
+        val grid = icon.pixel ?: return rememberVectorPainter(icon.vector)
+        return androidx.compose.runtime.remember(icon) {
+            androidx.compose.ui.graphics.painter.BitmapPainter(pixels(icon, grid), filterQuality = androidx.compose.ui.graphics.FilterQuality.None)
+        }
+    }
+
+    /** A pixel icon's own pixels, [grid] square, its ink white on transparent. */
+    fun pixels(icon: IconImage, grid: Int): androidx.compose.ui.graphics.ImageBitmap =
+        IconRenders.of("pixels", icon, grid) { IconRaster.mask(icon, grid).asImageBitmap() }
 
     /**
      * The status bar's small icon for [iconName], whatever the theme: its silhouette as a bitmap,

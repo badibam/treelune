@@ -13,7 +13,8 @@ import app.treelune.core.icons.IconRaster
 import app.treelune.core.icons.IconRenders
 
 /**
- * Any icon in the register's solid pixels (docs/themes/retro.md), whatever pack it comes from:
+ * Any icon in the register's solid pixels (docs/themes/retro.md), whatever pack it comes from, but
+ * a pack laid as drawn (a pixel pack's own pixels centred in the box when they fit):
  * drawn [SUPER] times larger in its box of [RetroGrid.ICON] pixels, then each pixel inked when
  * the icon covers at least [THRESHOLD] of it. Pixelized at the first showing, kept by the core
  * (IconRenders).
@@ -31,6 +32,13 @@ internal object RetroIcons {
 
     private fun pixelized(icon: IconImage): Bitmap {
         val box = RetroGrid.ICON
+        // A pixel icon that fits keeps its own pixels, at the register's unit, centred in the box
+        icon.pixel?.takeIf { it <= box }?.let { grid ->
+            val own = IconRaster.mask(icon, grid)
+            return Bitmap.createBitmap(box, box, Bitmap.Config.ARGB_8888).also { out ->
+                android.graphics.Canvas(out).drawBitmap(own, ((box - grid) / 2).toFloat(), ((box - grid) / 2).toFloat(), null)
+            }
+        }
         val side = box * SUPER
         val large = IconRaster.mask(icon, side)
         val alphas = IntArray(side * side).also { large.getPixels(it, 0, side, 0, 0, side, side) }
@@ -46,9 +54,17 @@ internal object RetroIcons {
 
     /** [icon]'s pixels [sizePx] square, each covering whole screen pixels when [sizePx] is a multiple of the box. */
     fun raster(icon: IconImage, sizePx: Int): ImageBitmap =
-        IconRenders.of("retro_raster", icon, sizePx) { Bitmap.createScaledBitmap(pixels(icon), sizePx, sizePx, false).asImageBitmap() }
+        IconRenders.of("retro_raster", icon, sizePx) {
+            if (!icon.restyle && icon.pixel == null) IconRaster.mask(icon, sizePx).asImageBitmap()
+            else Bitmap.createScaledBitmap(pixels(icon), sizePx, sizePx, false).asImageBitmap()
+        }
 
-    /** [icon]'s pixels as a painter, scaled without smoothing. */
+    /**
+     * [icon]'s pixels as a painter, scaled without smoothing; an icon of a pack every theme lays
+     * as drawn (IconImage.restyle), and not of pixels, as it is drawn.
+     */
     @Composable
-    fun painter(icon: IconImage): Painter = remember(icon) { BitmapPainter(pixels(icon).asImageBitmap(), filterQuality = FilterQuality.None) }
+    fun painter(icon: IconImage): Painter =
+        if (!icon.restyle && icon.pixel == null) app.treelune.core.icons.Icons.painter(icon)
+        else remember(icon) { BitmapPainter(pixels(icon).asImageBitmap(), filterQuality = FilterQuality.None) }
 }

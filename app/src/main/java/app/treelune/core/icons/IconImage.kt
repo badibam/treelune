@@ -18,10 +18,11 @@ import androidx.compose.ui.unit.dp
 /**
  * An icon of the vocabulary as every theme receives it: its stored [name] (Lucide's without a
  * prefix, a pack's `pack/name`) and its drawing ([shape]), from which each theme renders it its
- * own way (ThemeContract.Icon). What a render costs is kept by the core (IconRenders), never by
- * a theme.
+ * own way (ThemeContract.Icon) when its pack is [restyle]d; otherwise laid as it is drawn, the
+ * theme giving it its colour alone, a [pixel] icon at a whole multiple of its grid without
+ * smoothing. What a render costs is kept by the core (IconRenders), never by a theme.
  */
-class IconImage(val name: String, val shape: IconShape) {
+class IconImage(val name: String, val shape: IconShape, val restyle: Boolean = true, val pixel: Int? = null) {
 
     /** The drawing as Compose draws a vector, in black, tinted when laid; built once. */
     val vector: ImageVector by lazy { vectorOf(name, shape) }

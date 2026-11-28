@@ -185,6 +185,11 @@ data class PaperIconNumbers(
 /** The icon [icon] cut from paper, [size] across, in [tint], on a shadow of [shadow] (none when null). */
 @Composable
 internal fun CutIcon(icon: app.treelune.core.icons.IconImage, size: Dp, tint: Color, shadow: Color?, contentDescription: String? = null) {
+    // A pack every theme lays as drawn (IconImage.restyle): the theme's colour alone
+    if (!icon.restyle) {
+        androidx.compose.foundation.Image(app.treelune.core.icons.Icons.painter(icon), contentDescription, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint), modifier = Modifier.size(size))
+        return
+    }
     val cut = remember(icon) { PaperIcons.of(icon) }
     val described = if (contentDescription == null) Modifier else Modifier.semantics {
         this.contentDescription = contentDescription
