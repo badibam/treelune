@@ -7,7 +7,7 @@ Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, d
 1. Une Séance en attente qui bloque celles des autres outils — décidé, rien ne change.
 2. Le retour d'un utilisateur sur la 0.9.12, ce qui restait après la réponse à son premier retour (`write_plan`, `record` sur un plan vide, `AVERAGE`, `app_context`, identifiants courts étant réglés ou expliqués) :
    1. Le « + » d'un Suivi à un seul raccourci qui note ce raccourci — absorbé par 2.2.
-   2. Une action par défaut, une case unique qui agit sur la tuile d'une zone — en partie décidé (reste le stockage).
+   2. Une action par défaut, une case unique qui agit sur la tuile d'une zone — décidé.
    3. Des widgets Android — pas encore discuté.
    4. `UPDATE_ZONE` qui refuse `tile_pieces` et `tile_pieces_icons` — pas encore discuté.
    5. `DemoContentTest` « every tool type » qui échoue sur la 0.9.12 — pas encore discuté.
@@ -115,9 +115,18 @@ Rien dans l'app ne nommait l'action d'une pièce : les opérations du dispatcher
 
 `ToolTile` rend, pour un geste demandé, la paire de son `ButtonAction` et de ce que fait le toucher ; le cœur en dessine la seconde case ou la marque de l'icône, dans la couleur de l'outil, selon la forme de la pièce. Une fenêtre qu'ouvre le geste (la fenêtre de lancement d'une Séance) reste dans la composition de la tuile du type. Une seule action par pièce, la même aux deux endroits, tient ainsi par construction, et la couleur et la marque s'écrivent une fois. Les `Second()` à geste (Note, Journal, Fiche, Agenda, Liste, Questionnaire, Séance, Suivi) se réécrivent ; `IconSecond.GESTURE` dit qu'un type a des gestes. La Tâche et la routine, qui ne sont pas des outils, fournissent le leur dans leur propre code de pièce, dessiné de même.
 
-### Ouvert
+#### Le stockage
 
-- Le stockage : `TilePieces.Piece` passe d'un booléen `summary` à une forme parmi trois, plus son geste ; une migration des pièces enregistrées ; le schéma `zone_config` ; ce qu'en lisent et écrivent l'IA et le connecteur ; l'éditeur des pièces (`TilePiecesEditor`) ; le compte des cases (`stripCells`).
+Une pièce de `tile_pieces` : `{"id", "form", "gesture"?}`.
+
+- `form` remplace le booléen `summary` : `icon`, `pair` ou `acts`, les mots que le code donne déjà à l'icône et à la paire d'une pièce (`LookSpec.sizes`). Une clé pour trois formes exclusives, plutôt que deux booléens dont une combinaison n'aurait pas de sens.
+- `gesture` est écrit dès que la pièce montre un geste : en `acts`, et en `pair` d'un type à gestes (`IconSecond.GESTURE`), même quand le type n'en a qu'un ; absent en `icon` et en `pair` d'un état ou d'un compte.
+- Refusés à l'écriture : `acts` sur un type sans geste, un geste hors de la liste du type, un `gesture` en `icon`.
+- La migration : `summary` vrai devient `pair`, faux `icon` ; une paire d'un type à gestes reçoit son geste par défaut (`shortcut_add` pour un Suivi qui a un raccourci, le seul de sa liste ailleurs) : ce que fait chaque pièce ne change pas.
+- La forme vaut pour les icônes : sur une tuile en texte (`tile_pieces_icons` faux), une pièce `acts` se montre comme la `pair` de son geste. Basculer la tuile en texte et revenir ne perd rien.
+- La marque montre l'icône du geste telle quelle : la saisie libre d'un Suivi et le « + » de son raccourci, qui note tout de suite, portent tous deux un « + » ; l'utilisateur choisit son réglage.
+
+Ce que le stockage entraîne, à coder avec lui : le schéma `zone_config`, ce qu'en lisent et écrivent l'IA et le connecteur (`UPDATE_ZONE`, `ARRANGE_PAGE`, avec le refus de 2.4), l'éditeur des pièces (`TilePiecesEditor`), le compte des cases (`stripCells`).
 
 ## 2.3. Des widgets Android
 
