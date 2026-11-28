@@ -10,8 +10,8 @@ Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, d
    2. Une action par défaut, une case unique qui agit sur la tuile d'une zone — décidé.
    3. Des widgets Android — décidé pour la v1.
    4. `UPDATE_ZONE` qui refuse `tile_pieces` et `tile_pieces_icons` — pas encore discuté.
-   5. `DemoContentTest` « every tool type » qui échoue sur la 0.9.12 — pas encore discuté.
-   6. L'ordre des tuiles d'un groupe par le connecteur — pas encore discuté.
+   5. `DemoContentTest` « every tool type » qui échoue sur la 0.9.12 — décidé, rien ne change.
+   6. L'ordre des tuiles d'un groupe par le connecteur — fait.
    7. Une lecture de Parcours qui affiche un champ du plan — pas encore discuté.
    8. `zone_contents` sans zone, trop long — pas encore discuté.
    9. Une liste d'accès vide sur une routine — pas encore discuté.
@@ -159,11 +159,15 @@ La demande : la commande refuse `tile_pieces` et `tile_pieces_icons`, alors que 
 
 ## 2.5. `DemoContentTest` « every tool type »
 
-La demande : le test échoue déjà sur la 0.9.12, vu en compilant un fork sans y toucher. Non vérifié sur `develop`. Pas encore discuté.
+La demande : le test échoue déjà sur la 0.9.12, vu en compilant un fork sans y toucher.
+
+Il échoue aussi sur `develop` (2026-11-28) : la démo n'a aucun Parcours (`path`), 13 types d'outils sur 14. Décidé : rien ne change, une dette assumée jusqu'à la démo refaite (`TODO.md`, « À concevoir »), plutôt qu'un Parcours provisoire dans la démo ; d'ici là, ce test rouge en cache un autre du même test.
 
 ## 2.6. L'ordre des tuiles d'un groupe par le connecteur
 
-La demande : un nouvel outil arrive en bas de son groupe. `arrange_page` le fait peut-être déjà, comme il cache une tuile ; si oui, il suffirait que la doc de l'apparence et celle de `create_tool` y renvoient. Non vérifié. Pas encore discuté.
+La demande : un nouvel outil arrive en bas de son groupe. `arrange_page` le fait peut-être déjà, comme il cache une tuile ; si oui, il suffirait que la doc de l'apparence et celle de `create_tool` y renvoient.
+
+`ARRANGE_PAGE` règle bien l'ordre des tuiles de chaque section, et `ai_chunk_environment` le disait, loin de la commande qui crée. Fait : `CREATE_TOOL`, `CREATE_VARIABLE`, `CREATE_READOUT`, `CREATE_TASK` et `CREATE_ROUTINE` disent que leur tuile arrive en bas de son groupe, et renvoient à `PAGE_PLAN` puis `ARRANGE_PAGE`.
 
 ## 2.7. Une lecture de Parcours qui affiche un champ du plan
 
