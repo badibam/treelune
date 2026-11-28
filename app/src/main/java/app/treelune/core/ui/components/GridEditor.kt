@@ -55,7 +55,8 @@ class GridEditor internal constructor(
     private val section: MutableState<String?>,
     private val selected: MutableState<String?>,
     private val draft: MutableState<String?>,
-    private val original: MutableState<String?>
+    private val original: MutableState<String?>,
+    private val written: MutableMap<String, List<Grid.Tile>>
 ) {
     val selectedId: String? get() = selected.value
     /** Whether the page is in edit mode. */
@@ -63,6 +64,23 @@ class GridEditor internal constructor(
 
     /** Whether the tile touched has moved since. */
     val moving: Boolean get() = draft.value != null && draft.value != original.value
+
+    /**
+     * The places of the section [key] as they now stand: those this editor has just written
+     * ([written]) while the page has not read them back, else the page's. A tile touched right
+     * after a write starts from them: the page's may still be the ones before it, and a second
+     * tile hidden from them would put the first back in its group. Each is forgotten once the
+     * page gives the same places, all of them when the edit mode closes.
+     */
+    private fun stored(key: String): List<Grid.Tile> {
+        val page = sectionTiles(key)
+        val mine = written[key] ?: return page
+        if (encode(mapOf(key to page)) == encode(mapOf(key to mine))) {
+            written.remove(key)
+            return page
+        }
+        return mine
+    }
 
     /** The places of the section [key] while the move in progress touches it, else null (the stored ones). */
     fun places(key: String): List<Grid.Tile>? = if (on.value) sections(draft.value)[key] else null
@@ -77,15 +95,15 @@ class GridEditor internal constructor(
     /** What the grid of section [key] shows in edit mode, or null outside it. */
     fun gridEdit(key: String): GridEdit? =
         if (!on.value) null
-        else GridEdit(places(key) ?: sectionTiles(key), selected.value.takeIf { section.value == key }) { id -> select(key, id) }
+        else GridEdit(places(key) ?: stored(key), selected.value.takeIf { section.value == key }) { id -> select(key, id) }
 
     /** The page's edit button: opens its edit mode, or closes it, the move in progress written. */
-    fun toggle() = afterCommit { on.value = !on.value }
+    fun toggle() = afterCommit { on.value = !on.value; written.clear() }
 
     private fun select(key: String, id: String) {
         if (selected.value == id) return
         afterCommit {
-            val tiles = encode(mapOf(key to sectionTiles(key)))
+            val tiles = encode(mapOf(key to stored(key)))
             section.value = key
             selected.value = id
             original.value = tiles
@@ -115,7 +133,7 @@ class GridEditor internal constructor(
         val target = (if (from.hidden) from.shown else from.hiding).key
         val tile = places.single { it.id == id }
         val oneColumn = app.treelune.core.themes.CurrentTheme.oneColumn
-        val arrived = Grid.arrive(touched[target] ?: sectionTiles(target), id, Grid.Size(tile.width, tile.height))
+        val arrived = Grid.arrive(touched[target] ?: stored(target), id, Grid.Size(tile.width, tile.height))
         section.value = target
         draft.value = encode(touched + mapOf(key to Grid.exit(places, id, oneColumn), target to arrived))
     }
@@ -135,12 +153,12 @@ class GridEditor internal constructor(
         val order = sectionOrder()
         val target = order.getOrNull(order.indexOf(key) + if (direction == Grid.Direction.UP) -1 else 1) ?: return null
         val tile = places.single { it.id == id }
-        val entered = Grid.enter(touched[target] ?: sectionTiles(target), tile, fromBelow = direction == Grid.Direction.UP, oneColumn = oneColumn)
+        val entered = Grid.enter(touched[target] ?: stored(target), tile, fromBelow = direction == Grid.Direction.UP, oneColumn = oneColumn)
         return target to touched + mapOf(key to Grid.exit(places, id, oneColumn), target to entered)
     }
 
     /** The edit mode closed, the move in progress written. */
-    fun close() = afterCommit { on.value = false }
+    fun close() = afterCommit { on.value = false; written.clear() }
 
     /** The move written, the tile unselected; the edit mode stays. */
     fun validate() = afterCommit {}
@@ -173,6 +191,7 @@ class GridEditor internal constructor(
                 onError(result.error ?: "")
                 return@launch
             }
+            written.putAll(touched)
             cancel()
             then()
         }
@@ -207,7 +226,8 @@ fun rememberGridEditor(placeOperation: String, placeParams: Map<String, Any>, se
     val selected = rememberSaveable { mutableStateOf<String?>(null) }
     val draft = rememberSaveable { mutableStateOf<String?>(null) }
     val original = rememberSaveable { mutableStateOf<String?>(null) }
-    return GridEditor(placeOperation, placeParams, coordinator, scope, sectionTiles, sectionOrder, onError, on, section, selected, draft, original)
+    val written = remember { mutableMapOf<String, List<Grid.Tile>>() }
+    return GridEditor(placeOperation, placeParams, coordinator, scope, sectionTiles, sectionOrder, onError, on, section, selected, draft, original, written)
 }
 
 /**
