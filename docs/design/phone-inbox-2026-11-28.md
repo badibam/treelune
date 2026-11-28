@@ -15,7 +15,7 @@ Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, d
    7. Une lecture de Parcours qui affiche un champ du plan — décidé.
    8. `zone_contents` sans zone, trop long — fait.
    9. Une liste d'accès vide sur une routine — vérifié, déjà écrit partout.
-   10. Robolectric en local sur macOS — pas encore discuté.
+   10. Robolectric en local sur macOS — fait.
 
 ## 1. Une Séance en attente qui bloque les autres
 
@@ -201,4 +201,6 @@ Vérifié le 2026-11-28 : une liste vide veut dire tout atteindre, et c'est le d
 
 ## 2.10. Robolectric en local sur macOS
 
-La demande : `libsqliteJni.so` est compilé pour Linux, d'où une `UnsatisfiedLinkError` ; ça ne gêne que pour lancer les tests sur un Mac. Pas encore discuté.
+La demande : `libsqliteJni.so` est compilé pour Linux, d'où une `UnsatisfiedLinkError` ; ça ne gêne que pour lancer les tests sur un Mac.
+
+Le build prenait en dur la version Linux x64 du SQLite des tests, que le paquet `sqlite-bundled-jvm` fournit pour chaque plateforme (Linux et macOS en x64 et arm64, Windows x64). Fait : `app/build.gradle.kts` la choisit selon le système et le processeur de l'ordinateur, une plateforme absente faisant échouer le build en la nommant. Vu tourner sur Linux x64 seulement ; macOS reste à essayer par qui l'a signalé.
