@@ -8,7 +8,7 @@ Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, d
 2. Le retour d'un utilisateur sur la 0.9.12, ce qui restait après la réponse à son premier retour (`write_plan`, `record` sur un plan vide, `AVERAGE`, `app_context`, identifiants courts étant réglés ou expliqués) :
    1. Le « + » d'un Suivi à un seul raccourci qui note ce raccourci — absorbé par 2.2.
    2. Une action par défaut, une case unique qui agit sur la tuile d'une zone — décidé.
-   3. Des widgets Android — pas encore discuté.
+   3. Des widgets Android — en cours.
    4. `UPDATE_ZONE` qui refuse `tile_pieces` et `tile_pieces_icons` — pas encore discuté.
    5. `DemoContentTest` « every tool type » qui échoue sur la 0.9.12 — pas encore discuté.
    6. L'ordre des tuiles d'un groupe par le connecteur — pas encore discuté.
@@ -130,13 +130,12 @@ Ce que le stockage entraîne, à coder avec lui : le schéma `zone_config`, ce q
 
 ## 2.3. Des widgets Android
 
-La demande : un prototype qui tourne, dans un fork de test sur la base de la 0.9.12 :
+La demande : un widget compteur, l'icône d'un Suivi et son compte du jour, qu'un toucher note sans ouvrir l'app ; puis un widget général, chaque instance montrant une pièce. Un prototype en a tourné dans un fork de test, jeté : la conception repart de zéro ici.
 
-- un widget compteur d'une case : l'icône du Suivi et le compte du jour ; un toucher note le raccourci sans ouvrir l'app ;
-- un bouton « Sur l'écran du téléphone » sur l'écran d'un Suivi, qui pose le widget déjà réglé (`requestPinAppWidget`), grisé quand il est déjà posé ;
-- un rafraîchissement à chaque écriture, par un crochet dans `Coordinator.execute` sur `tool_data`, hors lectures, sans tâche répétée.
+### Décisions actées
 
-Sa conception, ce qui reste ouvert et ce qu'il faut reprendre pour l'intégrer sont dans la conception de ce fork. L'étape d'après proposée : un widget général, dont chaque instance montre une pièce (compteur, lecture, Tâche, zone), avec une place « widget du téléphone » à côté des places des lectures. Lien avec 2.2 : le toucher du widget est l'action d'une pièce. Pas encore discuté.
+- Un widget est une tuile de pièces : une rangée ou une colonne de pièces, chacune dans sa forme (`icon`, `pair`, `acts`) et avec son geste (2.2), une case du lanceur par icône. Une seule pièce est le widget d'une case, pas un type à part. Agrandi, il montre une pièce de plus ; réduit, les premières seulement.
+- Pas de widget qui montre le résumé ou le corps d'un outil (un Graphique, une liste) en v1 : un widget est dessiné par le lanceur, d'une description limitée (`RemoteViews`, ou Jetpack Glance qui l'écrit), et chaque type d'outil y serait redessiné hors des thèmes, pour ce qu'un toucher qui ouvre l'app donne déjà.
 
 ## 2.4. `UPDATE_ZONE` refuse les pièces de la tuile
 
