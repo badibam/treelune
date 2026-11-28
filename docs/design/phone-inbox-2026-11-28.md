@@ -220,3 +220,19 @@ L'éditeur des pièces (`TilePiecesEditor`) liste les pièces choisies avec leur
 - La brique Chose gagne trois sortes, la Tâche, la routine et le repère : `ReferenceKind`, la liste du navigateur (`references.choices`), le nom d'une chose supprimée (`references.names`). Chaque usage déclarant ses sortes (`ReferenceTarget.kinds`), un champ Référence ou un pointeur ne les voit pas tant qu'on ne le décide pas.
 - L'éditeur des pièces choisit par `ThingBrowser`, borné aux sortes d'une pièce, et à sa zone pour la tuile d'une zone, à toute l'app pour un widget (2.3) : une ligne montre l'icône, le nom et le type.
 - À vérifier en codant : que le détail d'une ligne du navigateur dise déjà le type (« Suivi », « Note ») ; sinon il l'ajoute.
+
+## 4. Des packs d'icônes importables
+
+Demande de l'utilisateur (2026-11-28) : de nouveaux packs d'icônes, importés, et partagés par l'export.
+
+### Ce qui existe
+
+Le vocabulaire est Lucide entier, compilé dans l'app : chaque icône un drawable généré d'avance (`scripts/generate_icons.py`), désignée par son nom ; tout l'affichage manie un numéro de ressource (`Icons.drawable` rend un `Int`, `ThemeContract.ItemIcon(resourceId: Int…)` dans chaque thème). Une icône importée n'en a pas : elle se dessine depuis un fichier lu au lancement.
+
+### Décisions actées
+
+- Un pack ajoute des icônes que Lucide n'a pas, de nouveaux noms du vocabulaire, qu'une zone ou un outil choisit. Pas un autre dessin des icônes existantes, travail de thème.
+- Une icône importée est un SVG monochrome : au trait ou en formes pleines, sur n'importe quelle grille, ramenée à la case de l'icône et centrée ; une seule encre, quelle qu'elle soit (`currentColor`, `#000`…), lue comme l'encre du thème, qui la teinte comme les autres (`icon_color`, palette, e-ink) ; l'invisible (`stroke="none"` sans remplissage) ignoré. Le tracé lu par le `PathParser` de Compose, les formes de base de ces jeux (ligne, cercle, rectangle, polyligne, polygone, ellipse) par l'app, sans dépendance nouvelle.
+- Un SVG refusé à l'import dit pourquoi (une seconde couleur, une image intégrée, une forme non lue) ; jamais une icône à moitié lue sans un mot.
+- Passent ainsi tels quels, de mémoire et non vérifié sur leurs fichiers : Feather, Tabler, Heroicons, Phosphor, Material Icons et Symbols, Bootstrap Icons, Font Awesome Free. Pas les icônes en couleur, ni les polices d'icônes (leur version SVG, oui). L'épaisseur du trait et le plein contre le trait diffèrent d'un jeu à l'autre : le choix de l'utilisateur.
+- Rien sur les licences : une partie exportée porte déjà des images, des sons, des textes sans que l'app en juge ; l'utilisateur en répond.
