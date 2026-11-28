@@ -12,7 +12,7 @@ Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, d
    4. `UPDATE_ZONE` qui refuse `tile_pieces` et `tile_pieces_icons` — pas encore discuté.
    5. `DemoContentTest` « every tool type » qui échoue sur la 0.9.12 — décidé, rien ne change.
    6. L'ordre des tuiles d'un groupe par le connecteur — fait.
-   7. Une lecture de Parcours qui affiche un champ du plan — pas encore discuté.
+   7. Une lecture de Parcours qui affiche un champ du plan — en cours de conception.
    8. `zone_contents` sans zone, trop long — fait.
    9. Une liste d'accès vide sur une routine — vérifié, déjà écrit partout.
    10. Robolectric en local sur macOS — pas encore discuté.
@@ -171,7 +171,18 @@ La demande : un nouvel outil arrive en bas de son groupe. `arrange_page` le fait
 
 ## 2.7. Une lecture de Parcours qui affiche un champ du plan
 
-La demande : une valeur de lecture qui lit un champ du plan (« {c} / {plafond} choisies », une jauge c / plafond) ; peut-on lire `self` pour un champ du plan ? Sinon, ce serait utile. Non vérifié. Pas encore discuté.
+La demande : une valeur de lecture qui lit un champ du plan (« {c} / {plafond} choisies », une jauge c / plafond) ; peut-on lire `self` pour un champ du plan ? Sinon, ce serait utile.
+
+### Ce qui existe
+
+Une sorte d'étape porte un repère calculé sur chacune de ses étapes (`readout` d'une sorte, `PathRead.readouts`). Le moteur saurait lire une valeur `{"self": "plafond"}` (`PathRules.read`), mais la config la refuse : la valeur est un `SettingNode.Term` des genres constante, variable et lecture (`Term.Kind`), et `self` n'est pas un genre de Terme, seulement un côté de comparaison ou un mot remplacé dans les filtres d'une lecture et un décalage de date (`PathSelf`). Vu le 2026-11-28 par un test (`PathServiceTest`, le repère d'une sorte, une valeur `{"self": "cap"}` ajoutée : refusée à l'écriture, « self: is not defined in the schema »), gardé hors commit pour ce chantier.
+
+### Décisions actées
+
+- `self` est l'élément pour lequel le contexte calcule (l'étape qu'une règle juge, celle dont la sorte affiche le repère) : un quatrième genre de Terme, offert là seulement où le contexte en fournit un. Pas une exception du Parcours : le prochain contexte qui en aura besoin le prend tel quel.
+- Le contexte déclare ce que `self` atteint : ses clés, chacune avec son type de champ, et comment en lire la valeur ; `PathSelf` devient le premier fournisseur de cette déclaration du cœur. Le schéma que lit l'IA, la vérification de la config (une clé inconnue refusée) et le sélecteur à l'écran passent par elle seule.
+- `docs/BRICKS.md`, « What the context supplies », gagne l'élément jugé, à côté de la référence et de l'entrée jugée.
+- Candidats suivants, pour éprouver la notion, non codés : l'entrée reçue par une Tâche lancée par une écriture (`TODO.md`, la suppression d'une copie). Distinct du côté `{"field"}` d'un filtre, lu ligne à ligne en SQL, que `self` ne fusionne pas : `self` se lit une fois, sur un élément en main.
 
 ## 2.8. `zone_contents` sans zone, trop long
 
