@@ -128,8 +128,7 @@ class ConditionCheck(private val sources: ConfigConditions.Sources, private val 
     private suspend fun termField(term: Term, found: ConfigConditions.Found): FieldDefinition? {
         val label = found.label
         if (term is Term.Reading && term.perEntry != null) throw IllegalArgumentException(text("condition_error_per_entry").format(label))
-        if (term is Term.Self) return sources.selfField(found.root, found.path, term)
-            ?: throw IllegalArgumentException(text("term_error_self").format(label))
+        if (term is Term.Self) return app.treelune.core.terms.SelfTerms.field(sources.selfKeys(found.root, found.path), term, label, text)
         return TermFields.of(term, label, text, sources::targetFields, sources::variableField)
     }
 

@@ -133,7 +133,7 @@ object PathToolType : ToolTypeContract {
             SettingNode.ListOf(app.treelune.core.readouts.ReadoutSettings.VALUES, shared.shared("readout_values"), SettingNode.Item.Of(listOf(
                 SettingNode.Field(field(app.treelune.core.readouts.ReadoutSettings.NAME, shared.shared("readout_value_name"), FieldType.TEXT, shared.shared("readout_schema_value_name"), short()), required = true),
                 SettingNode.Term(app.treelune.core.readouts.ReadoutSettings.VALUE, shared.shared("readout_value_term"),
-                    setOf(app.treelune.core.terms.Term.Kind.CONSTANT, app.treelune.core.terms.Term.Kind.VARIABLE, app.treelune.core.terms.Term.Kind.READING),
+                    setOf(app.treelune.core.terms.Term.Kind.CONSTANT, app.treelune.core.terms.Term.Kind.VARIABLE, app.treelune.core.terms.Term.Kind.READING, app.treelune.core.terms.Term.Kind.SELF),
                     s.tool("reference_judged"), shared.shared("readout_empty_period"), required = true)
             ), description = shared.shared("readout_schema_value")), summary = listOf(app.treelune.core.readouts.ReadoutSettings.NAME), description = shared.shared("readout_schema_values")),
             SettingNode.Field(field(app.treelune.core.readouts.ReadoutSettings.CORE, shared.shared("readout_core"), FieldType.TEXT, s.tool("schema_readout_core"), short())),

@@ -105,7 +105,7 @@ class PathRules(
         val json = raw as? JSONObject ?: throw IllegalArgumentException(text("condition_error_side").format(self.kind.name, raw.toString()))
         if (json.has(Term.SELF)) return PathSelf.value(json, self, own).let { TermReader.Read.Value(it.value, it.field) }
         if (Conditions.fieldOf(JSONObject().put(Conditions.LEFT, json)) != null) throw IllegalArgumentException(own("path_error_rule_field"))
-        val written = try { PathSelf.substituted(json, self, own) as JSONObject } catch (e: PathSelf.Missing) { return TermReader.Read.Failed(e.message ?: "") }
+        val written = try { PathSelf.substituted(json, self, own) as JSONObject } catch (e: app.treelune.core.terms.SelfTerms.Missing) { return TermReader.Read.Failed(e.message ?: "") }
         val term = Term.fromJson(written, self.kind.name, text)
         // A written value has no type of its own: it takes the other side's
         if (term is Term.Constant) return TermReader.Read.Value(term.value, null)

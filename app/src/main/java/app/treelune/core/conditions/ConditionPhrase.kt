@@ -190,7 +190,7 @@ class ConditionPhrase(
     }
 
     private suspend fun selfField(term: JSONObject): FieldDefinition? = try {
-        sources.selfField(root, at, Term.Self(term.optString(Term.SELF), term.optString(Term.SELF_TYPE).takeIf { it.isNotEmpty() }))
+        sources.selfKeys(root, at)?.fieldOf(Term.Self(term.optString(Term.SELF), term.optString(Term.SELF_TYPE).takeIf { it.isNotEmpty() }))
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: IllegalStateException) {

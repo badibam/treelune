@@ -17,8 +17,9 @@ import app.treelune.core.utils.JsonUtils
 import org.json.JSONObject
 
 /**
- * The Terme brick's selector (docs/BRICKS.md): a constant, a variable, or a reading, [term] in its
- * stored form (Term). The constant is entered as [constantField], the type the context reads it as
+ * The Terme brick's selector (docs/BRICKS.md): a constant, a variable, a reading, or a value of
+ * the element the context computes for, offered under its name (« Cette étape ») when [where]
+ * declares one; [term] in its stored form (Term). The constant is entered as [constantField], the type the context reads it as
  * (a number in a formula, the field on the other side of a condition); a variable is designated
  * as a thing, reached in its zone. A file's term (a FILE [constantField]) is a fixed value, the
  * files added or copied once from another entry, or a field of one entry followed, read again at
@@ -32,8 +33,9 @@ fun TermPicker(term: JSONObject, constantField: FieldDefinition, onChange: (JSON
                kinds: Set<Term.Kind> = Term.Kind.entries.toSet()) {
     val context = LocalContext.current
     val file = constantField.type == FieldType.FILE
-    val offered = listOf(READING to s.shared(if (file) "term_follow_field" else "variable_term_reading"), CONSTANT to s.shared("variable_term_constant"), VARIABLE to s.shared("variable_term_variable"))
-        .filter { (key, _) -> kinds.any { it.key == key } }
+    val self = where.self?.takeIf { Term.Kind.SELF in kinds && !file }
+    val offered = (listOf(READING to s.shared(if (file) "term_follow_field" else "variable_term_reading"), CONSTANT to s.shared("variable_term_constant"), VARIABLE to s.shared("variable_term_variable"))
+        .filter { (key, _) -> kinds.any { it.key == key } } + listOfNotNull(self?.let { SELF to it.name }))
     val kind = offered.firstOrNull { term.has(it.first) }?.first ?: if (kinds.contains(Term.Kind.CONSTANT)) CONSTANT else offered.first().first
     if (offered.size > 1) UI.FormSelection(label = s.shared("variable_term_kind"), options = offered.map { it.second }, selected = offered.first { it.first == kind }.second, onSelect = { label ->
         onChange(fresh(offered.first { it.second == label }.first))
@@ -48,6 +50,7 @@ fun TermPicker(term: JSONObject, constantField: FieldDefinition, onChange: (JSON
             context, required = true
         )
         VARIABLE -> VariableValuePicker(shown, s, onChange)
+        SELF -> SelfValuePicker(shown, self!!, s, onChange)
         else -> if (file) FollowedField(shown.getJSONObject(READING), constantField, s) { onChange(JSONObject().put(READING, it)) }
             else ReadingPicker(shown.getJSONObject(READING), s, where) { onChange(JSONObject().put(READING, it)) }
     }
@@ -136,13 +139,35 @@ private fun VariableValuePicker(term: JSONObject, s: StringsContext, onChange: (
     )
 }
 
+/**
+ * A value of the element as a term (`{"self": key, "type"?}`): one of those [keys] declares, by
+ * the name the screen gives it; none chosen yet, the first.
+ */
+@Composable
+private fun SelfValuePicker(term: JSONObject, keys: app.treelune.core.terms.SelfTerms.SelfKeys, s: StringsContext, onChange: (JSONObject) -> Unit) {
+    if (keys.keys.isEmpty()) return
+    val current = Term.Self(term.optString(SELF), term.optString(Term.SELF_TYPE).takeIf { it.isNotEmpty() })
+    val chosen = keys.keys.firstOrNull { it.first == current } ?: keys.keys.first()
+    // Shown as chosen, written as chosen
+    if (chosen.first != current) androidx.compose.runtime.SideEffect { onChange(chosen.first.toJson()) }
+    UI.FormSelection(
+        label = s.shared("variable_term_self_value"),
+        options = keys.keys.map { it.second.displayName },
+        selected = chosen.second.displayName,
+        onSelect = { label -> keys.keys.firstOrNull { it.second.displayName == label }?.let { onChange(it.first.toJson()) } },
+        required = true
+    )
+}
+
 /** A term of [kind] with nothing chosen yet. */
 private fun fresh(kind: String): JSONObject = when (kind) {
     READING -> JSONObject().put(READING, JSONObject().put("selection", JSONObject()).put("reduction", Reduction.COUNT.name))
     VARIABLE -> JSONObject().put(VARIABLE, "")
+    SELF -> JSONObject().put(SELF, "")
     else -> JSONObject().put(CONSTANT, JSONObject.NULL)
 }
 
 private const val READING = "reading"
 private const val CONSTANT = "constant"
 private const val VARIABLE = "variable"
+private val SELF = Term.SELF

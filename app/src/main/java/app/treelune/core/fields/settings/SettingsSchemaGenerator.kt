@@ -196,9 +196,11 @@ object SettingsSchemaGenerator {
                     ?: JSONObject().put("type", JSONArray().put("number").put("string").put("boolean").put("array"))
                 app.treelune.core.terms.Term.Kind.VARIABLE -> JSONObject().put("type", "string")
                 app.treelune.core.terms.Term.Kind.READING -> JSONObject().put("type", "object")
+                app.treelune.core.terms.Term.Kind.SELF -> JSONObject().put("type", "string")
             })
-            // A variable's value names its key beside the variable
+            // A variable's value names its key beside the variable, a link of the element its type beside self
             if (kind == app.treelune.core.terms.Term.Kind.VARIABLE) properties.put(app.treelune.core.terms.Term.VARIABLE_VALUE, JSONObject().put("type", "string"))
+            if (kind == app.treelune.core.terms.Term.Kind.SELF) properties.put(app.treelune.core.terms.Term.SELF_TYPE, JSONObject().put("type", "string"))
             // A file's reading follows one entry's field, said apart
             if (kind == app.treelune.core.terms.Term.Kind.READING && node.value?.type == app.treelune.core.fields.FieldType.FILE) text("term_schema_reading_file")
             else text("term_schema_${kind.key}")

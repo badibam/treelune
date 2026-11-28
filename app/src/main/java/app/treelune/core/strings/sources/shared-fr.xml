@@ -1615,7 +1615,7 @@
     <string name="variable_error_unknown_names">Inconnu dans la formule : %1$s. Connus : %2$s.</string>
     <string name="variable_error_loop">Une variable se lirait elle-même : %1$s.</string>
     <string name="variable_error_term">Le terme %1$s ne peut pas être lu.</string>
-    <string name="term_error_self">Le terme %1$s lit l\'étape jugée ({"self": …}) : seules les règles d\'un Parcours jugent une étape.</string>
+    <string name="term_error_self">Le terme %1$s lit {"self": …}, une valeur de l\'élément pour lequel le contexte calcule, et il n\'y en a pas ici : seules les règles d\'un Parcours et les repères de ses sortes jugent une étape.</string>
     <string name="term_error_variable_value">Le terme %1$s lit une variable sans nommer sa valeur : {"variable": "&lt;id&gt;", "value": "&lt;clé&gt;"}.</string>
     <string name="rows_reading_term">Le filtre sur %1$s compare à une valeur à lire : lu ici, sa valeur doit être écrite.</string>
     <string name="variable_error_constant_value">Une constante demande une "value" numérique.</string>
@@ -3554,4 +3554,7 @@
     <string name="phrase_of_judged">%1$s de %2$s</string>
     <string name="phrase_edit_condition">Modifier la condition</string>
     <string name="phrase_constant_title">Changer cette valeur</string>
+    <string name="term_error_self_unknown">Le terme %1$s lit %2$s, que l\'élément n\'a pas ; il a : %3$s.</string>
+    <string name="term_schema_self">{\"self\": \"clé\"}, une valeur de l\'élément pour lequel le contexte calcule, lue sur lui à chaque fois (une étape d\'un Parcours : ses faits, ses liens avec \"type\", ses champs)</string>
+    <string name="variable_term_self_value">Valeur</string>
 </resources>

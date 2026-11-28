@@ -2,9 +2,8 @@ package app.treelune.tools.path
 
 import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.FieldType
-import app.treelune.core.selection.TimePoint
+import app.treelune.core.terms.SelfTerms
 import app.treelune.core.terms.Term
-import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -34,18 +33,9 @@ object PathSelf {
     const val RUN_START = "run_start"
     const val RUN_END = "run_end"
 
-    /** The key of a relative date's offset, which may read the stage judged. */
-    private const val OFFSET = "offset"
-
     /** The keys of `self` that are not a field: a kind's field may not take one. */
     val RESERVED = setOf(ID, NAME, KIND, PARENT, POSITION, PREVIOUS, SIBLINGS, CONTENT, LINKS, STATE, SINCE, LAST_MOVE, LAST_MOVE_AT, RUN_START, RUN_END,
         PathRows.ANCESTORS, PathRows.MARKS, PathRows.RUN, PathRows.CLOSED)
-
-    /**
-     * A date's `from` or `offset` the stage has no value for (no move yet): what reads it is not
-     * known, as a value missing is, rather than wrong.
-     */
-    class Missing(message: String) : IllegalArgumentException(message)
 
     /** A value of `self` and the field it is a value of, for the judge to compare it as. */
     data class Value(val value: Any?, val field: FieldDefinition)
@@ -97,67 +87,49 @@ object PathSelf {
     }
 
     /**
-     * [json] with each `self` it holds, at any depth, put in its place as a written value: under a
-     * relative date's `from` as the instant itself, under its `offset` as the number itself (« the
-     * last injection plus its validity », the validity a field of the stage), anywhere else as
-     * `{"constant": …}`. A value that is empty
-     * stays empty: a filter against nothing keeps nothing, which is what an absent previous means.
+     * [json] with each `self` it holds put in its place, read on [of] (SelfTerms.substituted).
      *
      * @throws IllegalArgumentException on a key `self` does not reach, or a `from` or an `offset` the stage has no value for
      */
-    fun substituted(json: Any?, of: Of, text: (String) -> String): Any? = when (json) {
-        is JSONObject -> if (json.has(Term.SELF)) JSONObject().put(Term.Kind.CONSTANT.key, written(value(json, of, text).value))
-            else JSONObject().also { out ->
-                json.keys().forEach { key ->
-                    val inner = json.opt(key)
-                    out.put(key, when {
-                        inner !is JSONObject || !inner.has(Term.SELF) -> substituted(inner, of, text)
-                        key == TimePoint.FROM -> value(inner, of, text).value
-                            ?: throw Missing(text("path_error_self_from").format(inner.optString(Term.SELF)))
-                        key == OFFSET -> value(inner, of, text).value
-                            ?: throw Missing(text("path_error_self_offset").format(inner.optString(Term.SELF)))
-                        else -> substituted(inner, of, text)
-                    })
-                }
-            }
-        is JSONArray -> JSONArray((0 until json.length()).map { substituted(json.opt(it), of, text) })
-        else -> json
-    }
+    fun substituted(json: Any?, of: Of, text: (String) -> String): Any? =
+        SelfTerms.substituted(json, { value(it, of, text).value }) { key, offset -> text(if (offset) "path_error_self_offset" else "path_error_self_from").format(key) }
 
-    /** Whether [json] holds a `self` anywhere. */
-    fun reads(json: Any?): Boolean = when (json) {
-        is JSONObject -> json.has(Term.SELF) || json.keys().asSequence().any { reads(json.opt(it)) }
-        is JSONArray -> (0 until json.length()).any { reads(json.opt(it)) }
-        else -> false
-    }
+    /** The facts of a stage `self` reaches, in the order the screen offers them; links come once per link type. */
+    private val FACTS = listOf(ID, NAME, KIND, PARENT, POSITION, PREVIOUS, SIBLINGS, CONTENT, STATE, SINCE, LAST_MOVE, LAST_MOVE_AT, RUN_START, RUN_END)
 
-    /** A value as a filter's written side: nothing as an empty list, against which no row is kept. */
-    private fun written(value: Any?): Any = when (value) {
-        null -> JSONArray()
-        is List<*> -> JSONArray(value)
-        else -> value
-    }
+    /**
+     * What `self` reaches on a stage of [kind], each value with its field named as the screen
+     * shows it: the facts, the links of each of [linkTypes], the kind's fields. The declaration
+     * of the core (SelfTerms.SelfKeys) the check, the phrase, the schema and the screen read.
+     */
+    fun keys(kind: Kind, linkTypes: List<LinkType>, text: (String) -> String): SelfTerms.SelfKeys = SelfTerms.SelfKeys(text("self_element"),
+        FACTS.map { Term.Self(it) to fieldOf(it, kind, text) } +
+            linkTypes.map { type -> Term.Self(LINKS, type.key) to choice(LINKS, emptyList(), label = text("phrase_links_of").format(text("self_$LINKS"), type.name)) } +
+            kind.fields.map { Term.Self(it.name) to it })
 
     /**
      * The field the value of `self` [key] is a value of on a stage of [kind], known from the
-     * grammar alone: what a rule is checked against when it is written.
+     * grammar alone: what a rule is read against, named as the screen shows it.
      *
      * @throws IllegalArgumentException on a key `self` does not reach on that kind
      */
     fun fieldOf(key: String, kind: Kind, text: (String) -> String): FieldDefinition = when (key) {
         // A stage designates stages by their ids, compared as options: `id in self.links`
-        ID, PARENT, PREVIOUS, SIBLINGS, CONTENT, LINKS -> choice(key, emptyList())
-        KIND -> choice(key, listOf(kind.key), labels = mapOf(kind.key to kind.name))
-        STATE, LAST_MOVE -> choice(key, kind.states.map { it.key }, labels = kind.states.associate { it.key to it.name })
-        NAME -> field(key, FieldType.TEXT)
-        POSITION -> field(key, FieldType.NUMERIC)
-        SINCE, LAST_MOVE_AT, RUN_START, RUN_END -> field(key, FieldType.DATETIME)
+        ID, PARENT, PREVIOUS, SIBLINGS, CONTENT, LINKS -> choice(key, emptyList(), label = text("self_$key"))
+        KIND -> choice(key, listOf(kind.key), labels = mapOf(kind.key to kind.name), label = text("self_$key"))
+        STATE, LAST_MOVE -> choice(key, kind.states.map { it.key }, labels = kind.states.associate { it.key to it.name }, label = text("self_$key"))
+        NAME -> field(key, FieldType.TEXT, text("self_$key"))
+        POSITION -> field(key, FieldType.NUMERIC, text("self_$key"))
+        SINCE, LAST_MOVE_AT, RUN_START, RUN_END -> field(key, FieldType.DATETIME, text("self_$key"))
         else -> kind.fields.firstOrNull { it.name == key } ?: throw IllegalArgumentException(text("path_error_self_unknown").format(key, kind.name))
     }
 
-    /** A choice among [options], named by [labels] (a state by its name), a key standing for its own label without one; [multiple] for a list of them. */
-    fun choice(key: String, options: List<String>, multiple: Boolean = false, labels: Map<String, String> = emptyMap()) = FieldDefinition(key, key, null, FieldType.CHOICE, false,
+    /**
+     * A choice among [options], named by [labels] (a state by its name), a key standing for its
+     * own label without one; [multiple] for a list of them; the field called [label], its key by default.
+     */
+    fun choice(key: String, options: List<String>, multiple: Boolean = false, labels: Map<String, String> = emptyMap(), label: String = key) = FieldDefinition(key, label, null, FieldType.CHOICE, false,
         mapOf("options" to app.treelune.core.fields.ChoiceSettings.storedOptions(options, options.associateWith { labels[it] ?: it }, emptyMap())) + if (multiple) mapOf("multiple" to true) else emptyMap())
 
-    private fun field(key: String, type: FieldType) = FieldDefinition(key, key, null, type, false, null)
+    private fun field(key: String, type: FieldType, label: String) = FieldDefinition(key, label, null, type, false, null)
 }

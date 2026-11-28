@@ -56,7 +56,7 @@ fun ConditionSetting(
                 onChange(JSONObject().put(Conditions.LEFT, term))
             }, s, where)
         }
-        val field = entered ?: rememberTermField(left) ?: return@Column
+        val field = entered ?: rememberTermField(left, where.self) ?: return@Column
 
         val ops = EntryFilters.operatorsFor(field).toList()
         val op = FilterOperator.of(current.optString(Conditions.OP))?.takeIf { it in ops }
@@ -97,11 +97,11 @@ private fun constant() = JSONObject().put(Conditions.CONSTANT, JSONObject.NULL)
 
 /**
  * The field [term] reads values of, which a condition compares them as: a reading's field (a
- * count is a number), a variable's; null for a constant, which has no type of its own, and while
+ * count is a number), a variable's, a value of the element the one [self] declares; null for a constant, which has no type of its own, and while
  * it is read.
  */
 @Composable
-fun rememberTermField(term: JSONObject): FieldDefinition? {
+fun rememberTermField(term: JSONObject, self: app.treelune.core.terms.SelfTerms.SelfKeys? = null): FieldDefinition? {
     val context = LocalContext.current
     val reading = term.optJSONObject("reading")
     // A tool's entries, or a view's rows (a variable's series)
@@ -126,6 +126,8 @@ fun rememberTermField(term: JSONObject): FieldDefinition? {
             declared?.optJSONObject("config")?.let { JsonUtils.toMap(it).mapValues { v -> v.value!! } })
     }
     return when {
+        term.has(app.treelune.core.terms.Term.SELF) -> self?.fieldOf(app.treelune.core.terms.Term.Self(term.optString(app.treelune.core.terms.Term.SELF),
+            term.optString(app.treelune.core.terms.Term.SELF_TYPE).takeIf { it.isNotEmpty() }))
         reading != null -> reading.optString("field").takeIf { it.isNotEmpty() }?.let { fields[it] }
             ?: FieldDefinition("count", "count", null, FieldType.NUMERIC, false, mapOf("decimals" to 0)).takeIf { !reading.has("field") }
         variableId != null -> variableField

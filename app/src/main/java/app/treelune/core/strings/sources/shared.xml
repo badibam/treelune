@@ -1615,7 +1615,7 @@
     <string name="variable_error_unknown_names">Unknown in the formula: %1$s. Known: %2$s.</string>
     <string name="variable_error_loop">A variable would read itself: %1$s.</string>
     <string name="variable_error_term">The term %1$s cannot be read.</string>
-    <string name="term_error_self">The term %1$s reads the stage judged ({"self": …}): only the rules of a Path judge a stage.</string>
+    <string name="term_error_self">The term %1$s reads {"self": …}, a value of the element the context computes for, and none is here: only a Path\'s rules and its kinds\' readouts judge a stage.</string>
     <string name="term_error_variable_value">The term %1$s reads a variable without naming its value: {"variable": "&lt;id&gt;", "value": "&lt;key&gt;"}.</string>
     <string name="rows_reading_term">The filter on %1$s compares with a value to read: read here, its value must be written.</string>
     <string name="variable_error_constant_value">A constant needs a numeric "value".</string>
@@ -3554,4 +3554,7 @@
     <string name="phrase_of_judged">%1$s of %2$s</string>
     <string name="phrase_edit_condition">Edit the condition</string>
     <string name="phrase_constant_title">Change this value</string>
+    <string name="term_error_self_unknown">The term %1$s reads %2$s, which the element does not have; it has: %3$s.</string>
+    <string name="term_schema_self">{\"self\": \"key\"}, a value of the element the context computes for, read on it each time (a Path\'s stage: its facts, its links with \"type\", its fields)</string>
+    <string name="variable_term_self_value">Value</string>
 </resources>

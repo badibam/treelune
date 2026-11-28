@@ -18,24 +18,44 @@ import org.json.JSONObject
  */
 object ConfigTerms {
 
-    /** A term found: its declaration, and where it stands, the object holding it under its name. */
-    data class Found(val node: SettingNode.Term, val holder: JSONObject) {
+    /**
+     * A term found: its declaration, and where it stands, the object holding it under its name,
+     * at [path] of the config (its groups' names, its lists' names and positions).
+     */
+    data class Found(val node: SettingNode.Term, val holder: JSONObject, val path: List<Any> = emptyList()) {
         val term: JSONObject? get() = holder.optJSONObject(node.name)
     }
 
-    /** The terms [nodes] declare in [config]. */
-    fun all(nodes: List<SettingNode>, config: JSONObject): List<Found> = nodes.flatMap { node ->
+    /** The terms [nodes] declare in [config], [path] the place of [config] in the whole. */
+    fun all(nodes: List<SettingNode>, config: JSONObject, path: List<Any> = emptyList()): List<Found> = nodes.flatMap { node ->
         when (node) {
-            is SettingNode.Term -> listOf(Found(node, config))
-            is SettingNode.Group -> config.optJSONObject(node.name)?.let { all(node.nodes, it) }.orEmpty()
+            is SettingNode.Term -> listOf(Found(node, config, path))
+            is SettingNode.Group -> config.optJSONObject(node.name)?.let { all(node.nodes, it, path + node.name) }.orEmpty()
             is SettingNode.ListOf -> (node.item as? SettingNode.Item.Of)?.let { item ->
-                config.optJSONArray(node.name)?.let { list -> (0 until list.length()).mapNotNull { list.optJSONObject(it) }.flatMap { all(item.nodes, it) } }
+                config.optJSONArray(node.name)?.let { list -> (0 until list.length()).mapNotNull { i -> list.optJSONObject(i)?.let { all(item.nodes, it, path + node.name + i) } }.flatten() }
             }.orEmpty()
-            is SettingNode.Variant -> node.cases.values.flatMap { all(it, config) }
-            is SettingNode.Section -> all(node.nodes, config)
+            is SettingNode.Variant -> node.cases.values.flatMap { all(it, config, path) }
+            is SettingNode.Section -> all(node.nodes, config, path)
             is SettingNode.Field, is SettingNode.Condition, is SettingNode.Selection, is SettingNode.Sort, is SettingNode.Period, is SettingNode.Instants,
             is SettingNode.FieldValues -> emptyList()
         }
+    }
+
+    /**
+     * Why a term of [config] standing as `self` cannot be stored: where the context declares no
+     * element, or on a value its element does not have (SelfTerms.field); null when each can.
+     */
+    suspend fun refuseSelf(nodes: List<SettingNode>, config: JSONObject, sources: app.treelune.core.conditions.ConfigConditions.Sources, text: (String) -> String): String? {
+        for (found in all(nodes, config)) {
+            val term = found.term?.takeIf { it.has(Term.SELF) } ?: continue
+            val self = Term.Self(term.optString(Term.SELF), term.optString(Term.SELF_TYPE).takeIf { it.isNotEmpty() })
+            try {
+                SelfTerms.field(sources.selfKeys(config, found.path), self, found.node.label, text)
+            } catch (e: IllegalArgumentException) {
+                return e.message
+            }
+        }
+        return null
     }
 
     /**

@@ -8,13 +8,17 @@ import org.json.JSONObject
 
 /**
  * The Terme brick (docs/BRICKS.md): a value a formula or a condition reads, written once, taken
- * from a variable's value, or read from entries. Stored as `{"constant": …}`, `{"variable": "<id>",
- * "value": "<key>"}` or `{"reading": {…}}`.
+ * from a variable's value, read from entries, or read on the element the context computes for.
+ * Stored as `{"constant": …}`, `{"variable": "<id>", "value": "<key>"}`, `{"reading": {…}}` or
+ * `{"self": "<key>"}`.
  */
 sealed interface Term {
 
-    /** The kind of a term, which a setting offers among (SettingNode.Term): its stored form's key. */
-    enum class Kind(val key: String) { CONSTANT("constant"), VARIABLE("variable"), READING("reading") }
+    /**
+     * The kind of a term, which a setting offers among (SettingNode.Term): its stored form's key.
+     * [SELF] is offered only where the context declares an element (SelfTerms.SelfKeys).
+     */
+    enum class Kind(val key: String) { CONSTANT("constant"), VARIABLE("variable"), READING("reading"), SELF("self") }
 
 
     /**
@@ -64,12 +68,12 @@ sealed interface Term {
     data class Variable(val id: String, val value: String) : Term
 
     /**
-     * A value of the thing a condition judges, read on it each time it is judged (`{"self":
-     * "since"}`, `{"self": "links", "type": "required"}`): a Path's stage, in its rules. Its [key]
-     * and its [type] (a link type) are what the judged thing reaches; the field it is a value of
-     * comes from whoever declares the thing judged (ConfigConditions.Sources.selfField), and it
-     * is read by that thing alone, which puts its value in its place before anything of the core
-     * reads the condition. Anywhere no thing is judged, it is refused in words.
+     * A value of the element the context computes for, read on it each time (`{"self": "since"}`,
+     * `{"self": "links", "type": "required"}`): a Path's stage, in its rules and its kinds'
+     * readouts. Its [key] and its [type] (a link type) are what the element reaches; the field it
+     * is a value of comes from whoever declares the element (ConfigConditions.Sources.selfKeys),
+     * and it is read by that context alone, which puts its value in its place before anything of
+     * the core reads the term (SelfTerms.substituted). Anywhere no element is, it is refused in words.
      */
     data class Self(val key: String, val type: String? = null) : Term
 

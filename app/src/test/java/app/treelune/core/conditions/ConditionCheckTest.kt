@@ -133,12 +133,14 @@ class ConditionCheckTest {
         assertEquals("term_error_self", refuse(criteria(criterion(since))))
         // Where a thing is judged, its value is of the type its declarer gives, and held to it
         val judged = object : ConfigConditions.Sources by sources {
-            override suspend fun selfField(root: JSONObject, path: List<Any>, self: app.treelune.core.terms.Term.Self) =
-                if (path == listOf("criteria", 0) && self.key == "since") field("since", FieldType.DATETIME) else null
+            override suspend fun selfKeys(root: JSONObject, path: List<Any>) = if (path == listOf("criteria", 0))
+                app.treelune.core.terms.SelfTerms.SelfKeys("This criterion", listOf(app.treelune.core.terms.Term.Self("since") to field("since", FieldType.DATETIME))) else null
         }
         val check = { config: JSONObject -> runBlocking { ConditionCheck(judged) { it }.refuse(nodes, config) } }
         assertNull(check(criteria(criterion(since))))
         assertEquals("condition_error_value", check(criteria(criterion(condition("""{"self": "since"}""", "<=", """{"constant": "tomorrow"}""")))))
+        // A value the element does not have is refused, its values named
+        assertEquals("term_error_self_unknown", check(criteria(criterion(condition("""{"self": "until"}""", "<=", """{"constant": {"relative": "NOW"}}""")))))
         // In a reading's filters too
         val filtered = condition("""{"reading": {"selection": {"target": {"kind": "TOOL_INSTANCE", "id": "meals"}, "filters": [
             {"left": {"field": "timestamp"}, "op": ">=", "right": {"self": "since"}}]}, "reduction": "COUNT"}}""", ">", """{"constant": 0}""")

@@ -55,14 +55,13 @@ class ConfigConditions(private val sources: Sources, private val text: (String) 
         suspend fun rowFields(root: JSONObject, path: List<Any>): Map<String, FieldDefinition>?
 
         /**
-         * The field the value of the thing judged [self] names is a value of, for a condition
-         * found at [path] of [root] (a Path's rule, on a stage of the kind it belongs to); null
-         * where no thing is judged, which refuses it. Only a config that judges a thing of its
-         * own answers (ToolTypeContract.conditionSources).
-         *
-         * @throws IllegalArgumentException naming a value the thing judged does not have
+         * What `self` reaches for a term found at [path] of [root] (a Path's rule or a kind's
+         * readout, on a stage of the kind it belongs to): the element and its values, each with
+         * its field; null where no element is, which refuses `self`. Only a config that computes
+         * for an element of its own answers (ToolTypeContract.conditionSources). The one
+         * declaration the check, the phrase, the schema and the screen read (SelfTerms).
          */
-        suspend fun selfField(root: JSONObject, path: List<Any>, self: app.treelune.core.terms.Term.Self): FieldDefinition? = null
+        suspend fun selfKeys(root: JSONObject, path: List<Any>): app.treelune.core.terms.SelfTerms.SelfKeys? = null
 
         /** What the thing judged is called in a condition's phrase (« l'étape jugée »); null where none is (ConditionPhrase). */
         val judged: String? get() = null
@@ -87,7 +86,7 @@ class ConfigConditions(private val sources: Sources, private val text: (String) 
      * @property entered For [Kind.ONCE], the value entered in each attempt that stands on its left whatever is stored there
      * @property tool For [Kind.ON_ENTRY], the tool instance whose entries it is put on; null when its selection names none
      * @property root The config it stands in, and [path] the place of the object holding it, for
-     *   what a side reads of the thing judged there (Sources.selfField)
+     *   what a side reads of the element there (Sources.selfKeys)
      */
     data class Found(
         val label: String,

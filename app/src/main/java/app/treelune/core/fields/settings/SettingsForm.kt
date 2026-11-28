@@ -101,6 +101,19 @@ private data class Place(
 
 private val LocalPlace = androidx.compose.runtime.compositionLocalOf<Place?> { null }
 
+/**
+ * What `self` reaches where the form stands (ConfigConditions.Sources.selfKeys), read in the
+ * background; null where the config computes for no element, or until read.
+ */
+@Composable
+private fun rememberSelfKeys(): app.treelune.core.terms.SelfTerms.SelfKeys? {
+    val place = LocalPlace.current ?: return null
+    val conditions = place.conditions ?: return null
+    var keys by remember { mutableStateOf<app.treelune.core.terms.SelfTerms.SelfKeys?>(null) }
+    androidx.compose.runtime.LaunchedEffect(place.root.toString(), place.path) { keys = conditions(place.root).selfKeys(place.root, place.path) }
+    return keys
+}
+
 /** [content] drawn one step further into the config: a group's name, a list's name and a position. */
 @Composable
 private fun Into(vararg steps: Any, content: @Composable () -> Unit) {
@@ -770,6 +783,7 @@ private fun NodeForm(
                     app.treelune.core.fields.FieldDefinition(node.name, node.label, null, type, false, declared.optJSONObject("config")?.toFieldConfig())
                 }
             }
+            val self = rememberSelfKeys()
             app.treelune.core.ui.selectors.CombinedConditionSetting(node.label, config.optJSONObject(node.name), node.combines, { set(node.name, it) },
                 Strings.`for`(context = context)) { label, part, onPart ->
                 app.treelune.core.ui.selectors.ConditionSetting(
@@ -778,7 +792,7 @@ private fun NodeForm(
                     entered = entered,
                     onChange = onPart,
                     s = Strings.`for`(context = context),
-                    where = app.treelune.core.ui.selectors.ReadingContext(node.reference, node.emptyPeriod, perEntry = false)
+                    where = app.treelune.core.ui.selectors.ReadingContext(node.reference, node.emptyPeriod, perEntry = false, self = self)
                 )
             }
         }
@@ -793,7 +807,7 @@ private fun NodeForm(
                     constantField = node.value ?: app.treelune.core.fields.FieldDefinition(node.name, node.label, null, app.treelune.core.fields.FieldType.NUMERIC, false, null),
                     onChange = { set(node.name, it) },
                     s = s,
-                    where = app.treelune.core.ui.selectors.ReadingContext(node.reference, node.emptyPeriod, perEntry = false),
+                    where = app.treelune.core.ui.selectors.ReadingContext(node.reference, node.emptyPeriod, perEntry = false, self = rememberSelfKeys()),
                     kinds = node.kinds
                 )
             }

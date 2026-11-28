@@ -221,25 +221,32 @@ class PathServiceTest {
     }
 
     @Test
-    fun `a kind's readout computed on each stage with self, its short form and its gauge, a name no value has refused`() = runBlocking {
+    fun `a kind's readout computed on each stage with self, a field of the plan among its values, its short form and its gauge, a name no value has refused`() = runBlocking {
         val zone = ok("zones.create", mapOf("name" to "Drawing"))["zone_id"] as String
         fun count(filters: String) = """{"reading": {"selection": {"target": {"kind": "TOOL_INSTANCE", "id": "self"}, "view": "stages", "filters": [$filters]}, "reduction": "COUNT"}}"""
         val content = """{"left": {"field": "data.parent"}, "op": "in", "right": {"self": "id"}}"""
         val done = """{"left": {"field": "data.state"}, "op": "in", "right": {"constant": ["done"]}}"""
-        fun config(core: String) = json("""{"name": "Cycle", "root_kind": "cycle", "kinds": [
+        fun config(core: String, cap: String = "cap") = json("""{"name": "Cycle", "root_kind": "cycle", "kinds": [
             {"name": "Cycle", "key": "cycle", "contains": ["week"], "states": [{"key": "ongoing", "name": "Ongoing"}]},
             {"name": "Week", "key": "week", "contains": ["session"], "states": [{"key": "open", "name": "Open"}],
-             "readout": {"values": [{"name": "done", "value": ${count("$content, $done")}}, {"name": "total", "value": ${count(content)}}],
-                         "core": "$core", "gauge": "done / total"}},
+             "plan_fields": [{"name": "cap", "display_name": "Cap", "type": "NUMERIC", "config": {"decimals": 0}}],
+             "readout": {"values": [{"name": "done", "value": ${count("$content, $done")}}, {"name": "total", "value": ${count(content)}},
+                                    {"name": "cap", "value": {"self": "$cap"}}],
+                         "core": "$core", "gauge": "done / cap"}},
             {"name": "Session", "key": "session", "states": [{"key": "done", "name": "Done", "manual": true}, {"key": "todo", "name": "To do"}]}]}""")
         // A short form naming no value of the readout is refused when written
         assertFalse(coordinator.processUserAction("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to config("{done} / {all}"))).isSuccess)
-        val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to config("{done} / {total}")))["tool_instance_id"] as String
+        // A value self does not reach on the kind is refused when written, its values named
+        val unknown = coordinator.processUserAction("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE,
+            "config" to config("{done} / {total}", cap = "ceiling")))
+        assertFalse(unknown.isSuccess)
+        assertTrue(unknown.error!!, unknown.error!!.contains("ceiling"))
+        val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to config("{done} / {total} ({cap})")))["tool_instance_id"] as String
         ok("path.start", mapOf("tool_instance_id" to path, "name" to "July"))
         // The plan sent flat, a session before the week it goes under: the week written first
         val plan = mapOf("tool_instance_id" to path, "stages" to listOf(
             mapOf("key" to "a", "under" to "w", "kind" to "session", "name" to "Session 1"),
-            mapOf("key" to "w", "kind" to "week", "name" to "Week 1"),
+            mapOf("key" to "w", "kind" to "week", "name" to "Week 1", "fields" to mapOf("cap" to 4)),
             mapOf("key" to "b", "under" to "w", "kind" to "session", "name" to "Session 2")))
         // As the AI and the connector send it, held to the operation's schema: a list passes, a text does not
         val operation = app.treelune.core.tools.ToolOperations.find(app.treelune.core.tools.ToolTypeManager.getToolType(PathRows.TOOLTYPE)!!, "write_plan", context)!!
@@ -259,8 +266,9 @@ class PathServiceTest {
         val outcome = read.replay(now)
         val readouts = read.readouts(read.stages, outcome, now)
         val week = readouts.getValue(ids["w"] as String)
-        assertEquals("1 / 2", week.core)
-        assertEquals(0.5, week.gauge!!, 1e-9)
+        // A field of the plan read through self, beside the readings
+        assertEquals("1 / 2 (4)", week.core)
+        assertEquals(0.25, week.gauge!!, 1e-9)
         // A kind without a readout has none
         assertFalse(readouts.containsKey(ids["a"]))
     }

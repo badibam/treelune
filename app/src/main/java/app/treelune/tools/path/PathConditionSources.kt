@@ -4,13 +4,14 @@ import app.treelune.core.conditions.ConfigConditions
 import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.selection.Reference
 import app.treelune.core.selection.ReferenceKind
+import app.treelune.core.terms.SelfTerms
 import app.treelune.core.terms.Term
 import org.json.JSONObject
 
 /**
  * What a Path's rules name, for the core's check of its config (ConditionCheck) and the AI's
  * values (ConditionValues): `self`, typed from the kind the rule belongs to (its place in the
- * config, `kinds[i]`); the Path's own views, read through the tool "self" before the tool exists,
+ * config, `kinds[i]`), its values named for the screen (PathSelf.keys); the Path's own views, read through the tool "self" before the tool exists,
  * their fields from the grammar being written; anything else, the app's.
  */
 class PathConditionSources(
@@ -30,12 +31,10 @@ class PathConditionSources(
             else -> throw IllegalStateException(own("path_error_self_view").format(view ?: "-"))
         } else base.targetFields(target, view)
 
-    override suspend fun selfField(root: JSONObject, path: List<Any>, self: Term.Self): FieldDefinition? {
-        // A rule of a kind stands at kinds[i], in a state, a mark or an effect
+    /** A rule or a readout of a kind stands at kinds[i], in a state, a mark, an effect or its readout: `self` is a stage of that kind. */
+    override suspend fun selfKeys(root: JSONObject, path: List<Any>): SelfTerms.SelfKeys? {
         if (path.size < 2 || path[0] != PathGrammar.KINDS) return null
         val kind = grammar.kinds.getOrNull(path[1] as? Int ?: return null) ?: return null
-        val field = PathSelf.fieldOf(self.key, kind, own)
-        // Links of a type, named by it: « links “Required” »
-        return self.type?.let { type -> field?.copy(displayName = own("phrase_links_of").format(field.displayName, grammar.linkTypes.firstOrNull { it.key == type }?.name ?: type)) } ?: field
+        return PathSelf.keys(kind, grammar.linkTypes, own)
     }
 }

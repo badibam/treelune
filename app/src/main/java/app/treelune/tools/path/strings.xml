@@ -269,10 +269,26 @@
     <string name="view_moves">Its moves</string>
     <string name="phrase_links_of">%1$s “%2$s”</string>
     <string name="field_readout">Readout</string>
-    <string name="schema_readout">A readout computed on each stage of the kind, its values read with self (“{done} / {total}”): its short form under the stage\'s name, its gauge at the bottom of its box. It never says the colour, which the state gives.</string>
+    <string name="schema_readout">A readout computed on each stage of the kind, its values read with self (“{done} / {total}”): its short form under the stage\'s name, its gauge at the bottom of its box. A value may be a field of the stage\'s plan, {\"self\": \"cap\"}, beside the readings (“{done} / {cap}”, a gauge “done / cap”). It never says the colour, which the state gives.</string>
     <string name="schema_readout_core">Its short form, the values written {name}: “{done} / {total}”.</string>
     <string name="path_check_readout_value">A value of the readout of %1$s lacks its name or its term.</string>
     <string name="path_check_readout_twice">Two values of the readout of %1$s are called “%2$s”.</string>
     <string name="path_check_readout_name">The readout of %1$s writes “%2$s”, which none of its values is called. Its values: %3$s.</string>
     <string name="path_check_readout_gauge">The gauge of the readout of %1$s does not read: %2$s.</string>
+    <string name="self_element">This stage</string>
+    <string name="self_id">Id</string>
+    <string name="self_name">Name</string>
+    <string name="self_kind">Kind</string>
+    <string name="self_parent">Parent stage</string>
+    <string name="self_position">Position</string>
+    <string name="self_previous">Stage before</string>
+    <string name="self_siblings">Sibling stages</string>
+    <string name="self_content">Content</string>
+    <string name="self_links">Links</string>
+    <string name="self_state">State</string>
+    <string name="self_since">State since</string>
+    <string name="self_last_move">Last move</string>
+    <string name="self_last_move_at">Date of the last move</string>
+    <string name="self_run_start">Start of the run</string>
+    <string name="self_run_end">End of the run</string>
 </resources>

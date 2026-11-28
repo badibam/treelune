@@ -269,10 +269,26 @@
     <string name="view_moves">Ses mouvements</string>
     <string name="phrase_links_of">%1$s « %2$s »</string>
     <string name="field_readout">Repère</string>
-    <string name="schema_readout">Un repère calculé sur chaque étape de la sorte, ses valeurs lues avec self (« {done} / {total} ») : sa forme courte sous le nom de l\'étape, sa jauge en bas de sa boîte. Il ne dit jamais la couleur, que donne l\'état.</string>
+    <string name="schema_readout">Un repère calculé sur chaque étape de la sorte, ses valeurs lues avec self (« {done} / {total} ») : sa forme courte sous le nom de l\'étape, sa jauge en bas de sa boîte. Une valeur peut être un champ du plan de l\'étape, {\"self\": \"cap\"}, à côté des lectures (« {done} / {cap} », une jauge « done / cap »). Il ne dit jamais la couleur, que donne l\'état.</string>
     <string name="schema_readout_core">Sa forme courte, les valeurs écrites {nom} : « {done} / {total} ».</string>
     <string name="path_check_readout_value">Une valeur du repère de %1$s n\'a pas son nom ou son terme.</string>
     <string name="path_check_readout_twice">Deux valeurs du repère de %1$s s\'appellent « %2$s ».</string>
     <string name="path_check_readout_name">Le repère de %1$s écrit « %2$s », qu\'aucune de ses valeurs ne porte. Ses valeurs : %3$s.</string>
     <string name="path_check_readout_gauge">La jauge du repère de %1$s ne se lit pas : %2$s.</string>
+    <string name="self_element">Cette étape</string>
+    <string name="self_id">Identifiant</string>
+    <string name="self_name">Nom</string>
+    <string name="self_kind">Sorte</string>
+    <string name="self_parent">Étape parente</string>
+    <string name="self_position">Position</string>
+    <string name="self_previous">Étape d\'avant</string>
+    <string name="self_siblings">Étapes sœurs</string>
+    <string name="self_content">Contenu</string>
+    <string name="self_links">Liens</string>
+    <string name="self_state">État</string>
+    <string name="self_since">État depuis</string>
+    <string name="self_last_move">Dernier mouvement</string>
+    <string name="self_last_move_at">Date du dernier mouvement</string>
+    <string name="self_run_start">Début du passage</string>
+    <string name="self_run_end">Fin du passage</string>
 </resources>

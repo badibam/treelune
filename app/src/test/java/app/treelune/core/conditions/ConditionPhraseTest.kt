@@ -40,7 +40,7 @@ class ConditionPhraseTest {
     @Test
     fun `nested pieces are bracketed, the thing judged named, a constant read as its field`() = runBlocking {
         val text = ConditionPhrase.text(phrase.of(rule))
-        val stages = "this tool › Its stages where id is one of links “Required” of the stage judged"
+        val stages = "this tool › Its stages where id is one of Links “Required” of the stage judged"
         assertEquals("all of: count of [$stages, and state is one of Done] = count of [$stages]; count of [$stages] > 0", text)
     }
 

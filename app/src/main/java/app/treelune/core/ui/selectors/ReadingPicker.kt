@@ -38,8 +38,11 @@ private val DraftSaver: Saver<SelectionDraft?, String> = Saver(
  * @property emptyPeriod What no period means there, said under the period; null for none: the
  *   whole history
  * @property perEntry Whether a formula computed in each entry is offered (a variable's term)
+ * @property self What `self` reaches there, the element the context computes for (a Path's stage
+ *   in its rules and readouts); null where there is none, and `self` is not offered
  */
-data class ReadingContext(val reference: String, val emptyPeriod: String? = null, val perEntry: Boolean = true)
+data class ReadingContext(val reference: String, val emptyPeriod: String? = null, val perEntry: Boolean = true,
+                          val self: app.treelune.core.terms.SelfTerms.SelfKeys? = null)
 
 /**
  * The Lecture brick's selector (docs/BRICKS.md): a selection of a tool's entries (SelectionPicker),

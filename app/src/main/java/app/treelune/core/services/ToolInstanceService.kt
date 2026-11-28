@@ -756,6 +756,8 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
         val sources = toolType.conditionSources(app.treelune.core.conditions.AppConditionSources(context, toolType.getRowFields()), JSONObject(configJson), context)
         return app.treelune.core.conditions.ConditionCheck(sources) { s.shared(it) }
             .refuse(nodes, JSONObject(configJson))
+            // A term standing as self reads a value its context declares (ConfigTerms)
+            ?: app.treelune.core.terms.ConfigTerms.refuseSelf(nodes, JSONObject(configJson), sources) { s.shared(it) }
             // A file's term follows one entry's file field (ConfigTerms)
             ?: app.treelune.core.terms.ConfigTerms.refuseFiles(nodes, JSONObject(configJson), context, s)
             // A selection's order names fields of its tool, a trigger's has none (ConfigSorts)
