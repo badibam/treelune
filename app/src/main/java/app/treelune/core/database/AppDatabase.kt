@@ -116,7 +116,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 125
+        const val VERSION = 126
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2363,6 +2363,28 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** The connector's data threshold at the former default lowered: see ExternalAccessDataAtV126. */
+        private val MIGRATION_125_126 = object : ConnectionMigration(125, 126) {
+            override fun migrate(database: MigrationDatabase) {
+                val category = app.treelune.core.database.entities.AppSettingCategories.EXTERNAL_ACCESS
+                database.query("SELECT settings FROM app_settings_categories WHERE category = ?", arrayOf<Any?>(category)).use { cursor ->
+                    if (!cursor.moveToFirst()) {
+                        LogManager.database("MIGRATION 125->126: no external access settings stored, the defaults are written on first read", "INFO")
+                        return
+                    }
+                    // Settings that cannot be read stay as they are; reading them then fails with the reason
+                    try {
+                        val settings = app.treelune.core.versioning.ExternalAccessDataAtV126.rewrite(category, org.json.JSONObject(cursor.getString(0)))
+                        database.execSQL("UPDATE app_settings_categories SET settings = ? WHERE category = ?", arrayOf<Any?>(settings.toString(), category))
+                    } catch (e: Exception) {
+                        LogManager.database("MIGRATION 125->126: external access settings left as they were: ${e.message}", "ERROR", e)
+                        return
+                    }
+                }
+                LogManager.database("MIGRATION 125->126: the connector's data threshold at the former default lowered", "INFO")
+            }
+        }
+
         /** A variable's tile lays its values by halves or on the whole width: its column `item_width`, none set. */
         private val MIGRATION_124_125 = object : ConnectionMigration(124, 125) {
             override fun migrate(database: MigrationDatabase) {
@@ -3828,7 +3850,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_121_122,
                     MIGRATION_122_123,
                     MIGRATION_123_124,
-                    MIGRATION_124_125
+                    MIGRATION_124_125,
+                    MIGRATION_125_126
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the

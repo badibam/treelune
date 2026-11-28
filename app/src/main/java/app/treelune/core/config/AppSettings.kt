@@ -137,7 +137,7 @@ object AppSettings {
      */
     const val MCP_MAX_DATA_CHARS = "max_data_chars"
     val MCP_DATA_RANGE = IntProgression.fromClosedRange(10_000, 500_000, 10_000)
-    const val MCP_MAX_DATA_CHARS_DEFAULT = 200_000
+    const val MCP_MAX_DATA_CHARS_DEFAULT = 90_000
 
     /** The setting under which the theme's interface sounds play. */
     const val UI_SOUNDS = "sounds"

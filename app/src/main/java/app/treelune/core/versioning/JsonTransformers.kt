@@ -166,6 +166,7 @@ object JsonTransformers {
                     83 -> ExternalAccessDataAtV84.rewrite(category, transformed)
                     97 -> if (category == AppSettingCategories.AI_LIMITS) AILimitsAtV98.rewrite(transformed) else transformed
                     106 -> RoutinesAtV107.settings(category, transformed.toString())?.let { JSONObject(it) } ?: transformed
+                    125 -> ExternalAccessDataAtV126.rewrite(category, transformed)
                     // Example future migration:
                     // 10 -> migrateAppConfigFrom10To11(transformed)
                     else -> transformed // No migrations
