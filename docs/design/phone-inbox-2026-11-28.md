@@ -8,7 +8,7 @@ Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, d
 2. Le retour d'un utilisateur sur la 0.9.12, ce qui restait après la réponse à son premier retour (`write_plan`, `record` sur un plan vide, `AVERAGE`, `app_context`, identifiants courts étant réglés ou expliqués) :
    1. Le « + » d'un Suivi à un seul raccourci qui note ce raccourci — absorbé par 2.2.
    2. Une action par défaut, une case unique qui agit sur la tuile d'une zone — décidé.
-   3. Des widgets Android — en cours.
+   3. Des widgets Android — décidé pour la v1.
    4. `UPDATE_ZONE` qui refuse `tile_pieces` et `tile_pieces_icons` — pas encore discuté.
    5. `DemoContentTest` « every tool type » qui échoue sur la 0.9.12 — pas encore discuté.
    6. L'ordre des tuiles d'un groupe par le connecteur — pas encore discuté.
@@ -146,6 +146,12 @@ La demande : un widget compteur, l'icône d'un Suivi et son compte du jour, qu'u
 - Sa création : un appui long sur l'écran d'accueil, « Widgets », Treelune, le widget glissé à sa place ; Android ouvre alors l'écran de réglage du widget dans l'app (déclaré dans le manifeste), qui écrit la ligne à la validation, Android retirant le widget sur une annulation ; un appui long sur le widget, « Réglages », le rouvre (Android 12 et au-delà). Étape suivante, hors v1 : un bouton « Sur l'écran du téléphone » sur la page d'un outil, qui demande au lanceur un widget déjà réglé (`requestPinAppWidget`), un confort que certains lanceurs ne prennent pas.
 - Une pièce dont la chose est supprimée ne se dessine plus, la liste n'étant pas nettoyée, pour qu'annuler la suppression la ramène, comme sur la tuile d'une zone (`TilePieces`) ; un widget dont toutes les pièces ont disparu dit « Plus rien à montrer », et un toucher ouvre ses réglages. Un widget retiré de l'écran efface sa ligne (le système prévient l'app).
 - Hors des sauvegardes et des parties : un numéro de widget n'a de sens que pour le lanceur de ce téléphone, que quitte toute réinstallation ; une sauvegarde restaurée sur le même téléphone laisse la table telle quelle, les identifiants des choses gardés, ses widgets continuant. À vérifier en codant : qu'une restauration (`BackupService`) ne vide que les tables qu'elle liste. L'IA et le connecteur ne voient pas les widgets, que seul un geste sur le lanceur pose.
+- La disposition suit la forme que l'utilisateur donne au widget, sans réglage : plus large que haut, une rangée ; plus haut que large, une colonne ; un carré de plus d'une case, une grille ligne par ligne, comme une tuile de zone repliée en rangées de deux (`folds`). Une paire prend deux cases dans ce sens ; ce qui ne tient pas n'est pas montré, les premières pièces d'abord. Bornes déclarées : de 1×1 à la largeur de l'écran.
+
+### À vérifier en codant
+
+- Qu'une routine se lance par le dispatcher sans écran.
+- Qu'une restauration (`BackupService`) ne vide que les tables qu'elle liste ; sinon, la table `widgets` exclue nommément.
 
 ## 2.4. `UPDATE_ZONE` refuse les pièces de la tuile
 
