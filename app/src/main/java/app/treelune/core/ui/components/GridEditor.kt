@@ -123,7 +123,7 @@ class GridEditor internal constructor(
     /** Whether the tile touched stands in a hidden part, where its button shows it rather than hides it. */
     val selectedHidden: Boolean get() = section.value?.let { app.treelune.core.grid.Section.ofKey(it).hidden } ?: false
 
-    /** The tile touched sent at once to the end of its group's hidden part, or back to the end of its group's grid when it is hidden. */
+    /** The tile touched sent at once to the first place free in its group's hidden part (Grid.settle), or back to the end of its group's grid when it is hidden. */
     fun hideOrShow() {
         val key = section.value ?: return
         val id = selected.value ?: return
@@ -133,7 +133,9 @@ class GridEditor internal constructor(
         val target = (if (from.hidden) from.shown else from.hiding).key
         val tile = places.single { it.id == id }
         val oneColumn = app.treelune.core.themes.CurrentTheme.oneColumn
-        val arrived = Grid.arrive(touched[target] ?: stored(target), id, Grid.Size(tile.width, tile.height))
+        // Hidden, at the first place free in the hidden part; shown, at the end of its group's grid
+        val size = Grid.Size(tile.width, tile.height)
+        val arrived = (touched[target] ?: stored(target)).let { if (from.hidden) Grid.arrive(it, id, size) else Grid.settle(it, id, size) }
         section.value = target
         draft.value = encode(touched + mapOf(key to Grid.exit(places, id, oneColumn), target to arrived))
     }

@@ -56,6 +56,18 @@ class GridTest {
     }
 
     @Test
+    fun aSettlingTile_takesTheFirstHoleThatHoldsIt_elseARowOfItsOwn() {
+        // A hole of one cell at (3, 0), one of two cells at (2, 1)
+        val tiles = listOf(Tile("a", 0, 0, 3, 1), Tile("b", 0, 1, 2, 1))
+        assertEquals(3 to 0, places(Grid.settle(tiles, "c", icon))["c"])
+        assertEquals(2 to 1, places(Grid.settle(tiles, "c", minimal))["c"])
+        // A tile two rows tall finds no room in rows it does not take: a row opens at the bottom
+        assertEquals(0 to 2, places(Grid.settle(tiles, "c", condensed))["c"])
+        assertEquals(0 to 2, places(Grid.settle(tiles, "c", line))["c"])
+        assertEquals(0 to 0, places(Grid.settle(emptyList(), "c", icon))["c"])
+    }
+
+    @Test
     fun aLeavingTile_leavesAHole_andARowLeftEmptyCloses() {
         val tiles = listOf(Tile("a", 0, 0, 2, 1), Tile("b", 2, 0, 2, 1), Tile("c", 0, 1, 4, 1), Tile("d", 0, 2, 1, 1))
         // b leaves a hole beside a

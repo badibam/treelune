@@ -40,6 +40,20 @@ object Grid {
     fun arrive(tiles: List<Tile>, id: String, size: Size): List<Tile> =
         tiles + Tile(id, 0, rowCount(tiles), size.width, size.height)
 
+    /**
+     * A tile arriving at the first place free for it in reading order (row by row, left to right),
+     * among the rows the grid already takes; at the bottom on a row of its own when none holds it
+     * ([arrive]). A tile hidden or shown from a grid's edit mode arrives so: no row is opened
+     * while a hole holds it.
+     */
+    fun settle(tiles: List<Tile>, id: String, size: Size): List<Tile> {
+        for (row in 0..rowCount(tiles) - size.height) for (column in 0..COLUMNS - size.width) {
+            val placed = Tile(id, column, row, size.width, size.height)
+            if (tiles.none { it.overlaps(placed) }) return tiles + placed
+        }
+        return arrive(tiles, id, size)
+    }
+
     /** Tile [id] leaving the grid: its cells are left empty, a row left empty closes. */
     fun leave(tiles: List<Tile>, id: String): List<Tile> =
         closeEmptyRows(tiles.filter { it.id != id })
