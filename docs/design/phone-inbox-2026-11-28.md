@@ -14,7 +14,7 @@ Les items de la section « En provenance du tel » de `TODO.md` au 2026-11-28, d
    6. L'ordre des tuiles d'un groupe par le connecteur — fait.
    7. Une lecture de Parcours qui affiche un champ du plan — pas encore discuté.
    8. `zone_contents` sans zone, trop long — pas encore discuté.
-   9. Une liste d'accès vide sur une routine — pas encore discuté.
+   9. Une liste d'accès vide sur une routine — vérifié, déjà écrit partout.
    10. Robolectric en local sur macOS — pas encore discuté.
 
 ## 1. Une Séance en attente qui bloque les autres
@@ -179,7 +179,9 @@ La demande : environ 96 000 caractères, comme l'ancien `app_context` ; la même
 
 ## 2.9. Une liste d'accès vide sur une routine
 
-La demande : confirmer qu'une liste vide veut dire « aucune restriction », et l'écrire dans la doc. Non vérifié. Pas encore discuté.
+La demande : confirmer qu'une liste vide veut dire « aucune restriction », et l'écrire dans la doc.
+
+Vérifié le 2026-11-28 : une liste vide veut dire tout atteindre, et c'est le défaut (`AccessMask.open`). C'est déjà écrit dans le code, dans `docs/AI.md` (« empty by default: everything is reached »), dans `CREATE_ROUTINE` (« Empty or left out, everything ») et sur l'écran (« Empty: it may do anything »). Rien à faire ; la réponse est à donner à l'utilisateur.
 
 ## 2.10. Robolectric en local sur macOS
 
