@@ -206,3 +206,17 @@ Vérifié le 2026-11-28 : une liste vide veut dire tout atteindre, et c'est le d
 La demande : `libsqliteJni.so` est compilé pour Linux, d'où une `UnsatisfiedLinkError` ; ça ne gêne que pour lancer les tests sur un Mac.
 
 Le build prenait en dur la version Linux x64 du SQLite des tests, que le paquet `sqlite-bundled-jvm` fournit pour chaque plateforme (Linux et macOS en x64 et arm64, Windows x64). Fait : `app/build.gradle.kts` la choisit selon le système et le processeur de l'ordinateur, une plateforme absente faisant échouer le build en la nommant. Vu tourner sur Linux x64 seulement ; macOS reste à essayer par qui l'a signalé.
+
+## 3. Le sélecteur des pièces
+
+Demande de l'utilisateur (2026-11-28) : le sélecteur des pièces d'une tuile devrait montrer le type de chaque élément et son icône, et réutiliser le sélecteur d'éléments existant.
+
+### Ce qui existe
+
+L'éditeur des pièces (`TilePiecesEditor`) liste les pièces choisies avec leur icône et leur nom, sans leur type ; il en ajoute une par une liste de noms seuls (`UI.FormSelection`), sans icône ni type. Le navigateur des choses (`ThingBrowser`, la brique Chose) montre chaque ligne avec son icône, son nom et un détail, zone par zone et groupe par groupe ; mais ses sortes (`ReferenceKind` : l'app, une zone, un outil, une entrée, une variable, un événement) n'ont ni la Tâche, ni la routine, ni le repère.
+
+### Décisions actées
+
+- La brique Chose gagne trois sortes, la Tâche, la routine et le repère : `ReferenceKind`, la liste du navigateur (`references.choices`), le nom d'une chose supprimée (`references.names`). Chaque usage déclarant ses sortes (`ReferenceTarget.kinds`), un champ Référence ou un pointeur ne les voit pas tant qu'on ne le décide pas.
+- L'éditeur des pièces choisit par `ThingBrowser`, borné aux sortes d'une pièce, et à sa zone pour la tuile d'une zone, à toute l'app pour un widget (2.3) : une ligne montre l'icône, le nom et le type.
+- À vérifier en codant : que le détail d'une ligne du navigateur dise déjà le type (« Suivi », « Note ») ; sinon il l'ajoute.
