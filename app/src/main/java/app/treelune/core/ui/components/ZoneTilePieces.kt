@@ -1,9 +1,7 @@
 package app.treelune.core.ui.components
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
@@ -107,29 +105,39 @@ fun stripPieces(size: TileSize, pieces: List<ListedPiece>, zoneId: String): List
 }
 
 /**
- * The body of a zone's tile with text, in [room] (ZoneTileBody): each piece as its own tile without
- * its frame — in text a line, a condensed tile or a minimal one; in [icons] its icon, or its icon
- * and its second cell side by side, around the header's place when [besideHeader] —, on the body's grid of cells, each row a
- * share of the body (or a row of the grid and the gap after it when the tile follows its content, as a
- * fixed body's share holds the gaps it spans), each row under the
- * rule across the whole body (UI.TileRule), the first parting it from the zone's header; « +N » at the last place when some do not fit.
+ * The inside of a zone's tile with text, in [room] (ZoneTileBody): its [header] on its first row,
+ * and each piece as its own tile without its frame — in text a line, a condensed tile or a minimal
+ * one; in [icons] its icon, or its icon and its second cell side by side, around the header's place
+ * when [besideHeader] —, on the grid of cells under it; « +N » at the last place when some do not fit.
+ * The rows are bands of equal size between the tile's seen edges (ZoneTileBody.bands,
+ * ThemeContract.zoneTileInsets): a fixed tile's height cut into as many; a tile that follows its
+ * content as tall as its bands, each a row of the grid and the gap after it. Each row that holds a
+ * piece is under the rule across the whole inside (UI.TileRule), the first parting it from the header.
  */
 @Composable
-fun ZonePiecesBody(room: TileSize.Room, pieces: List<ListedPiece>, zoneId: String, icons: Boolean, besideHeader: Boolean) {
-    if (pieces.isEmpty()) return
+fun ZonePiecesBody(room: TileSize.Room, pieces: List<ListedPiece>, zoneId: String, icons: Boolean, besideHeader: Boolean, header: @Composable () -> Unit) {
     val pairs = pieces.map { paired(it) }
     val plan = remember(room, pieces.map { it.form }, pairs, icons, besideHeader) {
         if (icons) ZoneTileBody.icons(room, pairs, besideHeader) else ZoneTileBody.plan(room, pieces.map { it.summary })
     }
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val gridRow = with(LocalDensity.current) { LocalGridRow.current.roundToPx() } + app.treelune.core.themes.CurrentTheme.current.gridRowGapPx()
-    // A rule at the top of each row that holds a piece, across the whole body (UI.TileRule): the
-    // first parting it from the zone's header; none on the header's own row
+    val density = LocalDensity.current
+    val theme = app.treelune.core.themes.CurrentTheme.current
+    val pitch = with(density) { LocalGridRow.current.roundToPx() } + theme.gridRowGapPx()
+    val insets = theme.zoneTileInsets()
+    val before = with(density) { insets.calculateTopPadding().roundToPx() }
+    val after = with(density) { insets.calculateBottomPadding().roundToPx() }
+    // The header's band is the first; the pieces' rows start under it, or on it beside the header
+    val shift = if (besideHeader) 0 else 1
     val places = plan.placed + listOfNotNull(plan.morePlace)
-    val ruled = places.map { it.row }.filter { it > 0 || plan.reserved == null }.distinct().sorted()
+    // A rule at the top of each band that holds a piece, the header's excepted
+    val ruled = places.map { it.row + shift }.filter { it > 0 }.toSet()
+    // One rule for each band but the first, measured for its thickness even where none is drawn
+    val rules = (maxOf(room.rows ?: 0, plan.rows) + shift - 1).coerceAtLeast(0)
     Layout(
         content = {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { header() }
             plan.placed.forEach { place ->
                 val piece = pieces[place.id.toInt()]
                 key(piece.tile.id) {
@@ -148,27 +156,29 @@ fun ZonePiecesBody(room: TileSize.Room, pieces: List<ListedPiece>, zoneId: Strin
                     UI.Text(s.shared("tile_more").format(plan.more), TextType.CAPTION, maxLines = 1)
                 }
             }
-            ruled.forEach { _ -> UI.TileRule() }
+            repeat(rules) { UI.TileRule() }
         }
     ) { measurables, constraints ->
-        val rows = room.rows
-        val rowPx = if (rows != null && constraints.hasBoundedHeight) constraints.maxHeight / rows else gridRow
+        val fixed = room.rows != null && constraints.hasBoundedHeight
+        val count = (if (fixed) room.rows!! else plan.rows) + shift
         val cellPx = constraints.maxWidth / room.width
-        val rules = measurables.drop(places.size).map { it.measure(Constraints.fixedWidth(constraints.maxWidth)) }
-        val ruleHeight = rules.firstOrNull()?.height ?: 0
-        // A place on a ruled row starts under its rule, its height shortened by as much
-        val placeables = measurables.take(places.size).mapIndexed { i, measurable ->
+        val rulePlaceables = measurables.drop(1 + places.size).map { it.measure(Constraints.fixedWidth(constraints.maxWidth)) }
+        val rule = rulePlaceables.firstOrNull()?.height ?: 0
+        val length = if (fixed) constraints.maxHeight else ZoneTileBody.followingLength(count, pitch, before, after, rule)
+        val bands = ZoneTileBody.bands(length, count, before, after, rule)
+        val headerWidth = if (besideHeader) TileSize.HALF * cellPx else constraints.maxWidth
+        val headerPlaceable = measurables[0].measure(Constraints.fixed(headerWidth, (bands[0].end - bands[0].start).coerceAtLeast(0)))
+        // A place spans its bands, from the first's content to the last's
+        val placeables = measurables.subList(1, 1 + places.size).mapIndexed { i, measurable ->
             val place = places[i]
-            val under = if (place.row in ruled) ruleHeight else 0
-            measurable.measure(Constraints.fixed(place.width * cellPx, (place.height * rowPx - under).coerceAtLeast(0)))
+            val first = bands[place.row + shift]
+            val last = bands[place.row + shift + place.height - 1]
+            measurable.measure(Constraints.fixed(place.width * cellPx, (last.end - first.start).coerceAtLeast(0)))
         }
-        val height = if (rows != null && constraints.hasBoundedHeight) constraints.maxHeight else plan.rows * rowPx
-        layout(constraints.maxWidth, height) {
-            placeables.forEachIndexed { i, placeable ->
-                val under = if (places[i].row in ruled) ruleHeight else 0
-                placeable.place(places[i].column * cellPx, places[i].row * rowPx + under)
-            }
-            rules.forEachIndexed { i, rule -> rule.place(0, ruled[i] * rowPx) }
+        layout(constraints.maxWidth, length) {
+            headerPlaceable.place(0, bands[0].start)
+            placeables.forEachIndexed { i, placeable -> placeable.place(places[i].column * cellPx, bands[places[i].row + shift].start) }
+            ruled.forEach { band -> rulePlaceables[band - 1].place(0, bands[band].rule!!) }
         }
     }
 }

@@ -192,6 +192,12 @@ object InkTheme : ThemeContract {
     override fun tileFrame(tileSize: TileSize): Dp =
         if (tileSize.inIcons) inkSize().dp(8f) else inkSize().dp(TILE_PAD)
 
+    /** The wash's edge, which bleeds half a gap beyond the tile's box (Tile). */
+    @Composable
+    override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = with(androidx.compose.ui.platform.LocalDensity.current) {
+        androidx.compose.foundation.layout.PaddingValues(horizontal = inkSize().dp(TILE_SIDE) + (gridColumnGapPx() / 2f).toDp(), vertical = tileFrame(TileSize.of(2, 2)) + (gridRowGapPx() / 2f).toDp())
+    }
+
     @Composable
     override fun spacing(spacing: Spacing): Dp = (
         when (spacing) {

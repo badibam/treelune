@@ -199,6 +199,10 @@ object CosyTheme : ThemeContract {
         }
     )
 
+    /** The raised face's padding around its content (Tile). */
+    @Composable
+    override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(tileFrame(TileSize.of(2, 2)))
+
     @Composable
     override fun spacing(spacing: Spacing): Dp = (
         when (spacing) {

@@ -1,6 +1,7 @@
 package app.treelune.core.look
 
 import app.treelune.core.grid.Grid
+import kotlin.math.roundToInt
 
 /**
  * Where a zone's pieces go on its tile with text (docs/design/icon-tiles.md, « En taille à texte »),
@@ -88,6 +89,30 @@ object ZoneTileBody {
         }
         return placed
     }
+
+    /**
+     * A band of a zone's tile (bands), in its content's coordinates: where its content starts and
+     * ends, and where the rule above it starts (null for the first).
+     */
+    data class Band(val rule: Int?, val start: Int, val end: Int)
+
+    /**
+     * [count] bands of equal size across a zone's tile, whose content is [length] long and whose
+     * seen edges stand [before] and [after] beyond it (ThemeContract.zoneTileInsets), parted by
+     * rules [rule] thick: each band as large between its edges, its content kept as far from them
+     * as the tile's is from its own. The last band's content ends at [length].
+     */
+    fun bands(length: Int, count: Int, before: Int, after: Int, rule: Int): List<Band> {
+        val size = (length + before + after - (count - 1) * rule).toFloat() / count
+        return (0 until count).map { k ->
+            // Where the band starts, after its rule, the first at the tile's seen edge
+            val top = k * (size + rule) - before
+            Band(if (k == 0) null else (top - rule).roundToInt(), (top + before).roundToInt(), (top + size - after).roundToInt())
+        }
+    }
+
+    /** The content's length of [count] bands each [pitch] long with its rule, as a tile that follows its content has them ([bands]). */
+    fun followingLength(count: Int, pitch: Int, before: Int, after: Int, rule: Int): Int = count * pitch - rule - before - after
 
     private const val MORE = "more"
 

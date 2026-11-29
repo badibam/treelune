@@ -120,6 +120,10 @@ object DefaultTheme : ThemeContract {
         else -> 12.dp
     }
 
+    /** The card's padding around its content (ZoneCardContainer). */
+    @Composable
+    override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(12.dp)
+
     @Composable
     override fun spacing(spacing: app.treelune.core.ui.Spacing): Dp = when (spacing) {
         app.treelune.core.ui.Spacing.XS -> 4.dp

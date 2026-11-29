@@ -194,6 +194,12 @@ object MetroTheme : ThemeContract {
     override fun tileFrame(tileSize: TileSize): Dp =
         if (tileSize.inIcons) metroSize().dp(8f) else metroSize().dp(TILE_LINE + 4f)
 
+    /** Under the line at the head, what the frame keeps beyond it; the panel's own edge on the other sides (Tile). */
+    @Composable
+    override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = metroSize().let { size ->
+        androidx.compose.foundation.layout.PaddingValues(start = size.dp(10f), end = size.dp(10f), top = tileFrame(TileSize.of(2, 2)) - metroStroke(TILE_LINE), bottom = size.dp(4f))
+    }
+
     @Composable
     override fun spacing(spacing: Spacing): Dp = (
         when (spacing) {

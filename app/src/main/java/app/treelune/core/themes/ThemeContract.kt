@@ -109,6 +109,16 @@ interface ThemeContract {
     fun tileFrame(tileSize: TileSize): Dp
 
     /**
+     * On each side, the room between a zone's tile content (ZoneCardContainer) and the edge one
+     * sees of the tile: its frame's line, its rule, or its own edge where nothing is drawn. The
+     * inside of a zone's tile is cut into bands of equal size between these edges, each band
+     * keeping as much room inside (ZonePiecesBody). A frame drawn in a cell of its own, as a tile's
+     * rule is (the retro's), counts as a rule: no room.
+     */
+    @Composable
+    fun zoneTileInsets(): PaddingValues
+
+    /**
      * The size of a named space (UI.Space). Composable, as a size in whole cells depends on the
      * screen's density.
      */

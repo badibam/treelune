@@ -202,6 +202,16 @@ object RetroTheme : ThemeContract {
     @Composable
     override fun tileFrame(tileSize: TileSize): Dp = retroGrid().cells(1)
 
+    /**
+     * The frame stands in a cell of its own around the content, its line (its border) at the top
+     * of its cell as a tile's rule's is (TileRule): no room above nor on the sides. Its bottom
+     * row's line is at the bottom of its cell, whose ground above it is the last band's.
+     */
+    @Composable
+    override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = retroGrid().let { grid ->
+        androidx.compose.foundation.layout.PaddingValues(bottom = grid.dp(RetroGrid.CELL - RetroGrid.BORDER))
+    }
+
     /** Every space a whole number of cells: the three small ones and the page's edge one cell, then two, then three. */
     @Composable
     override fun spacing(spacing: Spacing): Dp = retroGrid().steady(

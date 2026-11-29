@@ -196,6 +196,10 @@ object SwissTheme : ThemeContract {
     override fun tileFrame(tileSize: TileSize): Dp =
         if (tileSize.inIcons) swissSize().dp(8f) else swissSize().dp(TILE_RULE + 8f)
 
+    /** Under the top rule, what the frame keeps beyond it; nothing drawn on the other sides (Tile). */
+    @Composable
+    override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(top = tileFrame(TileSize.of(2, 2)) - swissStroke(TILE_RULE))
+
     @Composable
     override fun spacing(spacing: Spacing): Dp = (
         when (spacing) {

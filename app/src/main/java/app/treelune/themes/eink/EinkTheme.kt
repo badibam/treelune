@@ -188,6 +188,10 @@ object EinkTheme : ThemeContract {
     @Composable
     override fun tileFrame(tileSize: TileSize): Dp = einkSize().dp(FRAME + 8f)
 
+    /** Inside the outline, what the frame keeps beyond it (Tile). */
+    @Composable
+    override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(tileFrame(TileSize.of(2, 2)) - einkStroke(FRAME))
+
     @Composable
     override fun spacing(spacing: Spacing): Dp = (
         when (spacing) {

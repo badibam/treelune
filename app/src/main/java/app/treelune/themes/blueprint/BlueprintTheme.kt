@@ -200,6 +200,12 @@ object BlueprintTheme : ThemeContract {
     override fun tileFrame(tileSize: TileSize): Dp =
         if (tileSize.inIcons) blueprintSize().dp(8f) else blueprintSize().dp(6f)
 
+    /** The sketched frame, on each side (Tile). */
+    @Composable
+    override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = blueprintSize().let { size ->
+        androidx.compose.foundation.layout.PaddingValues(start = size.dp(10f), end = size.dp(10f), top = tileFrame(TileSize.of(2, 2)), bottom = size.dp(4f))
+    }
+
     @Composable
     override fun spacing(spacing: Spacing): Dp = (
         when (spacing) {

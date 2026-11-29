@@ -197,6 +197,12 @@ object PaperTheme : ThemeContract {
     override fun tileFrame(tileSize: TileSize): Dp =
         paperSize().dp(if (tileSize.inIcons) 8f else 6f)
 
+    /** The sheet's own edge, on each side (Tile). */
+    @Composable
+    override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = paperSize().let { size ->
+        androidx.compose.foundation.layout.PaddingValues(start = size.dp(10f), end = size.dp(10f), top = tileFrame(TileSize.of(2, 2)), bottom = size.dp(4f))
+    }
+
     @Composable
     override fun spacing(spacing: Spacing): Dp = (
         when (spacing) {
