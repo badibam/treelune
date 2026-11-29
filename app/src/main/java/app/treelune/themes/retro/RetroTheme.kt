@@ -204,12 +204,14 @@ object RetroTheme : ThemeContract {
 
     /**
      * The frame stands in a cell of its own around the content, its line (its border) at the top
-     * of its cell as a tile's rule's is (TileRule): no room above nor on the sides. Its bottom
-     * row's line is at the bottom of its cell, whose ground above it is the last band's.
+     * of its cell as a tile's rule's is (TileRule), at the left of its cell as a rule between
+     * columns' is (TileColumnRule): no room above nor at the start. Its bottom row's line is at the
+     * bottom of its cell and its right side's at the right of its own, whose ground before them is
+     * the last band's.
      */
     @Composable
     override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = retroGrid().let { grid ->
-        androidx.compose.foundation.layout.PaddingValues(bottom = grid.dp(RetroGrid.CELL - RetroGrid.BORDER))
+        androidx.compose.foundation.layout.PaddingValues(end = grid.dp(RetroGrid.CELL - RetroGrid.BORDER), bottom = grid.dp(RetroGrid.CELL - RetroGrid.BORDER))
     }
 
     /** Every space a whole number of cells: the three small ones and the page's edge one cell, then two, then three. */
@@ -480,8 +482,10 @@ object RetroTheme : ThemeContract {
         val inner = if (swapped) s.borderOuter else s.borderInner
         BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(grid.cells(1))) {
             val columns = constraints.maxWidth / grid.cellPx + 2
-            // Wider than the room it is given: centred on it, a cell over on each side
-            Box(modifier = Modifier.requiredWidth(with(LocalDensity.current) { (columns * grid.cellPx).toDp() })) {
+            // Wider than the room it is given: centred on it, a cell over on each side; a row up, a
+            // line of text drawing its pieces a row under its top, so that they fill the rule's cell
+            // as a frame's row fills its own (Framed), where a rule between columns crosses it (ColumnRule)
+            Box(modifier = Modifier.requiredWidth(with(LocalDensity.current) { (columns * grid.cellPx).toDp() }).offset(y = -grid.dp(1))) {
                 Line(junctionRow(columns, dark = false), grid.text, outer.srgb, maxLines = 1)
                 Line(junctionRow(columns, dark = true), grid.text, inner.srgb, maxLines = 1)
             }
