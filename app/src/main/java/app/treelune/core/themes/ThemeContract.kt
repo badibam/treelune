@@ -281,6 +281,14 @@ interface ThemeContract {
     fun Divider()
 
     /**
+     * A line parting the rows of a tile's inside, across its whole width (the rows of a zone's
+     * pieces, ZonePiecesBody): the theme's divider by default. A theme whose tile is a frame may
+     * carry it to the frame's sides and join it there (the retro's junctions).
+     */
+    @Composable
+    fun TileRule() = Divider()
+
+    /**
      * The grip at the side of an item of one line of a reorderable list. Only its look: the
      * gesture is the core's (`ReorderableColumn`), which wraps it. As wide as its icon, the text
      * beside it keeping the width; the finger's room is taken in height.

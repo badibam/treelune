@@ -15,6 +15,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -451,6 +452,29 @@ object RetroTheme : ThemeContract {
             val columns = constraints.maxWidth / grid.cellPx
             Line(dividerRow(columns, dark = false), grid.text, s.borderOuter.srgb, maxLines = 1)
             Line(dividerRow(columns, dark = true), grid.text, s.borderInner.srgb, maxLines = 1)
+        }
+    }
+
+    /**
+     * A tile's rows parted as a console menu parts them: the divider carried a cell further on each
+     * hand, onto the frame's sides, which the tile's inside stands a cell in from (Framed), and
+     * joined to them by a junction at each end, its pieces laid over the sides' own pixels.
+     */
+    @Composable
+    override fun TileRule() {
+        val grid = retroGrid()
+        val s = retroSurface
+        // A lifted tile's frame swaps its tones (Framed): its junctions with it
+        val swapped = LocalRetroLifted.current
+        val outer = if (swapped) s.borderInner else s.borderOuter
+        val inner = if (swapped) s.borderOuter else s.borderInner
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(grid.cells(1))) {
+            val columns = constraints.maxWidth / grid.cellPx + 2
+            // Wider than the room it is given: centred on it, a cell over on each side
+            Box(modifier = Modifier.requiredWidth(with(LocalDensity.current) { (columns * grid.cellPx).toDp() })) {
+                Line(junctionRow(columns, dark = false), grid.text, outer.srgb, maxLines = 1)
+                Line(junctionRow(columns, dark = true), grid.text, inner.srgb, maxLines = 1)
+            }
         }
     }
 

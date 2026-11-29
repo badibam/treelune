@@ -39,6 +39,17 @@ private fun frameRow(columns: Int, row: Int, rows: Int, dark: Boolean): String {
 internal fun dividerRow(columns: Int, dark: Boolean): String = piece(Piece.TOP, dark).toString().repeat(columns)
 
 /**
+ * A divider [columns] wide across a frame, its sides included, in one layer: a junction at each
+ * end (the side with the divider leaving it inwards, from U+E029 in Cartouche, the light layer's
+ * two then the dark's), top pieces between them.
+ */
+internal fun junctionRow(columns: Int, dark: Boolean): String {
+    val left = (0xE029 + if (dark) 2 else 0).toChar()
+    val right = (0xE02A + if (dark) 2 else 0).toChar()
+    return left + piece(Piece.TOP, dark).toString().repeat((columns - 2).coerceAtLeast(0)) + right
+}
+
+/**
  * A frame around [content]: a panel on its own ground, its border written in the font's pieces.
  *
  * A frame says "object" (pixel-ui): a card, a tile, a dialog, a button, a message. Its content is

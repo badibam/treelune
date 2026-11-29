@@ -286,6 +286,10 @@ object UI {
     @Composable
     fun Divider() = CurrentTheme.current.Divider()
 
+    /** A line parting the rows of a tile's inside across its whole width, drawn by the theme (ThemeContract.TileRule). */
+    @Composable
+    fun TileRule() = CurrentTheme.current.TileRule()
+
     /**
      * The theme's divider turned a quarter, parting two things side by side over the whole height
      * it is given: each theme's line (its pixels, its torn paper, its brush) without a second
