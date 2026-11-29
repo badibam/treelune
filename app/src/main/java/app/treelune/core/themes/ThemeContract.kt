@@ -91,6 +91,14 @@ interface ThemeContract {
     fun gridRowGapPx(): Int
 
     /**
+     * How far the grid of tiles may reach into the page's margin on each side (GridLayout,
+     * GridWide): its cells counted on that wider width. None by default; a theme whose cells are
+     * whole may take back there what they leave over.
+     */
+    @Composable
+    fun gridReachPx(): Int = 0
+
+    /**
      * The raw resource of the sound that answers [signal] in this theme, or null for silence
      * (UISounds plays it).
      */

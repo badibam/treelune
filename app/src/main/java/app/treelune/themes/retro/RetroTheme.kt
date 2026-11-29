@@ -183,6 +183,14 @@ object RetroTheme : ThemeContract {
     @Composable
     override fun gridRowGapPx(): Int = retroGrid().px(RetroGrid.ROW_GAP)
 
+    /**
+     * The page's margin, a cell: four tiles of whole cells and their three gaps rarely fill the
+     * page's width, the cells left over going to the sides; counted on the screen's whole cells,
+     * the grid gets a cell more per tile where they fit.
+     */
+    @Composable
+    override fun gridReachPx(): Int = with(LocalDensity.current) { spacing(Spacing.EDGE).roundToPx() }
+
     override fun sound(signal: UISignal): Int? = when (signal) {
         UISignal.CONFIRM -> R.raw.retro_confirm
         UISignal.ENTER -> R.raw.retro_enter
@@ -601,7 +609,7 @@ object RetroTheme : ThemeContract {
         // The tile's icon as GridLayout and UI.TileIcon size it, on a page's width: a readout may stand outside any grid
         val screenWidth = Dp(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.toFloat())
         val edge = spacing(Spacing.EDGE)
-        val pageWidth = with(density) { (screenWidth - edge * 2).roundToPx() }
+        val pageWidth = with(density) { (screenWidth - edge * 2).roundToPx() } + 2 * gridReachPx()
         val row = gridRowPx(gridCellPx(pageWidth))
         val tileIconPx = (row - with(density) { tileFrame(TileSize.Icon).roundToPx() }) / 2f
         val zoneUnit = (tileIconPx / grid.px(RetroGrid.ICON)).roundToInt().coerceAtLeast(1) * grid.scale
