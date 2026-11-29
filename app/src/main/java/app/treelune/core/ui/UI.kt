@@ -770,22 +770,36 @@ object UI {
 
     /**
      * [text] on one line at the largest of the theme's text sizes, [cap] the largest allowed,
-     * that holds in the room it is given, width and height; the smallest, cut by « … », when none
-     * does. The steps are the theme's own (a pixel theme's whole pixels among them), measured
-     * here: a value on a tile (a variable's) is as large as its place lets it be, never larger
-     * than [cap]. Its label, beside it, stays small.
+     * that holds in the room it is given, width and height; when none does, on two lines centred,
+     * at the largest that holds them without cutting a word; the smallest on one line, cut by « … »,
+     * when neither does. The steps are the theme's own (a pixel theme's whole pixels among them),
+     * measured here: a value on a tile (a variable's) is as large as its place lets it be, never
+     * larger than [cap]. Its label, beside it, stays small.
      */
     @Composable
     fun FittedText(text: String, cap: TextType = TextType.TITLE) {
         val steps = listOf(TextType.TITLE, TextType.SUBTITLE, TextType.HEADING, TextType.BODY).let { all -> all.drop(all.indexOf(cap).coerceAtLeast(0)) }
+        val words = text.split(' ').filter { it.isNotEmpty() }
         androidx.compose.ui.layout.SubcomposeLayout { constraints ->
+            val free = androidx.compose.ui.unit.Constraints()
+            fun fitsHeight(height: Int) = !constraints.hasBoundedHeight || height <= constraints.maxHeight
             // Each step measured at its natural width, the largest first by what it measures
-            val measured = steps.map { type -> type to subcompose(type) { Text(text, type, maxLines = 1) }.first().measure(androidx.compose.ui.unit.Constraints()) }
+            val measured = steps.map { type -> type to subcompose(type) { Text(text, type, maxLines = 1) }.first().measure(free) }
                 .sortedByDescending { it.second.height }
-            val chosen = measured.firstOrNull { (_, placeable) ->
-                placeable.width <= constraints.maxWidth && (!constraints.hasBoundedHeight || placeable.height <= constraints.maxHeight)
-            }?.first ?: measured.last().first
-            val shown = subcompose("shown") { Text(text, chosen, maxLines = 1) }.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+            val chosen = measured.firstOrNull { (_, placeable) -> placeable.width <= constraints.maxWidth && fitsHeight(placeable.height) }?.first
+            val shown = if (chosen != null) {
+                subcompose("shown") { Text(text, chosen, maxLines = 1) }.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+            } else {
+                // On two lines: each word holding on its own line, the whole on two lines at most
+                val twoLines = if (words.size < 2) null else measured.firstOrNull { (type, line) ->
+                    words.all { word -> subcompose(type to word) { Text(word, type, maxLines = 1) }.first().measure(free).width <= constraints.maxWidth } &&
+                        subcompose(type to "two") { Text(text, type, maxLines = 3, textAlign = TextAlign.Center) }.first()
+                            .measure(androidx.compose.ui.unit.Constraints(maxWidth = constraints.maxWidth)).height.let { it < line.height * 5 / 2 && fitsHeight(it) }
+                }?.first
+                if (twoLines != null) subcompose("shown") { Text(text, twoLines, maxLines = 2, textAlign = TextAlign.Center) }.first()
+                    .measure(constraints.copy(minWidth = 0, minHeight = 0))
+                else subcompose("shown") { Text(text, measured.last().first, maxLines = 1) }.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+            }
             layout(shown.width, shown.height) { shown.place(0, 0) }
         }
     }

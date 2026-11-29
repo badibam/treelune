@@ -149,10 +149,11 @@ fun configure(readout: ReadoutRow) = Navigator.push(Place.ReadoutConfig(readout.
  * A readout's sentence, or its core when [short], in its colour (UI.Tag), or plain without one
  * (nothing for a readout that is its gauge alone);
  * under it, its gauge across the width in the same colour (UI.Gauge), or « ? » where a gauge
- * computes nothing, as a value that gave nothing shows in the sentence.
+ * computes nothing, as a value that gave nothing shows in the sentence. [centred] centres the
+ * sentence over its gauge, as a second cell in icons shows it.
  */
 @Composable
-fun ReadoutSentence(shown: ReadoutShown?, maxLines: Int = 2, short: Boolean = false) {
+fun ReadoutSentence(shown: ReadoutShown?, maxLines: Int = 2, short: Boolean = false, centred: Boolean = false) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     if (shown == null) {
@@ -169,7 +170,8 @@ fun ReadoutSentence(shown: ReadoutShown?, maxLines: Int = 2, short: Boolean = fa
         sentence()
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
+    Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS),
+        horizontalAlignment = if (centred) androidx.compose.ui.Alignment.CenterHorizontally else androidx.compose.ui.Alignment.Start) {
         sentence()
         if (shown.gauge != null) UI.Gauge(shown.gauge, shown.color)
         else UI.Text(s.shared("readout_value_missing"), TextType.CAPTION, maxLines = 1)
@@ -200,7 +202,7 @@ fun ReadoutCard(readout: ReadoutRow) {
         glance = { ReadoutSentence(shown, short = true) },
         body = { },
         // In icons: its core in the colour of its state; a touch opens its target
-        second = { ReadoutSentence(shown, maxLines = 1, short = true) }
+        second = { ReadoutSentence(shown, maxLines = 1, short = true, centred = true) }
     )
 }
 
