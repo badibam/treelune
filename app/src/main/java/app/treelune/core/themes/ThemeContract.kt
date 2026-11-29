@@ -299,6 +299,15 @@ interface ThemeContract {
     fun TileRule() = Divider()
 
     /**
+     * A line parting the columns of a tile's inside, over the height it is given: from the line
+     * above it (the frame's top or a TileRule) to the one under it, the frame's bottom when
+     * [endsOnFrame], a TileRule otherwise. The theme's divider turned a quarter by default. A
+     * theme whose tile is a frame may join it to them (the retro's junctions).
+     */
+    @Composable
+    fun TileColumnRule(endsOnFrame: Boolean) = app.treelune.core.ui.UI.VerticalDivider()
+
+    /**
      * The grip at the side of an item of one line of a reorderable list. Only its look: the
      * gesture is the core's (`ReorderableColumn`), which wraps it. As wide as its icon, the text
      * beside it keeping the width; the finger's room is taken in height.

@@ -3,6 +3,8 @@ package app.treelune.themes.retro
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -47,6 +49,39 @@ internal fun junctionRow(columns: Int, dark: Boolean): String {
     val left = (0xE029 + if (dark) 2 else 0).toChar()
     val right = (0xE02A + if (dark) 2 else 0).toChar()
     return left + piece(Piece.TOP, dark).toString().repeat((columns - 2).coerceAtLeast(0)) + right
+}
+
+/**
+ * A rule parting the columns of a frame's inside over the height it is given, in its first
+ * column's cell, both layers: a column of left pieces, as a frame's side is; in the cell above it,
+ * the top edge it leaves (U+E02D in Cartouche: the frame's top or a divider, both a row of top
+ * pieces, laid over their own pixels); in the cell under it, when [endsOnFrame], the frame's bottom
+ * edge it reaches (U+E02E), and otherwise nothing, a divider's line standing at the top of its cell.
+ */
+@Composable
+internal fun ColumnRule(endsOnFrame: Boolean, outer: Color, inner: Color) {
+    val grid = retroGrid()
+    val measurer = rememberTextMeasurer()
+    val tile = grid.cellPx
+    Box(modifier = Modifier.width(grid.cells(1)).fillMaxHeight().drawWithCache {
+        fun glyph(char: Char, dark: Boolean) = measurer.measure(char.toString(), grid.text.copy(color = if (dark) inner else outer), softWrap = false)
+        val layers = listOf(false, true).map { dark ->
+            Triple(glyph((0xE02D + if (dark) 2 else 0).toChar(), dark), glyph(piece(Piece.LEFT, dark), dark), glyph((0xE02E + if (dark) 2 else 0).toChar(), dark))
+        }
+        val height = size.height.toInt()
+        onDrawBehind {
+            // A piece fills the eleven rows above its baseline: the cell ends there
+            fun draw(layout: androidx.compose.ui.text.TextLayoutResult, bottom: Int) = drawText(layout, topLeft = Offset(0f, (bottom - layout.firstBaseline)))
+            for ((leaves, side, reaches) in layers) {
+                draw(leaves, 0)
+                // Whole cells down, the last one ending at the bottom over the one before
+                var bottom = tile
+                while (bottom < height) { draw(side, bottom); bottom += tile }
+                if (height > 0) draw(side, height)
+                if (endsOnFrame) draw(reaches, height + tile)
+            }
+        }
+    })
 }
 
 /**

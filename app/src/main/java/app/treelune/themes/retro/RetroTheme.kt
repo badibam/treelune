@@ -488,6 +488,15 @@ object RetroTheme : ThemeContract {
         }
     }
 
+    /** A column of the frame's side between two rows, joined at its ends as a rule is (ColumnRule). */
+    @Composable
+    override fun TileColumnRule(endsOnFrame: Boolean) {
+        val s = retroSurface
+        // A lifted tile's frame swaps its tones (Framed): its junctions with it
+        val swapped = LocalRetroLifted.current
+        ColumnRule(endsOnFrame, (if (swapped) s.borderInner else s.borderOuter).srgb, (if (swapped) s.borderOuter else s.borderInner).srgb)
+    }
+
     @Composable
     override fun DragHandle() {
         // As wide as the grip, a cell above and under it: the text beside it keeps the width
