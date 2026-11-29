@@ -143,12 +143,14 @@
     <string name="schema_param_parent">The id of the stage that receives, the current run\'s root by default.</string>
     <string name="param_stages">Stages</string>
     <string name="schema_param_stages">The stages to write, a flat list: each {key, under, kind, name, fields, links}; under names the key of a stage of this send it goes into, left out for the stage the send goes into (parent); its links name a stage of the send by its key or a stage already there by its id.</string>
+    <string name="schema_param_stage_planned">One stage of the plan: its key in this send, the stage it goes under, its kind, its name, its fields and its links.</string>
     <string name="schema_param_link_type">The key of a link type of the config.</string>
     <string name="param_link_type">Type</string>
     <string name="schema_param_stage_link_from">The id of the stage the link comes from.</string>
     <string name="schema_param_plan_link_from">The stage the link comes from: the key of a stage of this send, or the id of a stage already there.</string>
     <string name="param_link_from">From</string>
     <string name="schema_param_links">Its links, each from a stage it waits for, by a link type.</string>
+    <string name="schema_param_link">One link: the stage it comes from and its type.</string>
     <string name="param_links">Links</string>
     <string name="schema_param_fields">The values of its kind\'s plan_fields.</string>
     <string name="param_fields">Fields</string>

@@ -143,12 +143,14 @@
     <string name="schema_param_parent">L\'id de l\'étape qui reçoit, la racine du passage en cours par défaut.</string>
     <string name="param_stages">Étapes</string>
     <string name="schema_param_stages">Les étapes à écrire, une liste plate : chacune {key, under, kind, name, fields, links} ; under nomme la key d\'une étape de cet envoi où elle va, absent pour l\'étape où va l\'envoi (parent) ; ses links nomment une étape de l\'envoi par sa key ou une étape déjà là par son id.</string>
+    <string name="schema_param_stage_planned">Une étape du plan : sa key dans cet envoi, l\'étape sous laquelle elle va, sa sorte, son nom, ses champs et ses liens.</string>
     <string name="schema_param_link_type">La key d\'un type de lien de la config.</string>
     <string name="param_link_type">Type</string>
     <string name="schema_param_stage_link_from">L\'id de l\'étape d\'où vient le lien.</string>
     <string name="schema_param_plan_link_from">L\'étape d\'où vient le lien : la key d\'une étape de cet envoi, ou l\'id d\'une étape déjà là.</string>
     <string name="param_link_from">Depuis</string>
     <string name="schema_param_links">Ses liens, chacun depuis une étape qu\'elle attend, par un type de lien.</string>
+    <string name="schema_param_link">Un lien : l\'étape d\'où il part et son type.</string>
     <string name="param_links">Liens</string>
     <string name="schema_param_fields">Les valeurs des plan_fields de sa sorte.</string>
     <string name="param_fields">Champs</string>

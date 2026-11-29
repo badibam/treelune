@@ -265,11 +265,11 @@ object PathToolType : ToolTypeContract {
         fun links(from: String) = SettingNode.ListOf("links", s.tool("param_links"), SettingNode.Item.Of(listOf(
             SettingNode.Field(field("from", s.tool("param_link_from"), FieldType.TEXT, s.tool(from), short()), required = true),
             SettingNode.Field(field("type", s.tool("param_link_type"), FieldType.TEXT, s.tool("schema_param_link_type"), short()), required = true)
-        )), summary = listOf("from"), description = s.tool("schema_param_links"))
+        ), description = s.tool("schema_param_link")), summary = listOf("from"), description = s.tool("schema_param_links"))
         // The plan sent flat, each stage going into the stage of the send its `under` names
         val planned = SettingNode.ListOf("stages", s.tool("param_stages"), SettingNode.Item.Of(listOf(
             text("key"), text("under"), text("kind", required = true), text("name", required = true), fields, links("schema_param_plan_link_from")
-        )), required = true, minItems = 1, summary = listOf("name"), description = s.tool("schema_param_stages"))
+        ), description = s.tool("schema_param_stage_planned")), required = true, minItems = 1, summary = listOf("name"), description = s.tool("schema_param_stages"))
         return listOf(
             ToolOperation("write_plan", s.tool("operation_write_plan"), listOf(text("parent"), planned)),
             ToolOperation("update_stage", s.tool("operation_update_stage"), listOf(stage, text("name"), fields, links("schema_param_stage_link_from"))),
