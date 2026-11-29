@@ -296,19 +296,6 @@ object RetroTheme : ThemeContract {
     }
 
     /**
-     * A coloured gesture: the button's square filled with its icon's pixels' colour rather than
-     * the dim ink, the symbol in the ground's cream; a neutral one the standard button.
-     */
-    @Composable
-    override fun GestureButton(action: ButtonAction, color: TagColor?, enabled: Boolean, onClick: () -> Unit) {
-        if (color == null || color == TagColor.GREY || !enabled) return super.GestureButton(action, color, enabled, onClick)
-        Pressable(onClick = onClick) { pressed ->
-            IconFrame(action.iconName, action.label(), retroColors.panel.ground.srgb, retroGrid().touch, pressed, filled = true,
-                fillColor = retroColors.icon(color, retroColors.panel).srgb)
-        }
-    }
-
-    /**
      * The mark of an icon that acts: a square in its icon's pixels' colour (the ink for a neutral
      * one), the symbol in the cream of the ground, on whole pixels — one drawing pixel per screen
      * pixel at least, the largest that holds in [size].

@@ -3,6 +3,7 @@ package app.treelune.core.themes
 import androidx.compose.ui.graphics.asImageBitmap
 import android.content.Context
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -168,14 +169,14 @@ interface ThemeContract {
     )
 
     /**
-     * A gesture's button on a tile's second cell (docs/BRICKS.md, « Gesture »), its icon alone at
-     * the small size, in the tool's [color]: in the tones of its icon reversed where the theme
-     * says how (the default theme, the retro), its own standard button otherwise. Without a
-     * colour, the standard button.
+     * A gesture's button on a tile's second cell (docs/BRICKS.md, « Gesture »), [size] across, the
+     * size of the icon it pairs with, in the tool's [color]: only its look, the whole cell around it
+     * answering the touch (UI.GestureButton). By default the mark of an icon that acts
+     * ([ActionMark]), the same gesture shown the same way, dimmed when not [enabled].
      */
     @Composable
-    fun GestureButton(action: ButtonAction, color: TagColor?, enabled: Boolean, onClick: () -> Unit) =
-        ActionButton(action, ButtonDisplay.ICON, Size.S, null, enabled, false, null, false, null, onClick)
+    fun GestureButton(action: ButtonAction, color: TagColor?, enabled: Boolean, size: Dp) =
+        Box(modifier = Modifier.alpha(if (enabled) 1f else GESTURE_OFF_ALPHA)) { ActionMark(action, size, color) }
 
     /**
      * The mark at the corner of an icon that acts (a piece of the form `acts`, TilePieces): its
@@ -748,6 +749,9 @@ interface ThemeContract {
 
     // Old buttons removed - use ActionButton
 }
+
+/** How visible a gesture's button is when its gesture cannot be played now (ThemeContract.GestureButton). */
+private const val GESTURE_OFF_ALPHA = 0.38f
 
 /**
  * Where a rule across a tile's inside ends, at its right (ThemeContract.TileRule): the tile's

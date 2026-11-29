@@ -1018,30 +1018,6 @@ object DefaultTheme : ThemeContract {
         }
     }
 
-    /**
-     * A coloured gesture in its badge's tones reversed: a disc in the badge's ink, the symbol in
-     * its fill, on a button's room; a neutral one the standard button.
-     */
-    @Composable
-    override fun GestureButton(action: ButtonAction, color: app.treelune.core.themes.TagColor?, enabled: Boolean, onClick: () -> Unit) {
-        if (color == null || color == app.treelune.core.themes.TagColor.GREY) return super.GestureButton(action, color, enabled, onClick)
-        val (badge, ink) = badgeTones(color)
-        val config = getButtonConfig(Size.S, ButtonType.DEFAULT)
-        val symbol = getButtonIconSize(Size.S)
-        Box(
-            modifier = Modifier.defaultMinSize(minWidth = config.minWidth, minHeight = config.minHeight).clip(CircleShape).clickable(enabled = enabled) { onClick() },
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier.size(symbol * ITEM_BADGE_SCALE).background(if (enabled) ink else ink.copy(alpha = 0.38f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(painter = app.treelune.core.icons.Icons.painter(app.treelune.core.icons.Icons.named(action.iconName)), contentDescription = action.label(),
-                    modifier = Modifier.size(symbol), tint = badge)
-            }
-        }
-    }
-
     /** The mark of an icon that acts: a disc in its badge's ink, the symbol in its fill, ringed by the surface to stand off the badge it covers. */
     @Composable
     override fun ActionMark(action: ButtonAction, size: Dp, color: app.treelune.core.themes.TagColor?) {

@@ -21,6 +21,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -107,13 +109,21 @@ object UI {
 
     /**
      * A gesture's button on a tile's second cell (docs/BRICKS.md, « Gesture »), in the tool's
-     * [color] as the theme draws it (ThemeContract.GestureButton).
+     * [color] as the theme draws it (ThemeContract.GestureButton): at the size of the icon it pairs
+     * with ([tileIconSize]), the two halves of a pair alike; the whole cell answering the touch, a
+     * finger's target whatever the drawing's size.
      */
     @Composable
     fun GestureButton(play: app.treelune.core.gestures.GesturePlay, color: TagColor?) {
         val sound = rememberUISound()
+        val label = play.action.label()
         RefusedWhenDisabled(play.enabled) {
-            CurrentTheme.current.GestureButton(play.action, color, play.enabled) { play.action.signal()?.let(sound); play.onTouch() }
+            Box(
+                modifier = Modifier.fillMaxSize()
+                    .clickable(enabled = play.enabled) { play.action.signal()?.let(sound); play.onTouch() }
+                    .semantics { contentDescription = label },
+                contentAlignment = Alignment.Center
+            ) { CurrentTheme.current.GestureButton(play.action, color, play.enabled, tileIconSize()) }
         }
     }
 
@@ -764,12 +774,18 @@ object UI {
      */
     @Composable
     fun TileIcon(iconName: String?, iconColor: TagColor?, waiting: Boolean, running: Boolean, acting: ButtonAction? = null) {
-        val full = (app.treelune.core.ui.components.LocalGridIconRow.current - CurrentTheme.current.tileFrame(app.treelune.core.look.TileSize.Icon)) / 2
         val piece = app.treelune.core.ui.components.LocalZonePiece.current
         Box(modifier = Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
-            MarkedIcon(iconName, iconColor, waiting, running, if (piece) full * 2f / 3 else full,
+            MarkedIcon(iconName, iconColor, waiting, running, tileIconSize(),
                 if (piece) app.treelune.core.themes.SmallIcon.PIECE else null, acting)
         }
+    }
+
+    /** The size of a tile's icon where it is drawn ([TileIcon]): two thirds of it on a piece of a zone's tile. */
+    @Composable
+    fun tileIconSize(): Dp {
+        val full = (app.treelune.core.ui.components.LocalGridIconRow.current - CurrentTheme.current.tileFrame(app.treelune.core.look.TileSize.Icon)) / 2
+        return if (app.treelune.core.ui.components.LocalZonePiece.current) full * 2f / 3 else full
     }
 
     /**
