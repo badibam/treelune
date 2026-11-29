@@ -58,4 +58,5 @@
     <string name="entry_state">Its place in the list, and when it was checked</string>
     <string name="field_notify">Notify</string>
     <string name="schema_notify">A notification when an item\'s due date comes</string>
+    <string name="item_added">“%1$s” added to %2$s</string>
 </resources>

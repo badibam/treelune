@@ -91,8 +91,13 @@ fun rememberListTile(tool: ToolInstance): ToolTile {
             onAdd = { name, extra, dueAt ->
                 scope.launch {
                     val result = ListItems.add(coordinator, tool.id, name, extra, dueAt.takeIf { dueDates })
-                    if (result.isSuccess) adding = false
-                    else UI.Toast(result.error ?: s.shared("message_error_simple"), Duration.LONG)
+                    // Said once added: from a zone's tile, the list itself is not in sight
+                    if (result.isSuccess) {
+                        adding = false
+                        val listName = app.treelune.core.look.Looks.read(app.treelune.core.tools.ToolConfigSettings.look(
+                            requireNotNull(app.treelune.core.tools.ToolTypeManager.getToolType(tool.tooltype)) { "No tool type '${tool.tooltype}'" }), JSONObject(tool.config_json)).name
+                        UI.Toast(s.tool("item_added").format(name, listName), Duration.SHORT)
+                    } else UI.Toast(result.error ?: s.shared("message_error_simple"), Duration.LONG)
                 }
             },
             onCancel = { adding = false }

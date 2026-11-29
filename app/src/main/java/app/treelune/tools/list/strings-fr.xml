@@ -58,4 +58,5 @@
     <string name="entry_state">Sa place dans la liste, et quand il a été coché</string>
     <string name="field_notify">Prévenir</string>
     <string name="schema_notify">Une notification quand l\'échéance d\'un élément arrive</string>
+    <string name="item_added">« %1$s » ajouté à %2$s</string>
 </resources>
