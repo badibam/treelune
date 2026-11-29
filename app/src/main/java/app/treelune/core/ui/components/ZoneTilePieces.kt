@@ -114,13 +114,14 @@ fun stripPieces(size: TileSize, pieces: List<ListedPiece>, zoneId: String): List
  * The rows and the columns are bands of equal size between the tile's seen edges
  * (ZoneTileBody.bands, ThemeContract.zoneTileInsets): a fixed tile's height cut into as many rows,
  * a tile that follows its content as tall as its rows, each a row of the grid and the gap after it.
- * Each piece is boxed: a rule across the whole inside (UI.TileRule) at the top of each row that
+ * Without a piece, the header has the whole inside, its icon over its name when that is two rows
+ * or more. Each piece is boxed: a rule across the whole inside (UI.TileRule) at the top of each row that
  * holds a piece and of the row after it, the first parting the header from the pieces; a rule
  * between columns (UI.TileColumnRule) after each piece, and the header beside the pieces, that
  * does not reach the tile's side.
  */
 @Composable
-fun ZonePiecesBody(room: TileSize.Room, pieces: List<ListedPiece>, zoneId: String, icons: Boolean, besideHeader: Boolean, header: @Composable () -> Unit) {
+fun ZonePiecesBody(room: TileSize.Room, pieces: List<ListedPiece>, zoneId: String, icons: Boolean, besideHeader: Boolean, header: @Composable (stacked: Boolean) -> Unit) {
     val pairs = pieces.map { paired(it) }
     val plan = remember(room, pieces.map { it.form }, pairs, icons, besideHeader) {
         if (icons) ZoneTileBody.icons(room, pairs, besideHeader) else ZoneTileBody.plan(room, pieces.map { it.summary })
@@ -140,15 +141,17 @@ fun ZonePiecesBody(room: TileSize.Room, pieces: List<ListedPiece>, zoneId: Strin
     val shift = if (besideHeader) 0 else 1
     val count = (room.rows ?: plan.rows) + shift
     val places = plan.placed + listOfNotNull(plan.morePlace)
+    // Without a piece, the header alone on the whole inside
+    val alone = places.isEmpty()
     // The bands holding a piece; a rule at the top of each, the header's excepted, and of the one after each
     val held = places.flatMap { place -> (place.row + shift) until (place.row + shift + place.height) }.toSet()
     val ruled = (1 until count).filter { it in held || it - 1 in held }
     // What a rule between columns follows: each piece, and the header beside them, short of the tile's side
-    val boxed = (listOfNotNull(if (besideHeader) app.treelune.core.grid.Grid.Tile(ZoneTileBody.HEADER, 0, 0, TileSize.HALF, 1) else null) + places)
+    val boxed = (listOfNotNull(if (besideHeader && !alone) app.treelune.core.grid.Grid.Tile(ZoneTileBody.HEADER, 0, 0, TileSize.HALF, 1) else null) + places)
         .filter { it.column + it.width < room.width }
     Layout(
         content = {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { header() }
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { header(alone && count >= 2) }
             plan.placed.forEach { place ->
                 val piece = pieces[place.id.toInt()]
                 key(piece.tile.id) {
@@ -188,7 +191,7 @@ fun ZonePiecesBody(room: TileSize.Room, pieces: List<ListedPiece>, zoneId: Strin
         fun width(tile: app.treelune.core.grid.Grid.Tile) = (columns[tile.column + tile.width - 1].end - columns[tile.column].start).coerceAtLeast(0)
         fun y(tile: app.treelune.core.grid.Grid.Tile) = bands[tile.row + shift].start
         fun height(tile: app.treelune.core.grid.Grid.Tile) = (bands[tile.row + shift + tile.height - 1].end - bands[tile.row + shift].start).coerceAtLeast(0)
-        val headerTile = app.treelune.core.grid.Grid.Tile(ZoneTileBody.HEADER, 0, -shift, if (besideHeader) TileSize.HALF else room.width, 1)
+        val headerTile = app.treelune.core.grid.Grid.Tile(ZoneTileBody.HEADER, 0, -shift, if (besideHeader && !alone) TileSize.HALF else room.width, if (alone) count else 1)
         val headerPlaceable = measurables[0].measure(Constraints.fixed(width(headerTile), height(headerTile)))
         val placeables = measurables.subList(1, 1 + places.size).mapIndexed { i, measurable -> measurable.measure(Constraints.fixed(width(places[i]), height(places[i]))) }
         // A rule between columns from the line above its box to the line under it: the frame's or a rule's

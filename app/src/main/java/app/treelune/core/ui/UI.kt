@@ -812,11 +812,24 @@ object UI {
      * The header of a tile, filling the space it is given: its icon ([TileIcon]) at the start,
      * its name in the width left, centered or flush with the icon as the theme places it
      * (tileNameAlign), and [subtitle] under it in the caption when given. Without an icon or a
-     * mark to show, the name takes the whole width.
+     * mark to show, the name takes the whole width. [stacked], its icon over its name, the two
+     * centred both ways in the space: a header with the room of several rows to itself.
      */
     @Composable
-    fun TileHeader(iconName: String?, iconColor: TagColor?, name: String, waiting: Boolean, running: Boolean, textType: TextType, subtitle: String? = null) {
+    fun TileHeader(iconName: String?, iconColor: TagColor?, name: String, waiting: Boolean, running: Boolean, textType: TextType, subtitle: String? = null, stacked: Boolean = false) {
         val iconShown = !iconName.isNullOrBlank() || waiting || running
+        if (stacked) {
+            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Space.S, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                // The icon fills the height it is given: here only its own
+                if (iconShown) Box(modifier = Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) { TileIcon(iconName, iconColor, waiting, running) }
+                Column {
+                    Text(name, textType, maxLines = 2, fillMaxWidth = true, textAlign = TextAlign.Center)
+                    if (subtitle != null) Text(subtitle, TextType.CAPTION, maxLines = 1, fillMaxWidth = true, textAlign = TextAlign.Center)
+                }
+            }
+            return
+        }
         Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             if (iconShown) TileIcon(iconName, iconColor, waiting, running)
             val align = CurrentTheme.current.tileNameAlign()
@@ -1047,8 +1060,8 @@ object UI {
         pieces: List<app.treelune.core.ui.components.IconPiece> = emptyList(),
         /** A zone's tile: its pieces drawn in icons, 4 wide from beside its header (ZoneTileBody). */
         zonePiecesInIcons: Boolean = false,
-        /** A zone's tile: its inside, its header and its pieces, in the room under its frame (ZonePiecesBody). */
-        zoneBody: (@Composable (app.treelune.core.look.TileSize.Room, @Composable () -> Unit) -> Unit)? = null,
+        /** A zone's tile: its inside, its header (its icon over its name when stacked) and its pieces, in the room under its frame (ZonePiecesBody). */
+        zoneBody: (@Composable (app.treelune.core.look.TileSize.Room, @Composable (stacked: Boolean) -> Unit) -> Unit)? = null,
         gesture: (@Composable () -> app.treelune.core.gestures.GesturePlay?)? = null
     ) {
         // Inside another tile (a zone's pieces), at the size it is given and without a frame
@@ -1069,7 +1082,7 @@ object UI {
         // A section tile's preview stands centered
         val glanceAlign = Alignment.Center
         @Composable
-        fun Header() = TileHeader(look.iconName, color, look.name, waiting, running, TextType.HEADING, subtitle = subtitle)
+        fun Header(stacked: Boolean = false) = TileHeader(look.iconName, color, look.name, waiting, running, TextType.HEADING, subtitle = subtitle, stacked = stacked)
         @Composable
         fun Frame(content: @Composable () -> Unit) = if (inner != null) {
             Box(modifier = Modifier.fillMaxSize().combinedClickable(onClick = touch, onLongClick = onLongClick)) {
@@ -1141,7 +1154,7 @@ object UI {
                         app.treelune.core.ui.components.IconStrip(laid, listOf(own) + pieces)
                     }
                 // A zone's tile with pieces' room: its header and its pieces laid together, on bands of equal size
-                zone && room != null && zoneBody != null -> zoneBody(room) { Header() }
+                zone && room != null && zoneBody != null -> zoneBody(room) { stacked -> Header(stacked) }
                 // Without a body: the header alone 2 wide on one row, the glance beside it 4 wide, under it 2 high
                 room == null -> when {
                     zone || laid.height == 1 && !laid.summaryBeside -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { Header() }
