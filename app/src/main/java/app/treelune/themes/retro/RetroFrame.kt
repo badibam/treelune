@@ -4,6 +4,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
@@ -41,25 +43,55 @@ private fun frameRow(columns: Int, row: Int, rows: Int, dark: Boolean): String {
 internal fun dividerRow(columns: Int, dark: Boolean): String = piece(Piece.TOP, dark).toString().repeat(columns)
 
 /**
- * A divider [columns] wide across a frame, its sides included, in one layer: a junction at each
- * end (the side with the divider leaving it inwards, from U+E029 in Cartouche, the light layer's
- * two then the dark's), top pieces between them.
+ * A rule across a frame's inside over the width it is given from the inside's start, in its cell,
+ * both layers, as a console menu parts its rows: top pieces, as a divider is; in the cell before
+ * it, on the frame's side, the side with the rule leaving it inwards (U+E029 in Cartouche); in the
+ * cell after it, as [end] says, the other side (U+E02A), or the column it ends on, coming from above
+ * (U+E031), going down (U+E032), or passing through it, a left piece. Each laid over the pixels
+ * already there, a piece being its own and theirs.
  */
-internal fun junctionRow(columns: Int, dark: Boolean): String {
-    val left = (0xE029 + if (dark) 2 else 0).toChar()
-    val right = (0xE02A + if (dark) 2 else 0).toChar()
-    return left + piece(Piece.TOP, dark).toString().repeat((columns - 2).coerceAtLeast(0)) + right
+@Composable
+internal fun RowRule(end: app.treelune.core.themes.TileRuleEnd, outer: Color, inner: Color) {
+    val grid = retroGrid()
+    val measurer = rememberTextMeasurer()
+    val tile = grid.cellPx
+    Box(modifier = Modifier.fillMaxWidth().height(grid.cells(1)).drawWithCache {
+        fun glyph(char: Char, dark: Boolean) = measurer.measure(char.toString(), grid.text.copy(color = if (dark) inner else outer), softWrap = false)
+        val layers = listOf(false, true).map { dark ->
+            val layer = if (dark) 2 else 0
+            val last = when (end) {
+                app.treelune.core.themes.TileRuleEnd.SIDE -> (0xE02A + layer).toChar()
+                app.treelune.core.themes.TileRuleEnd.UP -> (0xE031 + layer).toChar()
+                app.treelune.core.themes.TileRuleEnd.DOWN -> (0xE032 + layer).toChar()
+                app.treelune.core.themes.TileRuleEnd.THROUGH -> piece(Piece.LEFT, dark)
+            }
+            Triple(glyph((0xE029 + layer).toChar(), dark), glyph(piece(Piece.TOP, dark), dark), glyph(last, dark))
+        }
+        val width = size.width.toInt()
+        onDrawBehind {
+            // A piece fills the eleven rows above its baseline: the cell ends there
+            fun draw(layout: androidx.compose.ui.text.TextLayoutResult, left: Int) = drawText(layout, topLeft = Offset(left.toFloat(), (tile - layout.firstBaseline)))
+            for ((side, top, last) in layers) {
+                draw(side, -tile)
+                // Whole cells across, the last one ending at the width over the one before
+                var left = 0
+                while (left + tile < width) { draw(top, left); left += tile }
+                draw(top, (width - tile).coerceAtLeast(0))
+                draw(last, width)
+            }
+        }
+    })
 }
 
 /**
  * A rule parting the columns of a frame's inside over the height it is given, in its first
  * column's cell, both layers: a column of left pieces, as a frame's side is; in the cell above it,
- * the top edge it leaves (U+E02D in Cartouche: the frame's top or a divider, both a row of top
- * pieces, laid over their own pixels); in the cell under it, when [endsOnFrame], the frame's bottom
+ * when [joinsAbove], the top edge it leaves (U+E02D in Cartouche: the frame's top or a divider, both
+ * a row of top pieces, laid over their own pixels), none where a rule ends on it (RowRule); in the cell under it, when [endsOnFrame], the frame's bottom
  * edge it reaches (U+E02E), and otherwise nothing, a divider's line standing at the top of its cell.
  */
 @Composable
-internal fun ColumnRule(endsOnFrame: Boolean, outer: Color, inner: Color) {
+internal fun ColumnRule(joinsAbove: Boolean, endsOnFrame: Boolean, outer: Color, inner: Color) {
     val grid = retroGrid()
     val measurer = rememberTextMeasurer()
     val tile = grid.cellPx
@@ -73,7 +105,7 @@ internal fun ColumnRule(endsOnFrame: Boolean, outer: Color, inner: Color) {
             // A piece fills the eleven rows above its baseline: the cell ends there
             fun draw(layout: androidx.compose.ui.text.TextLayoutResult, bottom: Int) = drawText(layout, topLeft = Offset(0f, (bottom - layout.firstBaseline)))
             for ((leaves, side, reaches) in layers) {
-                draw(leaves, 0)
+                if (joinsAbove) draw(leaves, 0)
                 // Whole cells down, the last one ending at the bottom over the one before
                 var bottom = tile
                 while (bottom < height) { draw(side, bottom); bottom += tile }

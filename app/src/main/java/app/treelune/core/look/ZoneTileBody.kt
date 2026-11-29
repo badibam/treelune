@@ -1,6 +1,7 @@
 package app.treelune.core.look
 
 import app.treelune.core.grid.Grid
+import app.treelune.core.themes.TileRuleEnd
 import kotlin.math.roundToInt
 
 /**
@@ -113,6 +114,50 @@ object ZoneTileBody {
 
     /** The content's length of [count] bands each [pitch] long with its rule, as a tile that follows its content has them ([bands]). */
     fun followingLength(count: Int, pitch: Int, before: Int, after: Int, rule: Int): Int = count * pitch - rule - before - after
+
+    /** A box of a zone tile's inside on its bands and columns: the header, or a piece's place; [first] to [last], its bands. */
+    data class Box(val column: Int, val width: Int, val first: Int, val last: Int) {
+        /** The column after it. */
+        val right: Int get() = column + width
+    }
+
+    /** A rule at the top of [band], from the inside's start to the column [until], ending as [end] says. */
+    data class Across(val band: Int, val until: Int, val end: TileRuleEnd)
+
+    /** A rule between columns after the box of index [box], joined to the line above it or not ([ThemeContract.TileColumnRule]). */
+    data class Upright(val box: Int, val joinsAbove: Boolean, val endsOnFrame: Boolean)
+
+    /**
+     * The rules that box each of [boxes] on an inside [width] columns wide and [count] bands
+     * high: at the top of a band, a rule across the columns of the boxes it touches, those ending
+     * above it and those starting on it, from the start (a box always starts a row there), to the
+     * side or to the rule after the last of them, which comes from above, goes down or both; after
+     * each box short of the side, a rule between columns, joined to the line above it unless that
+     * line ends on it, the rule's end joining them.
+     */
+    fun rules(boxes: List<Box>, width: Int, count: Int): Pair<List<Across>, List<Upright>> {
+        val across = (1 until count).mapNotNull { band ->
+            val touching = boxes.filter { it.last == band - 1 || it.first == band }
+            if (touching.isEmpty()) return@mapNotNull null
+            val until = touching.maxOf { it.right }
+            val end = if (until >= width) TileRuleEnd.SIDE else {
+                val above = touching.any { it.last == band - 1 && it.right == until }
+                val below = touching.any { it.first == band && it.right == until }
+                when {
+                    above && below -> TileRuleEnd.THROUGH
+                    above -> TileRuleEnd.UP
+                    else -> TileRuleEnd.DOWN
+                }
+            }
+            Across(band, until, end)
+        }
+        val upright = boxes.indices.filter { boxes[it].right < width }.map { i ->
+            val box = boxes[i]
+            val joins = box.first == 0 || across.single { it.band == box.first }.until != box.right
+            Upright(i, joins, box.last == count - 1)
+        }
+        return across to upright
+    }
 
     private const val MORE = "more"
 

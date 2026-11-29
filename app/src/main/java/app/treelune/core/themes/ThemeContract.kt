@@ -291,21 +291,24 @@ interface ThemeContract {
     fun Divider()
 
     /**
-     * A line parting the rows of a tile's inside, across its whole width (the rows of a zone's
-     * pieces, ZonePiecesBody): the theme's divider by default. A theme whose tile is a frame may
-     * carry it to the frame's sides and join it there (the retro's junctions).
+     * A line parting the rows of a tile's inside, over the width it is given from the tile's
+     * start (the rows of a zone's pieces, ZonePiecesBody): to the tile's side, or, as [end] says,
+     * to the line of a TileColumnRule it ends on. The theme's divider by default. A theme whose
+     * tile is a frame may carry it to the frame's side and join it there and to the column (the
+     * retro's junctions).
      */
     @Composable
-    fun TileRule() = Divider()
+    fun TileRule(end: TileRuleEnd) = Divider()
 
     /**
      * A line parting the columns of a tile's inside, over the height it is given: from the line
      * above it (the frame's top or a TileRule) to the one under it, the frame's bottom when
      * [endsOnFrame], a TileRule otherwise. The theme's divider turned a quarter by default. A
-     * theme whose tile is a frame may join it to them (the retro's junctions).
+     * theme whose tile is a frame may join it to them (the retro's junctions): to the line above
+     * when [joinsAbove], not where that line ends on it, its own end then joining them.
      */
     @Composable
-    fun TileColumnRule(endsOnFrame: Boolean) = app.treelune.core.ui.UI.VerticalDivider()
+    fun TileColumnRule(joinsAbove: Boolean, endsOnFrame: Boolean) = app.treelune.core.ui.UI.VerticalDivider()
 
     /**
      * The grip at the side of an item of one line of a reorderable list. Only its look: the
@@ -745,3 +748,10 @@ interface ThemeContract {
 
     // Old buttons removed - use ActionButton
 }
+
+/**
+ * Where a rule across a tile's inside ends, at its right (ThemeContract.TileRule): the tile's
+ * side; or the line of a rule between columns, which comes from above ([UP]), goes down ([DOWN]),
+ * or passes on both ways ([THROUGH]).
+ */
+enum class TileRuleEnd { SIDE, UP, DOWN, THROUGH }

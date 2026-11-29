@@ -288,11 +288,11 @@ object UI {
 
     /** A line parting the rows of a tile's inside across its whole width, drawn by the theme (ThemeContract.TileRule). */
     @Composable
-    fun TileRule() = CurrentTheme.current.TileRule()
+    fun TileRule(end: app.treelune.core.themes.TileRuleEnd = app.treelune.core.themes.TileRuleEnd.SIDE) = CurrentTheme.current.TileRule(end)
 
     /** A line parting the columns of a tile's inside over the height it is given, drawn by the theme (ThemeContract.TileColumnRule). */
     @Composable
-    fun TileColumnRule(endsOnFrame: Boolean = true) = CurrentTheme.current.TileColumnRule(endsOnFrame)
+    fun TileColumnRule(joinsAbove: Boolean = true, endsOnFrame: Boolean = true) = CurrentTheme.current.TileColumnRule(joinsAbove, endsOnFrame)
 
     /**
      * The theme's divider turned a quarter, parting two things side by side over the whole height

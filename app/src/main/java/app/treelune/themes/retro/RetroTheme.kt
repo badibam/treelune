@@ -467,38 +467,22 @@ object RetroTheme : ThemeContract {
         }
     }
 
-    /**
-     * A tile's rows parted as a console menu parts them: the divider carried a cell further on each
-     * hand, onto the frame's sides, which the tile's inside stands a cell in from (Framed), and
-     * joined to them by a junction at each end, its pieces laid over the sides' own pixels.
-     */
+    /** A tile's rows parted as a console menu parts them, joined to the frame's side and to a column (RowRule). */
     @Composable
-    override fun TileRule() {
-        val grid = retroGrid()
+    override fun TileRule(end: app.treelune.core.themes.TileRuleEnd) {
         val s = retroSurface
         // A lifted tile's frame swaps its tones (Framed): its junctions with it
         val swapped = LocalRetroLifted.current
-        val outer = if (swapped) s.borderInner else s.borderOuter
-        val inner = if (swapped) s.borderOuter else s.borderInner
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(grid.cells(1))) {
-            val columns = constraints.maxWidth / grid.cellPx + 2
-            // Wider than the room it is given: centred on it, a cell over on each side; a row up, a
-            // line of text drawing its pieces a row under its top, so that they fill the rule's cell
-            // as a frame's row fills its own (Framed), where a rule between columns crosses it (ColumnRule)
-            Box(modifier = Modifier.requiredWidth(with(LocalDensity.current) { (columns * grid.cellPx).toDp() }).offset(y = -grid.dp(1))) {
-                Line(junctionRow(columns, dark = false), grid.text, outer.srgb, maxLines = 1)
-                Line(junctionRow(columns, dark = true), grid.text, inner.srgb, maxLines = 1)
-            }
-        }
+        RowRule(end, (if (swapped) s.borderInner else s.borderOuter).srgb, (if (swapped) s.borderOuter else s.borderInner).srgb)
     }
 
     /** A column of the frame's side between two rows, joined at its ends as a rule is (ColumnRule). */
     @Composable
-    override fun TileColumnRule(endsOnFrame: Boolean) {
+    override fun TileColumnRule(joinsAbove: Boolean, endsOnFrame: Boolean) {
         val s = retroSurface
         // A lifted tile's frame swaps its tones (Framed): its junctions with it
         val swapped = LocalRetroLifted.current
-        ColumnRule(endsOnFrame, (if (swapped) s.borderInner else s.borderOuter).srgb, (if (swapped) s.borderOuter else s.borderInner).srgb)
+        ColumnRule(joinsAbove, endsOnFrame, (if (swapped) s.borderInner else s.borderOuter).srgb, (if (swapped) s.borderOuter else s.borderInner).srgb)
     }
 
     @Composable

@@ -115,10 +115,9 @@ fun stripPieces(size: TileSize, pieces: List<ListedPiece>, zoneId: String): List
  * (ZoneTileBody.bands, ThemeContract.zoneTileInsets): a fixed tile's height cut into as many rows,
  * a tile that follows its content as tall as its rows, each a row of the grid and the gap after it.
  * Without a piece, the header has the whole inside, its icon over its name when that is two rows
- * or more. Each piece is boxed: a rule across the whole inside (UI.TileRule) at the top of each row that
- * holds a piece and of the row after it, the first parting the header from the pieces; a rule
- * between columns (UI.TileColumnRule) after each piece, and the header beside the pieces, that
- * does not reach the tile's side.
+ * or more. Each piece is boxed, and the header (ZoneTileBody.rules): a rule across the columns of
+ * the boxes above and under it (UI.TileRule), a rule between columns (UI.TileColumnRule) after
+ * each box short of the tile's side; what no piece takes stays open.
  */
 @Composable
 fun ZonePiecesBody(room: TileSize.Room, pieces: List<ListedPiece>, zoneId: String, icons: Boolean, besideHeader: Boolean, header: @Composable (stacked: Boolean) -> Unit) {
@@ -143,12 +142,10 @@ fun ZonePiecesBody(room: TileSize.Room, pieces: List<ListedPiece>, zoneId: Strin
     val places = plan.placed + listOfNotNull(plan.morePlace)
     // Without a piece, the header alone on the whole inside
     val alone = places.isEmpty()
-    // The bands holding a piece; a rule at the top of each, the header's excepted, and of the one after each
-    val held = places.flatMap { place -> (place.row + shift) until (place.row + shift + place.height) }.toSet()
-    val ruled = (1 until count).filter { it in held || it - 1 in held }
-    // What a rule between columns follows: each piece, and the header beside them, short of the tile's side
-    val boxed = (listOfNotNull(if (besideHeader && !alone) app.treelune.core.grid.Grid.Tile(ZoneTileBody.HEADER, 0, 0, TileSize.HALF, 1) else null) + places)
-        .filter { it.column + it.width < room.width }
+    // The header and the pieces as boxes on the bands, the rules that box them
+    val boxes = listOf(ZoneTileBody.Box(0, if (besideHeader && !alone) TileSize.HALF else room.width, 0, if (alone) count - 1 else 0)) +
+        places.map { ZoneTileBody.Box(it.column, it.width, it.row + shift, it.row + shift + it.height - 1) }
+    val (ruled, upright) = ZoneTileBody.rules(boxes, room.width, count)
     Layout(
         content = {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { header(alone && count >= 2) }
@@ -171,16 +168,17 @@ fun ZonePiecesBody(room: TileSize.Room, pieces: List<ListedPiece>, zoneId: Strin
                 }
             }
             // One rule across for its thickness, then those drawn; one between columns for its width, then those drawn
-            repeat(1 + ruled.size) { UI.TileRule() }
-            UI.TileColumnRule(endsOnFrame = false)
-            boxed.forEach { box -> UI.TileColumnRule(endsOnFrame = box.row + shift + box.height == count) }
+            UI.TileRule()
+            ruled.forEach { UI.TileRule(it.end) }
+            UI.TileColumnRule()
+            upright.forEach { UI.TileColumnRule(it.joinsAbove, it.endsOnFrame) }
         }
     ) { measurables, constraints ->
         val fixed = room.rows != null && constraints.hasBoundedHeight
         var next = 1 + places.size
-        val across = measurables.subList(next, next + 1 + ruled.size).map { it.measure(Constraints.fixedWidth(constraints.maxWidth)) }
+        val rule = measurables[next].measure(Constraints.fixedWidth(constraints.maxWidth)).height
+        val acrossRules = measurables.subList(next + 1, next + 1 + ruled.size)
         next += 1 + ruled.size
-        val rule = across[0].height
         val columnRule = measurables[next].measure(Constraints(maxHeight = 0)).width
         val columnRules = measurables.subList(next + 1, measurables.size)
         val length = if (fixed) constraints.maxHeight else ZoneTileBody.followingLength(count, pitch, top, bottom, rule)
@@ -194,20 +192,23 @@ fun ZonePiecesBody(room: TileSize.Room, pieces: List<ListedPiece>, zoneId: Strin
         val headerTile = app.treelune.core.grid.Grid.Tile(ZoneTileBody.HEADER, 0, -shift, if (besideHeader && !alone) TileSize.HALF else room.width, if (alone) count else 1)
         val headerPlaceable = measurables[0].measure(Constraints.fixed(width(headerTile), height(headerTile)))
         val placeables = measurables.subList(1, 1 + places.size).mapIndexed { i, measurable -> measurable.measure(Constraints.fixed(width(places[i]), height(places[i]))) }
+        // A rule across to the side, or to the line of the rule between columns it ends on
+        val across = acrossRules.mapIndexed { i, measurable ->
+            val until = ruled[i].until
+            measurable.measure(Constraints.fixedWidth(if (until >= room.width) constraints.maxWidth else columns[until].rule!!))
+        }
         // A rule between columns from the line above its box to the line under it: the frame's or a rule's
-        val upright = columnRules.mapIndexed { i, measurable ->
-            val box = boxed[i]
-            val first = box.row + shift
-            val last = first + box.height - 1
-            val from = if (first == 0) 0 else bands[first].rule!! + rule
-            val to = if (last == count - 1) length else bands[last + 1].rule!!
+        val uprights = columnRules.mapIndexed { i, measurable ->
+            val box = boxes[upright[i].box]
+            val from = if (box.first == 0) 0 else bands[box.first].rule!! + rule
+            val to = if (box.last == count - 1) length else bands[box.last + 1].rule!!
             measurable.measure(Constraints.fixedHeight((to - from).coerceAtLeast(0))) to from
         }
         layout(constraints.maxWidth, length) {
             headerPlaceable.place(x(headerTile), bands[0].start)
             placeables.forEachIndexed { i, placeable -> placeable.place(x(places[i]), y(places[i])) }
-            ruled.forEachIndexed { i, band -> across[1 + i].place(0, bands[band].rule!!) }
-            upright.forEachIndexed { i, (placeable, from) -> placeable.place(columns[boxed[i].column + boxed[i].width].rule!!, from) }
+            across.forEachIndexed { i, placeable -> placeable.place(0, bands[ruled[i].band].rule!!) }
+            uprights.forEachIndexed { i, (placeable, from) -> placeable.place(columns[boxes[upright[i].box].right].rule!!, from) }
         }
     }
 }
