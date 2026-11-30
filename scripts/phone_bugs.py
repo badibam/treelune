@@ -10,10 +10,17 @@ tools Claude Code names mcp__claude_ai_<name>__<command>. The external access mu
 Claude only reads and deletes, and answers in JSON; this script shows the list, asks once, writes
 TODO.md, and checks that every entry it wrote is the one Claude deleted. TODO.md is written before
 anything is deleted, so an interruption leaves a bug in both places, never in neither.
+
+An entry goes to the section its "Portée" names: "Setup perso" to that section, any other, or none,
+to the phone's. Its images are copied into tmp/inbox/, its line naming them; an entry whose images
+did not all arrive is left on the phone, whole. A crash's stack goes to a file there too, its line
+naming it, as ./run retrace reads it.
 """
 
+import base64
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -24,15 +31,21 @@ TODO = ROOT / "TODO.md"
 ZONE = "Dev"
 TOOL = "Treelune"
 
-# Where the bugs land, created before NEXT_SECTION when it is not there yet.
+# Where an entry lands, by its scope; any other scope, or none, goes to SECTION
 SECTION = "## En provenance du tel"
-NEXT_SECTION = "## Bugs"
+SETUP_SCOPE = "Setup perso"
+SETUP_SECTION = "## Setup perso"
+
+# The images and the stacks of the entries brought in, gitignored
+INBOX = ROOT / "tmp" / "inbox"
+EXTENSIONS = {"image/png": "png", "image/jpeg": "jpg"}
 
 # The connector's names in the Claude accounts used; only the one the account holds connects.
 CONNECTORS = ("mcp__claude_ai_Treelune_TS__", "mcp__claude_ai_Treelune_Tailscale__", "mcp__claude_ai_Treelune__")
 # ToolSearch: headless, the connectors are still connecting when the model starts, and only
 # ToolSearch waits for them and loads their tools.
-READ_TOOLS = ["ToolSearch"] + [c + name for c in CONNECTORS for name in ("app_doc", "app_context", "zones", "tool_instances", "tool_data")]
+READ_TOOLS = ["ToolSearch"] + [c + name for c in CONNECTORS for name in ("app_doc", "app_context", "zone_contents", "tool_config", "tool_data")]
+IMAGE_TOOLS = ["ToolSearch"] + [c + name for c in CONNECTORS for name in ("app_doc", "app_context", "images")]
 DELETE_TOOLS = ["ToolSearch"] + [c + name for c in CONNECTORS for name in ("app_doc", "app_context", "delete_data")]
 
 MODEL = "sonnet"
@@ -52,8 +65,9 @@ READ_SCHEMA = {
             "type": "array",
             "items": {
                 "type": "object",
-                "properties": {"id": {"type": "string"}, "text": {"type": "string"}},
-                "required": ["id", "text"],
+                "properties": {"id": {"type": "string"}, "text": {"type": "string"}, "scope": {"type": ["string", "null"]},
+                               "category": {"type": ["string", "null"]}, "image_ids": {"type": "array", "items": {"type": "string"}}},
+                "required": ["id", "text", "scope", "category", "image_ids"],
                 "additionalProperties": False,
             },
         },
@@ -78,10 +92,19 @@ Find the zone named "{ZONE}", and in it the tool named "{TOOL}". Read all of its
 
 Answer with:
 - tool_instance_id: the id of that tool;
-- entries: one item per entry, its id and its text exactly as written — every field the user typed (a title and a body, for instance) joined by " — ", nothing rephrased, summarised, translated or left out;
+- entries: one item per entry: its id; its text exactly as written (a title and a body joined by " — "), line breaks kept, nothing rephrased, summarised, translated or left out; scope and category, the values of its fields "Portée" and "Catégorie", null when empty; image_ids, the ids of the files of its image field, in order, empty when it has none;
 - error: null, or what went wrong (connector unreachable, zone or tool not found, a refused call). When error is set, entries is empty.
 
 Change nothing in the app."""
+
+
+def images_prompt(ids):
+    return f"""Use only the tools of the "Treelune" MCP connector; they may still be loading, so load them first with ToolSearch (query "+Treelune"). Call app_doc first, then app_context, as their descriptions ask.
+
+Call the tool images for each of these ids, one call per id, so that every one is shown:
+{json.dumps(ids)}
+
+Then answer with the single word: done. Change nothing in the app."""
 
 
 def delete_prompt(tool_instance_id, ids):
@@ -117,30 +140,83 @@ def ask_claude(prompt, tools, schema):
     return answer
 
 
+def fetch_images(ids):
+    """Show the images [ids] to a headless claude and save what its session received; the path of each one that came, by id."""
+    process = subprocess.run(
+        ["claude", "-p", "--model", MODEL, "--effort", EFFORT,
+         "--allowedTools", *IMAGE_TOOLS, "--output-format", "stream-json", "--verbose"],
+        input=images_prompt(ids), capture_output=True, text=True, timeout=TIMEOUT, cwd=ROOT,
+        env={**os.environ, "MAX_MCP_OUTPUT_TOKENS": MCP_OUTPUT_TOKENS},
+    )
+    if process.returncode != 0:
+        raise RuntimeError(f"claude failed ({process.returncode}): {process.stderr.strip() or process.stdout.strip()[-500:]}")
+    saved = {}
+    for line in process.stdout.splitlines():
+        for blocks in tool_results(json.loads(line)):
+            current = None
+            for block in blocks:
+                if block.get("type") == "text":
+                    named = re.findall(r"\[image ([0-9a-f-]+)\]", block["text"])
+                    current = named[-1] if named else current
+                elif block.get("type") == "image" and current in ids:
+                    source = block.get("source", {})
+                    extension = EXTENSIONS.get(source.get("media_type"))
+                    if extension is None or not source.get("data"):
+                        continue
+                    INBOX.mkdir(parents=True, exist_ok=True)
+                    path = INBOX / f"{current}.{extension}"
+                    write_whole(path, base64.b64decode(source["data"]))
+                    saved[current] = path
+    return saved
+
+
+def tool_results(event):
+    """The content blocks of each tool result a stream-json event carries."""
+    content = event.get("message", {}).get("content") if event.get("type") == "user" else None
+    if not isinstance(content, list):
+        return []
+    return [b["content"] for b in content if b.get("type") == "tool_result" and isinstance(b.get("content"), list)]
+
+
+def write_whole(path, data):
+    """A file written whole, then renamed."""
+    partial = path.with_name(path.name + ".part")
+    partial.write_bytes(data)
+    os.replace(partial, path)
+
+
+def item(entry, images):
+    """An entry as one TODO line: its text, or the file its stack went to, its scope, its category, its images."""
+    text = one_line(entry["text"])
+    if "r8-map-id" in entry["text"]:
+        INBOX.mkdir(parents=True, exist_ok=True)
+        path = INBOX / f"{entry['id']}.txt"
+        write_whole(path, (entry["text"] + "\n").encode("utf-8"))
+        head = next(l for l in entry["text"].splitlines() if l.strip())
+        text = f"{one_line(head)[:200]} (`{path.relative_to(ROOT)}`, à décoder par `./run retrace`)"
+    parts = [text] + [p for p in (entry["scope"], entry["category"]) if p]
+    parts += [f"`{images[i].relative_to(ROOT)}`" for i in entry["image_ids"]]
+    return " — ".join(parts)
+
+
 def one_line(text):
     """An entry as one TODO line: TODO.md holds one item per line."""
     return " ".join(text.split())
 
 
-def add_to_todo(texts):
-    """Append the items to the bugs section, creating it before NEXT_SECTION; written whole, then renamed."""
+def add_to_todo(items):
+    """Append [items], each a section and a line, to their sections; written whole, then renamed."""
     content = TODO.read_text(encoding="utf-8")
-    items = "".join(f"- {one_line(text)}\n" for text in texts)
-    if SECTION in content:
-        start = content.index(SECTION) + len(SECTION)
-        following = content.find("\n## ", start)
-        end = len(content) if following == -1 else following + 1
-        existing = content[start:end].rstrip("\n") or "\n"
-        block = existing + "\n" + items + "\n"
-        content = content[:start] + block + content[end:]
-    else:
-        if NEXT_SECTION not in content:
-            raise RuntimeError(f"TODO.md has no '{NEXT_SECTION}' to put '{SECTION}' before")
-        at = content.index(NEXT_SECTION)
-        content = content[:at] + f"{SECTION}\n\n{items}\n" + content[at:]
-    partial = TODO.with_suffix(".md.part")
-    partial.write_text(content, encoding="utf-8")
-    os.replace(partial, TODO)
+    for section in dict.fromkeys(section for section, _ in items):
+        heading = re.search(rf"(?m)^{re.escape(section)}[ \t]*$", content)
+        if heading is None:
+            raise RuntimeError(f"TODO.md has no '{section}'")
+        following = content.find("\n## ", heading.end())
+        end = len(content) if following == -1 else following
+        existing = content[heading.end():end].rstrip("\n") or "\n"
+        lines = "".join(f"- {line}\n" for s, line in items if s == section)
+        content = content[:heading.end()] + existing + "\n" + lines + content[end:]
+    write_whole(TODO, content.encode("utf-8"))
 
 
 def confirm(question):
@@ -164,12 +240,24 @@ def main():
 
     print(f"\n{len(entries)} bug(s):")
     for entry in entries:
-        print(f"  - {one_line(entry['text'])}")
-    if not confirm(f"\nAdd them to TODO.md ({SECTION}), then delete them from the phone?"):
+        print(f"  - {one_line(entry['text'])[:300]}" + (f" ({len(entry['image_ids'])} image(s))" if entry["image_ids"] else ""))
+    if not confirm("\nAdd them to TODO.md, by their scope, then delete them from the phone?"):
         print("Nothing done.")
         return 0
 
-    add_to_todo([entry["text"] for entry in entries])
+    wanted = [i for entry in entries for i in entry["image_ids"]]
+    images = {}
+    if wanted:
+        print(f"Copying {len(wanted)} image(s)…", flush=True)
+        images = fetch_images(wanted)
+    kept = [entry for entry in entries if any(i not in images for i in entry["image_ids"])]
+    for entry in kept:
+        print(f"Left on the phone, its images did not arrive: {one_line(entry['text'])[:100]}", file=sys.stderr)
+    entries = [entry for entry in entries if entry not in kept]
+    if not entries:
+        return 1
+
+    add_to_todo([(SETUP_SECTION if entry["scope"] == SETUP_SCOPE else SECTION, item(entry, images)) for entry in entries])
     print(f"Written to {TODO.relative_to(ROOT)}.")
 
     ids = [entry["id"] for entry in entries]
@@ -182,7 +270,7 @@ def main():
             print(f"  - {one_line(entry['text'])}", file=sys.stderr)
         return 1
     print(f"{len(ids)} deleted on the phone.")
-    return 0
+    return 1 if kept else 0
 
 
 if __name__ == "__main__":
