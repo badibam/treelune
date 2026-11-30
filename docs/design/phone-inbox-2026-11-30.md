@@ -20,7 +20,7 @@ Les retours arrivés après la 0.9.13, ceux de l'utilisateur et ceux d'un nouvel
 7. **Toucher hors d'une fenêtre de saisie la ferme sans prévenir** — fait pour toutes les fenêtres de saisie de l'app (`docs/UI.md`, « Leaving a window without saving ») : un toucher à côté ou le retour demande si on ferme sans enregistrer, dès que quelque chose y a été saisi ; le bouton Annuler ferme sans demander. À voir sur le téléphone, aucun test.
 8. **Un groupe vide de l'accueil** — fait : « Ajouter une zone », le groupe prérempli (`Place.CreateZone(group)`), hors du mode Ranger. À voir sur le téléphone. Non tranché : la même chose dans un groupe d'outils vide, sur la page d'une zone.
 9. **Le réglage des éléments d'un Suivi sur sa tuile** — fait : leur largeur (par moitiés ou pleine) et leurs lignes, 2 à 10, les boutons d'un raccourci ne tenant pas sur une (`ItemSpec`). À voir sur le téléphone.
-10. **`./run bugs`** — à faire, après 6 : ranger selon la Portée (« Setup perso » dans sa section de `TODO.md`, le reste dans « En provenance du tel »), copier les images dans `tmp/` et les référencer. Avec lui, `./run retrace` qui décode une pile arrivée sur une seule ligne, coupée à chaque « at ».
+10. **`./run bugs`** — codé : chaque entrée rangée par sa Portée, ses images copiées dans `tmp/inbox/` (une entrée dont une image n'arrive pas reste sur le téléphone, entière), une pile de plantage mise dans un fichier ; `./run retrace` décode une pile arrivée sur une seule ligne (vérifié sur celle du point 2, même résultat qu'en lignes). Le rangement est vérifié hors téléphone ; la lecture et les images ne le seront qu'avec la 0.9.14 installée, l'app installée refusant `images`.
 
 ## B. À discuter, puis coder
 
