@@ -44,6 +44,9 @@ object PathToolType : ToolTypeContract {
     override fun getFamily() = app.treelune.core.tools.ToolFamily.USE
 
     override fun getDefaultTileSize(): app.treelune.core.look.TileSize = app.treelune.core.look.TileSize.of(4, 4)
+    /** Its run's name and status, where they cost its drawing no room. */
+    override val tileSummary get() = app.treelune.core.tools.TileSummary.BESIDE
+
     override fun getItemSpec(): app.treelune.core.look.ItemSpec? = null
     override fun getDefaultShowFieldLabels(): Boolean = true
     override fun getDefaultIconName(): String = "route"
@@ -387,13 +390,10 @@ object PathToolType : ToolTypeContract {
         app.treelune.tools.path.ui.PathScreen(toolInstanceId = toolInstanceId, onNavigateBack = onNavigateBack, onConfigureClick = onLongClick, openAt = openAt)
     }
 
-    /** Its pages (PathParts): a stage's sheet, the edit of its plan, the plan. */
+    /** Its pages (PathParts): the edit of a stage's plan. */
     @Composable
     override fun PartScreen(toolInstanceId: String, configJson: String, part: String, onName: (String) -> Unit, onBack: () -> Unit, onGone: () -> Unit) {
-        val parts = app.treelune.tools.path.ui.PathParts
-        parts.stageOf(part)?.let { return app.treelune.tools.path.ui.StageSheet(toolInstanceId, it, onName, onBack, onGone) }
-        parts.editOf(part)?.let { return app.treelune.tools.path.ui.StageEdit(toolInstanceId, it, onName, onBack, onGone) }
-        if (part == parts.PLAN) return app.treelune.tools.path.ui.PlanEditor(toolInstanceId, onName, onBack)
+        app.treelune.tools.path.ui.PathParts.editOf(part)?.let { return app.treelune.tools.path.ui.StageEdit(toolInstanceId, it, onName, onBack, onGone) }
         throw IllegalArgumentException("No page '$part' in a Path")
     }
 

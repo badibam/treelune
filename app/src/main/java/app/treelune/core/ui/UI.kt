@@ -1045,7 +1045,12 @@ object UI {
             running = LocalRunning.current.tool(tool.id),
             onClick = onClick,
             onLongClick = onLongClick,
-            summary = if (toolType.tileSummary) ({ tile.Summary() }) else null,
+            summary = when (toolType.tileSummary) {
+                app.treelune.core.tools.TileSummary.ALWAYS -> ({ tile.Summary() })
+                app.treelune.core.tools.TileSummary.BESIDE -> (app.treelune.core.ui.components.LocalInnerTile.current ?: look.tileSize)
+                    .let { if (CurrentTheme.oneColumn) it.inOneColumn() else it }.takeIf { it.summaryBeside }?.let { { tile.Summary() } }
+                app.treelune.core.tools.TileSummary.NONE -> null
+            },
             glance = { tile.Glance() },
             body = { room ->
                 androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.components.LocalItemLayout provides items) { tile.Body(room) }

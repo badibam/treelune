@@ -50,7 +50,7 @@ object SchemaToolType : ToolTypeContract {
     override fun keepsEntries(): Boolean = false
 
     /** Its tile has no summary: the schema says it all, under the header (rememberSchemaTile). */
-    override val tileSummary: Boolean get() = false
+    override val tileSummary get() = app.treelune.core.tools.TileSummary.NONE
 
     /** No entry: neither name nor date nor field. */
     override fun getEntryFields(config: JSONObject, context: Context): EntryFields =

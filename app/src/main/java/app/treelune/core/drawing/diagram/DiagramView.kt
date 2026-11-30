@@ -198,6 +198,33 @@ fun DiagramView(read: DiagramReading.Drawn, folded: Set<String>, onTouch: ((Diag
     }
 }
 
+/**
+ * One box of a diagram drawn by itself, as wide as it needs in the width it is given: what stands
+ * for a thing beside its diagram (a Path's run), or names a state as its boxes show it.
+ */
+@Composable
+fun DiagramBox(node: DiagramNode, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val density = LocalDensity.current.density
+    val style = UI.drawingTextStyle()
+    val unit = UI.drawingUnit()
+    val measurer = rememberTextMeasurer()
+    val s = remember { Strings.`for`(context = context) }
+    BoxWithConstraints(modifier) {
+        val width = constraints.maxWidth.toFloat()
+        // One box is placed in no time: laid out as it is composed
+        val scene = remember(node, width, density, style, unit) {
+            val text = object : DiagramText {
+                override fun width(text: String) = measurer.measure(text, style).size.width.toFloat()
+                override val height = measurer.measure("Ag", style).size.height.toFloat()
+            }
+            DiagramSceneBuilder(density, unit, text) { s.shared("diagram_$it") }
+                .build(DiagramSpec(DiagramDirection.TOP_DOWN, listOf(node), emptyList()), { null }, emptySet(), width, emptySet(), fit = true, iconOf = { null })
+        }
+        UI.Drawing(scene.drawing, Modifier.shownAt(scene.scale))
+    }
+}
+
 /** Shown at [scale], taking the room of that size; a touch inside still reads the drawing's own coordinates. */
 private fun Modifier.shownAt(scale: Float): Modifier = if (scale == 1f) this else layout { measurable, _ ->
     val placeable = measurable.measure(Constraints())

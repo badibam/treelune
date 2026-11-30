@@ -41,11 +41,11 @@ import app.treelune.tools.path.Stage
 import kotlinx.coroutines.launch
 
 /**
- * The edit of a stage's plan (« Modifier », docs/design/progression.md, « Les écrans »): its
- * name, its plan fields and its links, saved together; then « Move to… », the run's plan to
- * choose its new group, and its deletion, confirmed with what goes with it. Opened from its
- * sheet and from the plan, so that using the Path never touches the plan by mistake. A closed
- * run's stage is not edited here: its run is computed no more.
+ * The edit of a stage's plan (docs/design/path-flow.md, « Les écrans », F): its name, its plan
+ * fields and its links, read both ways, saved together; then « Move to… », the run's plan to
+ * choose its new group, and its deletion, confirmed with what goes with it. Opened from the plan
+ * mode alone, so that using the Path never touches the plan by mistake. The stage of a run done
+ * is not edited: its run is computed no more.
  */
 @Composable
 fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit, onBack: () -> Unit, onGone: () -> Unit) {
@@ -57,9 +57,9 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
     var problem by remember { mutableStateOf<String?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
     var fields by rememberSaveable(stateSaver = FieldValuesSaver) { mutableStateOf(emptyMap()) }
-    // Its links as « type|from », in the order written
+    // Its links as « type|way|stage », the way « from » for those arriving on it, « to » for those leaving it
     var links by rememberSaveable(stateSaver = StringListSaver) { mutableStateOf(emptyList()) }
-    var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    var linking by rememberSaveable { mutableStateOf(false) }
     var moving by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var writing by remember { mutableStateOf(false) }
@@ -77,7 +77,7 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
         val stage = path?.stage(stageId) ?: return@rememberLoadOnce false
         name = stage.name
         fields = path!!.grammar.kind(stage.kind)?.planFields.orEmpty().associate { it.name to stage.fields[it.name] }.filterValues { it != null }
-        links = stage.links.map { "${it.type}|${it.from}" }
+        links = links(path!!, stage).map { (type, leaving, other) -> "$type|${if (leaving) TO else FROM}|${other.id}" }
         true
     }
     val read = path
@@ -117,19 +117,18 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
             CustomFieldsInput(customFieldsMetadata = planFields, values = fields, onValuesChange = { fields = it }, context = context)
         }
 
-        // Its links by type: each removable, one added by choosing its source in the plan
-        read.grammar.linkTypes.forEach { type ->
-            Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
-                UI.Text(type.name, TextType.SUBTITLE)
-                links.filter { it.substringBefore("|") == type.key }.forEach { link ->
-                    val from = read.stage(link.substringAfter("|"))
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { UI.Text(from?.name ?: link.substringAfter("|"), TextType.BODY) }
-                        UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = { links = links - link })
-                    }
+        // Its links, each removable, one added by its type, its way and the stage at its other end
+        if (read.grammar.linkTypes.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
+            UI.Text(s.tool("param_links"), TextType.SUBTITLE)
+            links.forEach { link ->
+                val (type, way, other) = link.split("|", limit = 3)
+                val name = read.grammar.linkTypes.firstOrNull { it.key == type }?.name ?: type
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { UI.Text(s.tool(if (way == TO) "link_to" else "link_from").format(name, read.stage(other)?.name ?: other), TextType.BODY) }
+                    UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = { links = links - link })
                 }
-                UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = { picking = type.key }) { UI.Text(s.tool("edit_add_link").format(type.name), TextType.LABEL) }
             }
+            UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = { linking = true }) { UI.Text(s.tool("plan_add").format(s.tool("edit_link")), TextType.LABEL) }
         }
 
         UI.FormActions {
@@ -139,7 +138,8 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
                     "name" to name.trim(),
                     // A field emptied is removed, as update_stage merges
                     "fields" to kind?.planFields.orEmpty().associate { it.name to fields[it.name] },
-                    "links" to links.map { mapOf("type" to it.substringBefore("|"), "from" to it.substringAfter("|")) }
+                    "links" to links.map { it.split("|", limit = 3) }.filter { it[1] == FROM }.map { (type, _, other) -> mapOf("type" to type, "from" to other) },
+                    "links_to" to links.map { it.split("|", limit = 3) }.filter { it[1] == TO }.map { (type, _, other) -> mapOf("type" to type, "to" to other) }
                 ), onBack)
             })
         }
@@ -151,18 +151,7 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
             UI.ActionButton(action = ButtonAction.DELETE, enabled = !writing, onClick = { deleting = true })
         }
 
-        picking?.let { type ->
-            StagePickerDialog(
-                title = s.tool("pick_link").format(read.grammar.linkTypes.firstOrNull { it.key == type }?.name ?: type),
-                stages = run,
-                refusal = { from ->
-                    if ("$type|${from.id}" in links) s.tool("pick_linked")
-                    else linkRefusal(read.grammar, run.map { if (it.id == stage.id) it.copy(links = links.map { l -> Link(l.substringAfter("|"), l.substringBefore("|")) }) else it }, stage, from, type) { s.tool(it) }
-                },
-                onPick = { from -> links = links + "$type|${from.id}"; picking = null },
-                onCancel = { picking = null }
-            )
-        }
+        if (linking) LinkDialog(read, stage, run, links, onPick = { links = links + it; linking = false }, onCancel = { linking = false })
         if (moving) StagePickerDialog(
             title = s.tool("pick_group"),
             stages = run,
@@ -181,6 +170,47 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
     }
 }
 
+private const val FROM = "from"
+private const val TO = "to"
+
+/**
+ * A link added to [stage]: its type, its way (from another stage, to another stage), then the
+ * stage at its other end, in the run's plan, one that would make the order loop greyed with the
+ * reason. [links] are those written so far, which the order is judged with.
+ */
+@Composable
+private fun LinkDialog(path: PathRead, stage: Stage, run: List<Stage>, links: List<String>, onPick: (String) -> Unit, onCancel: () -> Unit) {
+    val context = LocalContext.current
+    val s = remember { Strings.`for`(tool = PathRows.TOOLTYPE, context = context) }
+    val types = path.grammar.linkTypes
+    var type by rememberSaveable { mutableStateOf(types.first().key) }
+    var way by rememberSaveable { mutableStateOf(FROM) }
+    val ways = listOf(FROM to s.tool("edit_link_from"), TO to s.tool("edit_link_to"))
+    val drafted = links.map { it.split("|", limit = 3) }
+    // The run with the links as they are being written, where each is kept: on the stage it arrives on
+    val written = run.map { other ->
+        if (other.id == stage.id) other.copy(links = drafted.filter { it[1] == FROM }.map { Link(it[2], it[0]) })
+        else other.copy(links = other.links.filter { it.from != stage.id } + drafted.filter { it[1] == TO && it[2] == other.id }.map { Link(stage.id, it[0]) })
+    }
+    val here = written.first { it.id == stage.id }
+    StagePickerDialog(
+        title = s.tool("plan_add").format(s.tool("edit_link")),
+        stages = run,
+        refusal = { other ->
+            val target = if (way == FROM) here else written.first { it.id == other.id }
+            val source = if (way == FROM) other else here
+            if ("$type|$way|${other.id}" in links) s.tool("pick_linked") else linkRefusal(path.grammar, written, target, source, type) { s.tool(it) }
+        },
+        onPick = { other -> onPick("$type|$way|${other.id}") },
+        onCancel = onCancel
+    ) {
+        UI.FormSelection(label = s.tool("param_link_type"), options = types.map { it.name }, selected = types.firstOrNull { it.key == type }?.name ?: "",
+            onSelect = { name -> types.firstOrNull { it.name == name }?.let { type = it.key } }, required = true)
+        UI.FormSelection(label = s.tool("edit_link_way"), options = ways.map { it.second }, selected = ways.first { it.first == way }.second,
+            onSelect = { label -> ways.firstOrNull { it.second == label }?.let { way = it.first } }, required = true)
+    }
+}
+
 /** Why [stage] may not go into [group]: itself or its own content, or a group whose kind does not contain its kind. */
 private fun moveRefusal(path: PathRead, stage: Stage, group: Stage, text: (String) -> String): String? {
     var up: Stage? = group
@@ -195,7 +225,7 @@ private fun moveRefusal(path: PathRead, stage: Stage, group: Stage, text: (Strin
 }
 
 /** What deleting [stage] takes with it, in words: its content by kind, its moves, the stages that waited for what goes. */
-private fun deletion(path: PathRead, stage: Stage, text: (String) -> String): String {
+internal fun deletion(path: PathRead, stage: Stage, text: (String) -> String): String {
     val gone = mutableListOf<Stage>()
     fun collect(of: Stage) { gone += of; path.stages.filter { it.parent == of.id }.forEach { collect(it) } }
     collect(stage)

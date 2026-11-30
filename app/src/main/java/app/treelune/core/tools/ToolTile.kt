@@ -55,6 +55,9 @@ interface ToolTile {
     fun Gesture(name: String): app.treelune.core.gestures.GesturePlay? = null
 }
 
+/** Where a tool's tile has its summary: in every size that has room for it, only beside its header, where it costs the body none (4 wide), or nowhere. */
+enum class TileSummary { ALWAYS, BESIDE, NONE }
+
 /**
  * What a tile's second cell in icons is (docs/design/icon-tiles.md): nothing, the icon alone
  * centred; a gesture (ToolTypeContract.gestures), which does something else than opening;

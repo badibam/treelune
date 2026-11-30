@@ -171,11 +171,11 @@ interface ToolTypeContract {
         throw IllegalStateException("${this::class.simpleName}: the gesture '$name' opens something, it plays on a screen only")
 
     /**
-     * Whether its tile has a summary (ToolTile.Summary). Without one, its tile is laid as a zone's:
+     * Where its tile has its summary (ToolTile.Summary). Without one, its tile is laid as a zone's:
      * its header alone on its first row, its body on every row under it (TileSize.bodyWithoutSummary),
-     * its glance still beside its header 4×1. For a tool whose body says it all (a schema).
+     * its glance still beside its header 4×1. NONE for a tool whose body says it all (a schema).
      */
-    val tileSummary: Boolean get() = true
+    val tileSummary: TileSummary get() = TileSummary.ALWAYS
 
     /**
      * The tile of [tool] (ToolTile): its summary and its body, placed by UI.ToolCard as its

@@ -23,15 +23,17 @@ import app.treelune.tools.path.Stage
  * [refusal] gives one, a touch on it saying that reason.
  *
  * @param stages The run's stages, root included
+ * @param above What stands over the plan, for what is chosen with the stage (a link's type and way)
  */
 @Composable
-fun StagePickerDialog(title: String, stages: List<Stage>, refusal: (Stage) -> String?, onPick: (Stage) -> Unit, onCancel: () -> Unit) {
+fun StagePickerDialog(title: String, stages: List<Stage>, refusal: (Stage) -> String?, onPick: (Stage) -> Unit, onCancel: () -> Unit, above: @Composable () -> Unit = {}) {
     val ordered = PathOrder.planOrder(stages)
     val byId = stages.associateBy { it.id }
     fun depth(stage: Stage): Int = generateSequence(stage.parent?.let { byId[it] }) { it.parent?.let { p -> byId[p] } }.count()
     UI.Dialog(type = DialogType.SELECTION, onConfirm = {}, onCancel = onCancel) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
             UI.Text(title, TextType.SUBTITLE)
+            above()
             ordered.forEach { stage ->
                 val refused = refusal(stage)
                 // Indented by its depth, as in the plan
