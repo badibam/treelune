@@ -59,7 +59,7 @@ Ce que déclare chaque outil, ses défauts gardant l'aspect d'aujourd'hui :
 |---|---|---|---|
 | Liste | par moitiés | 2, ou 1 pour une liste à « Éléments courts » | les deux largeurs ; 1 à 10 |
 | Notes | par moitiés | 4 | les deux largeurs ; 1 à 10 |
-| Suivi (raccourcis, options) | par moitiés | 2 | par moitiés ; 2 : un raccourci a ses boutons |
+| Suivi (raccourcis, options) | par moitiés | 2 | les deux ; 2 à 10 : un raccourci a ses boutons, qu'une ligne ne tient pas |
 | Journal, Messages, Fiches, Agenda, Séquence, Questionnaire, Objectif, Flashcards | pleine largeur | 2 | les deux largeurs ; 1 à 10 |
 | Tâche, routine (leurs exécutions) | pleine largeur | 2 | fixes, sans réglage |
 | Graphique | — | — | un dessin qui remplit son corps, sans réglage d'élément |

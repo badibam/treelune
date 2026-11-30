@@ -47,9 +47,9 @@ private data class LastEntry(val name: String, val timestamp: Long, val value: A
  * a timer started again; the user's fields at their default values) and the entry dialog
  * prefilled with its name and value.
  *
- * The body is the shortcuts in the config's order, then a choice's options, two per line on two
- * columns: a shortcut with its buttons as on the tool's screen, an option with the button that
- * enters it at once. Four per row of cells, all of them in FULL.
+ * The body is the shortcuts in the config's order, then a choice's options, by halves on two
+ * lines or as the config lays them (ItemSpec): a shortcut with its buttons as on the tool's
+ * screen, an option with the button that enters it at once.
  */
 @Composable
 fun rememberTrackingTile(tool: ToolInstance): ToolTile {
