@@ -563,7 +563,7 @@ object PromptManager {
         // never their config, which holds a key
         val providers = org.json.JSONArray().apply {
             app.treelune.core.database.AppDatabase.getDatabase(context).aiDao().getAllProviderConfigs().forEach {
-                put(JSONObject().put("id", it.id).put("name", it.name).put("kind", it.kind).put("is_default", it.isDefault))
+                put(JSONObject().put("id", it.id).put("name", it.name).put("kind", it.kind).put("is_default", it.isDefault).put("is_fallback", it.isFallback))
             }
         }
 

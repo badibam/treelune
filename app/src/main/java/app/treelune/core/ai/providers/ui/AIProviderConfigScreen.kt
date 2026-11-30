@@ -49,7 +49,9 @@ import org.json.JSONObject
  * @param config The stored config, "{}" for a new provider
  * @param onSave Called with the name and the config to store
  * @param onDuplicate Opens a new provider copied from this one; null for a provider not yet stored
- * @param onSetDefault Makes it the default; null when it is the default, or not yet stored
+ * @param onSetDefault Makes it the first choice; null when it is, or not yet stored
+ * @param fallback Whether it is the fallback choice
+ * @param onSetFallback Makes it the fallback choice, or no longer when it is; null when not yet stored
  * @param onDelete Deletes it; null for a provider not yet stored
  * @param deleteConfirmed Whether [onDelete] asks itself which provider becomes the default, rather
  *   than this screen confirming the deletion
@@ -65,6 +67,8 @@ fun AIProviderConfigScreen(
     onCancel: () -> Unit,
     onDuplicate: (() -> Unit)? = null,
     onSetDefault: (() -> Unit)? = null,
+    fallback: Boolean = false,
+    onSetFallback: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     deleteConfirmed: Boolean = false,
     deleteMessage: String? = null
@@ -234,9 +238,10 @@ fun AIProviderConfigScreen(
                 UI.ActionButton(action = ButtonAction.CANCEL, onClick = onCancel)
             }
             // What is done of a stored provider: copied, made the default, deleted
-            if (onDuplicate != null || onSetDefault != null || onDelete != null) UI.FormActions {
+            if (onDuplicate != null || onSetDefault != null || onSetFallback != null || onDelete != null) UI.FormActions {
                 onDuplicate?.let { UI.Button(type = ButtonType.SECONDARY, onClick = it) { UI.Text(s.shared("action_duplicate"), TextType.BODY) } }
                 onSetDefault?.let { UI.Button(type = ButtonType.SECONDARY, onClick = it) { UI.Text(s.shared("ai_provider_set_default"), TextType.BODY) } }
+                onSetFallback?.let { UI.Button(type = ButtonType.SECONDARY, onClick = it) { UI.Text(s.shared(if (fallback) "ai_provider_unset_fallback" else "ai_provider_set_fallback"), TextType.BODY) } }
                 onDelete?.let { UI.ActionButton(action = ButtonAction.DELETE, requireConfirmation = !deleteConfirmed, confirmMessage = deleteMessage, onClick = it) }
             }
         }

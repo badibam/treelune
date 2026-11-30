@@ -82,6 +82,7 @@ class AISessionService(private val context: Context) : ExecutableService {
                 "update_reasoning" -> updateReasoning(params, token)
                 // The provider a conversation calls, chosen in its parameters or taken at its first call
                 "set_provider" -> setProvider(params, token)
+                "take_fallback" -> takeFallback(params, token)
                 // Who it speaks as, until its first message fixes it
                 "set_identity" -> setIdentity(params)
 
@@ -1000,6 +1001,30 @@ class AISessionService(private val context: Context) : ExecutableService {
         dao.updateSession(session.copy(reasoningThinkingOff = reasoning?.thinkingOff, reasoningEffort = reasoning?.effort))
         LogManager.aiSession("Reasoning of session $sessionId now ${reasoning ?: "its provider's"}", "INFO")
         return OperationResult.success(buildMap { put("session_id", sessionId); reasoning?.let { put(SessionReasoning.KEY, it.toMap()) } })
+    }
+
+    /**
+     * The routine's run [params] goes over to its fallback provider, for the rest of it
+     * (ProviderFallback): refused when it has none, or none left, there being no fallback of a fallback.
+     */
+    private suspend fun takeFallback(params: JSONObject, token: CancellationToken): OperationResult {
+        if (token.isCancelled) return OperationResult.cancelled()
+        val sessionId = params.optString("session_id").takeIf { it.isNotEmpty() }
+            ?: return OperationResult.error(s.shared("ai_error_param_session_id_required"))
+        val dao = AppDatabase.getDatabase(context).aiDao()
+        val session = dao.getSession(sessionId)
+            ?: return OperationResult.error(s.shared("ai_error_session_not_found").format(sessionId))
+        val fallback = session.fallbackProviderId?.takeIf { session.type == SessionType.ROUTINE_RUN }
+            ?: return OperationResult.error(s.shared("ai_error_session_no_fallback"))
+        val taken = dao.getProviderConfig(fallback) ?: return OperationResult.error(s.shared("ai_error_provider_not_found").format(fallback))
+        val first = session.providerId?.let { dao.getProviderConfig(it)?.name }
+        dao.updateSession(session.copy(providerId = fallback, fallbackProviderId = null))
+        LogManager.aiSession("Run $sessionId goes over from provider ${session.providerId} to its fallback $fallback", "WARN")
+        return OperationResult.success(buildMap {
+            put("provider_id", fallback)
+            put("provider_name", taken.name)
+            first?.let { put("first_name", it) }
+        })
     }
 
     /**

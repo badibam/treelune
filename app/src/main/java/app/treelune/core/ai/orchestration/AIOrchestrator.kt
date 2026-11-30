@@ -731,11 +731,13 @@ object AIOrchestrator {
             }
 
             val seedSessionId = routine.seedSessionId
-            // Refused when it is switched on and when it is started: none here is a routine changed since
-            val providerId = routine.providerId ?: run {
+            // Its own, else the settings' first choice. None is refused when it is switched on and
+            // when it is started: none here is a provider deleted since
+            val providerId = routine.providerId ?: aiDao.getDefaultProviderConfig()?.id ?: run {
                 LogManager.aiSession("Routine $routineId not run: it has no provider", "ERROR")
                 return
             }
+            val fallbackId = app.treelune.core.ai.providers.ProviderFallback.of(providerId, routine.fallbackProviderId, aiDao.getFallbackProviderConfig()?.id)
 
             // Load SEED session messages
             val seedMessages = aiDao.getMessagesForSession(seedSessionId)
@@ -766,6 +768,7 @@ object AIOrchestrator {
                 routineId = routineId,
                 scheduledExecutionTime = scheduledFor, // Scheduled timestamp (MANUAL: click time, SCHEDULED: planned time)
                 providerId = providerId,
+                fallbackProviderId = fallbackId,
                 providerSessionId = java.util.UUID.randomUUID().toString(),
                 createdAt = now,
                 lastActivity = now,

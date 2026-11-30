@@ -1,6 +1,7 @@
 package app.treelune.core.ai.processing
 
 import android.content.Context
+import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.ai.data.*
 import app.treelune.core.ai.database.reasoning
 import app.treelune.core.ai.domain.*
@@ -640,6 +641,7 @@ class AIEventProcessor(
             val providerCheckResult = app.treelune.core.ai.providers.ProviderVerifier.verifyProvider(state, context)
             if (!providerCheckResult.isValid) {
                 LogManager.aiSession("callAI: Provider check failed: ${providerCheckResult.errorMessage}", "ERROR")
+                if (goOverToFallback(state, sessionId, AIFailure.CONFIG, false, providerCheckResult.errorMessage ?: "")) return
 
                 // Create system message for both CHAT and ROUTINE_RUN (visible in UI, excluded from prompt)
                 val errorMessage = SessionMessage(
@@ -870,8 +872,11 @@ class AIEventProcessor(
                         outputTokens = response.tokensUsed,
                         pricing = callPricing(providerId, response)
                     ))
+                    if (again && goOverToFallback(state, sessionId, failure, true, errorMessage)) return
                     if (again) emit(AIEvent.ProviderErrorOccurred(errorMessage))
                     else emit(AIEvent.ParseErrorOccurred(errorMessage)) // Retries at once, as after a format error
+                } else if (goOverToFallback(state, sessionId, failure, false, errorMessage)) {
+                    return
                 } else if (failure != AIFailure.NETWORK) {
                     // The provider was reached, or may have been (LOST): retrying on a timer
                     // would bill the same call again
@@ -1740,6 +1745,45 @@ class AIEventProcessor(
             LogManager.aiSession("CHAT ${state.sessionId} restored in ${state.phase}: round interrupted", "WARN")
             emit(AIEvent.AIRoundInterrupted)
         }
+    }
+
+    /**
+     * A routine's run whose call failed by [failure] goes over to its fallback provider, when it
+     * has one and [failure] is one it takes over (ProviderFallback): said in the run — its first
+     * choice, why it failed, who goes on —, then the same request sent again at once. False when
+     * it does not, the failure then treated as any.
+     */
+    private suspend fun goOverToFallback(state: AIState, sessionId: String, failure: AIFailure, emptyAgain: Boolean, error: String): Boolean {
+        if (state.sessionType != SessionType.ROUTINE_RUN || !app.treelune.core.ai.providers.ProviderFallback.takesOver(failure, emptyAgain)) return false
+        val s = app.treelune.core.strings.Strings.`for`(context = context)
+        val taken = coordinator.processUserAction("ai_sessions.take_fallback", mapOf("session_id" to sessionId))
+        if (!taken.isSuccess) {
+            LogManager.aiSession("callAI: no fallback taken: ${taken.error}", "INFO")
+            return false
+        }
+        messageRepository.storeMessage(sessionId, SessionMessage(
+            id = java.util.UUID.randomUUID().toString(),
+            timestamp = System.currentTimeMillis(),
+            sender = MessageSender.SYSTEM,
+            richContent = null,
+            textContent = null,
+            aiMessage = null,
+            aiMessageJson = null,
+            systemMessage = app.treelune.core.ai.data.SystemMessage(
+                type = SystemMessageType.PROVIDER_FALLBACK,
+                commandResults = emptyList(),
+                summary = s.shared(when (failure) {
+                    AIFailure.EMPTY -> "ai_provider_fallback_empty"
+                    AIFailure.CONFIG -> "ai_provider_fallback_config"
+                    else -> "ai_provider_fallback_refused"
+                }).format(taken.data?.get("first_name") ?: s.shared("ai_provider_first_choice"), taken.data?.get("provider_name")),
+                formattedData = error
+            ),
+            executionMetadata = null,
+            excludeFromPrompt = true // The same request goes again, to another provider
+        ))
+        emit(AIEvent.ParseErrorOccurred(error)) // Sent again at once, as after a format error
+        return true
     }
 
     /** What a failed call says to the user, by why it failed; the provider's own words go in the details. */

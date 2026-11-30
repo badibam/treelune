@@ -103,11 +103,6 @@ fun RoutineConfigScreen(place: Place.RoutineConfig, onDone: () -> Unit, onDelete
             settings = JsonUtils.toJSONObject(result.data?.get("settings") as Map<String, Any?>)
             messageText = JSONArray(result.data?.get("message") as List<*>).toString()
             accessText = JSONArray(result.data?.get("access") as List<*>).toString()
-        } else {
-            // A new routine starts with the default provider, shown chosen
-            settings = JSONObject(settings.toString()).apply {
-                providers?.firstOrNull { it["is_default"] as? Boolean ?: false }?.let { put(RoutineSettings.PROVIDER_ID, it["id"] as String) }
-            }
         }
         asLoaded = snapshot()
     }
@@ -131,22 +126,17 @@ fun RoutineConfigScreen(place: Place.RoutineConfig, onDone: () -> Unit, onDelete
             UI.Toast(s.shared("routine_message_empty"), Duration.LONG)
             return@launch
         }
-        val provider = settings.optString(RoutineSettings.PROVIDER_ID).ifEmpty { null }
-        // Without any provider, the routine is made off, to be given one later
-        if (provider == null && !providers.isNullOrEmpty()) {
-            UI.Toast(s.shared("error_param_provider_id_required"), Duration.LONG)
-            return@launch
-        }
         saving = true
-        // Its provider and its identity always said, null for none: the service never takes a default
+        // Its identity always said, null for none: the service never takes a default
         val params = JsonUtils.toMap(settings) + mapOf(
-            RoutineSettings.PROVIDER_ID to provider,
             RoutineSettings.IDENTITY_ID to settings.optString(RoutineSettings.IDENTITY_ID).ifEmpty { null },
             "message" to JsonUtils.toList(JSONArray(messageText)),
             "access" to JsonUtils.toList(JSONArray(accessText))
         )
         val result = if (place.routineId == null) {
-            coordinator.processUserAction("routines.create", params + mapOf("zone_id" to zoneId) + (if (provider == null) mapOf("is_enabled" to false) else emptyMap()))
+            coordinator.processUserAction("routines.create", params + mapOf("zone_id" to zoneId) +
+                // Without any provider, the routine is made off, to be turned on once there is one
+                (if (providers.isNullOrEmpty()) mapOf("is_enabled" to false) else emptyMap()))
         } else {
             // A setting the form took out is given null, for the service to remove it
             val stored = JSONObject(asLoaded!!).getJSONObject("settings")
@@ -252,31 +242,17 @@ fun RoutineConfigScreen(place: Place.RoutineConfig, onDone: () -> Unit, onDelete
     }
 }
 
-/** Its provider among the user's (none yet said as such), and the identity its runs speak as, the app's AI for none. */
+/**
+ * Its first and its fallback choice among the user's providers, each empty saying what the
+ * settings give, and the identity its runs speak as, the app's AI for none.
+ */
 private fun providerEditors(
     providers: List<Map<String, Any>>?,
     identities: List<app.treelune.core.identities.ui.IdentityChoice>?,
     s: app.treelune.core.strings.StringsContext
 ): Map<String, SettingEditor> = mapOf(
-    RoutineSettings.PROVIDER_ID to object : SettingEditor {
-        @Composable
-        override fun Edit(value: Any?, onChange: (Any?) -> Unit) {
-            when {
-                providers == null -> UI.Text(s.shared("message_loading"), TextType.CAPTION)
-                providers.isEmpty() -> UI.Text(s.shared("routine_no_provider_yet"), TextType.CAPTION)
-                else -> {
-                    val names = providers.associate { app.treelune.core.ai.ui.screens.providerLabel(it) to (it["id"] as String) }
-                    UI.FormSelection(
-                        label = s.shared("label_ai_provider"),
-                        options = names.keys.toList(),
-                        selected = names.entries.find { it.value == value }?.key ?: "",
-                        onSelect = { onChange(names[it]) },
-                        required = true
-                    )
-                }
-            }
-        }
-    },
+    RoutineSettings.PROVIDER_ID to providerEditor(providers, s.shared("ai_provider_first_choice"), "is_default", s),
+    RoutineSettings.FALLBACK_PROVIDER_ID to providerEditor(providers, s.shared("ai_provider_fallback_choice"), "is_fallback", s),
     RoutineSettings.IDENTITY_ID to object : SettingEditor {
         @Composable
         override fun Edit(value: Any?, onChange: (Any?) -> Unit) {
@@ -285,3 +261,28 @@ private fun providerEditors(
         }
     }
 )
+
+/** One of a routine's two choices: a provider, or the settings' own, the one [mark] marks, by its name. */
+private fun providerEditor(providers: List<Map<String, Any>>?, label: String, mark: String, s: app.treelune.core.strings.StringsContext) = object : SettingEditor {
+    @Composable
+    override fun Edit(value: Any?, onChange: (Any?) -> Unit) {
+        when {
+            providers == null -> UI.Text(s.shared("message_loading"), TextType.CAPTION)
+            // Said once, under the first choice
+            providers.isEmpty() -> if (mark == "is_default") UI.Text(s.shared("routine_no_provider_yet"), TextType.CAPTION)
+            else -> {
+                val inSettings = s.shared("routine_provider_as_settings").format(
+                    providers.firstOrNull { it[mark] == true }?.let { it["name"] as String } ?: s.shared("routine_provider_as_settings_none"))
+                val names = linkedMapOf<String, String?>(inSettings to null)
+                providers.forEach { names[app.treelune.core.ai.ui.screens.providerLabel(it)] = it["id"] as String }
+                UI.FormSelection(
+                    label = label,
+                    options = names.keys.toList(),
+                    selected = names.entries.find { it.value == value }?.key ?: "",
+                    onSelect = { onChange(names[it]) },
+                    required = false
+                )
+            }
+        }
+    }
+}

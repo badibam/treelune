@@ -32,8 +32,10 @@ data class RoutineEntity(
     // How late an occurrence may still run, in milliseconds, for a "limited" catch-up
     @ColumnInfo(name = "catch_up_window") val catchUpWindow: Long?,
     @ColumnInfo(name = "dismiss_older_instances") val dismissOlderInstances: Boolean,
-    // The provider its runs call; null for none, the routine then neither switched on nor run
+    // The provider its runs call first; null for the settings' first choice
     @ColumnInfo(name = "provider_id") val providerId: String?,
+    // The provider that takes a run over when the first does not answer (ProviderFallback); null for the settings' fallback choice
+    @ColumnInfo(name = "fallback_provider_id") val fallbackProviderId: String? = null,
     @ColumnInfo(name = "is_enabled") val isEnabled: Boolean,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,                    // Last modification timestamp (config change, enable/disable)

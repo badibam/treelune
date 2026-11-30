@@ -38,10 +38,12 @@ class InUseTest {
         // The database is a singleton shared by the whole run: start from a clean providers table,
         // so a test's "the last provider" is the last one it created.
         database.aiDao().getAllProviderConfigs().forEach { database.aiDao().deleteProviderConfigById(it.id) }
+        // Nor a routine of another test, which would call one
+        database.aiDao().getAllRoutines().forEach { coordinator.processUserAction("routines.delete", mapOf("routine_id" to it.id)) }
     }
 
-    private suspend fun provider(id: String, name: String, isDefault: Boolean) =
-        database.aiDao().insertProviderConfig(AIProviderConfigEntity(id, "claude", name, "{}", isDefault, 0, 0))
+    private suspend fun provider(id: String, name: String, isDefault: Boolean, isFallback: Boolean = false) =
+        database.aiDao().insertProviderConfig(AIProviderConfigEntity(id, "claude", name, "{}", isDefault, isFallback, 0, 0))
 
     private suspend fun zone(name: String): String {
         val created = coordinator.processUserAction("zones.create", mapOf("name" to name))
@@ -49,12 +51,13 @@ class InUseTest {
         return created.data!!["zone_id"] as String
     }
 
-    private suspend fun routine(zoneId: String, name: String, providerId: String): String {
+    private suspend fun routine(zoneId: String, name: String, providerId: String?, fallbackId: String? = null): String {
         val created = coordinator.processUserAction("routines.create", mapOf(
             "zone_id" to zoneId,
             "name" to name,
             "identity_id" to null,
             "provider_id" to providerId,
+            "fallback_provider_id" to fallbackId,
             "is_enabled" to true,
             "message" to listOf(mapOf("type" to RoutineMessage.TEXT, "text" to "Hi"))
         ))
@@ -74,6 +77,48 @@ class InUseTest {
         val routine = database.aiDao().getRoutineById(routineId)!!
         assertEquals(null, routine.providerId)
         assertFalse(routine.isEnabled)
+    }
+
+    @Test
+    fun `a routine that falls back on a provider deleted only loses its fallback, the settings' gone with it`() = runBlocking {
+        provider("alpha", "Alpha", isDefault = true)
+        provider("beta", "Beta", isDefault = false, isFallback = true)
+        val routineId = routine(zone("Garden"), "Evening", "alpha", "beta")
+
+        val deleted = coordinator.processUserAction("ai_provider_config.delete", mapOf("provider_id" to "beta"))
+        assertTrue(deleted.error, deleted.isSuccess)
+        assertEquals(emptyList<String>(), deleted.data!!["routines_stopped"])
+        val routine = database.aiDao().getRoutineById(routineId)!!
+        assertEquals("alpha", routine.providerId)
+        assertEquals(null, routine.fallbackProviderId)
+        assertTrue(routine.isEnabled)
+        assertEquals(null, database.aiDao().getFallbackProviderConfig())
+    }
+
+    @Test
+    fun `a routine on the settings' choice is on while there is one, and turned off with the last provider`() = runBlocking {
+        provider("alpha", "Alpha", isDefault = true)
+        val routineId = routine(zone("Garden"), "Morning", null)
+        assertEquals(listOf("Morning"), coordinator.processUserAction("ai_provider_config.get", mapOf("provider_id" to "alpha")).data!!["used_by_routines"])
+
+        val deleted = coordinator.processUserAction("ai_provider_config.delete", mapOf("provider_id" to "alpha"))
+        assertTrue(deleted.error, deleted.isSuccess)
+        assertFalse(database.aiDao().getRoutineById(routineId)!!.isEnabled)
+
+        // Off, and not turned on again without a provider
+        assertFalse(coordinator.processUserAction("routines.update", mapOf("routine_id" to routineId, "is_enabled" to true)).isSuccess)
+    }
+
+    @Test
+    fun `the fallback choice is marked and unmarked, one at most`() = runBlocking {
+        provider("alpha", "Alpha", isDefault = true)
+        provider("beta", "Beta", isDefault = false)
+        assertTrue(coordinator.processUserAction("ai_provider_config.set_fallback", mapOf("provider_id" to "alpha")).isSuccess)
+        assertTrue(coordinator.processUserAction("ai_provider_config.set_fallback", mapOf("provider_id" to "beta")).isSuccess)
+        assertEquals("beta", database.aiDao().getFallbackProviderConfig()!!.id)
+        assertEquals(1, database.aiDao().getAllProviderConfigs().count { it.isFallback })
+        assertTrue(coordinator.processUserAction("ai_provider_config.set_fallback", mapOf("provider_id" to null)).isSuccess)
+        assertEquals(null, database.aiDao().getFallbackProviderConfig())
     }
 
     @Test

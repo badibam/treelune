@@ -24,16 +24,17 @@ import org.json.JSONObject
 /**
  * The AI providers the user created (docs/AI.md, « Provider abstraction »): each of a kind
  * (AIProviderKinds), a name unique among them, and its config, checked against the schema its
- * kind declares, its secrets sealed. At most one is the default, which a new conversation takes:
- * the first one created becomes it.
+ * kind declares, its secrets sealed. At most one is the default, the first choice on screen,
+ * which a new conversation and a routine that names none take: the first one created becomes it.
+ * At most one is the fallback choice (ProviderFallback), none at first.
  *
  * Operations:
  * - ai_provider_config.kinds: the kinds a provider can be created of
- * - .list: the providers, each with its kind, name, model and whether it is the default
+ * - .list: the providers, each with its kind, name, model, whether it is the default, whether the fallback
  * - .get (provider_id): one, its config with its secrets opened
  * - .create (kind, name, config), .update (provider_id, name, config)
- * - .delete (provider_id, new_default_id when it is the default and others remain): refused while a routine names it
- * - .set_default (provider_id), .get_default
+ * - .delete (provider_id, new_default_id when it is the default and others remain): the routines left without it turned off
+ * - .set_default (provider_id), .set_fallback (provider_id, or none), .get_default
  */
 class AIProviderConfigService(private val context: Context) : ExecutableService {
 
@@ -58,6 +59,7 @@ class AIProviderConfigService(private val context: Context) : ExecutableService 
                     "update" -> updateProvider(params)
                     "delete" -> deleteProvider(params)
                     "set_default" -> setDefault(params)
+                    "set_fallback" -> setFallback(params)
                     "get_default" -> getDefault()
                     else -> {
                         LogManager.aiService("Unknown operation: $operation", "ERROR")
@@ -92,7 +94,8 @@ class AIProviderConfigService(private val context: Context) : ExecutableService 
         "kind_name" to kinds.of(entity.kind)?.kindName(context),
         "name" to entity.name,
         "model" to JSONObject(entity.configJson).optString("model").ifEmpty { null },
-        "is_default" to entity.isDefault
+        "is_default" to entity.isDefault,
+        "is_fallback" to entity.isFallback
     )
 
     private suspend fun getProvider(params: JSONObject): OperationResult {
@@ -104,7 +107,7 @@ class AIProviderConfigService(private val context: Context) : ExecutableService 
         val found = summary(entity) + mapOf(
             "config" to JsonUtils.toMap(opened.settings),
             // The routines that would lose it, which its deletion's confirmation names
-            "used_by_routines" to AppDatabase.getDatabase(context).aiDao().getAllRoutines().filter { it.providerId == entity.id }.map { it.name },
+            "used_by_routines" to routinesStoppedBy(entity.id).map { it.name },
             SecretSettings.UNREADABLE to opened.unreadable,
             "created_at" to entity.createdAt,
             "updated_at" to entity.updatedAt
@@ -131,7 +134,7 @@ class AIProviderConfigService(private val context: Context) : ExecutableService 
         val id = java.util.UUID.randomUUID().toString()
         // The first provider is the default: a conversation then has one to take
         val isDefault = dao.getDefaultProviderConfig() == null
-        dao.insertProviderConfig(AIProviderConfigEntity(id, kind.kind, name, config, isDefault, now, now))
+        dao.insertProviderConfig(AIProviderConfigEntity(id, kind.kind, name, config, isDefault, false, now, now))
         LogManager.aiService("Provider $id created: ${kind.kind}, \"$name\"${if (isDefault) ", the default" else ""}", "INFO")
         return OperationResult.success(mapOf("provider_id" to id, "is_default" to isDefault))
     }
@@ -148,10 +151,12 @@ class AIProviderConfigService(private val context: Context) : ExecutableService 
     }
 
     /**
-     * Deleted, the routines that call it left without a provider and turned off, their tiles
-     * saying so until one is chosen — never moved to another, which would spend on a model nobody
-     * chose for them (`routines_stopped`, their names). The default deleted while others remain
-     * needs the one that becomes it (new_default_id); the last one deleted leaves none.
+     * Deleted, the routines that call it are put back on the settings' first choice and turned off
+     * (`routines_stopped`, their names), theirs to turn on again — never run on another provider
+     * meanwhile, which would spend on a model nobody chose for them; the last one deleted, so are
+     * those on the settings' choice. A routine that has it for fallback only loses it. The default
+     * deleted while others remain needs the one that becomes it (new_default_id); the last one
+     * deleted leaves none. Deleted, the fallback choice leaves none.
      */
     private suspend fun deleteProvider(params: JSONObject): OperationResult {
         val entity = stored(params) ?: return notFound(params)
@@ -168,23 +173,44 @@ class AIProviderConfigService(private val context: Context) : ExecutableService 
         return OperationResult.success(mapOf("provider_id" to entity.id, "deleted" to true, "routines_stopped" to stopped))
     }
 
+    /** The routines whose runs would have lost their provider with [providerId]: those calling it, and, the last one, those on the settings' choice. */
+    private suspend fun routinesStoppedBy(providerId: String): List<app.treelune.core.ai.database.RoutineEntity> {
+        val last = dao.getAllProviderConfigs().none { it.id != providerId }
+        return dao.getAllRoutines().filter { it.providerId == providerId || (last && it.providerId == null && it.isEnabled) }
+    }
+
     /**
-     * The routines calling [providerId] left without a provider and turned off, by their service:
-     * their names, or why one could not be. Written as the app's own writes, noted and not undone,
-     * as the provider's deletion is not: undone, a routine would call a provider that is gone.
+     * The routines calling [providerId] put back on the settings' choice and turned off, those
+     * falling back on it on the settings' fallback, by their service: the names of those turned
+     * off, or why one could not be. Written as the app's own writes, noted and not undone, as the
+     * provider's deletion is not: undone, a routine would call a provider that is gone.
      */
     private suspend fun stopRoutinesOf(providerId: String): Result<List<String>> {
-        val routines = AppDatabase.getDatabase(context).aiDao().getAllRoutines().filter { it.providerId == providerId }
+        val stopped = routinesStoppedBy(providerId)
+        val stoppedIds = stopped.map { it.id }.toSet()
+        val losing = dao.getAllRoutines().filter { it.fallbackProviderId == providerId || it.id in stoppedIds }
         val noted = app.treelune.core.history.Step(app.treelune.core.coordinator.Source.SYSTEM, isStep = false, sessionId = null)
         return kotlinx.coroutines.withContext(noted) {
-            for (routine in routines) {
-                val stopped = app.treelune.core.coordinator.Coordinator(context).processUserAction("routines.update",
-                    mapOf("routine_id" to routine.id, "provider_id" to null, "is_enabled" to false))
-                if (!stopped.isSuccess) return@withContext Result.failure(IllegalStateException(stopped.error ?: routine.name))
+            for (routine in losing) {
+                val changed = app.treelune.core.coordinator.Coordinator(context).processUserAction("routines.update", buildMap {
+                    put("routine_id", routine.id)
+                    if (routine.id in stoppedIds) { put("provider_id", null); put("is_enabled", false) }
+                    if (routine.fallbackProviderId == providerId) put("fallback_provider_id", null)
+                })
+                if (!changed.isSuccess) return@withContext Result.failure(IllegalStateException(changed.error ?: routine.name))
             }
-            LogManager.aiService("Provider $providerId: ${routines.size} routine(s) left without it, turned off", "INFO")
-            Result.success(routines.map { it.name })
+            LogManager.aiService("Provider $providerId: ${stopped.size} routine(s) left without it, turned off", "INFO")
+            Result.success(stopped.map { it.name })
         }
+    }
+
+    /** The fallback choice (ProviderFallback): `provider_id`, or none without it. */
+    private suspend fun setFallback(params: JSONObject): OperationResult {
+        val id = params.optString("provider_id").takeIf { it.isNotEmpty() && !params.isNull("provider_id") }
+        if (id != null && dao.getProviderConfig(id) == null) return notFound(params)
+        dao.setFallbackProvider(id)
+        LogManager.aiService("Fallback provider now ${id ?: "none"}", "INFO")
+        return OperationResult.success(id?.let { mapOf("provider_id" to it) } ?: emptyMap())
     }
 
     private suspend fun setDefault(params: JSONObject): OperationResult {

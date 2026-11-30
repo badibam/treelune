@@ -33,7 +33,9 @@ data class Routine(
 
     /** Among the occurrences that are due, run only the most recent one instead of each */
     val dismissOlderInstances: Boolean = false,
-    val providerId: String?,                // AI provider its runs call; null for none, not run then
+    val providerId: String?,                // AI provider its runs call first; null for the settings' first choice
+    /** Whether its runs have a provider to call: its own, else the settings' first choice */
+    val hasProvider: Boolean,
     /** The identity its runs speak as; null for the app's own AI */
     val identityId: String? = null,
     val isEnabled: Boolean,
@@ -93,6 +95,7 @@ data class Routine(
                 // Without a schedule nothing is missed, and the setting is absent
                 dismissOlderInstances = catchUp?.get("dismiss_older_instances") as Boolean? ?: false,
                 providerId = map["provider_id"] as String?,
+                hasProvider = map["has_provider"] as Boolean,
                 identityId = map[RoutineSettings.IDENTITY_ID] as String?,
                 isEnabled = map["is_enabled"] as Boolean,
                 notifyEnd = map["notify_end"] as String,

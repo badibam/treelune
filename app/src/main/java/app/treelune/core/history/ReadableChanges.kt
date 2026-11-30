@@ -208,7 +208,8 @@ internal class ReadableChanges(private val context: Context, private val databas
         val IDS: Map<String, suspend (AppDatabase, String) -> String?> = mapOf(
             "zone_id" to { db, id -> db.zoneDao().getZoneById(id)?.name },
             "identity_id" to { db, id -> db.identityDao().getById(id)?.name },
-            RoutineSettings.PROVIDER_ID to { db, id -> db.aiDao().getProviderConfig(id)?.name }
+            RoutineSettings.PROVIDER_ID to { db, id -> db.aiDao().getProviderConfig(id)?.name },
+            RoutineSettings.FALLBACK_PROVIDER_ID to { db, id -> db.aiDao().getProviderConfig(id)?.name }
         )
     }
 }

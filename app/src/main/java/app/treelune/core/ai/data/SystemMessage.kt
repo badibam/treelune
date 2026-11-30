@@ -133,6 +133,7 @@ enum class SystemMessageType {
     VALIDATION_CANCELLED,    // User did not validate AI actions or explicitly refused (sent to AI prompt for context)
     COMPLETED_CONFIRMATION,  // AI used completed flag, asking for confirmation: the request it is sent, in formattedData
     PROVIDER_ERROR,          // AI provider not configured or not found (stored for audit, FILTERED from prompt)
+    PROVIDER_FALLBACK,       // A routine's run goes over to its fallback provider: its first choice, why it failed, who goes on (stored for audit, FILTERED from prompt)
     SCHEMA_REQUIRED,         // Entries schemas a query or a write waits on, sent to the AI; the commands were not carried out
     DATA_AWAITING_CONFIRMATION, // Data above the CHAT size threshold, kept out of the prompt until the user sends it
     DATA_REFUSED,            // Data above the size threshold not sent: refused by the user or by a routine (sent to AI to narrow its request)

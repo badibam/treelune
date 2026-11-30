@@ -306,7 +306,7 @@ class PartImport(private val context: Context) {
                     .put(app.treelune.core.events.EventValues.VALUES, JSONArray(event.getString("values_json"))))
             }
 
-        // The routines, off, with no provider, the user's to choose, and the identity the part gives them
+        // The routines, off, with the providers of the settings, and the identity the part gives them
         val messages = rows(data, "session_messages").groupBy { it.getString("session_id") }
         rows(data, "routines").forEach { routine ->
             val seed = messages[routine.getString("seed_session_id")].orEmpty().firstOrNull { it.optString("sender") == "USER" }
@@ -315,6 +315,7 @@ class PartImport(private val context: Context) {
                 put("id", routine.getString("id"))
                 put("zone_id", routine.getString("zone_id"))
                 put(RoutineSettings.PROVIDER_ID, JSONObject.NULL)
+                put(RoutineSettings.FALLBACK_PROVIDER_ID, JSONObject.NULL)
                 put(RoutineSettings.IDENTITY_ID, BackupPart.identityOf(routine) ?: JSONObject.NULL)
                 put("is_enabled", false)
                 put("access", JSONArray(routine.optString("access_json", "[]")))

@@ -115,7 +115,7 @@ fun rememberRoutineState(routine: Routine): RoutineState {
         else -> s.shared("routine_triggers_count").format(routine.triggers)
     }
     // Neither on nor run until it has one
-    val problem = if (routine.providerId == null) s.shared("routine_status_no_provider") else null
+    val problem = if (!routine.hasProvider) s.shared("routine_status_no_provider") else null
     val line = when {
         queued != null -> s.shared("ai_routine_queued_badge").format(queuedSessions.indexOfFirst { it.sessionId == queued } + 1)
         // Off for want of a provider, not by choice: what it would do once given one

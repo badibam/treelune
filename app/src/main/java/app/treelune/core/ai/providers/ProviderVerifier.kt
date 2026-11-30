@@ -14,7 +14,7 @@ import app.treelune.core.utils.LogManager
  * A session calls its own provider: a run its routine's, given at its launch; a conversation the
  * one it took. A conversation that has none yet takes the default at its first call and keeps it;
  * without a default it is refused, saying to create a provider. A provider gone, or whose key does
- * not open on this phone, is refused before anything is sent. Nothing falls back on another.
+ * not open on this phone, is refused before anything is sent; a routine's run may then go over to its fallback (ProviderFallback).
  */
 object ProviderVerifier {
 

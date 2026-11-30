@@ -176,8 +176,6 @@ class RoutineService(private val context: Context) : ExecutableService {
         // Given, null for the app's own AI: never taken from the zone without the caller saying so
         if (!params.has(RoutineSettings.IDENTITY_ID)) return OperationResult.error(s.shared("routine_identity_required"))
         identityRefusal(entity.identityId)?.let { return OperationResult.error(it) }
-        // Given too, null for none: never the default without the caller saying so
-        if (!params.has(RoutineSettings.PROVIDER_ID)) return OperationResult.error(s.shared("routine_provider_required"))
         providerRefusal(entity)?.let { return OperationResult.error(it) }
 
         LogManager.service("Creating routine: name=${entity.name}, zoneId=$zoneId", "DEBUG")
@@ -357,14 +355,16 @@ class RoutineService(private val context: Context) : ExecutableService {
     }
 
     /**
-     * Why [entity] cannot hold its provider: one that does not exist, or none while it is on, which
-     * it could not run without.
+     * Why [entity] cannot hold its providers: one that does not exist, or none to call while it is
+     * on, neither its own nor a first choice in the settings.
      */
-    private suspend fun providerRefusal(entity: RoutineEntity): String? = when {
-        entity.providerId == null -> if (entity.isEnabled) s.shared("routine_provider_none_enabled") else null
-        dao.getProviderConfig(entity.providerId) == null -> s.shared("ai_error_provider_not_found").format(entity.providerId)
-        else -> null
-    }
+    private suspend fun providerRefusal(entity: RoutineEntity): String? =
+        listOfNotNull(entity.providerId, entity.fallbackProviderId).firstOrNull { dao.getProviderConfig(it) == null }
+            ?.let { s.shared("ai_error_provider_not_found").format(it) }
+            ?: if (entity.isEnabled && !hasProvider(entity)) s.shared("routine_provider_none_enabled") else null
+
+    /** Whether [entity]'s runs have a provider to call: its own, else the settings' first choice. */
+    private suspend fun hasProvider(entity: RoutineEntity): Boolean = entity.providerId != null || dao.getDefaultProviderConfig() != null
 
     /** Why [identityId] cannot be a routine's identity: one that does not exist. */
     private suspend fun identityRefusal(identityId: String?): String? =
@@ -387,7 +387,7 @@ class RoutineService(private val context: Context) : ExecutableService {
      */
     private fun settingsGiven(params: JSONObject, stored: JSONObject?): JSONObject {
         val settings = stored?.let { JSONObject(it.toString()) } ?: JSONObject()
-        (app.treelune.core.look.Looks.keys(RoutineSettings.LOOK) + listOf("provider_id", RoutineSettings.IDENTITY_ID, "group", "is_enabled", "notify_end", RoutineSettings.USAGE, "schedule", "catch_up", app.treelune.core.triggers.Triggers.KEY, app.treelune.core.events.EventPoints.KEY)).forEach { key ->
+        (app.treelune.core.look.Looks.keys(RoutineSettings.LOOK) + listOf(RoutineSettings.PROVIDER_ID, RoutineSettings.FALLBACK_PROVIDER_ID, RoutineSettings.IDENTITY_ID, "group", "is_enabled", "notify_end", RoutineSettings.USAGE, "schedule", "catch_up", app.treelune.core.triggers.Triggers.KEY, app.treelune.core.events.EventPoints.KEY)).forEach { key ->
             if (!params.has(key)) return@forEach
             if (params.isNull(key)) settings.remove(key) else settings.put(key, params.get(key))
         }
@@ -433,6 +433,7 @@ class RoutineService(private val context: Context) : ExecutableService {
             texture = look.texture,
             tileSize = look.tileSize.stored,
             providerId = settings.optString(RoutineSettings.PROVIDER_ID).takeIf { it.isNotEmpty() },
+            fallbackProviderId = settings.optString(RoutineSettings.FALLBACK_PROVIDER_ID).takeIf { it.isNotEmpty() },
             identityId = settings.optString(RoutineSettings.IDENTITY_ID).takeIf { it.isNotEmpty() },
             group = settings.optString("group").takeIf { it.isNotEmpty() },
             isEnabled = SettingValues(RoutineSettings.nodes(context), settings).boolean("is_enabled"),
@@ -729,7 +730,7 @@ class RoutineService(private val context: Context) : ExecutableService {
         val entity = dao.getRoutineById(routineId)
             ?: return OperationResult.error(s.shared("error_routine_not_found"))
         // Without a provider it could not run
-        if (enabled && entity.providerId == null) return OperationResult.error(s.shared("routine_provider_none_enabled"))
+        if (enabled && !hasProvider(entity)) return OperationResult.error(s.shared("routine_provider_none_enabled"))
 
         writes.setRoutineEnabled(routineId, enabled, System.currentTimeMillis())
 
@@ -761,7 +762,7 @@ class RoutineService(private val context: Context) : ExecutableService {
         val entity = dao.getRoutineById(routineId)
             ?: return OperationResult.error(s.shared("error_routine_not_found"))
         if (AIOrchestrator.isSeedEmpty(entity.seedSessionId)) return OperationResult.error(s.shared("routine_message_empty_run"))
-        if (entity.providerId == null) return OperationResult.error(s.shared("routine_provider_none"))
+        if (!hasProvider(entity)) return OperationResult.error(s.shared("routine_provider_none"))
         // A conversation only never runs alone: its conversation is opened from its tile
         if (!RoutineSettings.runsAlone(entity.usage)) return OperationResult.error(s.shared("routine_conversation_only"))
 
@@ -831,7 +832,7 @@ class RoutineService(private val context: Context) : ExecutableService {
      * A routine as a result gives it: what locates it and its history, then its settings in
      * the form their declaration describes (settingsOf). Routine.fromResult reads it back.
      */
-    private fun routineToMap(entity: RoutineEntity): Map<String, Any?> = mapOf(
+    private suspend fun routineToMap(entity: RoutineEntity): Map<String, Any?> = mapOf(
         "id" to entity.id,
         "zone_id" to entity.zoneId,
         "seed_session_id" to entity.seedSessionId,
@@ -842,7 +843,8 @@ class RoutineService(private val context: Context) : ExecutableService {
         "access" to app.treelune.core.utils.JsonUtils.toList(entity.accessJson),
         "grid_x" to entity.gridX,
         "grid_y" to entity.gridY,
-        "hidden" to entity.hidden
+        "hidden" to entity.hidden,
+        "has_provider" to hasProvider(entity)
     ) + app.treelune.core.utils.JsonUtils.toMap(RoutineSettings.of(entity))
 
     /** An operation said in words, its routine by its name: what a validation card and a result line show. */

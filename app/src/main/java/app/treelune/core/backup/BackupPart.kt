@@ -177,6 +177,7 @@ object BackupPart {
         val keptRoutines = keptRoutineRows.map { routine ->
             copy(routine).apply {
                 put("provider_id", JSONObject.NULL)
+                put("fallback_provider_id", JSONObject.NULL)
                 put("identity_id", spokenAs(routine))
                 put("last_execution_id", JSONObject.NULL)
                 put("execution_history_json", "[]")

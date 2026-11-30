@@ -4,7 +4,7 @@ Les retours arrivés après la 0.9.13, ceux de l'utilisateur et ceux d'un nouvel
 
 ## Reprise
 
-Où on en est le 2026-11-30 : le groupe A (1 à 10), le 12 et le 13 sont codés. Prochain geste : 15, puis 11, en autonomie, sans téléphone (décidé le 2026-11-30). La suite complète (`./run test`) n'a pas tourné : elle se lance une fois tout codé.
+Où on en est le 2026-11-30 : le groupe A (1 à 10), le 12, le 13 et le 15 sont codés. Prochain geste : 11, en autonomie, sans téléphone (décidé le 2026-11-30). La suite complète (`./run test`) n'a pas tourné : elle se lance une fois tout codé.
 
 ## La méthode
 
@@ -44,10 +44,4 @@ L'ordre : 13, 12, 15, puis 11.
 12. **Les icônes** — fait : un seul navigateur (`IconBrowser`, `docs/UI.md`) pour Réglages › Icônes (section « App ») et pour le sélecteur, qui garde ses icônes suggérées en tête. La recherche couvre tous les packs, où qu'on soit. Un nom de Lucide n'est dit employé par un outil que sous une clé d'icône de sa config. À voir sur le téléphone. Noté, non tranché : avec Lucide seul, le sélecteur ouvre sur une liste d'un seul pack, un toucher de plus qu'avant pour ses catégories.
 13. **La marge de la page fournie par le thème** — fait : le débordement (`gridReachPx`) supprimé, en retro la marge est ce que laisse la page découpée en cellules entières, 2 pixels du dessin au moins (`RetroGrid.edgePx`, `RetroEdgeTest`). À voir sur le téléphone, les 2 pixels à ajuster.
 14. **« Selon le contenu » comme taille par défaut d'une tuile** — écarté le 2026-11-30 : rien ne change.
-15. **Un fournisseur d'IA de repli** — décidé, à coder.
-    - Réglages : sur un fournisseur, « Premier choix » et « Choix de repli », deux marques du même nom ; « Par défaut » disparaît. Aucun repli au départ. Supprimer le repli vide le réglage ; supprimer le premier choix demande toujours par qui le remplacer. Une routine dont le premier choix est supprimé est vidée (« Comme dans les Réglages ») et éteinte, comme aujourd'hui ; son choix de repli supprimé est seulement vidé (décidé le 2026-11-30).
-    - Une routine : deux champs facultatifs du même nom, indépendants ; vides, ils disent ce qui s'applique, « Comme dans les Réglages : Claude ». Rien de particulier si le repli est le même fournisseur que le premier choix. Une routine sans fournisseur prend celui des Réglages, là où c'est aujourd'hui un problème signalé.
-    - Le repli est pris sur un refus (`REFUSED`), un réglage invalide (`CONFIG`) et une réponse vide deux fois de suite (`EMPTY`) ; jamais sans réseau (`NETWORK`), sur une réponse perdue (`LOST`, peut-être facturée) ni au budget du jour atteint.
-    - Au milieu d'une exécution : le repli la continue jusqu'à sa fin. Vérifié dans le code le 2026-11-30 : l'historique part en texte à tout fournisseur, sans bloc de raisonnement ; « Recette sur GitHub » repart d'un nouveau job avec l'historique entier ; des images qu'il ne lit pas sont refusées avant l'appel, un réglage invalide, et l'exécution s'arrête.
-    - Une conversation : rien, ni bascule ni bouton, le fournisseur se change à la main.
-    - L'exécution le dit toujours : le premier choix, son échec, qui a répondu. Pas de repli du repli.
+15. **Un fournisseur d'IA de repli** — fait (`docs/AI.md`, « Who calls what », migration 129, `ProviderFallbackTest`, `InUseTest`) : premier choix et choix de repli dans les Réglages et sur une routine, pris par une exécution sur `REFUSED`, `CONFIG` ou un second `EMPTY`, une fois, jusqu'à sa fin, dit dans l'exécution. Une routine dont le premier choix est supprimé est vidée et éteinte ; avec le dernier fournisseur, celles sur le choix des Réglages aussi (écrit ainsi faute de fournisseur à appeler). `CREATE_ROUTINE` n'exige plus `provider_id`. Jamais essayé avec un vrai fournisseur.

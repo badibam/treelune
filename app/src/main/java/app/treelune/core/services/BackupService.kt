@@ -107,6 +107,8 @@ class BackupService(private val context: Context) : ExecutableService {
             catchUpWindow = if (item.has("catch_up_window")) item.getLong("catch_up_window") else null,
             dismissOlderInstances = item.getBoolean("dismiss_older_instances"),
             providerId = if (item.isNull("provider_id")) null else item.getString("provider_id"),
+            // Absent from a backup made before version 129
+            fallbackProviderId = item.nullableString("fallback_provider_id"),
             isEnabled = item.getBoolean("is_enabled"),
             createdAt = item.getLong("created_at"),
             updatedAt = System.currentTimeMillis(), // Always now on import - prevents executing missed periods
@@ -637,6 +639,7 @@ class BackupService(private val context: Context) : ExecutableService {
                                 put("routine_id", session.routineId)
                                 put("scheduled_execution_time", session.scheduledExecutionTime)
                                 put("provider_id", session.providerId ?: JSONObject.NULL)
+                                put("fallback_provider_id", session.fallbackProviderId ?: JSONObject.NULL)
                                 put("provider_session_id", session.providerSessionId)
                                 put("created_at", session.createdAt)
                                 put("last_activity", session.lastActivity)
@@ -692,6 +695,7 @@ class BackupService(private val context: Context) : ExecutableService {
                                 put("name", config.name)
                                 put("config_json", config.configJson)
                                 put("is_default", config.isDefault)
+                                put("is_fallback", config.isFallback)
                                 put("created_at", config.createdAt)
                                 put("updated_at", config.updatedAt)
                             })
@@ -713,6 +717,7 @@ class BackupService(private val context: Context) : ExecutableService {
                                 routine.catchUpWindow?.let { put("catch_up_window", it) }
                                 put("dismiss_older_instances", routine.dismissOlderInstances)
                                 put("provider_id", routine.providerId ?: JSONObject.NULL)
+                                put("fallback_provider_id", routine.fallbackProviderId ?: JSONObject.NULL)
                                 put("is_enabled", routine.isEnabled)
                                 put("created_at", routine.createdAt)
                                 put("updated_at", routine.updatedAt)
@@ -1322,6 +1327,8 @@ class BackupService(private val context: Context) : ExecutableService {
                         name = item.getString("name"),
                         configJson = item.getString("config_json"),
                         isDefault = item.getBoolean("is_default"),
+                        // Absent from a backup made before version 129: no fallback
+                        isFallback = item.optBoolean("is_fallback", false),
                         createdAt = item.getLong("created_at"),
                         updatedAt = item.getLong("updated_at")
                     )
@@ -1393,6 +1400,7 @@ class BackupService(private val context: Context) : ExecutableService {
                         routineId = item.optString("routine_id", null),
                         scheduledExecutionTime = item.optLong("scheduled_execution_time", 0).let { if (it == 0L) null else it },
                         providerId = if (item.isNull("provider_id")) null else item.getString("provider_id"),
+                        fallbackProviderId = item.nullableString("fallback_provider_id"),
                         providerSessionId = item.getString("provider_session_id"),
                         createdAt = item.getLong("created_at"),
                         lastActivity = item.getLong("last_activity"),

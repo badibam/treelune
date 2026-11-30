@@ -65,6 +65,9 @@ data class AISessionEntity(
     // The provider it calls (AIProviderConfigEntity.id): a conversation takes the default at its
     // first call and keeps it unless changed; a run its routine's. Null before, and for a seed
     @ColumnInfo(name = "provider_id") val providerId: String?,
+    // For a routine's run, the provider it goes over to when the first does not answer
+    // (ProviderFallback); null without one, and once it has gone over
+    @ColumnInfo(name = "fallback_provider_id") val fallbackProviderId: String? = null,
     @ColumnInfo(name = "provider_session_id") val providerSessionId: String,          // Provider API session ID
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "last_activity") val lastActivity: Long,

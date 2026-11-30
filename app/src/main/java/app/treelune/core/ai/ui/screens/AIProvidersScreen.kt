@@ -26,7 +26,7 @@ fun providerLabel(provider: Map<*, *>): String =
 
 /**
  * The AI providers the user created (docs/AI.md, « Provider abstraction »): one card each, its name, its
- * model and its kind, the default marked; touched, its config (Place.AIProvider). "Add a provider"
+ * model and its kind, the first choice and the fallback choice marked; touched, its config (Place.AIProvider). "Add a provider"
  * opens the choice of a kind (Place.AIProviderKind), which gives way to the config of a new one,
  * named after its kind.
  */
@@ -90,7 +90,9 @@ fun AIProvidersScreen(
                             if (provider["is_default"] == true) UI.Icon(iconName = "circle-dot")
                             UI.Text(text = providerLabel(provider), type = TextType.SUBTITLE)
                         }
-                        val kindLine = listOfNotNull(provider["kind_name"] as String?, s.shared("ai_provider_is_default").takeIf { provider["is_default"] == true })
+                        val kindLine = listOfNotNull(provider["kind_name"] as String?,
+                            s.shared("ai_provider_first_choice").takeIf { provider["is_default"] == true },
+                            s.shared("ai_provider_fallback_choice").takeIf { provider["is_fallback"] == true })
                         UI.Text(text = kindLine.joinToString(" · "), type = TextType.CAPTION)
                     }
                 }
@@ -140,7 +142,7 @@ fun AIProviderKindScreen(onBack: () -> Unit) {
 
 /**
  * The config of the provider [editing] names: read from the service when stored or copied, empty
- * and named after its kind when new. Saved, made the default or deleted, it leaves for the list;
+ * and named after its kind when new. Saved, made the first or the fallback choice, or deleted, it leaves for the list;
  * duplicated, the copy opens over it. Deleting the default while others remain asks which becomes it.
  *
  * @param onName Names the place in the breadcrumb: the provider's name, once read
@@ -187,6 +189,7 @@ fun AIProviderScreen(editing: Place.AIProvider, onName: @Composable (String) -> 
     }
     val onDuplicate = { id: String, kind: String -> Navigator.push(Place.AIProvider(null, kind, id)) }
     val onSetDefault = { id: String -> act("ai_provider_config.set_default", mapOf("provider_id" to id)) }
+    val onSetFallback = { id: String? -> act("ai_provider_config.set_fallback", mapOf("provider_id" to id)) }
     val onDelete = { id: String, newDefault: String? -> act("ai_provider_config.delete", mapOf("provider_id" to id, "new_default_id" to newDefault)) }
 
     // Its kind, name and config once read
@@ -233,6 +236,7 @@ fun AIProviderScreen(editing: Place.AIProvider, onName: @Composable (String) -> 
     val id = editing.id
     val stored = providers.find { it["id"] == id }
     val isDefault = stored?.get("is_default") == true
+    val isFallback = stored?.get("is_fallback") == true
     val others = providers.filter { it["id"] != id }
     var choosingNewDefault by rememberSaveable { mutableStateOf(false) }
     val needsNewDefault = isDefault && others.isNotEmpty()
@@ -246,7 +250,7 @@ fun AIProviderScreen(editing: Place.AIProvider, onName: @Composable (String) -> 
                 UI.Text(text = s.shared("ai_provider_new_default_message").format(name), type = TextType.BODY)
                 if (usedBy.isNotEmpty()) UI.Text(text = s.shared("ai_provider_delete_routines").format(usedBy.joinToString(", ")), type = TextType.BODY)
                 val labels = others.associate { providerLabel(it) to (it["id"] as String) }
-                UI.FormSelection(label = s.shared("ai_provider_is_default"), options = labels.keys.toList(),
+                UI.FormSelection(label = s.shared("ai_provider_first_choice"), options = labels.keys.toList(),
                     selected = labels.entries.find { it.value == chosen }?.key ?: "", onSelect = { chosen = labels[it] }, required = true)
             }
         }
@@ -260,6 +264,8 @@ fun AIProviderScreen(editing: Place.AIProvider, onName: @Composable (String) -> 
         onCancel = onBack,
         onDuplicate = id?.let { { onDuplicate(it, kind.kind) } },
         onSetDefault = id?.takeIf { !isDefault }?.let { { onSetDefault(it) } },
+        fallback = isFallback,
+        onSetFallback = id?.let { { onSetFallback(it.takeIf { !isFallback }) } },
         onDelete = id?.let { { if (needsNewDefault) choosingNewDefault = true else onDelete(it, null) } },
         deleteConfirmed = needsNewDefault,
         deleteMessage = usedBy.takeIf { it.isNotEmpty() }?.let { s.shared("ai_provider_delete_confirm_routines").format(name, it.joinToString(", ")) }

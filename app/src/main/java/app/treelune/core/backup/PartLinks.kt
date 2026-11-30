@@ -73,7 +73,8 @@ object PartLinks {
             val routine = PartElement(PartElement.Kind.ROUTINE, row.getString("id"))
             scan(routine, row)
             messages[row.getString("seed_session_id")].orEmpty().forEach { scan(routine, it) }
-            if (!row.isNull("provider_id")) links += PartLink(routine, PartElement(PartElement.Kind.PROVIDER, row.getString("provider_id")))
+            listOf("provider_id", "fallback_provider_id").filter { !row.isNull(it) }
+                .forEach { links += PartLink(routine, PartElement(PartElement.Kind.PROVIDER, row.getString(it))) }
             BackupPart.identityOf(row)?.let { links += PartLink(routine, PartElement(PartElement.Kind.IDENTITY, it)) }
         }
         rows(data, "tasks").forEach { task ->

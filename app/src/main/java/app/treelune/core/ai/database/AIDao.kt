@@ -155,6 +155,13 @@ interface AIDao {
     @Query("UPDATE ai_provider_configs SET is_default = (id = :id)")
     suspend fun setDefaultProvider(id: String)
 
+    @Query("SELECT * FROM ai_provider_configs WHERE is_fallback = 1 LIMIT 1")
+    suspend fun getFallbackProviderConfig(): AIProviderConfigEntity?
+
+    /** [id] the fallback choice, and no other, in one go; none when null. */
+    @Query("UPDATE ai_provider_configs SET is_fallback = (:id IS NOT NULL AND id = :id)")
+    suspend fun setFallbackProvider(id: String?)
+
     @Query("DELETE FROM ai_provider_configs WHERE id = :id")
     suspend fun deleteProviderConfigById(id: String)
 

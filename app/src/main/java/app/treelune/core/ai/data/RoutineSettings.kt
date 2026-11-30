@@ -16,7 +16,7 @@ import org.json.JSONObject
 
 /**
  * A routine's settings, declared with the fields (docs/DATA.md): its look (its name, a
- * description, an icon, a colour, a texture, a tile size; Looks), the provider it runs with, its group, whether it is on, how it is used, which of its runs wait for the user,
+ * description, an icon, a colour, a texture, a tile size; Looks), the providers it runs with, its group, whether it is on, how it is used, which of its runs wait for the user,
  * its schedule, and what it does about the runs it missed. Not its zone (its place), its seed session (its message) nor its history.
  *
  * RoutineService checks every write against the schema generated from here, on the settings
@@ -86,8 +86,11 @@ object RoutineSettings {
         suggestedIcons = SUGGESTED_ICONS
     )
 
-    /** The provider its runs call (AIProviderConfigEntity.id). */
+    /** The provider its runs call first (AIProviderConfigEntity.id); absent for the settings' first choice. */
     const val PROVIDER_ID = "provider_id"
+
+    /** The provider that takes a run over when the first does not answer (ProviderFallback); absent for the settings' fallback choice. */
+    const val FALLBACK_PROVIDER_ID = "fallback_provider_id"
 
     /**
      * The identity setting's key. A creation gives it, null for the app's own AI: the screen
@@ -175,9 +178,11 @@ object RoutineSettings {
     private fun advancedNodes(context: Context): List<SettingNode> {
         val s = Strings.`for`(context = context)
         return listOf(
-            // One of the providers the user created, absent for none: the routine is then neither
-            // on nor run; checked to exist by the service, as the identity
-            SettingNode.Field(FieldDefinition(PROVIDER_ID, s.shared("label_ai_provider"), s.shared("routine_schema_provider_id"), FieldType.TEXT, false,
+            // Each one of the providers the user created, absent for the settings' choice of the
+            // same name; checked to exist by the service, as the identity
+            SettingNode.Field(FieldDefinition(PROVIDER_ID, s.shared("ai_provider_first_choice"), s.shared("routine_schema_provider_id"), FieldType.TEXT, false,
+                mapOf("length" to TextLength.SHORT.name))),
+            SettingNode.Field(FieldDefinition(FALLBACK_PROVIDER_ID, s.shared("ai_provider_fallback_choice"), s.shared("routine_schema_fallback_provider_id"), FieldType.TEXT, false,
                 mapOf("length" to TextLength.SHORT.name))),
             // The identity its runs speak as, absent for the app's own AI; checked to exist by the service
             SettingNode.Field(FieldDefinition(IDENTITY_ID, s.shared("label_identity"), s.shared("routine_schema_identity_id"), FieldType.TEXT, false,
@@ -206,6 +211,7 @@ object RoutineSettings {
         entity.texture?.let { put(app.treelune.core.themes.Texture.KEY, it) }
         put(app.treelune.core.look.Looks.TILE_SIZE, entity.tileSize)
         entity.providerId?.let { put(PROVIDER_ID, it) }
+        entity.fallbackProviderId?.let { put(FALLBACK_PROVIDER_ID, it) }
         entity.identityId?.let { put(IDENTITY_ID, it) }
         entity.group?.let { put("group", it) }
         put("is_enabled", entity.isEnabled)

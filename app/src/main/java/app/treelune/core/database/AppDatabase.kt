@@ -118,7 +118,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 128
+        const val VERSION = 129
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2365,6 +2365,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** A fallback choice among the AI providers, in the settings and on a routine (ProviderFallback): none at first. */
+        private val MIGRATION_128_129 = object : ConnectionMigration(128, 129) {
+            override fun migrate(database: MigrationDatabase) {
+                database.execSQL("ALTER TABLE ai_provider_configs ADD COLUMN is_fallback INTEGER NOT NULL DEFAULT 0")
+                database.execSQL("ALTER TABLE routines ADD COLUMN fallback_provider_id TEXT")
+                database.execSQL("ALTER TABLE ai_sessions ADD COLUMN fallback_provider_id TEXT")
+                LogManager.database("MIGRATION 128->129: fallback providers added, none", "INFO")
+            }
+        }
+
         /** The widgets of the phone's home screen (WidgetEntity): their table, empty. */
         private val MIGRATION_127_128 = object : ConnectionMigration(127, 128) {
             override fun migrate(database: MigrationDatabase) {
@@ -3906,7 +3916,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_124_125,
                     MIGRATION_125_126,
                     MIGRATION_126_127,
-                    MIGRATION_127_128
+                    MIGRATION_127_128,
+                    MIGRATION_128_129
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the
