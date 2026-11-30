@@ -449,7 +449,25 @@ object UI {
     ) {
         val sound = rememberUISound()
         LaunchedEffect(Unit) { sound(UISignal.OPEN) }
-        CurrentTheme.current.Dialog(type, { sound(UISignal.CONFIRM); onConfirm() }, { sound(UISignal.CLOSE); onCancel() }, confirmEnabled, content)
+        val parent = app.treelune.core.ui.components.LocalDialogEdits.current
+        val edits = app.treelune.core.ui.components.rememberDialogEdits()
+        val entered = type in listOf(DialogType.CONFIGURE, DialogType.CREATE, DialogType.EDIT, DialogType.CONFIRM)
+        // Closed other than by leaving it, what it gave is entered in the window it opened from
+        val cancelled = remember { booleanArrayOf(false) }
+        androidx.compose.runtime.DisposableEffect(Unit) {
+            onDispose { if (!cancelled[0] && (entered || type == DialogType.SELECTION)) parent?.mark() }
+        }
+        val cancel = { cancelled[0] = true; sound(UISignal.CLOSE); onCancel() }
+        androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.components.LocalDialogGuard provides edits.takeIf { entered }) {
+            CurrentTheme.current.Dialog(type, { sound(UISignal.CONFIRM); onConfirm() }, cancel, confirmEnabled) {
+                androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.components.LocalDialogEdits provides edits, content = content)
+            }
+        }
+        if (edits.asking) {
+            val s = app.treelune.core.strings.Strings.`for`(context = androidx.compose.ui.platform.LocalContext.current)
+            ConfirmDialog(s.shared("dialog_leave_title"), s.shared("dialog_leave_text"), s.shared("dialog_leave_confirm"), s.shared("dialog_leave_stay"),
+                onConfirm = { edits.asking = false; cancel() }, onDismiss = { edits.asking = false })
+        }
     }
     
     @Composable
@@ -460,8 +478,9 @@ object UI {
         onDismiss: () -> Unit
     ) {
         val sound = rememberUISound()
+        val edits = app.treelune.core.ui.components.LocalDialogEdits.current
         LaunchedEffect(Unit) { sound(UISignal.OPEN) }
-        CurrentTheme.current.DatePicker(selectedDate, today, { sound(UISignal.CONFIRM); onDateSelected(it) }, { sound(UISignal.CLOSE); onDismiss() })
+        CurrentTheme.current.DatePicker(selectedDate, today, { sound(UISignal.CONFIRM); edits?.mark(); onDateSelected(it) }, { sound(UISignal.CLOSE); onDismiss() })
     }
     
     @Composable
@@ -471,8 +490,9 @@ object UI {
         onDismiss: () -> Unit
     ) {
         val sound = rememberUISound()
+        val edits = app.treelune.core.ui.components.LocalDialogEdits.current
         LaunchedEffect(Unit) { sound(UISignal.OPEN) }
-        CurrentTheme.current.TimePicker(selectedTime, { sound(UISignal.CONFIRM); onTimeSelected(it) }, { sound(UISignal.CLOSE); onDismiss() })
+        CurrentTheme.current.TimePicker(selectedTime, { sound(UISignal.CONFIRM); edits?.mark(); onTimeSelected(it) }, { sound(UISignal.CLOSE); onDismiss() })
     }
     
     // =====================================
@@ -561,17 +581,19 @@ object UI {
         val formatted = !readonly && (fieldType == FieldType.TEXT_LONG || fieldType == FieldType.TEXT_UNLIMITED)
         // What the buttons and the bar act on when touched: the value as it is then
         val latest by androidx.compose.runtime.rememberUpdatedState(value)
+        val edits = app.treelune.core.ui.components.LocalDialogEdits.current
+        val change = { next: TextFieldValue -> if (next.text != latest.text) edits?.mark(); onChange(next) }
         val marked = { v: TextFieldValue -> MarkedInput(v.text, v.selection.min, v.selection.max) }
         val written = { m: MarkedInput -> TextFieldValue(m.text, TextRange(m.start, m.end)) }
-        val typed: (TextFieldValue) -> Unit = if (!formatted) onChange else { next ->
+        val typed: (TextFieldValue) -> Unit = if (!formatted) change else { next ->
             val continued = if (next.text != latest.text) MarkupEditing.continueList(latest.text, marked(next)) else null
-            onChange(continued?.let(written) ?: next)
+            change(continued?.let(written) ?: next)
         }
         val listButtons: (@Composable () -> Unit)? = if (!formatted || !labelAbove) null else { {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.XS)) {
                 listOf(ButtonAction.BULLET_LIST to ListKind.BULLET, ButtonAction.NUMBERED_LIST to ListKind.NUMBERED).forEach { (action, kind) ->
                     ActionButton(action = action, display = ButtonDisplay.ICON, size = Size.S) {
-                        onChange(written(MarkupEditing.toggleList(marked(latest), kind)))
+                        change(written(MarkupEditing.toggleList(marked(latest), kind)))
                     }
                 }
             }
@@ -581,7 +603,7 @@ object UI {
             EmphasisMark.BOLD to s.shared("text_selection_bold"),
             EmphasisMark.ITALIC to s.shared("text_selection_italic")
         ).map { (emphasis, word) ->
-            app.treelune.core.themes.SelectionAction(word) { onChange(written(MarkupEditing.toggleEmphasis(marked(latest), emphasis))) }
+            app.treelune.core.themes.SelectionAction(word) { change(written(MarkupEditing.toggleEmphasis(marked(latest), emphasis))) }
         } }
         Column(verticalArrangement = Arrangement.spacedBy(Space.XS)) {
             // A selection in the field shows the theme's bar
@@ -612,16 +634,19 @@ object UI {
         selected: String,
         onSelect: (String) -> Unit,
         required: Boolean
-    ) = CurrentTheme.current.FormSelection(
-        label = label,
-        options = options,
-        sections = emptyList(),
-        icons = emptyList(),
-        selected = options.indexOf(selected).takeIf { it >= 0 },
-        shown = selected,
-        onSelect = { onSelect(options[it]) },
-        required = required
-    )
+    ) {
+        val edits = app.treelune.core.ui.components.LocalDialogEdits.current
+        CurrentTheme.current.FormSelection(
+            label = label,
+            options = options,
+            sections = emptyList(),
+            icons = emptyList(),
+            selected = options.indexOf(selected).takeIf { it >= 0 },
+            shown = selected,
+            onSelect = { edits?.mark(); onSelect(options[it]) },
+            required = required
+        )
+    }
 
     /**
      * A choice among [options] sorted into sections, [sections] the title of each option's (null
@@ -637,16 +662,19 @@ object UI {
         onSelect: (Int) -> Unit,
         required: Boolean,
         icons: List<app.treelune.core.themes.OptionIcon?> = emptyList()
-    ) = CurrentTheme.current.FormSelection(
-        label = label,
-        options = options,
-        sections = sections,
-        icons = icons,
-        selected = selected,
-        shown = selected?.let { options.getOrNull(it) } ?: "",
-        onSelect = onSelect,
-        required = required
-    )
+    ) {
+        val edits = app.treelune.core.ui.components.LocalDialogEdits.current
+        CurrentTheme.current.FormSelection(
+            label = label,
+            options = options,
+            sections = sections,
+            icons = icons,
+            selected = selected,
+            shown = selected?.let { options.getOrNull(it) } ?: "",
+            onSelect = { edits?.mark(); onSelect(it) },
+            required = required
+        )
+    }
     
     /** A form's actions, centred under it: side by side when they hold, else one under the other (ButtonRow). */
     @Composable
@@ -661,7 +689,8 @@ object UI {
         label: String? = null
     ) {
         val sound = rememberUISound()
-        CurrentTheme.current.Checkbox(checked, { sound(UISignal.TOGGLE); onCheckedChange(it) }, label)
+        val edits = app.treelune.core.ui.components.LocalDialogEdits.current
+        CurrentTheme.current.Checkbox(checked, { sound(UISignal.TOGGLE); edits?.mark(); onCheckedChange(it) }, label)
     }
 
     /** An on/off setting that takes effect as it is switched, its label at the start. */
@@ -672,7 +701,8 @@ object UI {
         label: String
     ) {
         val sound = rememberUISound()
-        CurrentTheme.current.Switch(checked, { sound(UISignal.TOGGLE); onCheckedChange(it) }, label)
+        val edits = app.treelune.core.ui.components.LocalDialogEdits.current
+        CurrentTheme.current.Switch(checked, { sound(UISignal.TOGGLE); edits?.mark(); onCheckedChange(it) }, label)
     }
 
     /** A row of tabs, one per label; [selected] is the index of the one shown. */
@@ -701,7 +731,8 @@ object UI {
     ) {
         val s = app.treelune.core.strings.Strings.`for`(context = androidx.compose.ui.platform.LocalContext.current)
         val sound = rememberUISound()
-        CurrentTheme.current.BooleanField(label, value, { sound(UISignal.TOGGLE); onValueChange(it) }, trueLabel ?: s.shared("label_yes"), falseLabel ?: s.shared("label_no"),
+        val edits = app.treelune.core.ui.components.LocalDialogEdits.current
+        CurrentTheme.current.BooleanField(label, value, { sound(UISignal.TOGGLE); edits?.mark(); onValueChange(it) }, trueLabel ?: s.shared("label_yes"), falseLabel ?: s.shared("label_no"),
             required, emptiable = !required, compact = false)
     }
 
@@ -720,7 +751,8 @@ object UI {
     ) {
         val s = app.treelune.core.strings.Strings.`for`(context = androidx.compose.ui.platform.LocalContext.current)
         val sound = rememberUISound()
-        CurrentTheme.current.BooleanField(label, value, { it?.let { v -> if (v != value) sound(UISignal.TOGGLE); onValueChange(v) } },
+        val edits = app.treelune.core.ui.components.LocalDialogEdits.current
+        CurrentTheme.current.BooleanField(label, value, { it?.let { v -> if (v != value) { sound(UISignal.TOGGLE); edits?.mark() }; onValueChange(v) } },
             trueLabel ?: s.shared("label_on"), falseLabel ?: s.shared("label_off"),
             required = false, emptiable = false, compact = trueLabel == null && falseLabel == null)
     }
@@ -742,7 +774,8 @@ object UI {
         maxLabel: String = ""
     ) {
         val sound = rememberUISound()
-        CurrentTheme.current.SliderField(label, value, { if (it != value) sound(UISignal.STEP); onValueChange(it) }, min, max, step, minLabel, maxLabel, required)
+        val edits = app.treelune.core.ui.components.LocalDialogEdits.current
+        CurrentTheme.current.SliderField(label, value, { if (it != value) { sound(UISignal.STEP); edits?.mark() }; onValueChange(it) }, min, max, step, minLabel, maxLabel, required)
     }
     
     // =====================================

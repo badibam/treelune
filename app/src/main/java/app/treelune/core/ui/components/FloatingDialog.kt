@@ -26,12 +26,15 @@ import androidx.compose.ui.window.DialogWindowProvider
  * told to do nothing of it. Left to Android, the window slid up to show the line being typed, its
  * buttons under the keys, and depending on when the keyboard finished opening the line could stay
  * under them; here the content shrinks above the keyboard, and the field's scrolling keeps the
- * cursor in sight. A touch around the content dismisses, as outside a dialog.
+ * cursor in sight. A touch around the content dismisses, as outside a dialog; so does back. Either
+ * asks first when something was entered in the window (LocalDialogGuard).
  */
 @Composable
 fun FloatingDialog(onDismissRequest: () -> Unit, margin: Dp, content: @Composable () -> Unit) {
+    val guard = LocalDialogGuard.current
+    val dismiss = { if (guard?.edited == true) guard.asking = true else onDismissRequest() }
     Dialog(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = dismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         // The app's messages over this window while it is the one on top (Toasts)
@@ -41,7 +44,7 @@ fun FloatingDialog(onDismissRequest: () -> Unit, margin: Dp, content: @Composabl
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismissRequest)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = dismiss)
                 .systemBarsPadding()
                 .imePadding()
                 .padding(margin),
@@ -49,7 +52,8 @@ fun FloatingDialog(onDismissRequest: () -> Unit, margin: Dp, content: @Composabl
         ) {
             // The content takes the touches that land on it, so that they do not dismiss
             Box(modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})) {
-                content()
+                // A window opened from this one has its own edits to ask about
+                androidx.compose.runtime.CompositionLocalProvider(LocalDialogGuard provides null) { content() }
             }
         }
     }

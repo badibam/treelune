@@ -154,6 +154,9 @@ A LaunchedEffect pattern to show and reset the error messages automatically.
 ### Validation before sending (dialogs)
 **Pattern**: validation before sending to the service through SchemaValidator. A validationResult state, a validateForm() function, used in onConfirm with an isValid check.
 
+### Leaving a window without saving
+A touch beside a window, or back, asks before closing it when something was entered in it (`DialogEdits`): the inputs of `UI` (a text, a switch, a choice, a slider, a date) mark the window they stand in, without its content doing anything; a window opened from it marks it when it closes other than by leaving it, what it gave being entered there. Its own Cancel button closes at once, and so do a choice, a message and a deletion (`SELECTION`, `INFO`, `DANGER`), which hold nothing entered.
+
 ### Form components
 
 **UI.FormField** - a standard field with label, value, onChange, fieldType, required, state, readonly and an optional onClick. The theme has only one text field, which receives a `TextFieldValue` (the text, its selection, its composition): the form over a string keeps the cursor itself, the form over a `TextFieldValue` leaves it to the caller, to insert where it stands (the formula editor).
