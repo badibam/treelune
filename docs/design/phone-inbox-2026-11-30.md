@@ -22,9 +22,11 @@ Les retours arrivés après la 0.9.13, ceux de l'utilisateur et ceux d'un nouvel
 9. **Le réglage des éléments d'un Suivi sur sa tuile** — fait : leur largeur (par moitiés ou pleine) et leurs lignes, 2 à 10, les boutons d'un raccourci ne tenant pas sur une (`ItemSpec`). À voir sur le téléphone.
 10. **`./run bugs`** — codé : chaque entrée rangée par sa Portée, ses images copiées dans `tmp/inbox/` (une entrée dont une image n'arrive pas reste sur le téléphone, entière), une pile de plantage mise dans un fichier ; `./run retrace` décode une pile arrivée sur une seule ligne (vérifié sur celle du point 2, même résultat qu'en lignes). Le rangement est vérifié hors téléphone ; la lecture et les images ne le seront qu'avec la 0.9.14 installée, l'app installée refusant `images`.
 
-## B. À discuter, puis coder
+## B. Discuté le 2026-11-30, à coder
 
-11. **Le Parcours** — en discussion, la refonte d'ensemble dans `docs/design/path-flow.md` ; les points d'origine :
+L'ordre : 13, 12, 15, puis 11.
+
+11. **Le Parcours** — décidé, à coder : la refonte d'ensemble est dans `docs/design/path-flow.md` ; les points d'origine :
     1. Deux modes, plan et usage, qui ne montrent pas la même chose : les boutons d'édition en mode plan seulement ; en mode usage, la vie du parcours (toucher une tuile ouvre le choix de l'état, ou « montrer les détails »). Une idée parmi d'autres, à explorer.
     2. Le plan ne s'édite qu'après le démarrage, sans doute avant le premier démarrage seulement : pas intuitif.
     3. Dans l'éditeur de plan, modifier la brique passe par le bouton d'édition en haut à droite, une mauvaise place : un bouton nommé, qui cite la brique, ou introduit par un libellé.
@@ -35,7 +37,13 @@ Les retours arrivés après la 0.9.13, ceux de l'utilisateur et ceux d'un nouvel
     8. Les liens : « attend » à remplir, un mot trop spécifique ; en lecture, dire la provenance et la destination, dans les deux sens (« lien “ouvre” depuis : A » sur B, « lien “ouvre” vers : B » sur A).
     9. Le résumé de la tuile, seulement s'il ne fait pas perdre de place ; autrement, une autre façon de dire ce statut, et de montrer l'état de la racine (arrière-plan à sa couleur, icône, libellé ou pastille au coin du schéma).
     10. Des textes courts qui décrivent mieux les champs de la config, dans le style de `docs/WRITING.md`, à valider avec l'utilisateur.
-12. **Les icônes** — à discuter. Un menu à elles dans les Réglages, hors d'« Interface utilisateur » ; naviguer dans chaque pack, avec une recherche qui filtre tout le reste et un affichage par catégorie ; mettre en commun le code avec le sélecteur d'icône, et peut-être l'aligner sur la même forme.
-13. **La marge de la page fournie par le thème**, à la place du réglage par lequel un thème laisse ses tuiles mordre sur la marge (`ThemeContract.gridReachPx`, `5cce0ca65`) ; le retro garde le plus de place possible, avec un minimum (5 px ?) — à discuter.
-14. **« Selon le contenu » comme taille par défaut d'une tuile** — à discuter.
-15. **Un fournisseur d'IA de secours** — à discuter, l'idée est à expliquer par l'utilisateur.
+12. **Les icônes** — décidé, à coder. Une entrée à elles dans Réglages, section « App ». Un seul navigateur pour l'écran et pour le sélecteur : une recherche en haut qui filtre tout, les packs, puis les catégories. Un toucher choisit dans le sélecteur ; sur l'écran, il ouvre l'icône (son nom, ce qui l'emploie, la supprimer si son pack est importé). La gestion d'un pack (renommer, ajouter, « Chaque thème le redessine », supprimer) est en tête du pack ouvert ; la page d'accueil est la liste des packs sous la recherche.
+13. **La marge de la page fournie par le thème** — décidé, à coder. Le thème la fournit déjà (`Spacing.EDGE`) : le débordement (`ThemeContract.gridReachPx`, `5cce0ca65`) est supprimé, et en retro la marge devient ce que laisse la page découpée en cellules entières, 2 pixels du dessin au moins, à ajuster sur le téléphone. Les autres thèmes ne changent pas.
+14. **« Selon le contenu » comme taille par défaut d'une tuile** — écarté le 2026-11-30 : rien ne change.
+15. **Un fournisseur d'IA de repli** — décidé, à coder.
+    - Réglages : sur un fournisseur, « Premier choix » et « Choix de repli », deux marques du même nom ; « Par défaut » disparaît. Aucun repli au départ. Supprimer le repli vide le réglage ; supprimer le premier choix demande toujours par qui le remplacer.
+    - Une routine : deux champs facultatifs du même nom, indépendants ; vides, ils disent ce qui s'applique, « Comme dans les Réglages : Claude ». Rien de particulier si le repli est le même fournisseur que le premier choix. Une routine sans fournisseur prend celui des Réglages, là où c'est aujourd'hui un problème signalé.
+    - Le repli est pris sur un refus (`REFUSED`), un réglage invalide (`CONFIG`) et une réponse vide deux fois de suite (`EMPTY`) ; jamais sans réseau (`NETWORK`), sur une réponse perdue (`LOST`, peut-être facturée) ni au budget du jour atteint.
+    - Au milieu d'une exécution : le repli la continue si son historique passe d'un fournisseur à l'autre, sinon au premier appel seulement ; à vérifier (raisonnement propre à un modèle, images, « Recette sur GitHub »).
+    - Une conversation : rien, ni bascule ni bouton, le fournisseur se change à la main.
+    - L'exécution le dit toujours : le premier choix, son échec, qui a répondu. Pas de repli du repli.
