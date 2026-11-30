@@ -734,7 +734,7 @@ class CommandExecutor(private val context: Context) {
                 else -> "Run ${command.params["session_id"]}, its messages as its AI received them"
             }
             "files" -> when (command.operation) {
-                "show_images" -> "Images of entries, shown below, each under its id in this conversation: ${(data["images"] as? List<*>)?.size ?: 0}"
+                "show_images" -> "Images of entries, shown below, each under its id: ${(data["images"] as? List<*>)?.size ?: 0}"
                 "folders" -> (command.params["folder_id"] as? String)?.let { "What the authorized folder holds at '${command.params["path"] ?: ""}'" } ?: "The folders opened to the app"
                 "link" -> "A file of the phone prepared as a link: write its file_id in a FILE field in linked mode"
                 "expect" -> "Files not on the phone yet, prepared as links, in the order given: write each file_id in a FILE field in linked mode with CREATE_DATA or UPDATE_DATA"

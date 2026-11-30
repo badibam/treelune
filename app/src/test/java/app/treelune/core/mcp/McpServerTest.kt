@@ -16,6 +16,7 @@ class McpServerTest {
 
     private val calls = mutableListOf<Pair<String, JSONObject>>()
     private val held = mutableListOf<Int?>()
+    private var images = emptyList<McpImage>()
 
     private val CALLER = McpCaller("client", "Claude")
 
@@ -32,7 +33,7 @@ class McpServerTest {
         }
         override suspend fun call(name: String, arguments: JSONObject, caller: McpCaller): McpToolResult {
             calls += name to arguments
-            return McpToolResult("done $name", isError = false)
+            return McpToolResult("done $name", isError = false, images = images)
         }
         override fun dateLine() = "NOW"
         override fun text(key: String) = when (key) {
@@ -64,6 +65,17 @@ class McpServerTest {
 
         val unknown = ask("initialize", """{"protocolVersion":"1999-01-01"}""").getJSONObject("result")
         assertEquals(McpServer.PROTOCOL_VERSIONS.first(), unknown.getString("protocolVersion"))
+    }
+
+    @Test
+    fun theImagesOfAnAnswerFollowItsText_eachAfterItsId() {
+        val token = token()
+        images = listOf(McpImage("a", "image/png", byteArrayOf(1, 2, 3)), McpImage("b", "image/jpeg", byteArrayOf(4)))
+        val content = call("tool_data", """{"id":"x","context_token":"$token"}""").getJSONArray("content")
+        assertEquals(listOf("text", "text", "image", "text", "image"), (0 until content.length()).map { content.getJSONObject(it).getString("type") })
+        assertEquals("[image a]", content.getJSONObject(1).getString("text"))
+        assertEquals("AQID", content.getJSONObject(2).getString("data"))
+        assertEquals("image/jpeg", content.getJSONObject(4).getString("mimeType"))
     }
 
     @Test

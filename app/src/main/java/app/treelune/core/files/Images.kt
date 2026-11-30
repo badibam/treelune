@@ -160,6 +160,20 @@ object Images {
     }
 
     /**
+     * The bytes of the image [row] as a model reads them, and their format: the file as it is, an
+     * original reduced on the way.
+     *
+     * @throws IllegalStateException if its file is missing: a row without its file is an error
+     */
+    fun forModel(context: Context, row: FileEntity): Pair<FileFormat, ByteArray> {
+        val file = Files.file(context, row)
+        check(file.exists()) { "Image ${row.id}: its file is missing" }
+        if (readyForModel(row)) return row.fileFormat to file.readBytes()
+        val reduced = prepare(context.contentResolver, Uri.fromFile(file))
+        return reduced.format to reduced.bytes
+    }
+
+    /**
      * Whether the image file [file] is turned a quarter by its EXIF: an original keeps the turn the
      * camera noted, which only the showing applies; a reduced image is written upright, without it.
      */

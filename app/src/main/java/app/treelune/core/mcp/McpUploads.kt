@@ -47,6 +47,9 @@ object McpUploads {
         expected.clear()
     }
 
+    /** Whether the access goes through the app's Tailscale node, not the relay, whose bodies hold 1 MB at most. */
+    val throughNode: Boolean get() = opened?.streamed == true
+
     /** An address handed out, or why none is. */
     sealed interface Address {
         class Ready(val url: String) : Address

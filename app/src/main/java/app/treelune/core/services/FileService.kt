@@ -44,6 +44,8 @@ import java.util.UUID
  *   (Images.readyForModel), one already the session's kept as it is. Refused for a model that does not
  *   read images, or of which nothing says it does. Answer: `images` (each one's `id` in the
  *   conversation, its `source_id`, `width` and `height`) and `image_ids`, the conversation's.
+ *   Without `session_id` (an outside AI, whose answer carries them), nothing is copied: `images`
+ *   and `image_ids` are the entries' own.
  *
  * The files of a form (docs/DATA.md, « FILE »):
  * - prepare: `uri`, `kinds` (the FileKind names its place takes), `original` (an image kept byte
@@ -148,9 +150,17 @@ class FileService(private val context: Context) : ExecutableService {
     }
 
     private suspend fun showImages(params: JSONObject): OperationResult {
-        val sessionId = params.optString("session_id").takeIf { it.isNotEmpty() } ?: return OperationResult.error(s.shared("image_error_no_conversation"))
         val ids = params.optJSONArray("ids")?.let { array -> (0 until array.length()).map { array.getString(it) } }
             ?.takeIf { it.isNotEmpty() } ?: return OperationResult.error(s.shared("service_error_missing_required_params").format("ids"))
+        val sessionId = params.optString("session_id").takeIf { it.isNotEmpty() }
+        if (sessionId == null) {
+            // An outside AI, which the connector's answer carries them to (AppMcpBackend): nothing to copy
+            val sources = ids.map { id -> dao.getById(id)?.takeIf { it.fileKind == FileKind.IMAGE } ?: return OperationResult.error(s.shared("image_error_not_found").format(id)) }
+            return OperationResult.success(mapOf(
+                "images" to sources.map { mapOf("id" to it.id, "width" to it.width!!, "height" to it.height!!) },
+                "image_ids" to sources.map { it.id }
+            ))
+        }
         // Never shown to a model that would not see them: it would answer on images it never saw
         val reads = app.treelune.core.ai.providers.ImageInput.sessionModelReadsImages(context, sessionId)
         app.treelune.core.ai.providers.ImageInput.refusal(ids.size, reads) { s.shared(it) }?.let { return OperationResult.error(it) }

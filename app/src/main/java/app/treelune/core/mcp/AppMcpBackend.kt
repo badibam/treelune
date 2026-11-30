@@ -38,7 +38,7 @@ class AppMcpBackend(private val context: Context) : McpBackend {
     override suspend fun tools(): List<McpTool> = listOf(uploadTool()) + AICommands.ALL.map { command ->
         McpTool(
             name = command.type.lowercase(),
-            description = PromptChunks.commandText(context, command),
+            description = if (command.type == IMAGES) s.shared("ai_mcp_images_description") else PromptChunks.commandText(context, command),
             inputSchema = command.schema().apply {
                 // A read takes where its slice starts, which the built-in AI, held otherwise, does not
                 if (command.kind == CommandKind.QUERY) getJSONObject("properties").put(McpReads.PARAM,
@@ -148,9 +148,26 @@ class AppMcpBackend(private val context: Context) : McpBackend {
             return McpToolResult(held.toPromptText(), isError = failed)
         }
 
+        if (command.type == IMAGES && !failed) return withImages(message.toPromptText(),
+            message.commandResults.flatMap { (it.data?.get("image_ids") as? List<*>).orEmpty().filterIsInstance<String>() })
+
         // Entries are read whole or narrowed; only a read of a single entry goes in slices
         val sliceable = command.type != "TOOL_DATA" || (dataCommand.params["limit"] as? Number)?.toInt() == 1
         return held(message.toPromptText(), maxChars, from, sliceable, failed)
+    }
+
+    /** [text] with the images [ids], whose access the command was held to; refused together past what an answer carries. */
+    private suspend fun withImages(text: String, ids: List<String>): McpToolResult {
+        val dao = app.treelune.core.database.AppDatabase.getDatabase(context).fileDao()
+        val images = ids.map { id ->
+            val (format, bytes) = app.treelune.core.files.Images.forModel(context, checkNotNull(dao.getById(id)) { "Image $id: no row" })
+            McpImage(id, format.mediaType, bytes)
+        }
+        val most = if (McpUploads.throughNode) NODE_IMAGES_BYTES else RELAY_IMAGES_BYTES
+        val total = images.sumOf { it.bytes.size }
+        if (total > most) return McpToolResult(
+            s.shared("ai_mcp_images_too_large").format(total / 1000, most / 1000) + "\n" + images.joinToString("\n") { "${it.id}: ${it.bytes.size / 1000} KB" }, isError = true)
+        return McpToolResult(text, isError = false, images = images)
     }
 
     override suspend fun hold(text: String, from: Int?): McpToolResult =
@@ -179,5 +196,10 @@ class AppMcpBackend(private val context: Context) : McpBackend {
 
     private companion object {
         const val UPLOAD_TOOL = "upload_address"
+        const val IMAGES = "IMAGES"
+        /** The most bytes of images one answer carries through the relay, under its 1 MB once in base64. */
+        const val RELAY_IMAGES_BYTES = 700_000
+        /** The same through the Tailscale node, where the bound is what a client takes in; chosen, not measured. */
+        const val NODE_IMAGES_BYTES = 3_000_000
     }
 }

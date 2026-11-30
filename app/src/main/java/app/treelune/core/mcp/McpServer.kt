@@ -7,8 +7,11 @@ import org.json.JSONObject
 /** A tool the server offers, other than app_doc and app_context: its name, its text, its parameters' schema. */
 data class McpTool(val name: String, val description: String, val inputSchema: JSONObject, val readOnly: Boolean)
 
-/** What a tool call gives back to the AI: a text, and whether it failed. */
-data class McpToolResult(val text: String, val isError: Boolean)
+/** An image a tool call gives back: its id, its media type, its bytes. */
+class McpImage(val id: String, val mediaType: String, val bytes: ByteArray)
+
+/** What a tool call gives back to the AI: a text, whether it failed, and the images that follow the text. */
+data class McpToolResult(val text: String, val isError: Boolean, val images: List<McpImage> = emptyList())
 
 /**
  * What the server needs from the app, kept apart so the protocol is tested without Android.
@@ -147,8 +150,16 @@ class McpServer(
     }
 
     private fun toolResult(result: McpToolResult) = JSONObject()
-        .put("content", JSONArray().put(JSONObject().put("type", "text").put("text", backend.dateLine() + "\n\n" + result.text)))
+        .put("content", JSONArray().put(textBlock(backend.dateLine() + "\n\n" + result.text)).apply {
+            // Each image after the line that names it
+            result.images.forEach { image ->
+                put(textBlock("[image ${image.id}]"))
+                put(JSONObject().put("type", "image").put("data", java.util.Base64.getEncoder().encodeToString(image.bytes)).put("mimeType", image.mediaType))
+            }
+        })
         .put("isError", result.isError)
+
+    private fun textBlock(text: String) = JSONObject().put("type", "text").put("text", text)
 
     private fun result(id: Any, result: JSONObject) = JSONObject().put("jsonrpc", "2.0").put("id", id).put("result", result)
 

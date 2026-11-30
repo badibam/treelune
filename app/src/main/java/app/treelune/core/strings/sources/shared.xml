@@ -2644,6 +2644,8 @@
     <string name="external_access_approval_refuse">Refuse</string>
     <string name="external_access_approval_refused">The user refused this action in the app: nothing was done.</string>
     <string name="external_access_approval_no_answer">The user did not answer in the app within %1$d s: nothing was done. Ask again when they can.</string>
+    <string name="ai_mcp_images_description">Shows you images of entries: they come in this answer, each after its [image id]. An entry\'s FILE field gives you its files\' ids, kinds and sizes, never the images: ask for those you need to see, a few at a time. `ids` (array, required): the ids of the images, as the entry gives them.</string>
+    <string name="ai_mcp_images_too_large">These images make %1$d KB together; one answer carries %2$d KB at most. Ask for fewer of them at a time:</string>
     <string name="ai_mcp_text_from">Where the slice of a read starts, in characters (0 by default). A read too long for one answer comes in slices: each one says where it lies and the text_from of the next one.</string>
     <string name="mcp_upload_closed">The external access is not open: no file can be sent.</string>
     <string name="mcp_upload_name">%1$s does not name a file: give its name with its extension, \"induction.mp3\".</string>

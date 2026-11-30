@@ -243,6 +243,8 @@ object AccessRules {
             }
             "files" -> when (operation) {
                 "read" -> listOf(text("id")?.let { Reach.File(it, AccessLevel.READ) } ?: Reach.Unknown("$resource.$operation"))
+                // Each image of the list, by the tool whose entry holds it
+                "show_images" -> (params["ids"] as? List<*>)?.map { Reach.File(it.toString(), AccessLevel.READ) } ?: listOf(Reach.Unknown("$resource.$operation"))
                 // The phone's folders opened to the app, outside any zone: as the app
                 "folders", "link", "relink", "expect" -> listOf(Reach.App)
                 else -> listOf(Reach.Unknown("$resource.$operation"))

@@ -86,6 +86,9 @@ class AccessTest {
         assertNull(refusal(mask, "files", "read", mapOf("id" to "scan")))
         assertNotNull(refusal(mask, "files", "read", mapOf("id" to "plot")))
         assertNull(refusal(mask, "files", "read", mapOf("id" to "joined")))
+        // Images shown, each held as it would be alone
+        assertNull(refusal(mask, "files", "show_images", mapOf("ids" to listOf("scan"))))
+        assertNotNull(refusal(mask, "files", "show_images", mapOf("ids" to listOf("scan", "plot"))))
     }
 
     @Test
