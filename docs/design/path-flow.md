@@ -4,7 +4,7 @@ Conçu avec l'utilisateur le 2026-11-30, depuis ses dix retours sur l'écran du 
 
 ## Les mots
 
-- « Brique » à l'écran, à la place d'« étape », qui sous-entend le temps ; `stage` reste dans le code.
+- « Brique » à l'écran, « brick » en anglais (décidé le 2026-11-30), à la place d'« étape », qui sous-entend le temps ; `stage` reste dans le code.
 - « L'ensemble » pour la racine dans ce document. Sa sorte a un nom que l'utilisateur choisit (« Cycle »), proposé « Passage » dans un outil neuf (10), qui sert dans « + Cycle » : jamais d'article à accorder.
 - Les textes suivent `docs/WRITING.md` : une chose n'agit jamais à la place de quelqu'un.
 
@@ -52,7 +52,7 @@ Conçu avec l'utilisateur le 2026-11-30, depuis ses dix retours sur l'écran du 
 - Un passage qui se termine garde une copie de la config, avec laquelle il s'affiche toujours, comme une tentative d'Objectif close garde sa définition (`keepsItsPast`). Pas de statut « archivé » (23) : il se copie si sa copie tient dans la config d'aujourd'hui, ce qui se calcule ; sinon il est grisé dans « + Cycle » avec la raison. Les passages déjà terminés reçoivent la config actuelle par une migration (28).
 - Supprimer un champ d'une sorte (26) : ses valeurs retirées des passages non terminés après la confirmation ordinaire de l'app, les terminés gardant les leurs ; ni brique ni passage ne part.
 - Changer une règle pendant un passage (27) : l'effet est calculé avant d'enregistrer, et confirmé s'il y en a un. L'IA suit les mêmes refus et confirmations (29).
-- Le poids des copies (30) : non mesuré sur un vrai parcours. Une copie par passage d'abord, le temps de lecture de 365 passages mesuré avant de coder la suite, la copie partagée entre passages si c'est trop lourd.
+- Le poids des copies (30) : non mesuré sur un vrai parcours. Une copie par passage (décidé le 2026-11-30, faute de téléphone pour mesurer avant) ; le temps de lecture de 365 passages se mesure sur le téléphone avant la 0.9.14, la copie partagée entre passages si c'est trop lourd.
 
 ## Ouvert
 
