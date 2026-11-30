@@ -65,7 +65,7 @@ An AI knows the same pieces you do. Ask it “set me up to train for a half mara
 - You talk to it in a conversation, attaching a tool or a zone in one gesture, over the period you care about.
 - Before any change, you can require it to show what it is about to do and wait for your approval, for the whole app, a zone, a tool or a conversation.
 - When it lacks some information, it asks you as a field to fill in.
-- It can speak as an **identity**, with its own voice and character, created in the app or imported from a file, chosen for a zone, a routine or a conversation.
+- It can speak as an **identity**, with its own voice and character, created in the app or imported from a file, chosen for a routine or a conversation.
 - A **routine** is a message for it, prepared once. It works on it on its own, on a schedule or when something happens: “every Sunday evening, sum up my week”. Or the routine opens a conversation you come back to: “let’s review my week”. It can create routines too.
 - An AI running elsewhere, such as Claude, ChatGPT or a free model on your computer with LM Studio, can also plug into the app as a connector, and work on the tools from there.
 
@@ -113,7 +113,7 @@ On first launch, a **demo** is waiting: twelve weeks in the life of Camille, who
 The app is in active development. It is used every day, but anything may still change, the shape of the data included. Keep backups.
 
 <!-- status -->
-- Version 0.9.13
+- Version 0.9.14
 - Android 8.0 or later
 - A 64-bit phone (arm64)
 - Languages: English, French
