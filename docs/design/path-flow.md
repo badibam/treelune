@@ -1,6 +1,6 @@
 # Le flux du Parcours
 
-Conçu avec l'utilisateur le 2026-11-30, depuis ses dix retours sur l'écran du Parcours (`docs/design/phone-inbox-2026-11-30.md`, point 11) ; rien de codé. Les numéros entre parenthèses sont ceux de la discussion. Le moteur (états, règles, effets, rejeu) reste celui de `docs/design/progression.md`, dont ce document renverse ce qui est dit à « Ce qui est renversé ».
+Conçu avec l'utilisateur le 2026-11-30, depuis ses dix retours sur l'écran du Parcours (`docs/design/phone-inbox-2026-11-30.md`, point 11) ; codé le même jour, rien vu sur le téléphone. Les numéros entre parenthèses sont ceux de la discussion. Le moteur (états, règles, effets, rejeu) reste celui de `docs/design/progression.md`, dont ce document renverse ce qui est dit à « Ce qui est renversé ».
 
 ## Les mots
 
@@ -53,6 +53,19 @@ Conçu avec l'utilisateur le 2026-11-30, depuis ses dix retours sur l'écran du 
 - Supprimer un champ d'une sorte (26) : ses valeurs retirées des passages non terminés après la confirmation ordinaire de l'app, les terminés gardant les leurs ; ni brique ni passage ne part.
 - Changer une règle pendant un passage (27) : l'effet est calculé avant d'enregistrer, et confirmé s'il y en a un. L'IA suit les mêmes refus et confirmations (29).
 - Le poids des copies (30) : non mesuré sur un vrai parcours. Une copie par passage (décidé le 2026-11-30, faute de téléphone pour mesurer avant) ; le temps de lecture de 365 passages se mesure sur le téléphone avant la 0.9.14, la copie partagée entre passages si c'est trop lourd.
+
+## Codé, ce qui s'écrit autrement ou reste à juger
+
+- Où c'est : `PathService` (`prepare`, `start`, `delete_stage` d'une racine, `links_to`), `PathFit` (ce qui tient dans une config), `PathChange` (ce qu'un changement de config refuse et demande), `PathRunsAtV130` (la migration 130), `tools/path/ui` ; les garanties dans `PathRunsTest`, `PathConfigTest`, `PathReplayTest`, `PathRunsAtV130Test`.
+- La colonne de statut s'appelle `run_status` : `status` est un nom de champ courant, qu'une sorte peut déjà porter.
+- `start` sans passage lance le prochain préparé. Une étape de Tâche écrite avant, avec `name` ou `plan`, ne dit plus rien de cela : elle lance le prochain préparé, ou échoue en le disant. Non migrée.
+- Passage montré par défaut : en cours, sinon à valider, sinon le prochain préparé, sinon le dernier terminé ; « à valider » y est ajouté à (40).
+- Supprimer un état noté seulement dans des passages terminés ne demande pas de confirmation : l'historique n'est pas copié, la copie reste possible. (17) et (24) le confirmaient.
+- Un champ du plan supprimé ne rend pas un passage terminé incopiable, sa valeur est laissée de côté ; un champ qui a changé de type, si.
+- Un départ du planning qui n'ouvre rien (aucun passage préparé, ou plan du précédent incopiable) se dit une fois ; avant tout premier passage, il n'ouvre ni ne dit rien. Un passage préparé après un départ ne s'ouvre pas pour lui.
+- Les copies de l'historique des écritures d'une brique ne sont pas migrées : annuler un « Arrêter » d'avant la migration rend le passage tel qu'alors ; rétablir le remet terminé sans sa config gardée, montré avec celle du Parcours.
+- Les boutons du passage sont sous le schéma, comme l'écran A le dit : sur un long schéma, il faut défiler pour les voir. À juger.
+- Le rond est une icône (`circle`, `circle-dot`, `circle-dashed`) que chaque thème redessine ; l'étiquette d'un état est une boîte du schéma (`DiagramBox`), pleine ou en contour.
 
 ## Ouvert
 

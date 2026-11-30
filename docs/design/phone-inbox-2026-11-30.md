@@ -4,7 +4,7 @@ Les retours arrivés après la 0.9.13, ceux de l'utilisateur et ceux d'un nouvel
 
 ## Reprise
 
-Où on en est le 2026-11-30 : le groupe A (1 à 10), le 12, le 13 et le 15 sont codés. Prochain geste : 11, en autonomie, sans téléphone (décidé le 2026-11-30). La suite complète (`./run test`) n'a pas tourné : elle se lance une fois tout codé.
+Où on en est le 2026-11-30 : tout est codé (1 à 13 et 15 ; 14 écarté), rien n'est vu sur le téléphone. La suite complète (`./run test`) a tourné une fois, avec 5 échecs et 3 contrôles de sources en défaut : un échec reste, admis (la démo sans Parcours, `docs/design/phone-inbox-2026-11-28.md`, 2.5) ; le reste est corrigé et vérifié par les seuls tests et contrôles concernés, la suite n'ayant pas retourné depuis. Prochain geste : la passe sur le téléphone (`TODO.md`, « À passer sur le téléphone ») et ce que dit le point 11.
 
 ## La méthode
 
@@ -30,17 +30,7 @@ Où on en est le 2026-11-30 : le groupe A (1 à 10), le 12, le 13 et le 15 sont 
 
 L'ordre : 13, 12, 15, puis 11.
 
-11. **Le Parcours** — décidé, à coder : la refonte d'ensemble est dans `docs/design/path-flow.md` ; les points d'origine :
-    1. Deux modes, plan et usage, qui ne montrent pas la même chose : les boutons d'édition en mode plan seulement ; en mode usage, la vie du parcours (toucher une tuile ouvre le choix de l'état, ou « montrer les détails »). Une idée parmi d'autres, à explorer.
-    2. Le plan ne s'édite qu'après le démarrage, sans doute avant le premier démarrage seulement : pas intuitif.
-    3. Dans l'éditeur de plan, modifier la brique passe par le bouton d'édition en haut à droite, une mauvaise place : un bouton nommé, qui cite la brique, ou introduit par un libellé.
-    4. Les boutons d'état d'une étape. « Revenir à ouvert » et « Annuler fermer » : préciser ce que chacun fait à l'historique (le retire, ou y ajoute un mouvement). Annuler neutre, un bouton d'état dans sa couleur avec son icône. « Revenir à ouvert » ne se comprend pas. Proposé : tous les boutons d'état ensemble, sous la même forme, actifs ou non, « (auto) » et neutre pour un état qui ne se note pas. Options à discuter.
-    5. Les sélecteurs : « peut contenir » et les cas semblables choisis parmi les sortes déjà écrites, la liste à jour pendant la saisie ; aujourd'hui le nom affiché tapé n'est pas reconnu, et le nom interne n'est montré nulle part. Est-ce que cela règle tout ?
-    6. Choisir la sorte de la racine, qui impose de créer cette sorte d'abord : peu intuitif, comment le faire comprendre ?
-    7. Faut-il des états pour chaque sorte ? Un état par défaut (« non spécifié ») quand on n'en veut pas ?
-    8. Les liens : « attend » à remplir, un mot trop spécifique ; en lecture, dire la provenance et la destination, dans les deux sens (« lien “ouvre” depuis : A » sur B, « lien “ouvre” vers : B » sur A).
-    9. Le résumé de la tuile, seulement s'il ne fait pas perdre de place ; autrement, une autre façon de dire ce statut, et de montrer l'état de la racine (arrière-plan à sa couleur, icône, libellé ou pastille au coin du schéma).
-    10. Des textes courts qui décrivent mieux les champs de la config, dans le style de `docs/WRITING.md`, à valider avec l'utilisateur.
+11. **Le Parcours** — codé : la refonte d'ensemble est dans `docs/design/path-flow.md`, dont une section dit ce qui s'écrit autrement et reste à juger. Rien vu sur le téléphone ; restent la preuve (un Parcours monté à la main), les textes de la config à juger sur les écrans, et le temps de lecture de 365 passages à mesurer.
 12. **Les icônes** — fait : un seul navigateur (`IconBrowser`, `docs/UI.md`) pour Réglages › Icônes (section « App ») et pour le sélecteur, qui garde ses icônes suggérées en tête. La recherche couvre tous les packs, où qu'on soit. Un nom de Lucide n'est dit employé par un outil que sous une clé d'icône de sa config. À voir sur le téléphone. Noté, non tranché : avec Lucide seul, le sélecteur ouvre sur une liste d'un seul pack, un toucher de plus qu'avant pour ses catégories.
 13. **La marge de la page fournie par le thème** — fait : le débordement (`gridReachPx`) supprimé, en retro la marge est ce que laisse la page découpée en cellules entières, 2 pixels du dessin au moins (`RetroGrid.edgePx`, `RetroEdgeTest`). À voir sur le téléphone, les 2 pixels à ajuster.
 14. **« Selon le contenu » comme taille par défaut d'une tuile** — écarté le 2026-11-30 : rien ne change.

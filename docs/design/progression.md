@@ -2,6 +2,8 @@
 
 Conception en cours, rien de codé ni mesuré. Ce qui est marqué « a priori » est retenu sans être définitivement tranché ; le reste a été validé en séance (2026-11-23 et 24). Les exemples sont en vraie syntaxe, plus claire que le français pour cette conception.
 
+Le flux (les passages, les écrans, les clés, le changement de config) est refondu dans `docs/design/path-flow.md`, codé le 2026-11-30 : sa section « Ce qui est renversé » dit ce qui ne vaut plus ici.
+
 ## Le but
 
 Tenir où on en est dans quelque chose qui se déroule par morceaux, aussi général que possible, propre et simple conceptuellement. L'outil s'appelle Parcours (Path en anglais) ; « progression » reste le nom de ce document.
