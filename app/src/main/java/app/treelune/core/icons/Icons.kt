@@ -33,7 +33,18 @@ object Icons {
     private val images = LruCache<String, IconImage>(512)
 
     /** The packs the user imported, in the app's files. */
-    fun packs(context: Context): IconPacks = IconPacks(java.io.File(context.applicationContext.filesDir, PACKS))
+    fun packs(context: Context): IconPacks = IconPacks(java.io.File(context.applicationContext.filesDir, PACKS)).also { packs ->
+        // Once per launch, before any pack is read, whoever reads it first: a screen or a backup
+        synchronized(this) {
+            if (!repaired) {
+                packs.repairCategories().forEach { LogManager.service("Icon pack $it repaired: its malformed categories taken out", "WARN") }
+                repaired = true
+            }
+        }
+    }
+
+    /** Whether the packs of 0.9.13 were repaired (IconPacks.repairCategories); to be removed with it. */
+    private var repaired = false
 
     /** The icon vocabulary: Lucide, then each pack imported. */
     fun index(context: Context): IconIndex =

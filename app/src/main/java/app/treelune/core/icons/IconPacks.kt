@@ -28,7 +28,7 @@ class IconPacks(private val root: File) {
     class Exists(val id: String, message: String) : Refused(message)
 
     /** Every pack imported, by its id's order of creation (its folder's date), each as its pack.json says. */
-    fun all(): List<IconIndex> = root.listFiles { f -> f.isDirectory && !f.name.endsWith(PART) }.orEmpty()
+    fun all(): List<IconIndex> = folders()
         .sortedBy { it.lastModified() }
         .mapNotNull { dir -> File(dir, PACK_JSON).takeIf { it.exists() }?.let { IconIndex.parse(it.readText(Charsets.UTF_8)) } }
 
@@ -144,12 +144,38 @@ class IconPacks(private val root: File) {
         write(packId, json, text, copyFrom = File(root, packId)) { }
     }
 
+    /**
+     * The packs 0.9.13 could write without being able to read them again: those of a pack.json whose
+     * categories are not objects with an id, copied as they came. Their malformed categories are
+     * taken out, the icons and the rest kept; a pack that reads is left untouched. To be removed
+     * with the version after 0.9.14.
+     *
+     * @return The ids of the packs repaired
+     */
+    fun repairCategories(): List<String> = folders().mapNotNull { dir ->
+        val file = File(dir, PACK_JSON).takeIf { it.exists() } ?: return@mapNotNull null
+        val json = JSONObject(file.readText(Charsets.UTF_8))
+        val categories = json.opt("categories")
+        if (categories == null || wellFormed(categories)) return@mapNotNull null
+        val kept = (categories as? JSONArray)?.let { a -> (0 until a.length()).map { a.opt(it) }.filter { isCategory(it) } }.orEmpty()
+        val partial = File(dir, "$PACK_JSON$PART")
+        partial.writeText(json.put("categories", JSONArray(kept)).toString(2), Charsets.UTF_8)
+        check(partial.renameTo(file)) { "The pack ${dir.name} could not be repaired" }
+        dir.name
+    }
+
+    private fun folders(): List<File> = root.listFiles { f -> f.isDirectory && !f.name.endsWith(PART) }.orEmpty().toList()
+
+    /** A category as IconIndex.parse reads it: an object with its id. */
+    private fun isCategory(value: Any?): Boolean = (value as? JSONObject)?.optString("id").orEmpty().isNotEmpty()
+
+    private fun wellFormed(categories: Any): Boolean = categories is JSONArray && (0 until categories.length()).all { isCategory(categories.opt(it)) }
+
     /** A pack.json as the one importing wrote it. @throws Refused when it is not JSON, or its categories are not of their form */
     private fun declared(json: String, text: (String) -> String): JSONObject {
         val root = try { JSONObject(json) } catch (e: JSONException) { throw Refused(text("icon_pack_error_json").format(e.message)) }
         val categories = root.opt("categories") ?: return root
-        val wellFormed = categories is JSONArray && (0 until categories.length()).all { categories.optJSONObject(it)?.optString("id").orEmpty().isNotEmpty() }
-        if (!wellFormed) throw Refused(text("icon_pack_error_categories"))
+        if (!wellFormed(categories)) throw Refused(text("icon_pack_error_categories"))
         return root
     }
 

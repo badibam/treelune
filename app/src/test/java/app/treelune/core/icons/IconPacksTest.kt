@@ -95,6 +95,27 @@ class IconPacksTest {
     }
 
     @Test
+    fun aPackOf0913_unreadableByItsCategories_isRepairedWithItsIcons_theOthersUntouched() {
+        val root = folder.newFolder("old")
+        val store = IconPacks(root)
+        store.import(mapOf("pack.json" to """{"id": "sound", "icons": [{"name": "a", "categories": ["x"]}], "categories": [{"id": "x", "icon": "a"}]}""", "a.svg" to line), null, false) { it }
+        val before = File(root, "sound/pack.json").readText()
+        store.import(mapOf("pack.json" to """{"id": "ile", "name": "Ile"}""", "b.svg" to line), null, false) { it }
+        val broken = File(root, "ile/pack.json")
+        // As 0.9.13 left them: words, or words among objects
+        for ((categories, kept) in listOf("""["nature", "shapes"]""" to emptyList(), """["nature", {"id": "sea", "icon": "b"}]""" to listOf("sea"), "\"nature\"" to emptyList())) {
+            broken.writeText(org.json.JSONObject(broken.readText()).put("categories", org.json.JSONTokener(categories).nextValue()).toString())
+            assertEquals(listOf("ile"), store.repairCategories())
+            val pack = store.all().single { it.packs.single().id == "ile" }
+            assertEquals(listOf("b"), pack.icons.map { it.name })
+            assertEquals("Ile", pack.packs.single().name)
+            assertEquals(kept, pack.categories.map { it.id })
+            assertTrue(store.repairCategories().isEmpty())
+        }
+        assertEquals(before, File(root, "sound/pack.json").readText())
+    }
+
+    @Test
     fun anImportOfAnIdTaken_saysWhich_andReplacesItOnceAsked() {
         val store = packs()
         val files = mapOf("pack.json" to """{"id": "ile"}""", "a.svg" to line)
