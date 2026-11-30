@@ -27,9 +27,9 @@ Conçu avec l'utilisateur le 2026-11-30, depuis ses dix retours sur l'écran du 
 - C. La fenêtre « + Cycle », qui se ferme sur D.
 - D. Le mode Plan, la page A avec une liste à la place du schéma : « Modifier : Les bases » (le nom, les champs de l'ensemble), les briques à replier et à glisser, « + Mois » dans chaque groupe, « Terminé » qui ramène à A. Comme le mode Ranger de l'accueil ; pas d'onglets.
 - E. La fenêtre d'une brique, en touchant une boîte de A (maquette : `tmp/path-window-mockup.html`, hors de git) : nom, champs du plan et champs déjà remplis en lecture, les vides absents ; les états ; « Compléter », qui change les champs « à remplir » en saisie, absent sans eux ; « Détails », un accordéon : l'historique et les liens.
-- F. L'édition d'une brique, en touchant une ligne de D : nom, champs du plan, liens, déplacer, supprimer.
-- G. La config : l'ensemble d'abord (le nom de sa sorte, ce qu'il contient, ses champs, ses états), puis les sortes de briques, les types de lien, l'ouverture des passages. L'ensemble reste stocké comme une sorte.
-- H. La tuile : le titre de l'outil, le passage avec son statut et son état quand la place le permet, le schéma.
+- F. L'édition d'une brique, en touchant une ligne de D : nom, champs du plan, liens, déplacer, supprimer. « + Lien » (31) : le type, le sens (depuis, vers), la brique, celles qui boucleraient grisées avec leur raison. Lus dans les deux sens, en F et dans « Détails » (32) : « Requis, depuis : Étincelle », « Requis, vers : Pluie de feu », touchables. Un lien reste stocké où il arrive ; enregistrer écrit les deux briques en une étape de l'historique (33).
+- G. La config, en pages (34) : L'ensemble, Sortes de briques, Types de lien, Passages. L'ensemble reste stocké comme une sorte. Une sorte (35) : nom, icône, « contient », états, champs ; sous « Avancé », marques, effets, repère, disposition. Un état (36) : nom, couleur, « se note à la main » ou sa règle ; sous « Avancé », « s'inscrit une fois », « peut se noter si », ferme le passage, prévenir, émettre. Pas d'icône par état (37). Un outil neuf (38) : l'ensemble « Passage », sans état, contient une sorte « Brique », un état « Fait » à noter.
+- H. La tuile : le titre de l'outil et le schéma. En 4×1, le schéma à droite du titre, comme l'outil Schéma ; en largeur 4 plus haute, « Les bases · En cours » à droite du titre, le schéma dessous ; en largeur 2, rien de plus que le titre (39). Sans passage en cours : le prochain préparé, sinon le dernier terminé (40).
 
 ## Les états d'une brique
 
@@ -50,13 +50,13 @@ Conçu avec l'utilisateur le 2026-11-30, depuis ses dix retours sur l'écran du 
 
 - Renommer et ajouter ne cassent rien. Supprimer une sorte, un état ou un type de lien utilisé (17, 24) : refusé si un passage en préparation, en cours ou à valider l'emploie, l'endroit dit ; confirmé si seuls des passages terminés l'emploient, « 5 passages terminés ne pourront plus être copiés ». Un état est utilisé s'il est dans l'historique d'une brique ; seulement calculé, il se supprime. Réduire « contient » : la même règle (25).
 - Un passage qui se termine garde une copie de la config, avec laquelle il s'affiche toujours, comme une tentative d'Objectif close garde sa définition (`keepsItsPast`). Pas de statut « archivé » (23) : il se copie si sa copie tient dans la config d'aujourd'hui, ce qui se calcule ; sinon il est grisé dans « + Cycle » avec la raison. Les passages déjà terminés reçoivent la config actuelle par une migration (28).
+- Supprimer un champ d'une sorte (26) : ses valeurs retirées des passages non terminés après la confirmation ordinaire de l'app, les terminés gardant les leurs ; ni brique ni passage ne part.
 - Changer une règle pendant un passage (27) : l'effet est calculé avant d'enregistrer, et confirmé s'il y en a un. L'IA suit les mêmes refus et confirmations (29).
 - Le poids des copies (30) : non mesuré sur un vrai parcours. Une copie par passage d'abord, le temps de lecture de 365 passages mesuré avant de coder la suite, la copie partagée entre passages si c'est trop lourd.
 
 ## Ouvert
 
-- Supprimer un champ d'une sorte (26) : proposé, ses valeurs retirées des passages non terminés après la confirmation ordinaire de l'app, les terminés gardant les leurs.
-- Les liens (F), la forme de la config (G), la tuile (H), les textes.
+- Les textes de la config, écrits et jugés sur les écrans codés.
 
 ## Ce qui est renversé
 
