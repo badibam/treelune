@@ -810,9 +810,10 @@ object UI {
             val shown = if (chosen != null) {
                 subcompose("shown") { Text(text, chosen, maxLines = 1) }.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
             } else {
-                // On two lines: each word holding on its own line, the whole on two lines at most
+                // On two lines: each word holding on its own line, the whole on two lines at most. A word is
+                // measured under its place, a value holding the same word several times (« : »)
                 val twoLines = if (words.size < 2) null else measured.firstOrNull { (type, line) ->
-                    words.all { word -> subcompose(type to word) { Text(word, type, maxLines = 1) }.first().measure(free).width <= constraints.maxWidth } &&
+                    words.withIndex().all { (place, word) -> subcompose(type to place) { Text(word, type, maxLines = 1) }.first().measure(free).width <= constraints.maxWidth } &&
                         subcompose(type to "two") { Text(text, type, maxLines = 3, textAlign = TextAlign.Center) }.first()
                             .measure(androidx.compose.ui.unit.Constraints(maxWidth = constraints.maxWidth)).height.let { it < line.height * 5 / 2 && fitsHeight(it) }
                 }?.first
