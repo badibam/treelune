@@ -48,7 +48,7 @@ class PathRunsTest {
         {"name": "Cycle", "key": "cycle", "contains": ["week"]},
         {"name": "Week", "key": "week", "contains": [$weekHolds], "plan_fields": [{"name": "aim", "display_name": "Aim", "type": "TEXT", "config": {"length": "SHORT"}}],
          "fill_fields": [{"name": "word", "display_name": "Word", "type": "TEXT", "config": {"length": "SHORT"}}]},
-        {"name": "Session", "key": "session", "states": [$session]}$kinds]}""")
+        {"name": "Session", "key": "session", "states": [$session]${if ("\"todo\"" in session) ", \"default_state\": \"todo\"" else ""}}$kinds]}""")
 
     private suspend fun path(config: Map<String, Any?> = config()): String {
         val zone = ok("zones.create", mapOf("name" to "Z"))["zone_id"] as String

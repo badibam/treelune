@@ -33,9 +33,9 @@
     <string name="display_name">Path</string>
     <string name="tagline">Where you stand in what is done piece by piece: a programme, levels, a skill tree, a habit or anything else</string>
     <string name="usage">To know where you stand in something that unfolds in pieces, here called bricks.\n## What it does\n- A plan of bricks, one inside another, such as a month, its weeks and their sessions\n- Each brick may have states, noted by hand or computed by a rule, for example “available” once the brick before is done\n- The plan is lived in a run, such as a cycle or an attempt. Once it is done, its result stays as it was, and its plan can be copied into the next one\n## Not made for\n- A plain list of things to do (List), the detail of a session (Session)</string>
-    <string name="guide_config">## The whole\nIt is the run itself. Its name is the one read everywhere, such as “Cycle” or “Attempt”. It may have fields and states too.\n\n## Kinds of brick\n- A name, an icon, and the kinds it may contain\n- States: a brick is in the first one that is true, in the order of the list. The last one, without a rule, stands for “otherwise”. A kind may have none\n- Plan fields: what describes the brick, copied with the plan\n- To fill in: what is written while living the brick\n- Under “Advanced”: marks shown beside the state, effects on other bricks, a readout, the way the content is drawn\n\n## Link types\nA link is drawn as an arrow. A rule gives it its meaning.\n\n## Runs\nA run can open by hand, on a schedule or after another. Its end can be validated before it is frozen.</string>
+    <string name="guide_config">## The whole\nIt is the run itself. Its name is the one read everywhere, such as “Cycle” or “Attempt”. It may have fields and states too.\n\n## Kinds of brick\n- A name, an icon, and the kinds it may contain\n- States: a brick is in the first one that is true, in the order of the list. When none is, it is in the default state, if the kind has one. A kind may have no state\n- Plan fields: what describes the brick, copied with the plan\n- To fill in: what is written while living the brick\n- Under “Advanced”: marks shown beside the state, effects on other bricks, a readout, the way the content is drawn\n\n## Link types\nA link is drawn as an arrow. A rule gives it its meaning.\n\n## Runs\nA run can open by hand, on a schedule or after another. Its end can be validated before it is frozen.</string>
     <string name="guide_screen">## The run\nIts name, its status and its state are in the box at the top. The list button beside it leads to the other runs, and to a new one.\nTo see a brick, touch its box: its fields, its states, then its history and its links under “Details”. A ring is what is noted by hand, and the frame is the state the brick is in.\n\n## The plan\n“Plan” turns the diagram into a list, where bricks are added, dragged and edited. A plan is prepared before the run starts, and can still change while it goes on.\nTo change the kinds and their rules, open the configuration.</string>
-    <string name="ai_detail">A Path: a plan of stages in runs, each stage\'s state computed from its moves, never stored. The config is the grammar (kinds with plan_fields and fill_fields, states in order, the first true one winning, the last without a rule as otherwise; manual states noted, `record` states written once by the judge when their rule holds; marks; effects; link_types). Rules are Conditions whose sides may read the stage judged with {\"self\": key} (id, name, kind, parent, position, previous, siblings, content, links with type, state, since, last_move, last_move_at, run_start, run_end, or a field), and the Path\'s own views through the tool \"self\": a reading {\"target\": {\"kind\": \"TOOL_INSTANCE\", \"id\": \"self\"}, \"view\": \"stages\"} counting stages. A rule reading the state of stages filters on a relation of self, compared by in, a stage being a choice: data.ancestors in self.id (its content), data.parent in self.id (its direct content), id in self.links of a type, or id in self.previous; a row of the view stages holds its state under data.state, compared by in ({\"left\": {\"field\": \"data.state\"}, \"op\": \"in\", \"right\": {\"constant\": [\"done\"]}}), state alone being self\'s. A `record` state is written once and for good, the first time its rule holds, from the run\'s opening: a rule that no stage may meet (no stage in progress: a count of them = 0) holds on a plan still empty, so say there is at least one: all of a count of its content &gt; 0 and a count of its content in progress = 0. A relative date may start from a date of the stage, \"from\": {\"self\": \"last_move_at\"}, and move by one of its numbers, \"offset\": {\"self\": \"validity\"}. What happened since the run began is a filter on its start, {\"left\": {\"field\": \"timestamp\"}, \"op\": \">=\", \"right\": {\"self\": \"run_start\"}}, which a period of the calendar (since the week began) is not. The kind of `root_kind` is the whole, the run itself, never contained in another; a kind may have no state, its stages then only holding others. Stages are written by the operations alone, never tool_data writes: prepare makes a run in preparation, empty or a copy of another\'s plan (copy), write_plan writes its plan at once, start opens it, one run running at a time (a run awaiting validation does not block it), stop and validate end one, note and unnote for a state, delete_stage on a root for a run prepared or done. The rows of both views say their run\'s status, data.run_status: prepared, running, awaiting, done; a count over every run filters on it. A run done keeps the config it was judged with. A config change is refused while it takes away a kind, a state noted or a link type an open run uses, and asks to be confirmed when it changes states of an open run or makes runs done impossible to copy: tell the user what it says.</string>
+    <string name="ai_detail">A Path: a plan of stages in runs, each stage\'s state computed from its moves, never stored. The config is the grammar (kinds with plan_fields and fill_fields, states in order, the first true one winning, its default_state when none is, whatever its place; manual states noted, a state taken back by noting another one, `record` states written once by the judge when their rule holds; marks; effects; link_types). Rules are Conditions whose sides may read the stage judged with {\"self\": key} (id, name, kind, parent, position, previous, siblings, content, links with type, state, since, last_move, last_move_at, run_start, run_end, or a field), and the Path\'s own views through the tool \"self\": a reading {\"target\": {\"kind\": \"TOOL_INSTANCE\", \"id\": \"self\"}, \"view\": \"stages\"} counting stages. A rule reading the state of stages filters on a relation of self, compared by in, a stage being a choice: data.ancestors in self.id (its content), data.parent in self.id (its direct content), id in self.links of a type, or id in self.previous; a row of the view stages holds its state under data.state, compared by in ({\"left\": {\"field\": \"data.state\"}, \"op\": \"in\", \"right\": {\"constant\": [\"done\"]}}), state alone being self\'s. A `record` state is written once and for good, the first time its rule holds, from the run\'s opening: a rule that no stage may meet (no stage in progress: a count of them = 0) holds on a plan still empty, so say there is at least one: all of a count of its content &gt; 0 and a count of its content in progress = 0. A relative date may start from a date of the stage, \"from\": {\"self\": \"last_move_at\"}, and move by one of its numbers, \"offset\": {\"self\": \"validity\"}. What happened since the run began is a filter on its start, {\"left\": {\"field\": \"timestamp\"}, \"op\": \">=\", \"right\": {\"self\": \"run_start\"}}, which a period of the calendar (since the week began) is not. The kind of `root_kind` is the whole, the run itself, never contained in another; a kind may have no state, its stages then only holding others. Stages are written by the operations alone, never tool_data writes: prepare makes a run in preparation, empty or a copy of another\'s plan (copy), write_plan writes its plan at once, start opens it, one run running at a time (a run awaiting validation does not block it), stop and validate end one, note for a state, each note one more move, delete_stage on a root for a run prepared or done. The rows of both views say their run\'s status, data.run_status: prepared, running, awaiting, done; a count over every run filters on it. A run done keeps the config it was judged with. A config change is refused while it takes away a kind, a state noted or a link type an open run uses, and asks to be confirmed when it changes states of an open run or makes runs done impossible to copy: tell the user what it says.</string>
     <string name="field_key">Key</string>
     <string name="field_name">Name</string>
     <string name="field_paint">Look</string>
@@ -50,7 +50,7 @@
     <string name="schema_faded">The box faded, for what is not to do now.</string>
     <string name="reference_judged">The moment the brick is judged</string>
     <string name="field_states">States</string>
-    <string name="schema_states">The kind\'s states, in order: a brick\'s state is the first true one, the last without a rule standing for “otherwise”.</string>
+    <string name="schema_states">The kind\'s states, in order: a brick\'s state is the first true one, and the default state when none is.</string>
     <string name="schema_state">A state.</string>
     <string name="schema_state_key">The state\'s key, made from its name at the save, which rules and the journal name.</string>
     <string name="schema_state_name">The state\'s name, as it is read.</string>
@@ -172,7 +172,6 @@
     <string name="operation_move_stage">Move a brick</string>
     <string name="operation_delete_stage">Delete a brick</string>
     <string name="operation_note">Note a state</string>
-    <string name="operation_unnote">Remove the last state noted</string>
     <string name="operation_start">Start a run in preparation</string>
     <string name="operation_stop">Stop the run</string>
     <string name="operation_validate">Confirm the end of a run</string>
@@ -182,7 +181,6 @@
     <string name="verbalize_move_stage">Brick moved</string>
     <string name="verbalize_delete_stage">Brick deleted</string>
     <string name="verbalize_note">State noted</string>
-    <string name="verbalize_unnote">State removed</string>
     <string name="verbalize_start">Run started</string>
     <string name="verbalize_stop">Run stopped</string>
     <string name="verbalize_validate">End of the run confirmed</string>
@@ -204,7 +202,6 @@
     <string name="path_error_field">%1$s has a field “%2$s”, which the kind %3$s does not have: %4$s.</string>
     <string name="path_error_note_state">“%1$s” is not a state of %2$s noted by hand: %3$s.</string>
     <string name="path_error_note_if">%1$s cannot be noted on %2$s now.</string>
-    <string name="path_error_unnote">%1$s has no state noted to remove.</string>
     <string name="path_error_run">No run has the root %1$s.</string>
     <string name="path_error_closed">This run is done: its bricks change no more.</string>
     <string name="path_error_not_awaiting">The end of %1$s is not awaiting confirmation.</string>
@@ -340,17 +337,26 @@
     <string name="window_fill">Fill in</string>
     <string name="window_details">Details</string>
     <string name="window_details_none">Nothing noted, no link.</string>
-    <string name="window_current">current</string>
-    <string name="window_auto">auto</string>
-    <string name="window_auto_touch">Noted by an effect: it is not undone here.</string>
-    <string name="window_undo">Undo</string>
-    <string name="window_again">Note again</string>
-    <string name="window_undo_to">Undone, the state goes back to “%1$s”.</string>
-    <string name="window_undo_to_none">Undone, there is no state any more.</string>
     <string name="link_from">%1$s, from: %2$s</string>
     <string name="link_to">%1$s, to: %2$s</string>
     <string name="edit_link">Link</string>
     <string name="edit_link_way">Way</string>
     <string name="edit_link_from">From another brick</string>
     <string name="edit_link_to">To another brick</string>
+    <string name="field_default_state">Default state</string>
+    <string name="schema_default_state">The key of one of this kind\'s states: the one a brick is in while no other is true, whatever its place in the list. It is noted or computed as any other; left out, a brick may have no state.</string>
+    <string name="path_check_default_state">“%1$s”: its default state “%2$s” is not one of its states (%3$s).</string>
+    <string name="path_check_state_never">“%1$s”: no brick can be in the state “%2$s”. Have it noted by hand, give it a rule, or make it the default state.</string>
+    <string name="new_state_todo">To do</string>
+    <string name="window_state">State</string>
+    <string name="window_state_none">No state</string>
+    <string name="window_by_note">noted, %1$s</string>
+    <string name="window_by_effect">by an effect, %1$s</string>
+    <string name="window_by_record">recorded, %1$s</string>
+    <string name="window_by_rule">computed, since %1$s</string>
+    <string name="window_by_default">by default</string>
+    <string name="window_last_note">Last note: %1$s, %2$s</string>
+    <string name="window_note">Note</string>
+    <string name="window_noted">“%1$s” noted.</string>
+    <string name="window_noted_state">“%1$s” noted. State: %2$s</string>
 </resources>

@@ -30,7 +30,8 @@ import org.json.JSONObject
  * - delete_stage: `stage`, with its content, the links that arrived from it removed; the root of a
  *   run prepared or done, the run.
  * - note: `stage`, `state` — a manual state its `note_if` allows — at `at` (now by default),
- *   with `note`; unnote: `stage`, its last move removed when it is a manual state's.
+ *   with `note`: one more move, the state noted already or not; gives back the step of the
+ *   history it wrote (`step_id`).
  * - prepare: a run made, named `name`, its plan empty or copied from the run `copy`, whatever its
  *   status, without its moves nor its fields to fill.
  * - start: `run`, prepared (the next one by default), opened; refused while one is running.
@@ -56,7 +57,6 @@ class PathService(private val context: Context) : ExecutableService {
                 "move_stage" -> moveStage(path, params)
                 "delete_stage" -> deleteStage(path, params)
                 "note" -> note(path, params)
-                "unnote" -> unnote(path, params)
                 "prepare" -> prepare(path, params)
                 "start" -> start(path, params)
                 "stop" -> stop(path, params)
@@ -291,7 +291,7 @@ class PathService(private val context: Context) : ExecutableService {
         val at = (params.opt("at") as? Number)?.toLong() ?: now
         val move = Move(at, state.key, params.optString("note").takeIf { it.isNotBlank() })
         setState(stage.id, mapOf(PathStages.MOVES to (stage.moves + move).sortedBy { it.at }.map { it.toJson().let { j -> JsonUtils.toMap(j) } }))
-        return OperationResult.success(mapOf("id" to stage.id, "state" to state.key, "at" to at))
+        return OperationResult.success(mapOf("id" to stage.id, "state" to state.key, "at" to at, "step_id" to app.treelune.core.history.currentStep().id))
     }
 
     /** Why [state] may not be noted on [stage] now (its `note_if`, judged on the Path as it is); null when it may. */
@@ -302,16 +302,6 @@ class PathService(private val context: Context) : ExecutableService {
             is PathRules.Judged.Answer -> if (judged.holds == true) null else s.tool("path_error_note_if").format(state.name, stage.name)
             is PathRules.Judged.Failed -> judged.message
         }
-    }
-
-    private suspend fun unnote(path: PathRead, params: JSONObject): OperationResult {
-        val stage = stageOf(path, params)
-        refuseDone(path, stage)
-        val kind = path.grammar.kind(stage.kind)
-        val last = stage.moves.lastOrNull { it.state != Move.START && it.state != Move.END }
-            ?.takeIf { kind?.state(it.state)?.manual == true } ?: throw Refused(s.tool("path_error_unnote").format(stage.name))
-        setState(stage.id, mapOf(PathStages.MOVES to (stage.moves - last).map { JsonUtils.toMap(it.toJson()) }))
-        return OperationResult.success(mapOf("id" to stage.id, "removed" to last.state))
     }
 
     // -----------------------------------------------------------------------------------------
@@ -611,10 +601,10 @@ class PathService(private val context: Context) : ExecutableService {
 
     companion object {
         /** Every operation, each verbalised by its own text. */
-        val OPERATIONS = setOf("write_plan", "update_stage", "move_stage", "delete_stage", "note", "unnote", "prepare", "start", "stop", "validate", "judge", "state")
+        val OPERATIONS = setOf("write_plan", "update_stage", "move_stage", "delete_stage", "note", "prepare", "start", "stop", "validate", "judge", "state")
 
         /** The operations that change the Path, after which the judge passes. */
-        private val CHANGES = setOf("write_plan", "update_stage", "move_stage", "delete_stage", "note", "unnote", "start")
+        private val CHANGES = setOf("write_plan", "update_stage", "move_stage", "delete_stage", "note", "start")
 
         /** Held while the rhythm opens a run, read again under it, so that no two judges open the same one. */
         private val rhythm = kotlinx.coroutines.sync.Mutex()

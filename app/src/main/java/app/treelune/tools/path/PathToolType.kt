@@ -159,6 +159,8 @@ object PathToolType : ToolTypeContract {
             SettingNode.ListOf("contains", s.tool("field_contains"), SettingNode.Item.Value(field("contains", s.tool("field_contains"), FieldType.TEXT, s.tool("schema_contains"), short()),
                 keyOf = SettingNode.KeyOf(listOf(PathGrammar.KINDS), without = PathGrammar.ROOT_KIND)), distinct = true, description = s.tool("schema_contains")),
             SettingNode.ListOf("states", s.tool("field_states"), states, summary = listOf("name"), description = s.tool("schema_states")),
+            SettingNode.Field(field(PathGrammar.DEFAULT_STATE, s.tool("field_default_state"), FieldType.TEXT, s.tool("schema_default_state"), short()),
+                keyOf = SettingNode.KeyOf(listOf("states"), beside = true)),
             SettingNode.ListOf("plan_fields", s.tool("field_plan_fields"), SettingNode.Item.Of(definitions), fieldDefinitions = true,
                 summary = listOf("display_name", "type"), description = s.tool("schema_plan_fields")),
             SettingNode.ListOf("fill_fields", s.tool("field_fill_fields"), SettingNode.Item.Of(definitions), fieldDefinitions = true,
@@ -207,16 +209,17 @@ object PathToolType : ToolTypeContract {
         )
     }
 
-    /** A new Path: the whole, called « Run », holding one kind, « Brick », noted done by hand. */
+    /** A new Path: the whole, called « Run », holding one kind, « Brick », noted done or to do by hand, to do by default. */
     override fun newConfig(defaults: JSONObject, context: Context): JSONObject {
         val s = s(context)
         return JSONObject(defaults.toString())
             .put(PathGrammar.ROOT_KIND, "run")
             .put(PathGrammar.KINDS, JSONArray()
                 .put(JSONObject().put("key", "run").put("name", s.tool("new_whole")).put("contains", JSONArray().put("brick")))
-                .put(JSONObject().put("key", "brick").put("name", s.tool("new_kind")).put("states", JSONArray().put(JSONObject()
-                    .put("key", "done").put("name", s.tool("new_state")).put("manual", true)
-                    .put("paint", JSONObject().put("color", TagColor.GREEN.name).put("fill", "full"))))))
+                .put(JSONObject().put("key", "brick").put("name", s.tool("new_kind")).put(PathGrammar.DEFAULT_STATE, "todo").put("states", JSONArray()
+                    .put(JSONObject().put("key", "done").put("name", s.tool("new_state")).put("manual", true)
+                        .put("paint", JSONObject().put("color", TagColor.GREEN.name).put("fill", "full")))
+                    .put(JSONObject().put("key", "todo").put("name", s.tool("new_state_todo")).put("manual", true)))))
     }
 
     /** The lists whose elements others designate, each with its own keys. */
@@ -360,7 +363,6 @@ object PathToolType : ToolTypeContract {
                 SettingNode.Field(field("position", s.tool("param_position"), FieldType.NUMERIC, s.tool("schema_param_position"), mapOf("decimals" to 0))))),
             ToolOperation("delete_stage", s.tool("operation_delete_stage"), listOf(stage)),
             ToolOperation("note", s.tool("operation_note"), listOf(stage, text("state", required = true), text("note"))),
-            ToolOperation("unnote", s.tool("operation_unnote"), listOf(stage)),
             ToolOperation("prepare", s.tool("operation_prepare"), listOf(text("name"), text("copy"))),
             ToolOperation("start", s.tool("operation_start"), listOf(text("run"))),
             ToolOperation("stop", s.tool("operation_stop"), listOf(text("run"))),

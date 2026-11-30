@@ -111,7 +111,7 @@ data class Paint(val color: String?, val fill: Boolean, val faded: Boolean) {
 /**
  * A state of a kind (« Les états »). The state of a stage is the first of its kind's list that is
  * active: a [manual] or [record] state when the stage's last move bears its key; a state with a
- * rule ([whenRule], not [record]) when it holds; the last, without a rule, as « otherwise ».
+ * rule ([whenRule], not [record]) when it holds; none of them, its kind's default ([Kind.defaultState]).
  *
  * @property noteIf When it may be noted, by anyone; noted always without it
  * @property record The rule is written once, by the Path's judge, as a real move, when it holds
@@ -147,6 +147,9 @@ data class EffectRule(val on: JSONObject, val setFilters: JSONArray, val setStat
 /**
  * A kind of stage (« Les briques »): its fields in two lists, what it may contain, its states,
  * marks and effects.
+ *
+ * @property defaultState The key of the state a stage is in while no other is active; null for
+ *   none. One of [states], noted or computed as any other
  */
 data class Kind(
     val key: String,
@@ -156,6 +159,7 @@ data class Kind(
     val planFields: List<FieldDefinition>,
     val fillFields: List<FieldDefinition>,
     val states: List<StateRule>,
+    val defaultState: String?,
     val marks: List<MarkRule>,
     val effects: List<EffectRule>,
     val readout: JSONObject?,
@@ -216,6 +220,9 @@ data class PathGrammar(
         const val LASTS = "run_lasts"
         const val NEXT_PLAN = "next_plan"
 
+        /** On a kind, the key of its default state. */
+        const val DEFAULT_STATE = "default_state"
+
         /** What a run done keeps of [config], which its stages are shown with from then on: its kinds, its root's kind, its link types. */
         fun kept(config: JSONObject): JSONObject = JSONObject().apply { listOf(KINDS, ROOT_KIND, LINK_TYPES).forEach { key -> config.opt(key)?.let { put(key, it) } } }
 
@@ -261,6 +268,7 @@ data class PathGrammar(
                     emitEvent = app.treelune.core.fields.ReferenceTarget.referenceOf(state.opt("emit_event"))?.id
                 )
             },
+            defaultState = json.optString(DEFAULT_STATE).takeIf { it.isNotEmpty() },
             marks = objects(json.optJSONArray("marks")).map { mark ->
                 MarkRule(mark.optString("key"), mark.optString("name").ifEmpty { mark.optString("key") }, mark.optJSONObject("when") ?: JSONObject(), Paint.fromJson(mark.optJSONObject("paint")))
             },

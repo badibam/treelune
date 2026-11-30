@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.treelune.core.coordinator.Coordinator
+import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.drawing.diagram.DiagramBox
 import app.treelune.core.fields.CustomFieldsInput
 import app.treelune.core.fields.FieldDefinition
@@ -32,8 +34,9 @@ import app.treelune.core.strings.Strings
 import app.treelune.core.themes.TagColor
 import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.ButtonType
-import app.treelune.core.ui.CardType
+import app.treelune.core.ui.ComponentState
 import app.treelune.core.ui.DialogType
+import app.treelune.core.ui.Duration
 import app.treelune.core.ui.FieldValuesSaver
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
@@ -48,15 +51,19 @@ import app.treelune.tools.path.PathRows
 import app.treelune.tools.path.PathService
 import app.treelune.tools.path.RunStatus
 import app.treelune.tools.path.Stage
+import app.treelune.tools.path.StateRule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /** What a stage's window shows: the stage read with its Path and its replay now, or why it cannot be. */
 private sealed interface WindowShown {
     /**
      * @property refusals Why each manual state of its kind may not be noted now (its `note_if`), by key; absent when it may
-     * @property before The state it goes back to when its last move is undone; null for none
      */
     data class Found(val path: PathRead, val stage: Stage, val kind: Kind, val outcome: PathReplay.Outcome, val status: RunStatus, val refusals: Map<String, String>,
-                     val before: String?, val readout: ReadoutComputed?) : WindowShown
+                     val readout: ReadoutComputed?) : WindowShown
     data object Gone : WindowShown
     data class Problem(val message: String) : WindowShown
 }
@@ -75,10 +82,7 @@ private suspend fun window(context: android.content.Context, toolId: String, sta
             val service = PathService(context)
             val refusals = if (!open) emptyMap() else kind.states.filter { it.manual }.mapNotNull { state -> service.refuseNote(path, stage, state, now)?.let { state.key to it } }.toMap()
             val outcome = path.replay(now)
-            val last = stage.moves.lastOrNull { it.state != Move.START && it.state != Move.END }
-            val before = if (!open || last == null) null
-                else path.replayWith(now) { if (it.id == stage.id) it.copy(moves = it.moves - last) else it }.states[stage.id]?.state?.let { kind.state(it)?.name }
-            WindowShown.Found(path, stage, kind, outcome, status, refusals, before, path.readouts(listOf(stage), outcome, now)[stage.id])
+            WindowShown.Found(path, stage, kind, outcome, status, refusals, path.readouts(listOf(stage), outcome, now)[stage.id])
         }
     }
 } catch (e: kotlinx.coroutines.CancellationException) {
@@ -159,7 +163,7 @@ internal fun StageDialog(toolInstanceId: String, stageId: String, onOpen: (Strin
                     else Read(kind.fillFields)
 
                     if (!filling) {
-                        States(current, writer) { version++ }
+                        States(current, toolInstanceId, writer) { version++ }
                         val open = current.status == RunStatus.RUNNING || current.status == RunStatus.AWAITING
                         ButtonRow {
                             if (open && kind.fillFields.isNotEmpty()) UI.Button(type = ButtonType.DEFAULT, onClick = {
@@ -177,69 +181,75 @@ internal fun StageDialog(toolInstanceId: String, stageId: String, onOpen: (Strin
 }
 
 /**
- * The states of the stage's kind, in its order, which is the priority. Two signs that never mix:
- * the ring is what is noted — there when the state is noted by hand, full once it is, dashed while
- * it is refused —; the frame and « current » are the state the stage is in. A touch on an empty
- * ring notes; on a full one, it offers to undo, saying the state it goes back to, or to note again.
+ * The stage's state, the one the app concludes, and what makes it so; its last note beside it when
+ * the state is not that note's; then a button per state noted by hand, in the kind's order, greyed
+ * with its reason while it may not be noted. A touch writes one more move, always: the state is
+ * taken back by noting another, a slip by « Undo » in the message that says it.
  */
 @Composable
-private fun States(shown: WindowShown.Found, writer: PathWriter, onWritten: () -> Unit) {
+private fun States(shown: WindowShown.Found, toolId: String, writer: PathWriter, onWritten: () -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(tool = PathRows.TOOLTYPE, context = context) }
-    var asked by rememberSaveable { mutableStateOf<String?>(null) }
     val stage = shown.stage
     val state = shown.outcome.states[stage.id]
+    val rule = state?.state?.let { shown.kind.state(it) }
     val last = state?.lastMove
-    val open = shown.status == RunStatus.RUNNING || shown.status == RunStatus.AWAITING
-
-    fun note(key: String) = writer.write("note", mapOf("stage" to stage.id, "state" to key)) { asked = null; onWritten() }
+    if (shown.kind.states.isEmpty()) return
 
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
-        shown.kind.states.forEach { rule ->
-            val now = state?.state == rule.key
-            val noted = last?.state == rule.key && rule.byMove
-            val auto = noted && state.byEffect
-            val refusal = shown.refusals[rule.key]
-
-            fun touched() {
-                when {
-                    shown.status == RunStatus.PREPARED -> UI.Toast(s.tool("path_error_prepared").format(shown.path.stage(stage.run)?.name ?: ""))
-                    !open -> Unit
-                    auto -> UI.Toast(s.tool("window_auto_touch"))
-                    noted -> asked = if (asked == rule.key) null else rule.key
-                    refusal != null -> UI.Toast(refusal)
-                    else -> note(rule.key)
+        if (shown.status != RunStatus.PREPARED) {
+            UI.Text(s.tool("window_state"), TextType.CAPTION)
+            if (rule == null) UI.Text(s.tool("window_state_none"), TextType.BODY) else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+                DiagramBox(stateNode(rule))
+                val since = state.since?.let { DateUtils.formatFullDateTime(it) } ?: ""
+                val how = when (state.by) {
+                    PathReplay.ActiveBy.MOVE -> s.tool(if (state.byEffect) "window_by_effect" else if (rule.manual) "window_by_note" else "window_by_record").format(since)
+                    PathReplay.ActiveBy.RULE -> s.tool("window_by_rule").format(since)
+                    PathReplay.ActiveBy.DEFAULT -> s.tool("window_by_default")
+                    null -> null
                 }
+                how?.let { Box(Modifier.weight(1f)) { UI.Text(it, TextType.CAPTION) } }
             }
-
-            @Composable
-            fun Line() = Row(
-                Modifier.fillMaxWidth().then(if (rule.manual) Modifier.clickable { touched() } else Modifier).padding(UI.Space.XS),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)
-            ) {
-                Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
-                    if (rule.manual) UI.Icon(when {
-                        noted -> "circle-dot"
-                        refusal != null -> "circle-dashed"
-                        else -> "circle"
-                    })
-                }
-                Box(Modifier.weight(1f)) { DiagramBox(stateNode(rule)) }
-                Column(horizontalAlignment = Alignment.End) {
-                    if (now) UI.Text(s.tool("window_current"), TextType.STRONG, fillMaxWidth = false)
-                    if (noted && last != null) UI.Text(if (auto) s.tool("window_auto") else DateUtils.formatFullDateTime(last.at), TextType.CAPTION, fillMaxWidth = false)
-                }
-            }
-            if (now) UI.Card(type = CardType.DEFAULT, highlight = true) { Line() } else Line()
-            if (asked == rule.key && noted && !auto) Column(Modifier.padding(start = UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
-                UI.Text(shown.before?.let { s.tool("window_undo_to").format(it) } ?: s.tool("window_undo_to_none"), TextType.CAPTION)
-                ButtonRow {
-                    UI.Button(type = ButtonType.DEFAULT, onClick = { writer.write("unnote", mapOf("stage" to stage.id)) { asked = null; onWritten() } }) { UI.Text(s.tool("window_undo"), TextType.LABEL) }
-                    UI.Button(type = ButtonType.DEFAULT, onClick = { note(rule.key) }) { UI.Text(s.tool("window_again"), TextType.LABEL) }
-                }
+            if (last != null && state.by != PathReplay.ActiveBy.MOVE && state.state != last.state)
+                UI.Text(s.tool("window_last_note").format(shown.kind.state(last.state)?.name ?: last.state, DateUtils.formatFullDateTime(last.at)), TextType.CAPTION)
+        }
+        if (shown.status == RunStatus.DONE) {
+            UI.Text(s.tool("sheet_closed"), TextType.CAPTION)
+            return@Column
+        }
+        val notable = shown.kind.states.filter { it.manual }
+        if (notable.isEmpty()) return@Column
+        UI.Text(s.tool("window_note"), TextType.CAPTION)
+        ButtonRow {
+            notable.forEach { noted ->
+                val refusal = if (shown.status == RunStatus.PREPARED) s.tool("path_error_prepared").format(shown.path.stage(stage.run)?.name ?: "") else shown.refusals[noted.key]
+                UI.Button(type = ButtonType.DEFAULT, state = if (refusal == null) ComponentState.NORMAL else ComponentState.DISABLED, refusal = refusal,
+                    onClick = { writer.write("note", mapOf("stage" to stage.id, "state" to noted.key)) { result ->
+                        sayNoted(context, toolId, stage.id, noted, result["step_id"] as? String)
+                        onWritten()
+                    } }) { UI.Text(noted.name, TextType.LABEL) }
             }
         }
-        if (shown.kind.states.isNotEmpty() && shown.status == RunStatus.DONE) UI.Text(s.tool("sheet_closed"), TextType.CAPTION)
+    }
+}
+
+/** What outlives the window: the message of a note, its « Undo ». */
+private val noteScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+/** [noted] said, with the stage's state when it is another, and « Undo », which undoes the step [step] of the history of writes. */
+private fun sayNoted(context: android.content.Context, toolId: String, stageId: String, noted: StateRule, step: String?) {
+    noteScope.launch {
+        val s = Strings.`for`(tool = PathRows.TOOLTYPE, context = context)
+        val found = window(context, toolId, stageId) as? WindowShown.Found
+        val state = found?.outcome?.states?.get(stageId)?.state
+        val said = if (found == null || state == noted.key) s.tool("window_noted").format(noted.name)
+            else s.tool("window_noted_state").format(noted.name, state?.let { found.kind.state(it)?.name ?: it } ?: s.tool("window_state_none"))
+        UI.Toast(said, Duration.LONG, s.shared("history_undo").takeIf { step != null }) {
+            noteScope.launch {
+                val undone = Coordinator(context).processUserAction("history.undo", mapOf("id" to step))
+                if (!undone.isSuccess) UI.Toast(undone.error ?: s.shared("service_error_operation_failed"), Duration.LONG)
+            }
+        }
     }
 }
 

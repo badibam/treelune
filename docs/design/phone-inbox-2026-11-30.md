@@ -4,7 +4,7 @@ Les retours arrivés après la 0.9.13, ceux de l'utilisateur et ceux d'un nouvel
 
 ## Reprise
 
-Où on en est le 2026-11-30 : tout est codé (1 à 13 et 15 ; 14 écarté), rien n'est vu sur le téléphone. La suite complète (`./run test`) a tourné une fois, avec 5 échecs et 3 contrôles de sources en défaut : un échec reste, admis (la démo sans Parcours, `docs/design/phone-inbox-2026-11-28.md`, 2.5) ; le reste est corrigé et vérifié par les seuls tests et contrôles concernés, la suite n'ayant pas retourné depuis. Prochain geste : la passe sur le téléphone (`TODO.md`, « À passer sur le téléphone ») et ce que dit le point 11.
+Où on en est le 2026-11-30 : tout est codé (1 à 13 et 15 ; 14 écarté), rien n'est vu sur le téléphone. La suite complète (`./run test`) a tourné une fois, avec 5 échecs et 3 contrôles de sources en défaut : un échec reste, admis (la démo sans Parcours, `docs/design/phone-inbox-2026-11-28.md`, 2.5) ; le reste est corrigé et vérifié par les seuls tests et contrôles concernés, la suite n'ayant pas retourné depuis. Depuis, la fenêtre d'une brique du Parcours et l'état par défaut (migration 131, `docs/design/path-flow.md`, « Les états d'une brique »), seuls leurs tests lancés. Prochain geste : la passe sur le téléphone (`TODO.md`, « À passer sur le téléphone ») et ce que dit le point 11.
 
 ## La méthode
 

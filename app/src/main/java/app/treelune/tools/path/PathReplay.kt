@@ -34,9 +34,13 @@ class PathReplay(
     private val own: (String) -> String
 ) {
 
-    /** What the replay says of one stage. */
+    /** What makes a state a stage's: its last move, its rule, or that no other is active. */
+    enum class ActiveBy { MOVE, RULE, DEFAULT }
+
+    /** What the replay says of one stage; [by] null without a state, and in a run done, frozen. */
     data class StageState(
         val state: String?,
+        val by: ActiveBy?,
         val since: Long?,
         val lastMove: Move?,
         val marks: List<String>,
@@ -81,7 +85,7 @@ class PathReplay(
         val open = byRun.filterKeys { statuses.getValue(it) == RunStatus.RUNNING || statuses.getValue(it) == RunStatus.AWAITING }
         val outcomes = open.map { (run, members) -> Run(members, stillRows, stillMoves, now, statuses.getValue(run)).replay(judge) }
         return Outcome(
-            states = still.associate { it.stage.id to StageState(it.state, it.since, it.lastMove, emptyList(), false) } + outcomes.flatMap { it.states.entries }.associate { it.toPair() },
+            states = still.associate { it.stage.id to StageState(it.state, null, it.since, it.lastMove, emptyList(), false) } + outcomes.flatMap { it.states.entries }.associate { it.toPair() },
             rows = stillRows + outcomes.flatMap { it.rows },
             moves = stillMoves + outcomes.flatMap { it.moves },
             records = outcomes.flatMap { it.records },
@@ -131,6 +135,7 @@ class PathReplay(
         /** Each stage's moves applied so far, real and virtual, in the order applied. */
         private val applied = stages.associate { it.id to mutableListOf<Pair<Move, Boolean>>() }
         private val states = mutableMapOf<String, Pair<String?, Long?>>()
+        private val activeBy = mutableMapOf<String, ActiveBy>()
         private val marks = mutableMapOf<String, List<String>>()
         private val rows = LinkedHashMap<String, Map<String, Any?>>()
         private val problems = mutableListOf<Problem>()
@@ -179,7 +184,7 @@ class PathReplay(
         private fun outcome(): Outcome = Outcome(
             states = stages.associate { stage ->
                 val last = lastApplied(stage.id)
-                stage.id to StageState(states[stage.id]?.first, states[stage.id]?.second, last?.first, marks[stage.id].orEmpty(), last?.second == true)
+                stage.id to StageState(states[stage.id]?.first, activeBy[stage.id], states[stage.id]?.second, last?.first, marks[stage.id].orEmpty(), last?.second == true)
             },
             rows = rows.values.toList(),
             moves = movesRows(),
@@ -206,7 +211,7 @@ class PathReplay(
             }
         }
 
-        /** The state of [stage] at [at]: the first of its kind's list that is active. */
+        /** The state of [stage] at [at]: the first of its kind's list that is active, its default when none is. */
         private suspend fun compute(stage: Stage, at: Long) {
             val kind = grammar.kind(stage.kind) ?: run {
                 problems += Problem(stage.id, own("path_problem_kind").format(stage.kind))
@@ -214,24 +219,28 @@ class PathReplay(
             }
             val last = lastApplied(stage.id)?.first
             var found: StateRule? = null
-            for ((i, rule) in kind.states.withIndex()) {
-                val active = when {
-                    rule.byMove && last?.state == rule.key -> true
-                    !rule.record && rule.whenRule != null -> holds(rule.whenRule, stage, at, "${kind.name} › ${rule.name}") == true
-                    // The last, without a rule: otherwise
-                    i == kind.states.lastIndex && !rule.byMove -> true
-                    else -> false
+            var by: ActiveBy? = null
+            for (rule in kind.states) {
+                by = when {
+                    rule.byMove && last?.state == rule.key -> ActiveBy.MOVE
+                    !rule.record && rule.whenRule != null && holds(rule.whenRule, stage, at, "${kind.name} › ${rule.name}") == true -> ActiveBy.RULE
+                    else -> null
                 }
-                if (active) { found = rule; break }
+                if (by != null) { found = rule; break }
+            }
+            if (found == null) {
+                found = kind.defaultState?.let { kind.state(it) }
+                if (found != null) by = ActiveBy.DEFAULT
             }
             val before = states[stage.id]
             val key = found?.key
             val since = when {
-                found?.byMove == true -> last?.at
+                by == ActiveBy.MOVE -> last?.at
                 before?.first == key -> before?.second
                 else -> at
             }
             states[stage.id] = key to since
+            if (by != null) activeBy[stage.id] = by else activeBy.remove(stage.id)
             refreshRow(stage)
         }
 

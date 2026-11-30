@@ -12,7 +12,8 @@ import org.json.JSONObject
  * 2. a field's name neither a fact of a stage (PathSelf.RESERVED) nor of two types across kinds,
  *    a stage's row holding one value per name;
  * 3. states with keys of their own, never `start` nor `end`; a `record` with its rule, a
- *    `note_if` on a manual state, `closes_run` on the root's kind;
+ *    `note_if` on a manual state, `closes_run` on the root's kind; a kind's default among its
+ *    states, and each state able to be a stage's: noted, with a rule, or the default;
  * 4. an effect giving a state some kind has; link types with keys of their own;
  * 5. a state's rule reading the state of stages (on `stages`) anchored on a relation of `self`
  *    computed before it: its descendants, its links of a type, the stage before it.
@@ -50,6 +51,8 @@ object PathCheck {
                 if (state.closesRun && kind.key != grammar.rootKind) return own("path_check_closes_run").format(kind.name, state.name)
                 state.whenRule?.let { rule -> unanchored(rule)?.let { return own("path_check_unanchored").format(kind.name, state.name) } }
             }
+            kind.defaultState?.let { key -> if (kind.state(key) == null) return own("path_check_default_state").format(kind.name, key, kind.states.joinToString(", ") { it.key }.ifEmpty { "-" }) }
+            kind.states.firstOrNull { !it.byMove && it.whenRule == null && it.key != kind.defaultState }?.let { return own("path_check_state_never").format(kind.name, it.name) }
             kind.readout?.let { readout -> refuseReadout(kind, readout, own)?.let { return it } }
             for (effect in kind.effects) {
                 if (grammar.kinds.none { it.state(effect.setState) != null }) return own("path_check_effect_state").format(kind.name, effect.setState)

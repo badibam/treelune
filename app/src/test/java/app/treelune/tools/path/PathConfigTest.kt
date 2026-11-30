@@ -84,7 +84,10 @@ class PathConfigTest {
         val grammar = PathGrammar.fromJson(config)
         assertEquals("run", grammar.rootKind)
         assertEquals(listOf("brick"), grammar.kind("run")!!.contains)
-        assertEquals(listOf("done"), grammar.kind("brick")!!.states.map { it.key })
+        assertEquals(listOf("done", "todo"), grammar.kind("brick")!!.states.map { it.key })
+        assertEquals("todo", grammar.kind("brick")!!.defaultState)
+        // The default is offered among the states of its own kind
+        assertEquals(listOf("done", "todo"), SettingNode.KeyOf(listOf("states"), beside = true).offered(config.getJSONArray("kinds").getJSONObject(1)).map { it.first })
         val whole = PathToolType.getConfigSettings(context).filterIsInstance<SettingNode.Section>().single { it.element != null }
         assertEquals(0, whole.element!!.indexIn(config))
     }

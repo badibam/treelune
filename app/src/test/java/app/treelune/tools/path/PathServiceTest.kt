@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
  * grammar's rules checked when written, `self` typed by their kind and the Path's own views read
  * through "self"; its stages written by its operations alone, an ordinary write refused; a level
  * passed by the judge once another tool's entries reach its threshold, after their write; a
- * manual state noted and removed, `note_if` holding; a run stopped, its states frozen, then a new
+ * manual state noted and its step undone, `note_if` holding; a run stopped, its states frozen, then a new
  * one prepared with the plan copied and started; the view `stages` read by the core's reading.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -53,14 +53,14 @@ class PathServiceTest {
         val passed = """{"left": {"field": "data.state"}, "op": "in", "right": {"constant": ["passed"]}}"""
         fun stages(filters: String) = """{"reading": {"selection": {"target": {"kind": "TOOL_INSTANCE", "id": "self"}, "view": "stages", "filters": [$filters]}, "reduction": "COUNT"}}"""
         val config = json("""{"name": "Konnakol", "root_kind": "course", "kinds": [
-            {"name": "Course", "key": "course", "contains": ["level"], "states": [{"key": "ongoing", "name": "Ongoing"}]},
+            {"name": "Course", "key": "course", "contains": ["level"], "states": [{"key": "ongoing", "name": "Ongoing"}], "default_state": "ongoing"},
             {"name": "Level", "key": "level", "plan_fields": [{"name": "threshold", "display_name": "Threshold", "type": "NUMERIC", "config": {"decimals": 0}}], "states": [
                 {"key": "mastered", "name": "Mastered", "manual": true, "note_if": {"left": {"self": "state"}, "op": "in", "right": {"constant": ["passed"]}}},
                 {"key": "passed", "name": "Passed", "record": true, "when": {"all": [
                     {"left": {"self": "state"}, "op": "in", "right": {"constant": ["current"]}},
                     {"left": {"reading": {"selection": {"target": {"kind": "TOOL_INSTANCE", "id": "$practice"}}, "reduction": "COUNT"}}, "op": ">=", "right": {"self": "threshold"}}]}},
                 {"key": "current", "name": "Current", "when": {"left": ${stages("$previous, $passed")}, "op": "=", "right": ${stages(previous)}}},
-                {"key": "locked", "name": "Locked"}]}]}""")
+                {"key": "locked", "name": "Locked"}], "default_state": "locked"}]}""")
         val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to config))["tool_instance_id"] as String
 
         // A rule reading `self` where the kind has no such field is refused when written
@@ -92,11 +92,11 @@ class PathServiceTest {
         assertEquals("passed", states()[n1])
         assertEquals("current", states()[n2])
 
-        // A manual state its note_if allows, noted then removed; refused where it does not hold
+        // A manual state its note_if allows, noted then undone by the history; refused where it does not hold
         assertFalse(coordinator.processUserAction("path.note", mapOf("tool_instance_id" to path, "stage" to n2, "state" to "mastered")).isSuccess)
-        ok("path.note", mapOf("tool_instance_id" to path, "stage" to n1, "state" to "mastered"))
+        val step = ok("path.note", mapOf("tool_instance_id" to path, "stage" to n1, "state" to "mastered"))["step_id"]
         assertEquals("mastered", states()[n1])
-        ok("path.unnote", mapOf("tool_instance_id" to path, "stage" to n1))
+        ok("history.undo", mapOf("id" to step))
         assertEquals("passed", states()[n1])
 
         // The view read by the core: one level passed
@@ -132,8 +132,8 @@ class PathServiceTest {
                 {"key": "finished", "name": "Finished", "closes_run": true, "when": {"all": [
                     {"left": ${count("$children, $done")}, "op": "=", "right": ${count(children)}},
                     {"left": ${count(children)}, "op": ">", "right": {"constant": 0}}]}},
-                {"key": "ongoing", "name": "Ongoing"}]},
-            {"name": "Task", "key": "task", "states": [{"key": "done", "name": "Done", "manual": true, "notify": true}, {"key": "todo", "name": "To do"}]}]}""")
+                {"key": "ongoing", "name": "Ongoing"}], "default_state": "ongoing"},
+            {"name": "Task", "key": "task", "states": [{"key": "done", "name": "Done", "manual": true, "notify": true}, {"key": "todo", "name": "To do"}], "default_state": "todo"}]}""")
 
         // Each day at 06:00: the judge opens the run of the last start come since the Path was
         // made (two days ago here), ending at the next start, and opens no second one
@@ -183,8 +183,8 @@ class PathServiceTest {
     fun `links looping freely while no rule reads their type, a config coming to read it refused, the loop named`() = runBlocking {
         val zone = ok("zones.create", mapOf("name" to "Guitar"))["zone_id"] as String
         fun config(rule: String?) = json("""{"name": "Guitar", "root_kind": "tree", "link_types": [{"key": "see", "name": "See also"}], "kinds": [
-            {"name": "Tree", "key": "tree", "contains": ["skill"], "states": [{"key": "open", "name": "Open"}]},
-            {"name": "Skill", "key": "skill", "states": [{"key": "done", "name": "Done", "manual": true}, ${rule?.let { "{\"key\": \"ready\", \"name\": \"Ready\", \"when\": $it}," } ?: ""} {"key": "todo", "name": "To do"}]}]}""")
+            {"name": "Tree", "key": "tree", "contains": ["skill"], "states": [{"key": "open", "name": "Open"}], "default_state": "open"},
+            {"name": "Skill", "key": "skill", "states": [{"key": "done", "name": "Done", "manual": true}, ${rule?.let { "{\"key\": \"ready\", \"name\": \"Ready\", \"when\": $it}," } ?: ""} {"key": "todo", "name": "To do"}], "default_state": "todo"}]}""")
         val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to config(null)))["tool_instance_id"] as String
         begin(mapOf("tool_instance_id" to path, "name" to "Spring"))
         // Each waits for the other through « See also », which no rule reads: drawn, never computed
@@ -205,8 +205,8 @@ class PathServiceTest {
     fun `a run reaching its end with confirm awaits its validation, the tile marked, until validated`() = runBlocking {
         val zone = ok("zones.create", mapOf("name" to "Running"))["zone_id"] as String
         val config = json("""{"name": "Week", "root_kind": "week", "confirm": true, "notify_validation": true, "run_lasts": 1, "kinds": [
-            {"name": "Week", "key": "week", "contains": ["run"], "states": [{"key": "ongoing", "name": "Ongoing"}]},
-            {"name": "Run", "key": "run", "states": [{"key": "done", "name": "Done", "manual": true}, {"key": "todo", "name": "To do"}]}]}""")
+            {"name": "Week", "key": "week", "contains": ["run"], "states": [{"key": "ongoing", "name": "Ongoing"}], "default_state": "ongoing"},
+            {"name": "Run", "key": "run", "states": [{"key": "done", "name": "Done", "manual": true}, {"key": "todo", "name": "To do"}], "default_state": "todo"}]}""")
         val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to config))["tool_instance_id"] as String
         val run = begin(mapOf("tool_instance_id" to path, "name" to "Week 1"))
         Thread.sleep(5)
@@ -234,13 +234,13 @@ class PathServiceTest {
         val content = """{"left": {"field": "data.parent"}, "op": "in", "right": {"self": "id"}}"""
         val done = """{"left": {"field": "data.state"}, "op": "in", "right": {"constant": ["done"]}}"""
         fun config(core: String, cap: String = "cap") = json("""{"name": "Cycle", "root_kind": "cycle", "kinds": [
-            {"name": "Cycle", "key": "cycle", "contains": ["week"], "states": [{"key": "ongoing", "name": "Ongoing"}]},
-            {"name": "Week", "key": "week", "contains": ["session"], "states": [{"key": "open", "name": "Open"}],
+            {"name": "Cycle", "key": "cycle", "contains": ["week"], "states": [{"key": "ongoing", "name": "Ongoing"}], "default_state": "ongoing"},
+            {"name": "Week", "key": "week", "contains": ["session"], "states": [{"key": "open", "name": "Open"}], "default_state": "open",
              "plan_fields": [{"name": "cap", "display_name": "Cap", "type": "NUMERIC", "config": {"decimals": 0}}],
              "readout": {"values": [{"name": "done", "value": ${count("$content, $done")}}, {"name": "total", "value": ${count(content)}},
                                     {"name": "cap", "value": {"self": "$cap"}}],
                          "core": "$core", "gauge": "done / cap"}},
-            {"name": "Session", "key": "session", "states": [{"key": "done", "name": "Done", "manual": true}, {"key": "todo", "name": "To do"}]}]}""")
+            {"name": "Session", "key": "session", "states": [{"key": "done", "name": "Done", "manual": true}, {"key": "todo", "name": "To do"}], "default_state": "todo"}]}""")
         // A short form naming no value of the readout is refused when written
         assertFalse(coordinator.processUserAction("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to config("{done} / {all}"))).isSuccess)
         // A value self does not reach on the kind is refused when written, its values named

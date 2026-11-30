@@ -29,10 +29,6 @@ class PathRead private constructor(
         return PathReplay(grammar, toolId, rules(), { TimeResolver.at(it) }, { s.shared(it) }, { s.tool(it) }).replay(stages, now, judge)
     }
 
-    /** The replay at [now] as if each stage were what [change] makes of it: what undoing a move would give. */
-    suspend fun replayWith(now: Long, change: (Stage) -> Stage): PathReplay.Outcome =
-        PathReplay(grammar, toolId, rules(), { TimeResolver.at(it) }, { s.shared(it) }, { s.tool(it) }).replay(stages.map(change), now, judge = false)
-
     /** The roots of its runs opened so far, the latest first. */
     fun runs(): List<Stage> = stages.filter { it.isRoot && it.status() != RunStatus.PREPARED }.sortedByDescending { startOf(it) }
 

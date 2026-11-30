@@ -145,11 +145,12 @@ sealed class SettingNode {
      * has its key under `key` and its name under `name`; one without its key yet is designated by
      * the one it is to have (ElementKeys.named), which its tool type then fixes
      * (ToolTypeContract.settledDraft). [without], the setting of the root that names an element
-     * left out.
+     * left out. [beside], the lists are led to from the object holding the setting, not the root:
+     * a kind's default among its own states.
      */
-    data class KeyOf(val path: List<String>, val without: String? = null) {
+    data class KeyOf(val path: List<String>, val without: String? = null, val beside: Boolean = false) {
 
-        /** The elements offered in [root], their keys and their names, each key once. */
+        /** The elements offered in [root] (the object holding the setting when [beside]), their keys and their names, each key once. */
         fun offered(root: org.json.JSONObject): List<Pair<String, String>> {
             fun named(list: org.json.JSONArray?) = ElementKeys.named(ElementKeys.objects(list))
             val elements = path.drop(1).fold(named(root.optJSONArray(path.first()))) { above, list -> above.flatMap { named(it.optJSONArray(list)) } }

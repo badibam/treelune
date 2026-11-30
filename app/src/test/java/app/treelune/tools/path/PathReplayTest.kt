@@ -183,6 +183,25 @@ class PathReplayTest {
     }
 
     @Test
+    fun `the default state is a stage's while no other is, whatever its place, noted as any other, never in the way of a rule`() {
+        // Written first, it would win were it active by its place; late is a rule under it
+        val config = """{"root_kind": "run", "kinds": [{"key": "run", "contains": ["brick"]}, {"key": "brick", "default_state": "todo", "states": [
+            {"key": "todo", "manual": true}, {"key": "done", "manual": true},
+            {"key": "late", "when": {"left": {"self": "position"}, "op": ">", "right": {"constant": 0}}}]}]}"""
+        fun brick(moves: List<Move>, position: Int = 0) = replay(config, listOf(root(kind = "run"), stage("b", "brick", "root", position, moves)), t0 + 5 * day).states.getValue("b")
+        assertEquals("todo" to PathReplay.ActiveBy.DEFAULT, brick(emptyList()).let { it.state to it.by })
+        assertEquals("late" to PathReplay.ActiveBy.RULE, brick(emptyList(), position = 1).let { it.state to it.by })
+        val done = Move(t0 + day, "done")
+        assertEquals("done" to PathReplay.ActiveBy.MOVE, brick(listOf(done)).let { it.state to it.by })
+        // Noted, it is a note like another, its date the note's
+        val back = brick(listOf(done, Move(t0 + 2 * day, "todo")), position = 1)
+        assertEquals("todo" to PathReplay.ActiveBy.MOVE, back.state to back.by)
+        assertEquals(t0 + 2 * day, back.since)
+        // Noted again, the date moves
+        assertEquals(t0 + 3 * day, brick(listOf(done, Move(t0 + 3 * day, "done"))).since)
+    }
+
+    @Test
     fun `a run prepared has a status and no state yet, its rows telling it`() {
         val stages = listOf(stage("root", "cycle", null), stage("s", "session", "root"))
         val outcome = replay(PLAN, stages, t0 + day)
@@ -302,40 +321,40 @@ class PathReplayTest {
 
         /** Plan: sessions noted by hand, a month done when its whole content is, and it has one. */
         val PLAN = """{"root_kind": "cycle", "kinds": [
-            {"key": "cycle", "contains": ["month"], "states": [{"key": "todo"}]},
+            {"key": "cycle", "contains": ["month"], "states": [{"key": "todo"}], "default_state": "todo"},
             {"key": "month", "contains": ["session"], "states": [
                 {"key": "done", "when": {"all": [
                     {"left": ${stages(CHILDREN_DONE)}, "op": "=", "right": ${stages(CHILDREN)}},
                     {"left": ${stages(CHILDREN)}, "op": ">", "right": {"constant": 0}}]}},
-                {"key": "todo"}]},
-            {"key": "session", "states": [{"key": "done", "manual": true}, {"key": "todo"}]}]}"""
+                {"key": "todo"}], "default_state": "todo"},
+            {"key": "session", "states": [{"key": "done", "manual": true}, {"key": "todo"}], "default_state": "todo"}]}"""
 
         val PREVIOUS = filter("id", "in", """{"self": "previous"}""")
 
         /** Levels: passed when five sessions of the practice name it (record), current when the one before has passed. */
         val LEVELS = """{"root_kind": "suite", "kinds": [
-            {"key": "suite", "contains": ["level"], "states": [{"key": "ongoing"}]},
+            {"key": "suite", "contains": ["level"], "states": [{"key": "ongoing"}], "default_state": "ongoing"},
             {"key": "level", "states": [
                 {"key": "passed", "record": true, "when": {"left": {"reading": {"selection": {"target": {"kind": "TOOL_INSTANCE", "id": "$PRACTICE"},
                     "filters": [${filter("data.level", "=", """{"self": "id"}""")}]}, "reduction": "COUNT"}}, "op": ">=", "right": {"constant": 5}}},
                 {"key": "current", "when": {"left": ${stages("$PREVIOUS, ${filter("data.state", "in", """{"constant": ["passed"]}""")}")}, "op": "=", "right": ${stages(PREVIOUS)}}},
-                {"key": "locked"}]}]}"""
+                {"key": "locked"}], "default_state": "locked"}]}"""
 
         val REQUIRED = filter("id", "in", """{"self": "links", "type": "required"}""")
 
         /** Tree: available when all the stages required are done. */
         val TREE = """{"root_kind": "tree", "link_types": [{"key": "required", "name": "Required", "stroke": "normal"}, {"key": "see_also", "name": "See also", "stroke": "dotted"}],
             "kinds": [
-            {"key": "tree", "contains": ["skill"], "states": [{"key": "ongoing"}]},
+            {"key": "tree", "contains": ["skill"], "states": [{"key": "ongoing"}], "default_state": "ongoing"},
             {"key": "skill", "states": [
                 {"key": "done", "manual": true},
                 {"key": "available", "when": {"left": ${stages("$REQUIRED, ${filter("data.state", "in", """{"constant": ["done"]}""")}")}, "op": "=", "right": ${stages(REQUIRED)}}},
-                {"key": "locked"}]}]}"""
+                {"key": "locked"}], "default_state": "locked"}]}"""
 
         /** Rehabilitation: a step passed gives the next one « current » by an effect. */
         val REHAB = """{"root_kind": "rehab", "kinds": [
-            {"key": "rehab", "contains": ["step"], "states": [{"key": "ongoing"}]},
-            {"key": "step", "states": [{"key": "passed", "manual": true}, {"key": "current", "manual": true}, {"key": "waiting"}],
+            {"key": "rehab", "contains": ["step"], "states": [{"key": "ongoing"}], "default_state": "ongoing"},
+            {"key": "step", "states": [{"key": "passed", "manual": true}, {"key": "current", "manual": true}, {"key": "waiting"}], "default_state": "waiting",
              "effects": [{"on": {"left": {"self": "last_move"}, "op": "in", "right": {"constant": ["passed"]}},
                           "set": {"stages": {"target": {"kind": "TOOL_INSTANCE", "id": "self"}, "view": "stages", "filters": [${filter("data.previous", "in", """{"self": "id"}""")}]}, "state": "current"}}]}]}"""
 
@@ -344,7 +363,7 @@ class PathReplayTest {
             {"key": "met", "when": {"left": {"reading": {"selection": {"target": {"kind": "TOOL_INSTANCE", "id": "$tool"}, "filters": [
                 ${filter("timestamp", ">=", """{"self": "run_start"}""")}, ${filter("timestamp", "<", """{"self": "run_end"}""")}]}, "reduction": "COUNT"}},
                 "op": ">=", "right": {"constant": $n}}},
-            {"key": "not_met"}]}"""
+            {"key": "not_met"}], "default_state": "not_met"}"""
 
         val ESSENTIAL = """{"name": "essential", "display_name": "Essential", "type": "BOOLEAN"}"""
         val MET = filter("data.state", "in", """{"constant": ["met"]}""")
@@ -364,48 +383,48 @@ class PathReplayTest {
             {"key": "week", "contains": ["runs", "mood", "flexibility"], "states": [
                 {"key": "succeeded", "when": ${atLeast(2)}},
                 {"key": "failed", "when": {"left": {"self": "run_end"}, "op": "<=", "right": {"constant": {"relative": "NOW"}}}},
-                {"key": "ongoing"}]},
+                {"key": "ongoing"}], "default_state": "ongoing"},
             ${readCriterion("runs", "runs", 3, ESSENTIAL)},
             {"key": "mood", "plan_fields": [$ESSENTIAL], "fill_fields": [{"name": "mood", "display_name": "Mood", "type": "SCALE", "config": {"min": 1, "max": 5}}], "states": [
                 {"key": "met", "when": {"left": {"self": "mood"}, "op": ">=", "right": {"constant": 3}}},
-                {"key": "not_met"}]},
+                {"key": "not_met"}], "default_state": "not_met"},
             {"key": "flexibility", "contains": ["yoga", "stretching"], "plan_fields": [$ESSENTIAL], "states": [
                 {"key": "met", "when": ${atLeast(1)}},
-                {"key": "not_met"}]},
+                {"key": "not_met"}], "default_state": "not_met"},
             ${readCriterion("yoga", "yoga", 1, ESSENTIAL)},
             ${readCriterion("stretching", "stretching", 3, ESSENTIAL)}]}"""
 
         /** Two effects that give each other, without end. */
         val PING_PONG = """{"root_kind": "loop", "kinds": [
-            {"key": "loop", "contains": ["ping"], "states": [{"key": "ongoing"}]},
-            {"key": "ping", "states": [{"key": "a", "manual": true}, {"key": "b", "manual": true}, {"key": "none"}],
+            {"key": "loop", "contains": ["ping"], "states": [{"key": "ongoing"}], "default_state": "ongoing"},
+            {"key": "ping", "states": [{"key": "a", "manual": true}, {"key": "b", "manual": true}, {"key": "none"}], "default_state": "none",
              "effects": [
                 {"on": {"left": {"self": "last_move"}, "op": "in", "right": {"constant": ["a"]}}, "set": {"stages": {"target": {"kind": "TOOL_INSTANCE", "id": "self"}, "view": "stages", "filters": [${filter("id", "in", """{"self": "id"}""")}]}, "state": "b"}},
                 {"on": {"left": {"self": "last_move"}, "op": "in", "right": {"constant": ["b"]}}, "set": {"stages": {"target": {"kind": "TOOL_INSTANCE", "id": "self"}, "view": "stages", "filters": [${filter("id", "in", """{"self": "id"}""")}]}, "state": "a"}}]}]}"""
 
         /** Career change: what lies in a dropped way bears a mark, read from its parent. */
         val CAREER = """{"root_kind": "career", "kinds": [
-            {"key": "career", "contains": ["way"], "states": [{"key": "ongoing"}]},
-            {"key": "way", "contains": ["task"], "states": [{"key": "dropped", "manual": true}, {"key": "to_explore"}]},
-            {"key": "task", "states": [{"key": "done", "manual": true}, {"key": "todo"}],
+            {"key": "career", "contains": ["way"], "states": [{"key": "ongoing"}], "default_state": "ongoing"},
+            {"key": "way", "contains": ["task"], "states": [{"key": "dropped", "manual": true}, {"key": "to_explore"}], "default_state": "to_explore"},
+            {"key": "task", "states": [{"key": "done", "manual": true}, {"key": "todo"}], "default_state": "todo",
              "marks": [{"key": "in_dropped_way", "when": {"left": ${stages("${filter("id", "in", """{"self": "parent"}""")}, ${filter("data.state", "in", """{"constant": ["dropped"]}""")}")}, "op": ">", "right": {"constant": 0}}}]}]}"""
 
         /** An attempt: failed once its end date has passed, which closes its run. */
         val ATTEMPT = """{"root_kind": "attempt", "kinds": [
             {"key": "attempt", "contains": ["criterion"], "states": [
                 {"key": "failed", "closes_run": true, "when": {"left": {"self": "run_end"}, "op": "<=", "right": {"constant": {"relative": "NOW"}}}},
-                {"key": "ongoing"}]},
-            {"key": "criterion", "states": [{"key": "done", "manual": true}, {"key": "todo"}]}]}"""
+                {"key": "ongoing"}], "default_state": "ongoing"},
+            {"key": "criterion", "states": [{"key": "done", "manual": true}, {"key": "todo"}], "default_state": "todo"}]}"""
 
         /** Vaccines: expired when the last injection plus the vaccine's validity, in years, is past. */
         val VACCINES = """{"root_kind": "book", "kinds": [
-            {"key": "book", "contains": ["vaccine"], "states": [{"key": "ongoing"}]},
+            {"key": "book", "contains": ["vaccine"], "states": [{"key": "ongoing"}], "default_state": "ongoing"},
             {"key": "vaccine", "plan_fields": [{"name": "validity", "display_name": "Validity", "type": "NUMERIC"}], "states": [
                 {"key": "expired", "when": {"all": [
                     {"left": {"self": "last_move"}, "op": "in", "right": {"constant": ["injected"]}},
                     {"left": {"constant": {"relative": {"unit": "YEAR", "offset": {"self": "validity"}, "edge": "SAME"}, "from": {"self": "last_move_at"}}},
                      "op": "<=", "right": {"constant": {"relative": "NOW"}}}]}},
                 {"key": "injected", "manual": true},
-                {"key": "to_do"}]}]}"""
+                {"key": "to_do"}], "default_state": "to_do"}]}"""
     }
 }

@@ -118,7 +118,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 130
+        const val VERSION = 131
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2365,6 +2365,26 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** A Path's kind names its default state, the last without a rule until then: see PathDefaultStateAtV131. The history's copies of a config follow. */
+        private val MIGRATION_130_131 = object : ConnectionMigration(130, 131) {
+            override fun migrate(database: MigrationDatabase) {
+                val v = app.treelune.core.versioning.PathDefaultStateAtV131
+                var changed = 0
+                database.query("SELECT id, config_json FROM tool_instances WHERE tooltype = 'path'").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0)
+                        try {
+                            v.config(cursor.getString(1))?.let { database.execSQL("UPDATE tool_instances SET config_json = ? WHERE id = ?", arrayOf<Any?>(it, id)); changed++ }
+                        } catch (e: org.json.JSONException) {
+                            LogManager.database("MIGRATION 130->131: Path $id left as it was: ${e.message}", "ERROR", e)
+                        }
+                    }
+                }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "tool_instances") { v.row(it) }
+                LogManager.database("MIGRATION 130->131: $changed Path(s) given their default states", "INFO")
+            }
+        }
+
         /**
          * A Path's runs say their status, those done keeping their config: see PathRunsAtV130. The
          * history's copies of a config or of what reads a Path follow; those of a Path's entries
@@ -3960,7 +3980,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_126_127,
                     MIGRATION_127_128,
                     MIGRATION_128_129,
-                    MIGRATION_129_130
+                    MIGRATION_129_130,
+                    MIGRATION_130_131
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the

@@ -694,7 +694,7 @@ private fun NodeForm(
                 // A field of the rows where the setting stands, chosen among them
                 node.rowField -> RowFieldChoice(node.definition.displayName, stored as? String, node.required) { set(name, it) }
                 // An element of a list of the config, chosen by its name among those there now
-                node.keyOf != null -> KeyChoice(node.definition.displayName, node.keyOf, stored as? String, node.required) { set(name, it) }
+                node.keyOf != null -> KeyChoice(node.definition.displayName, node.keyOf, config, stored as? String, node.required) { set(name, it) }
                 // A field of the tool the setting beside it designates, chosen among its fields
                 node.fieldOf != null -> ToolFieldChoice(node, config.opt(node.fieldOf), stored as? String, context) { set(name, it) }
                 // A value of the field this object defines, entered as that field: its type, and
@@ -1044,7 +1044,7 @@ private fun ListForm(
                         holder.opt(shape.fieldOf), item.takeIf { it != JSONObject.NULL } as? String, context) { value ->
                         publish(values.toMutableList().also { it[index] = value ?: JSONObject.NULL })
                     }
-                    else if (shape.keyOf != null) KeyChoice(shape.definition.displayName, shape.keyOf, item.takeIf { it != JSONObject.NULL } as? String, required = true) { value ->
+                    else if (shape.keyOf != null) KeyChoice(shape.definition.displayName, shape.keyOf, holder, item.takeIf { it != JSONObject.NULL } as? String, required = true) { value ->
                         publish(values.toMutableList().also { it[index] = value ?: JSONObject.NULL })
                     }
                     else FieldInput(shape.definition, item.takeIf { it != JSONObject.NULL }, { value ->
@@ -1192,10 +1192,10 @@ private fun Folded(label: String, content: @Composable () -> Unit) {
 
 /** The choice of an element of a list of the config (SettingNode.KeyOf) by its name; one gone since shows its key. */
 @Composable
-private fun KeyChoice(label: String, keyOf: SettingNode.KeyOf, stored: String?, required: Boolean, onChange: (String?) -> Unit) {
+private fun KeyChoice(label: String, keyOf: SettingNode.KeyOf, holder: JSONObject, stored: String?, required: Boolean, onChange: (String?) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val root = requireNotNull(LocalPlace.current) { "An element of a list is chosen inside a SettingsForm" }.root
-    val offered = keyOf.offered(root)
+    val offered = keyOf.offered(if (keyOf.beside) holder else root)
     // Two elements of one name are told apart by their keys
     fun shown(key: String, name: String) = if (offered.count { it.second == name } > 1) "$name ($key)" else name
     if (offered.isEmpty()) return UI.Text("$label — ${Strings.`for`(context = context).shared("setting_key_none")}", TextType.CAPTION)

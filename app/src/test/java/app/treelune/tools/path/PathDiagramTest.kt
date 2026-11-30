@@ -22,12 +22,12 @@ class PathDiagramTest {
     private val grammar = PathGrammar.fromJson(JSONObject("""{"root_kind": "year", "link_types": [
         {"key": "required", "name": "Required", "stroke": "normal"}, {"key": "see", "name": "See also", "stroke": "dashed", "color": "BLUE"}],
         "kinds": [
-        {"key": "year", "contains": ["month"], "layout": "parts", "states": [{"key": "ongoing"}]},
-        {"key": "month", "icon": "calendar", "contains": ["session"], "states": [{"key": "open"}],
+        {"key": "year", "contains": ["month"], "layout": "parts", "states": [{"key": "ongoing"}], "default_state": "ongoing"},
+        {"key": "month", "icon": "calendar", "contains": ["session"], "states": [{"key": "open"}], "default_state": "open",
          "marks": [{"key": "dim", "when": {}, "paint": {"faded": true}}]},
         {"key": "session", "icon": "brush", "states": [
             {"key": "done", "manual": true, "paint": {"color": "GREEN", "fill": "full"}},
-            {"key": "todo", "paint": {"fill": "outline"}}],
+            {"key": "todo", "paint": {"fill": "outline"}}], "default_state": "todo",
          "marks": [{"key": "late", "when": {}, "paint": {"color": "RED"}}]}]}"""))
 
     private val stages = listOf(

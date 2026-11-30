@@ -28,25 +28,19 @@ Conçu avec l'utilisateur le 2026-11-30, depuis ses dix retours sur l'écran du 
 - D. Le mode Plan, la page A avec une liste à la place du schéma : « Modifier : Les bases » (le nom, les champs de l'ensemble), les briques à replier et à glisser, « + Mois » dans chaque groupe, « Terminé » qui ramène à A. Comme le mode Ranger de l'accueil ; pas d'onglets.
 - E. La fenêtre d'une brique, en touchant une boîte de A (maquette : `tmp/path-window-mockup.html`, hors de git) : nom, champs du plan et champs déjà remplis en lecture, les vides absents ; les états ; « Compléter », qui change les champs « à remplir » en saisie, absent sans eux ; « Détails », un accordéon : l'historique et les liens.
 - F. L'édition d'une brique, en touchant une ligne de D : nom, champs du plan, liens, déplacer, supprimer. « + Lien » (31) : le type, le sens (depuis, vers), la brique, celles qui boucleraient grisées avec leur raison. Lus dans les deux sens, en F et dans « Détails » (32) : « Requis, depuis : Étincelle », « Requis, vers : Pluie de feu », touchables. Un lien reste stocké où il arrive ; enregistrer écrit les deux briques en une étape de l'historique (33).
-- G. La config, en pages (34) : L'ensemble, Sortes de briques, Types de lien, Passages. L'ensemble reste stocké comme une sorte. Une sorte (35) : nom, icône, « contient », états, champs ; sous « Avancé », marques, effets, repère, disposition. Un état (36) : nom, couleur, « se note à la main » ou sa règle ; sous « Avancé », « s'inscrit une fois », « peut se noter si », ferme le passage, prévenir, émettre. Pas d'icône par état (37). Un outil neuf (38) : l'ensemble « Passage », sans état, contient une sorte « Brique », un état « Fait » à noter.
+- G. La config, en pages (34) : L'ensemble, Sortes de briques, Types de lien, Passages. L'ensemble reste stocké comme une sorte. Une sorte (35) : nom, icône, « contient », états, champs ; sous « Avancé », marques, effets, repère, disposition. Un état (36) : nom, couleur, « se note à la main » ou sa règle ; sous « Avancé », « s'inscrit une fois », « peut se noter si », ferme le passage, prévenir, émettre. Pas d'icône par état (37). Un outil neuf (38) : l'ensemble « Passage », sans état, contient une sorte « Brique », deux états à noter, « Fait » et « À faire », le second par défaut.
 - H. La tuile : le titre de l'outil et le schéma. En 4×1, le schéma à droite du titre, comme l'outil Schéma ; en largeur 4 plus haute, « Les bases · En cours » à droite du titre, le schéma dessous ; en largeur 2, rien de plus que le titre (39). Sans passage en cours : le prochain préparé, sinon le dernier terminé (40).
 
 ## Les états d'une brique
 
-- Une seule liste, dans l'ordre de la config, qui est la priorité. Deux signes qui ne se mélangent pas : le rond est ce qu'on note (présent si l'état se note, rempli s'il est noté, en pointillé s'il est refusé, absent s'il se calcule) ; le cadre et « actuel » sont l'état où est la brique. L'étiquette de chaque état garde toujours sa couleur, pleine ou en contour. Rien ne dépend de la couleur seule.
-- Un rond rempli au plus, le dernier mouvement seul comptant ; un état noté peut ne pas être l'actuel, un état placé avant passant devant. Rien n'est grisé pour cela : interdire est le choix de chaque parcours, par « Peut se noter si ».
-- Toucher un rond vide note. Un rond rempli propose « Annuler », qui dit à quel état on revient, ou « Noter à nouveau » (un vaccin renouvelé). Noté par un effet : « auto », sans annulation là.
-- « Revenir à » et `back_label` disparaissent.
-- Une sorte peut n'avoir aucun état : sa brique range les autres et ne montre rien.
-
-### Séparer l'état et la note (décidé le 2026-11-30, à coder)
-
-Renverse « une seule liste, deux signes » ci-dessus, le rond compris : la liste montrait deux lignes marquées, donc deux états à la fois.
+Décidé et codé le 2026-11-30, rien vu sur le téléphone ; renverse la liste à deux signes (rond et cadre), « Annuler », « Noter à nouveau » et l'opération `unnote`.
 
 - Un seul état noté par brique, le dernier : ce qui peut être vrai en même temps est un champ oui/non, pas un second état.
-- La note est un fait daté, l'état est ce que l'app en conclut. La fenêtre les sépare : en haut l'état, seul, dit noté ou calculé ; la dernière note sur sa propre ligne quand elle n'est pas l'état ; puis « Noter », un bouton par état qui se note, dans l'ordre de l'échelle, grisé avec sa raison quand il est refusé, « Fait à nouveau » pour celui déjà noté.
-- On agit sur la note même quand elle n'est pas l'état actuel (un vaccin expiré se renote), par « Retirer… » à côté d'elle. Les états calculés qui ne sont pas l'actuel quittent la fenêtre, au plus dans « Détails ».
-- Ouvert : ce que « Retirer… » propose (effacer une erreur, ou dé-noter, qui n'existe pas dans le moteur), et ses textes.
+- La note est un fait daté, l'état est ce que l'app en conclut. La fenêtre les sépare : en haut l'état, seul, et d'où il vient (noté, par un effet, inscrit, calculé, par défaut) ; « Dernière note » à côté quand l'état n'est pas cette note ; puis « Noter », un bouton par état qui se note, dans l'ordre de la sorte, grisé avec sa raison quand il est refusé.
+- Toucher un bouton écrit un mouvement, toujours, que l'état soit déjà noté ou non ; « Peut se noter si » l'empêche où un Parcours le veut. On revient en arrière en notant un autre état. Le message le dit, avec l'état s'il diffère, et « Annuler », qui défait l'étape de l'historique de l'app : le Parcours n'a pas d'annulation à lui. Limites acceptées : une note fausse découverte tard reste dans l'historique de la brique ; ce que le juge a inscrit ailleurs à cause d'une note annulée y reste.
+- L'état par défaut d'une sorte (`default_state`, la clé d'un de ses états) est celui d'une brique tant qu'aucun autre n'est actif, où qu'il soit dans la liste ; il se note ou se calcule comme les autres. Il remplace « le dernier sans règle » (migration 131). Un état qui ne se note pas, sans règle et qui n'est pas le défaut, est refusé : aucune brique n'y serait jamais.
+- Un Parcours neuf a « Fait » et « À faire », à noter, « À faire » par défaut. Un Parcours d'avant qui n'a qu'un état à noter n'a plus de quoi revenir : lui ajouter un état.
+- Une sorte peut n'avoir aucun état : sa brique range les autres et ne montre rien.
 
 ## Les clés
 
@@ -74,7 +68,7 @@ Renverse « une seule liste, deux signes » ci-dessus, le rond compris : la list
 - Un départ du planning qui n'ouvre rien (aucun passage préparé, ou plan du précédent incopiable) se dit une fois ; avant tout premier passage, il n'ouvre ni ne dit rien. Un passage préparé après un départ ne s'ouvre pas pour lui.
 - Les copies de l'historique des écritures d'une brique ne sont pas migrées : annuler un « Arrêter » d'avant la migration rend le passage tel qu'alors ; rétablir le remet terminé sans sa config gardée, montré avec celle du Parcours.
 - Les boutons du passage sont sous le schéma, comme l'écran A le dit : sur un long schéma, il faut défiler pour les voir. À juger.
-- Le rond est une icône (`circle`, `circle-dot`, `circle-dashed`) que chaque thème redessine ; l'étiquette d'un état est une boîte du schéma (`DiagramBox`), pleine ou en contour.
+- L'étiquette de l'état est une boîte du schéma (`DiagramBox`), pleine ou en contour ; les boutons « Noter » n'ont pas sa couleur.
 
 ## Ouvert
 
