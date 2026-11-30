@@ -39,6 +39,15 @@ Conçu avec l'utilisateur le 2026-11-30, depuis ses dix retours sur l'écran du 
 - « Revenir à » et `back_label` disparaissent.
 - Une sorte peut n'avoir aucun état : sa brique range les autres et ne montre rien.
 
+### Séparer l'état et la note (décidé le 2026-11-30, à coder)
+
+Renverse « une seule liste, deux signes » ci-dessus, le rond compris : la liste montrait deux lignes marquées, donc deux états à la fois.
+
+- Un seul état noté par brique, le dernier : ce qui peut être vrai en même temps est un champ oui/non, pas un second état.
+- La note est un fait daté, l'état est ce que l'app en conclut. La fenêtre les sépare : en haut l'état, seul, dit noté ou calculé ; la dernière note sur sa propre ligne quand elle n'est pas l'état ; puis « Noter », un bouton par état qui se note, dans l'ordre de l'échelle, grisé avec sa raison quand il est refusé, « Fait à nouveau » pour celui déjà noté.
+- On agit sur la note même quand elle n'est pas l'état actuel (un vaccin expiré se renote), par « Retirer… » à côté d'elle. Les états calculés qui ne sont pas l'actuel quittent la fenêtre, au plus dans « Détails ».
+- Ouvert : ce que « Retirer… » propose (effacer une erreur, ou dé-noter, qui n'existe pas dans le moteur), et ses textes.
+
 ## Les clés
 
 - « Contient » et l'état d'un effet se choisissent dans des listes à jour pendant la saisie.
