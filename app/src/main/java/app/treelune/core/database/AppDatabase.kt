@@ -118,7 +118,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 129
+        const val VERSION = 130
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2365,6 +2365,48 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * A Path's runs say their status, those done keeping their config: see PathRunsAtV130. The
+         * history's copies of a config or of what reads a Path follow; those of a Path's entries
+         * stay as they are, a copy of a run done being put back without its config kept, shown with
+         * the Path's.
+         */
+        private val MIGRATION_129_130 = object : ConnectionMigration(129, 130) {
+            override fun migrate(database: MigrationDatabase) {
+                val v = app.treelune.core.versioning.PathRunsAtV130
+                val paths = mutableListOf<Pair<String, String>>()
+                v.COLUMNS.forEach { (table, columns) ->
+                    val type = if (table == "tool_instances") ", tooltype" else ""
+                    database.query("SELECT id, ${columns.joinToString(", ")}$type FROM $table").use { cursor ->
+                        while (cursor.moveToNext()) {
+                            val id = cursor.getString(0)
+                            columns.forEachIndexed { i, column ->
+                                val json = if (cursor.isNull(i + 1)) return@forEachIndexed else cursor.getString(i + 1).takeIf { it.isNotEmpty() } ?: return@forEachIndexed
+                                try {
+                                    val tooltype = if (type.isEmpty()) null else cursor.getString(columns.size + 1)
+                                    val changed = if (tooltype != null) v.config(tooltype, json) else v.json(json)
+                                    changed?.let { database.execSQL("UPDATE $table SET $column = ? WHERE id = ?", arrayOf<Any?>(it, id)) }
+                                    if (tooltype == "path") paths += id to (changed ?: json)
+                                } catch (e: Exception) {
+                                    LogManager.database("MIGRATION 129->130: $table $id $column left as it was: ${e.message}", "ERROR", e)
+                                }
+                            }
+                        }
+                    }
+                    app.treelune.core.versioning.HistoryCopies.rewrite(database, table) { v.row(table, it) }
+                }
+                var frozen = 0
+                for ((path, config) in paths) {
+                    val states = mutableMapOf<String, String>()
+                    database.query("SELECT id, state FROM tool_data WHERE tool_instance_id = ? AND state IS NOT NULL", arrayOf<Any?>(path)).use { cursor ->
+                        while (cursor.moveToNext()) states[cursor.getString(0)] = cursor.getString(1)
+                    }
+                    v.states(config, states).forEach { (id, state) -> database.execSQL("UPDATE tool_data SET state = ? WHERE id = ?", arrayOf<Any?>(state, id)); frozen++ }
+                }
+                LogManager.database("MIGRATION 129->130: ${paths.size} Path(s), $frozen stage(s) of runs done marked", "INFO")
+            }
+        }
+
         /** A fallback choice among the AI providers, in the settings and on a routine (ProviderFallback): none at first. */
         private val MIGRATION_128_129 = object : ConnectionMigration(128, 129) {
             override fun migrate(database: MigrationDatabase) {
@@ -3917,7 +3959,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_125_126,
                     MIGRATION_126_127,
                     MIGRATION_127_128,
-                    MIGRATION_128_129
+                    MIGRATION_128_129,
+                    MIGRATION_129_130
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the

@@ -40,7 +40,6 @@ object PathCheck {
                 if (seen != null && seen.second != field.type) return own("path_check_field_types").format(field.name, seen.first, kind.name)
                 types[field.name] = kind.name to field.type
             }
-            if (kind.states.isEmpty()) return own("path_check_no_state").format(kind.name)
             duplicate(kind.states.map { it.key })?.let { return own("path_check_state_twice").format(kind.name, it) }
             for (state in kind.states) {
                 if (state.key.isEmpty()) return own("path_check_state_key").format(kind.name)

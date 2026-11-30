@@ -68,7 +68,7 @@ private suspend fun sheet(context: android.content.Context, toolId: String, stag
         kind == null -> SheetShown.Problem(Strings.`for`(tool = PathRows.TOOLTYPE, context = context).tool("path_problem_kind").format(stage.kind))
         else -> {
             val now = System.currentTimeMillis()
-            val closed = path.stage(stage.run)?.let { path.isClosed(it) } ?: false
+            val closed = path.stage(stage.run)?.let { path.isDone(it) } ?: false
             val service = PathService(context)
             val refusals = if (closed) emptyMap() else kind.states.filter { it.manual }
                 .mapNotNull { state -> service.refuseNote(path, stage, state, now)?.let { state.key to it } }.toMap()
@@ -265,7 +265,7 @@ private fun StateButtons(kind: Kind, current: StateRule?, stage: Stage, refusals
             ahead.forEach { (_, state) -> StateButton(state, state.name, ButtonType.PRIMARY) }
         }
         if (back.isNotEmpty() || last != null) FlowRow(Modifier.padding(start = UI.Space.L), horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-            back.forEach { (_, state) -> StateButton(state, state.backLabel ?: s.tool("sheet_back_to").format(state.name), ButtonType.DEFAULT) }
+            back.forEach { (_, state) -> StateButton(state, s.tool("sheet_back_to").format(state.name), ButtonType.DEFAULT) }
             last?.let { noted ->
                 UI.Button(type = ButtonType.DEFAULT, state = if (writing) ComponentState.DISABLED else ComponentState.NORMAL, onClick = onUnnote) {
                     UI.Text(s.tool("sheet_unnote").format(noted.name), TextType.LABEL)

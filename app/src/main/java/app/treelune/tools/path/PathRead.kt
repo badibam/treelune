@@ -29,23 +29,43 @@ class PathRead private constructor(
         return PathReplay(grammar, toolId, rules(), { TimeResolver.at(it) }, { s.shared(it) }, { s.tool(it) }).replay(stages, now, judge)
     }
 
-    /** The roots of its runs, the latest opened first. */
-    fun runs(): List<Stage> = stages.filter { it.isRoot }.sortedByDescending { root -> root.moves.firstOrNull { it.state == Move.START }?.at ?: Long.MIN_VALUE }
+    /** The roots of its runs opened so far, the latest first. */
+    fun runs(): List<Stage> = stages.filter { it.isRoot && it.status() != RunStatus.PREPARED }.sortedByDescending { startOf(it) }
 
-    /** Whether the run [root] heads is closed: its journal holds its end. */
-    fun isClosed(root: Stage): Boolean = root.moves.any { it.state == Move.END }
+    /** The roots of its runs prepared, in the order they are to open. */
+    fun prepared(): List<Stage> = stages.filter { it.isRoot && it.status() == RunStatus.PREPARED }.sortedWith(compareBy({ it.position }, { it.createdAt }))
+
+    /** When the run [root] heads opened; null for one prepared. */
+    fun startOf(root: Stage): Long? = root.moves.firstOrNull { it.state == Move.START }?.at
+
+    /** Whether the run [root] heads is done: its journal holds its end. */
+    fun isDone(root: Stage): Boolean = root.status() == RunStatus.DONE
 
     /** The roots of the open runs awaiting their validation, the latest opened first. */
-    fun awaiting(): List<Stage> = runs().filter { it.awaiting != null && !isClosed(it) }
+    fun awaiting(): List<Stage> = runs().filter { it.status() == RunStatus.AWAITING }
 
-    /** The current run: the latest opened of those still open; null when none is. */
-    fun currentRun(): Stage? = runs().firstOrNull { !isClosed(it) }
+    /** The roots of its runs done, the latest ended first. */
+    fun done(): List<Stage> = runs().filter { isDone(it) }.sortedByDescending { root -> root.moves.last { it.state == Move.END }.at }
+
+    /** The run that is running; null when none is. */
+    fun running(): Stage? = runs().firstOrNull { it.status() == RunStatus.RUNNING }
+
+    /** The run shown by default: the one running, else the latest awaiting its validation, the next prepared, the last done. */
+    fun shown(): Stage? = running() ?: awaiting().firstOrNull() ?: prepared().firstOrNull() ?: done().firstOrNull()
+
+    private val grammars = mutableMapOf<String, PathGrammar>()
+
+    /** The grammar the run [run] is read with: the one it keeps when it is done, the Path's otherwise. */
+    fun grammarOf(run: String): PathGrammar = grammars.getOrPut(run) { stage(run)?.grammar?.let { PathGrammar.fromJson(it) } ?: grammar }
+
+    /** The kind of [stage], in its run's grammar; null for a kind gone. */
+    fun kindOf(stage: Stage): Kind? = grammarOf(stage.run).kind(stage.kind)
 
     fun stage(id: String): Stage? = stages.firstOrNull { it.id == id }
 
     /** [stage] as `self` reads it in the replay [outcome]: its relations in its run, its state and its last move there. */
     fun selfOf(stage: Stage, outcome: PathReplay.Outcome): PathSelf.Of {
-        val kind = grammar.kind(stage.kind) ?: throw IllegalStateException(s.tool("path_problem_kind").format(stage.kind))
+        val kind = kindOf(stage) ?: throw IllegalStateException(s.tool("path_problem_kind").format(stage.kind))
         val children = stages.filter { it.run == stage.run }.groupBy { it.parent }
         return object : PathSelf.Of {
             override val stage = stage
@@ -82,7 +102,7 @@ class PathRead private constructor(
         val rules = rules()
         val rows = rowsOf(outcome)
         return of.mapNotNull { stage ->
-            val readout = grammar.kind(stage.kind)?.readout ?: return@mapNotNull null
+            val readout = kindOf(stage)?.readout ?: return@mapNotNull null
             val self = selfOf(stage, outcome)
             stage.id to app.treelune.core.readouts.ReadoutComputed.of(readout, now, stage.name, context) { json, _ -> rules.read(json, self, rows, now) }
         }.toMap()

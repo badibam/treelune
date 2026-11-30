@@ -1763,6 +1763,9 @@ class BackupService(private val context: Context) : ExecutableService {
             if (fromVersion < 127 && toVersion >= 127) {
                 app.treelune.core.versioning.TilePieceFormsAtV127.backup(data)
             }
+            if (fromVersion < 130 && toVersion >= 130) {
+                app.treelune.core.versioning.PathRunsAtV130.backup(data)
+            }
 
             // Transform app settings
             data.optJSONArray("app_settings_categories")?.let { array ->

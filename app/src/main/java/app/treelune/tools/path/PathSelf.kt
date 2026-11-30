@@ -35,7 +35,7 @@ object PathSelf {
 
     /** The keys of `self` that are not a field: a kind's field may not take one. */
     val RESERVED = setOf(ID, NAME, KIND, PARENT, POSITION, PREVIOUS, SIBLINGS, CONTENT, LINKS, STATE, SINCE, LAST_MOVE, LAST_MOVE_AT, RUN_START, RUN_END,
-        PathRows.ANCESTORS, PathRows.MARKS, PathRows.RUN, PathRows.CLOSED)
+        PathRows.ANCESTORS, PathRows.MARKS, PathRows.RUN, PathRows.STATUS)
 
     /** A value of `self` and the field it is a value of, for the judge to compare it as. */
     data class Value(val value: Any?, val field: FieldDefinition)

@@ -7,6 +7,7 @@ import app.treelune.core.terms.TermReader
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
@@ -178,7 +179,21 @@ class PathReplayTest {
         val outcome = replay(PLAN, stages, t0 + 6 * day)
         // The journal says done, the frozen state is what counts
         assertEquals("todo", outcome.states.of("s1"))
-        assertTrue(outcome.rows.all { (it["data"] as Map<*, *>)[PathRows.CLOSED] == true })
+        assertTrue(outcome.rows.all { (it["data"] as Map<*, *>)[PathRows.STATUS] == "done" })
+    }
+
+    @Test
+    fun `a run prepared has a status and no state yet, its rows telling it`() {
+        val stages = listOf(stage("root", "cycle", null), stage("s", "session", "root"))
+        val outcome = replay(PLAN, stages, t0 + day)
+        assertNull(outcome.states.of("s"))
+        assertEquals(listOf("prepared", "prepared"), outcome.rows.map { (it["data"] as Map<*, *>)["run_status"] })
+        assertEquals(RunStatus.PREPARED, stages[0].status())
+        assertEquals(RunStatus.RUNNING, root().status())
+        // Read before its end, a run since done is the run that was running
+        val done = root(moves = listOf(Move(t0 + 5 * day, Move.END)))
+        assertEquals(RunStatus.DONE, done.status())
+        assertEquals(RunStatus.RUNNING, done.status(t0 + day))
     }
 
     @Test

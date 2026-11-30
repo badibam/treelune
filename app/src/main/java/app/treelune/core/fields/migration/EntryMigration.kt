@@ -61,6 +61,7 @@ object EntryMigration {
      * @property jsonWrapped The values of a JSON field that read as no JSON object or list, put in
      *   `{"text": <value>}`, among [updated]: a field turned JSON over texts it held, or one that
      *   was let through so before this rule
+     * @property consequences What the change does besides, as its tool type says it (ToolTypeContract.configConsequences)
      */
     data class Plan(
         val updated: List<ToolDataEntity>,
@@ -75,7 +76,8 @@ object EntryMigration {
         val namesCut: Int = 0,
         val nameLimit: Int = 0,
         val nameCollisions: List<String> = emptyList(),
-        val jsonWrapped: Int = 0
+        val jsonWrapped: Int = 0,
+        val consequences: List<String> = emptyList()
     ) {
         /** The entries deleted for the value of a required field they lost. */
         val deletedWithoutValue: Int get() = deleted.size - removedByRules
@@ -84,7 +86,7 @@ object EntryMigration {
         val losesData: Boolean get() = removedValues > 0 || deleted.isNotEmpty() || namesCut > 0
 
         /** Whether it touches what is recorded, lost or read otherwise: only an explicit agreement lets it through. */
-        val touchesPast: Boolean get() = losesData || reinterpreted > 0 || jsonWrapped > 0
+        val touchesPast: Boolean get() = losesData || reinterpreted > 0 || jsonWrapped > 0 || consequences.isNotEmpty()
     }
 
     /**

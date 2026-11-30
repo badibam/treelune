@@ -19,7 +19,7 @@ object PathRows {
     const val ANCESTORS = "ancestors"
     const val MARKS = "marks"
     const val RUN = "run"
-    const val CLOSED = "closed"
+    const val STATUS = "run_status"
     const val STAGE = "stage"
     const val NOTE = "note"
     const val VIRTUAL = "virtual"
@@ -45,7 +45,7 @@ object PathRows {
         put("data.${PathSelf.POSITION}", field(PathSelf.POSITION, FieldType.NUMERIC))
         listOf(PathSelf.SINCE, PathSelf.LAST_MOVE_AT, PathSelf.RUN_START, PathSelf.RUN_END)
             .forEach { put("data.$it", field(it, FieldType.DATETIME)) }
-        put("data.$CLOSED", field(CLOSED, FieldType.BOOLEAN))
+        put("data.$STATUS", status)
         grammar.kinds.flatMap { it.fields }.forEach { putIfAbsent("data.${it.name}", it) }
     }
 
@@ -59,7 +59,11 @@ object PathRows {
         put("data.${PathSelf.STATE}", PathSelf.choice(PathSelf.STATE, grammar.kinds.flatMap { k -> k.states.map { it.key } }.distinct() + listOf(Move.START, Move.END)))
         put("data.$NOTE", field(NOTE, FieldType.TEXT))
         put("data.$VIRTUAL", field(VIRTUAL, FieldType.BOOLEAN))
+        put("data.$STATUS", status)
     }
+
+    /** The status of a row's run, a choice among RunStatus. */
+    private val status: FieldDefinition get() = PathSelf.choice(STATUS, RunStatus.entries.map { it.key })
 
     /** What the replay knows of a stage, for its row. */
     data class Known(
@@ -72,7 +76,7 @@ object PathRows {
         val marks: List<String>,
         val runStart: Long?,
         val runEnd: Long?,
-        val closed: Boolean
+        val status: RunStatus
     )
 
     /** The row of [STAGES] of [known]. */
@@ -96,7 +100,7 @@ object PathRows {
             RUN to known.stage.run,
             PathSelf.RUN_START to known.runStart,
             PathSelf.RUN_END to known.runEnd,
-            CLOSED to known.closed
+            STATUS to known.status.key
         ),
         "extra" to null,
         "state" to null
@@ -106,7 +110,7 @@ object PathRows {
      * The row of [MOVES] of [move], the [index]th of [stage]'s journal (virtual ones after the
      * real, from the replay); its id stays the same while the journal before it does.
      */
-    fun moveRow(stage: Stage, move: Move, index: Int, virtual: Boolean, pathId: String): Map<String, Any?> = mapOf(
+    fun moveRow(stage: Stage, move: Move, index: Int, virtual: Boolean, pathId: String, status: RunStatus): Map<String, Any?> = mapOf(
         "id" to "${stage.id}:${if (virtual) "v" else ""}$index",
         "tool_instance_id" to pathId,
         "tooltype" to TOOLTYPE,
@@ -118,7 +122,8 @@ object PathRows {
             PathSelf.STATE to move.state,
             NOTE to move.note,
             RUN to stage.run,
-            VIRTUAL to virtual
+            VIRTUAL to virtual,
+            STATUS to status.key
         ),
         "extra" to null,
         "state" to null

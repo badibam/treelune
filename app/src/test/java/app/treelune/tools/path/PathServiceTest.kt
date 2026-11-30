@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
  * through "self"; its stages written by its operations alone, an ordinary write refused; a level
  * passed by the judge once another tool's entries reach its threshold, after their write; a
  * manual state noted and removed, `note_if` holding; a run stopped, its states frozen, then a new
- * one opened with the plan copied; the view `stages` read by the core's reading.
+ * one prepared with the plan copied and started; the view `stages` read by the core's reading.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -33,6 +33,13 @@ class PathServiceTest {
         assertTrue("$action: ${result.error}", result.isSuccess)
         @Suppress("UNCHECKED_CAST")
         return result.data as Map<String, Any?>
+    }
+
+    /** A run prepared with [params], then started: its root's id. */
+    private suspend fun begin(params: Map<String, Any?>): String {
+        val run = ok("path.prepare", params)["run"] as String
+        ok("path.start", mapOf("tool_instance_id" to params["tool_instance_id"], "run" to run))
+        return run
     }
 
     private fun json(text: String): Map<String, Any?> = app.treelune.core.utils.JsonUtils.toMap(JSONObject(text))
@@ -62,7 +69,7 @@ class PathServiceTest {
             .getJSONObject(1).put("right", JSONObject().put("self", "limit"))
         assertFalse(coordinator.processUserAction("tools.update", mapOf("tool_instance_id" to path, "config" to app.treelune.core.utils.JsonUtils.toMap(wrong))).isSuccess)
 
-        val run = ok("path.start", mapOf("tool_instance_id" to path, "name" to "Spring"))["run"] as String
+        val run = begin(mapOf("tool_instance_id" to path, "name" to "Spring"))
         val ids = ok("path.write_plan", mapOf("tool_instance_id" to path, "stages" to listOf(
             mapOf("key" to "n1", "kind" to "level", "name" to "Level 1", "fields" to mapOf("threshold" to 2)),
             mapOf("key" to "n2", "kind" to "level", "name" to "Level 2", "fields" to mapOf("threshold" to 4))
@@ -99,13 +106,13 @@ class PathServiceTest {
 
         // Stopped: its states frozen; a new run copies the plan, its thresholds, without the moves
         ok("path.stop", mapOf("tool_instance_id" to path))
-        val next = ok("path.start", mapOf("tool_instance_id" to path))["run"] as String
+        val next = begin(mapOf("tool_instance_id" to path, "copy" to run))
         val read = PathRead.of(context, path)!!
         assertEquals("passed", read.stage(n1)!!.finalState)
         val copied = read.stages.filter { it.run == next && !it.isRoot }.sortedBy { it.position }
         assertEquals(listOf("Level 1", "Level 2"), copied.map { it.name })
         assertEquals(listOf(2, 4), copied.map { (it.fields["threshold"] as Number).toInt() })
-        assertTrue(read.isClosed(read.stage(run)!!))
+        assertTrue(read.isDone(read.stage(run)!!))
         // No move copied; the practice already counting 2, the judge wrote the copy's first level passed at once
         assertEquals(listOf("passed"), copied[0].moves.map { it.state })
         assertTrue(copied[1].moves.isEmpty())
@@ -158,16 +165,16 @@ class PathServiceTest {
 
         // Chained: the root finished closes the run, and the next opens at once with the plan copied
         val chained = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to config("chained")))["tool_instance_id"] as String
-        val first = ok("path.start", mapOf("tool_instance_id" to chained, "name" to "Lap"))["run"] as String
+        val first = begin(mapOf("tool_instance_id" to chained, "name" to "Lap"))
         val task = (ok("path.write_plan", mapOf("tool_instance_id" to chained, "stages" to listOf(mapOf("key" to "t", "kind" to "task", "name" to "Stretch"))))["ids"] as Map<*, *>)["t"] as String
         // A stage seen for the first time tells the state it is in, once
         assertEquals("todo", PathRead.of(context, chained)!!.entity(task)!!.state!!.let { JSONObject(it).optString(PathStages.TOLD) })
         ok("path.note", mapOf("tool_instance_id" to chained, "stage" to task, "state" to "done"))
         val read = PathRead.of(context, chained)!!
         assertEquals("done", read.entity(task)!!.state!!.let { JSONObject(it).optString(PathStages.TOLD) })
-        assertTrue(read.isClosed(read.stage(first)!!))
+        assertTrue(read.isDone(read.stage(first)!!))
         assertEquals("finished", read.stage(first)!!.finalState)
-        val next = read.currentRun()!!
+        val next = read.running()!!
         assertTrue(next.id != first)
         assertEquals(listOf("Stretch"), read.stages.filter { it.run == next.id && !it.isRoot }.map { it.name })
     }
@@ -179,7 +186,7 @@ class PathServiceTest {
             {"name": "Tree", "key": "tree", "contains": ["skill"], "states": [{"key": "open", "name": "Open"}]},
             {"name": "Skill", "key": "skill", "states": [{"key": "done", "name": "Done", "manual": true}, ${rule?.let { "{\"key\": \"ready\", \"name\": \"Ready\", \"when\": $it}," } ?: ""} {"key": "todo", "name": "To do"}]}]}""")
         val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to config(null)))["tool_instance_id"] as String
-        ok("path.start", mapOf("tool_instance_id" to path, "name" to "Spring"))
+        begin(mapOf("tool_instance_id" to path, "name" to "Spring"))
         // Each waits for the other through « See also », which no rule reads: drawn, never computed
         ok("path.write_plan", mapOf("tool_instance_id" to path, "stages" to listOf(
             mapOf("key" to "a", "kind" to "skill", "name" to "Chords", "links" to listOf(mapOf("from" to "b", "type" to "see"))),
@@ -201,19 +208,19 @@ class PathServiceTest {
             {"name": "Week", "key": "week", "contains": ["run"], "states": [{"key": "ongoing", "name": "Ongoing"}]},
             {"name": "Run", "key": "run", "states": [{"key": "done", "name": "Done", "manual": true}, {"key": "todo", "name": "To do"}]}]}""")
         val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to config))["tool_instance_id"] as String
-        val run = ok("path.start", mapOf("tool_instance_id" to path, "name" to "Week 1"))["run"] as String
+        val run = begin(mapOf("tool_instance_id" to path, "name" to "Week 1"))
         Thread.sleep(5)
         // Its end past: the judge leaves it open, awaiting, rather than freezing it
         ok("path.judge", mapOf("tool_instance_id" to path))
         val read = PathRead.of(context, path)!!
-        assertFalse(read.isClosed(read.stage(run)!!))
+        assertFalse(read.isDone(read.stage(run)!!))
         assertEquals(listOf(run), read.awaiting().map { it.id })
         val waiting = coordinator.processUserAction("tools.waiting", emptyMap())
         assertEquals("the tile's dot", 1, (waiting.data!!["tools"] as Map<*, *>)[path])
 
         ok("path.validate", mapOf("tool_instance_id" to path, "run" to run))
         val validated = PathRead.of(context, path)!!
-        assertTrue(validated.isClosed(validated.stage(run)!!))
+        assertTrue(validated.isDone(validated.stage(run)!!))
         assertTrue(validated.awaiting().isEmpty())
         assertEquals("ongoing", validated.stage(run)!!.finalState)
         val after = coordinator.processUserAction("tools.waiting", emptyMap())
@@ -242,7 +249,7 @@ class PathServiceTest {
         assertFalse(unknown.isSuccess)
         assertTrue(unknown.error!!, unknown.error!!.contains("ceiling"))
         val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to config("{done} / {total} ({cap})")))["tool_instance_id"] as String
-        ok("path.start", mapOf("tool_instance_id" to path, "name" to "July"))
+        begin(mapOf("tool_instance_id" to path, "name" to "July"))
         // The plan sent flat, a session before the week it goes under: the week written first
         val plan = mapOf("tool_instance_id" to path, "stages" to listOf(
             mapOf("key" to "a", "under" to "w", "kind" to "session", "name" to "Session 1"),

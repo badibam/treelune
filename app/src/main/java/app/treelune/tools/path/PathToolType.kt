@@ -106,13 +106,12 @@ object PathToolType : ToolTypeContract {
             rule(context, "when", s.tool("field_when")),
             SettingNode.Field(field("record", s.tool("field_record"), FieldType.BOOLEAN, s.tool("schema_record"))),
             rule(context, "note_if", s.tool("field_note_if")),
-            SettingNode.Field(field("back_label", s.tool("field_back_label"), FieldType.TEXT, s.tool("schema_back_label"), short())),
             SettingNode.Field(field("closes_run", s.tool("field_closes_run"), FieldType.BOOLEAN, s.tool("schema_closes_run"))),
             paint(context),
             // What the app says when a stage enters it
             SettingNode.Field(field("notify", s.tool("field_notify"), FieldType.BOOLEAN, s.tool("schema_notify"))),
             app.treelune.core.events.EventPoints.node { shared.shared(it) }
-        ), description = s.tool("schema_state")), required = true, minItems = 1, summary = listOf("name"), description = s.tool("schema_states"))
+        ), description = s.tool("schema_state")), summary = listOf("name"), description = s.tool("schema_states"))
         val marks = SettingNode.ListOf("marks", s.tool("field_marks"), SettingNode.Item.Of(listOf(
             key(context, s.tool("schema_mark_key")),
             name(context, s.tool("schema_mark_name")),
@@ -168,6 +167,8 @@ object PathToolType : ToolTypeContract {
                 SettingNode.Field(field(PathGrammar.OPENS, s.tool("field_opens"), FieldType.CHOICE, s.tool("schema_opens"),
                     choice(Opens.entries.map { it.key }) { s.tool("opens_$it") }), default = Opens.MANUAL.key),
                 SettingNode.Field(field(PathGrammar.LASTS, s.tool("field_lasts"), FieldType.DURATION, s.tool("schema_lasts"))),
+                SettingNode.Field(field(PathGrammar.NEXT_PLAN, s.tool("field_next_plan"), FieldType.CHOICE, s.tool("schema_next_plan"),
+                    choice(NextPlan.entries.map { it.key }) { s.tool("next_plan_$it") }), default = NextPlan.COPY.key),
                 SettingNode.Field(field(PathGrammar.CONFIRM, s.tool("field_confirm"), FieldType.BOOLEAN, s.tool("schema_confirm"))),
                 SettingNode.Field(field(PathGrammar.NOTIFY_VALIDATION, s.tool("field_notify_validation"), FieldType.BOOLEAN, s.tool("schema_notify_validation")))
             )),
@@ -189,7 +190,10 @@ object PathToolType : ToolTypeContract {
     }
 
     override suspend fun refuseConfig(config: JSONObject, toolId: String?, context: Context): String? =
-        PathCheck.refuse(config) { s(context).tool(it) } ?: toolId?.let { refuseLoops(context, it, config) }
+        PathCheck.refuse(config) { s(context).tool(it) } ?: toolId?.let { refuseLoops(context, it, config) ?: PathChange.refuse(context, it, config) }
+
+    override suspend fun configConsequences(toolId: String, before: JSONObject, after: JSONObject, context: Context): List<String> =
+        PathChange.consequences(context, toolId, before, after)
 
     /**
      * Why [config] cannot be the grammar of the Path [toolId] as its open runs stand: a rule that
@@ -201,7 +205,7 @@ object PathToolType : ToolTypeContract {
         val read = PathOrder.linkTypesRead(grammar)
         if (read.isEmpty()) return null
         val path = PathRead.of(context, toolId, config)
-        for (root in path.runs().filter { !path.isClosed(it) }) {
+        for (root in (path.runs() + path.prepared()).filter { !path.isDone(it) }) {
             val loop = PathOrder.of(path.stages.filter { it.run == root.id }, read) as? PathOrder.Result.Loop ?: continue
             val types = read.filter { type -> loop.stages.any { stage -> stage.links.any { it.type == type && loop.stages.any { o -> o.id == it.from } } } }
             val names = types.map { type -> grammar.linkTypes.firstOrNull { it.key == type }?.name ?: type }
@@ -238,12 +242,19 @@ object PathToolType : ToolTypeContract {
                 StateField(field(PathStages.FINAL_STATE, s.tool("field_stage_final_state"), FieldType.TEXT, s.tool("schema_stage_final_state"), short()), filterable = true),
                 StateField(field(PathStages.PLANNED_END, s.tool("field_stage_planned_end"), FieldType.DATETIME, s.tool("schema_stage_planned_end")), filterable = true),
                 StateField(field(PathStages.AWAITING, s.tool("field_stage_awaiting"), FieldType.DATETIME, s.tool("schema_stage_awaiting")), filterable = true),
+                StateField(field(PathStages.FROZEN, s.tool("field_stage_frozen"), FieldType.BOOLEAN, s.tool("schema_stage_frozen")), filterable = false),
+                StateField(field(PathStages.GRAMMAR, s.tool("field_stage_grammar"), FieldType.TEXT, s.tool("schema_stage_grammar")), filterable = false, schema = PathStages.GRAMMAR_SCHEMA),
+                StateField(field(PathStages.MISSED, s.tool("field_stage_missed"), FieldType.DATETIME, s.tool("schema_stage_missed")), filterable = false, bookkeeping = true),
                 StateField(field(PathStages.TOLD, s.tool("field_stage_told"), FieldType.TEXT, s.tool("schema_stage_told"), short()), filterable = false, bookkeeping = true)
             ),
             // Written by the Path's operations alone, the plan holding together
             start = EntryStart(emptyList(), refusal = s.tool("start_refused"), withStatus = false)
         )
     }
+
+    /** A stage of a run done keeps the values and the states it was frozen with, shown with the config its run keeps. */
+    override fun keepsItsPast(entry: ToolDataEntity, context: Context): Boolean =
+        entry.state?.takeIf { it.isNotBlank() }?.let { JSONObject(it).optBoolean(PathStages.FROZEN, false) } == true
 
     override fun getEntryMeanings(context: Context): app.treelune.core.fields.EntryMeanings {
         val s = s(context)
@@ -266,20 +277,24 @@ object PathToolType : ToolTypeContract {
             SettingNode.Field(field("from", s.tool("param_link_from"), FieldType.TEXT, s.tool(from), short()), required = true),
             SettingNode.Field(field("type", s.tool("param_link_type"), FieldType.TEXT, s.tool("schema_param_link_type"), short()), required = true)
         ), description = s.tool("schema_param_link")), summary = listOf("from"), description = s.tool("schema_param_links"))
+        val linksTo = SettingNode.ListOf("links_to", s.tool("param_links_to"), SettingNode.Item.Of(listOf(
+            SettingNode.Field(field("to", s.tool("param_link_to"), FieldType.TEXT, s.tool("schema_param_link_to"), short()), required = true),
+            SettingNode.Field(field("type", s.tool("param_link_type"), FieldType.TEXT, s.tool("schema_param_link_type"), short()), required = true)
+        ), description = s.tool("schema_param_link_leaving")), summary = listOf("to"), description = s.tool("schema_param_links_to"))
         // The plan sent flat, each stage going into the stage of the send its `under` names
         val planned = SettingNode.ListOf("stages", s.tool("param_stages"), SettingNode.Item.Of(listOf(
             text("key"), text("under"), text("kind", required = true), text("name", required = true), fields, links("schema_param_plan_link_from")
         ), description = s.tool("schema_param_stage_planned")), required = true, minItems = 1, summary = listOf("name"), description = s.tool("schema_param_stages"))
         return listOf(
             ToolOperation("write_plan", s.tool("operation_write_plan"), listOf(text("parent"), planned)),
-            ToolOperation("update_stage", s.tool("operation_update_stage"), listOf(stage, text("name"), fields, links("schema_param_stage_link_from"))),
+            ToolOperation("update_stage", s.tool("operation_update_stage"), listOf(stage, text("name"), fields, links("schema_param_stage_link_from"), linksTo)),
             ToolOperation("move_stage", s.tool("operation_move_stage"), listOf(stage, text("parent"),
                 SettingNode.Field(field("position", s.tool("param_position"), FieldType.NUMERIC, s.tool("schema_param_position"), mapOf("decimals" to 0))))),
             ToolOperation("delete_stage", s.tool("operation_delete_stage"), listOf(stage)),
             ToolOperation("note", s.tool("operation_note"), listOf(stage, text("state", required = true), text("note"))),
             ToolOperation("unnote", s.tool("operation_unnote"), listOf(stage)),
-            ToolOperation("start", s.tool("operation_start"), listOf(text("name"),
-                SettingNode.Field(field("plan", s.tool("param_plan"), FieldType.CHOICE, s.tool("schema_param_plan"), choice(listOf("copy", "empty")) { s.tool("plan_$it") })))),
+            ToolOperation("prepare", s.tool("operation_prepare"), listOf(text("name"), text("copy"))),
+            ToolOperation("start", s.tool("operation_start"), listOf(text("run"))),
             ToolOperation("stop", s.tool("operation_stop"), listOf(text("run"))),
             ToolOperation("validate", s.tool("operation_validate"), listOf(text("run", required = true))),
             ToolOperation("state", s.tool("operation_state"), emptyList())

@@ -60,8 +60,8 @@ private sealed interface PathShown {
 private suspend fun shown(context: android.content.Context, toolId: String, runId: String? = null): PathShown {
     return try {
         val path = PathRead.of(context, toolId) ?: return PathShown.Problem("")
-        val runs = path.runs()
-        val run = runs.firstOrNull { it.id == runId } ?: path.currentRun() ?: runs.firstOrNull() ?: return PathShown.NoRun
+        val runs = path.runs() + path.prepared()
+        val run = runs.firstOrNull { it.id == runId } ?: path.shown() ?: return PathShown.NoRun
         val now = System.currentTimeMillis()
         val outcome = path.replay(now)
         val stages = path.stages.filter { it.run == run.id }
@@ -115,7 +115,7 @@ fun PathScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureCl
             is PathShown.Run -> {
                 shown.path.awaiting().forEach { root -> Awaiting(toolInstanceId, shown, root, onView = { runId = root.id }) }
                 // The run shown, named with its root's state when it is not the current one
-                if (shown.root.id != shown.path.currentRun()?.id) UI.Text(listOfNotNull(shown.root.name, shown.stateName(shown.root)).joinToString(" · "), TextType.SUBTITLE)
+                if (shown.root.id != shown.path.running()?.id) UI.Text(listOfNotNull(shown.root.name, shown.stateName(shown.root)).joinToString(" · "), TextType.SUBTITLE)
                 if (shown.diagram.spec.nodes.isEmpty()) UI.Text(s.tool("screen_plan_empty"), TextType.CAPTION)
                 else DiagramView(shown.diagram, folded = emptySet(), pageScroll = scroll, onTouch = { touch ->
                     when (touch) {
@@ -192,7 +192,7 @@ private fun RunButtons(toolInstanceId: String, read: PathShown?) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val parts = app.treelune.core.tools.LocalToolParts.current
     if (read == null || read is PathShown.Problem) return
-    val open = (read as? PathShown.Run)?.path?.currentRun() != null
+    val open = (read as? PathShown.Run)?.path?.running() != null
     fun send(action: String) = scope.launch {
         val result = coordinator.processUserAction(action, mapOf("tool_instance_id" to toolInstanceId))
         if (!result.isSuccess) UI.Toast(result.error ?: s.shared("service_error_operation_failed"))

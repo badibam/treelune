@@ -107,7 +107,7 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
         }
         val kind = read.grammar.kind(stage.kind)
         val run = read.stages.filter { it.run == stage.run }
-        if (read.stage(stage.run)?.let { read.isClosed(it) } == true) {
+        if (read.stage(stage.run)?.let { read.isDone(it) } == true) {
             UI.Text(s.tool("path_error_closed"), TextType.CAPTION)
             return@Column
         }

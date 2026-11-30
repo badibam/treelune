@@ -51,7 +51,7 @@ private sealed interface PlanShown {
 
 private suspend fun plan(context: android.content.Context, toolId: String): PlanShown = try {
     val path = PathRead.of(context, toolId)
-    val root = path?.currentRun()
+    val root = path?.let { it.running() ?: it.prepared().firstOrNull() }
     when {
         path == null -> PlanShown.Problem("")
         root == null -> PlanShown.NoRun

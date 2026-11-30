@@ -57,6 +57,10 @@ data class Link(val from: String, val type: String) {
  * @property plannedEnd On the root, the date its run closes at, which its rhythm set; null otherwise
  * @property awaiting On the root of an open run whose end came with `confirm`, since when it awaits
  *   validation; null otherwise
+ * @property grammar On the root of a run done, what it keeps of the config it was judged with
+ *   (PathGrammar.kept); null otherwise
+ * @property frozen Whether its run is done: it changes no more, a config change leaving it as it is
+ * @property createdAt When it was written
  */
 data class Stage(
     val id: String,
@@ -70,10 +74,30 @@ data class Stage(
     val moves: List<Move> = emptyList(),
     val finalState: String? = null,
     val plannedEnd: Long? = null,
-    val awaiting: Long? = null
+    val awaiting: Long? = null,
+    val grammar: JSONObject? = null,
+    val frozen: Boolean = false,
+    val createdAt: Long = 0L
 ) {
     val isRoot: Boolean get() = parent == null
+
+    /** On a root, the status of its run, as its journal says it at [now]. */
+    fun status(now: Long = Long.MAX_VALUE): RunStatus = when {
+        moves.any { it.state == Move.END && it.at <= now } -> RunStatus.DONE
+        moves.none { it.state == Move.START && it.at <= now } -> RunStatus.PREPARED
+        awaiting != null && awaiting <= now -> RunStatus.AWAITING
+        else -> RunStatus.RUNNING
+    }
 }
+
+/**
+ * Where a run stands (docs/design/path-flow.md, « Les passages »): prepared, its plan written and
+ * nothing lived; running, one at most; awaiting its validation; done, its states frozen.
+ */
+enum class RunStatus(val key: String) { PREPARED("prepared"), RUNNING("running"), AWAITING("awaiting"), DONE("done") }
+
+/** What a run that opens by itself starts from: a copy of the last one, an empty plan, or the next one prepared. */
+enum class NextPlan(val key: String) { COPY("copy"), EMPTY("empty"), PREPARED("prepared") }
 
 /** How a state shows on a box: a colour of the icons' palette, filled or outlined, faded (`paint`). */
 data class Paint(val color: String?, val fill: Boolean, val faded: Boolean) {
@@ -103,7 +127,6 @@ data class StateRule(
     val record: Boolean,
     val closesRun: Boolean,
     val paint: Paint?,
-    val backLabel: String?,
     val notify: Boolean,
     val emitEvent: String?
 ) {
@@ -156,6 +179,7 @@ enum class Opens(val key: String) { MANUAL("manual"), SCHEDULED("scheduled"), CH
  * @property notifyValidation A notification is sent when a run starts awaiting its validation
  * @property opens How a run opens
  * @property schedule For runs opened on a schedule, its starts (the Schedule brick)
+ * @property nextPlan What a run that opens by itself starts from
  * @property lasts How long a run lasts, in milliseconds; null for a run without a planned end.
  *   A run opened on a schedule lasts at most until the next start, which closes it
  */
@@ -167,7 +191,8 @@ data class PathGrammar(
     val notifyValidation: Boolean = false,
     val opens: Opens = Opens.MANUAL,
     val schedule: app.treelune.core.utils.StoredSchedule = app.treelune.core.utils.StoredSchedule.None,
-    val lasts: Long? = null
+    val lasts: Long? = null,
+    val nextPlan: NextPlan = NextPlan.COPY
 ) {
     fun kind(key: String): Kind? = kinds.firstOrNull { it.key == key }
 
@@ -189,6 +214,10 @@ data class PathGrammar(
         const val NOTIFY_VALIDATION = "notify_validation"
         const val OPENS = "run_opens"
         const val LASTS = "run_lasts"
+        const val NEXT_PLAN = "next_plan"
+
+        /** What a run done keeps of [config], which its stages are shown with from then on: its kinds, its root's kind, its link types. */
+        fun kept(config: JSONObject): JSONObject = JSONObject().apply { listOf(KINDS, ROOT_KIND, LINK_TYPES).forEach { key -> config.opt(key)?.let { put(key, it) } } }
 
         /**
          * The grammar a config holds, read without judging it (PathCheck says what is wrong).
@@ -207,7 +236,8 @@ data class PathGrammar(
             notifyValidation = config.optBoolean(NOTIFY_VALIDATION, false),
             opens = Opens.entries.firstOrNull { it.key == config.optString(OPENS) } ?: Opens.MANUAL,
             schedule = app.treelune.core.utils.StoredSchedule.of(config),
-            lasts = (config.opt(LASTS) as? Number)?.toLong()?.takeIf { it > 0 }
+            lasts = (config.opt(LASTS) as? Number)?.toLong()?.takeIf { it > 0 },
+            nextPlan = NextPlan.entries.firstOrNull { it.key == config.optString(NEXT_PLAN) } ?: NextPlan.COPY
         )
 
         private fun kind(json: JSONObject) = Kind(
@@ -227,7 +257,6 @@ data class PathGrammar(
                     record = state.optBoolean("record", false),
                     closesRun = state.optBoolean("closes_run", false),
                     paint = Paint.fromJson(state.optJSONObject("paint")),
-                    backLabel = state.optString("back_label").takeIf { it.isNotEmpty() },
                     notify = state.optBoolean("notify", false),
                     emitEvent = app.treelune.core.fields.ReferenceTarget.referenceOf(state.opt("emit_event"))?.id
                 )

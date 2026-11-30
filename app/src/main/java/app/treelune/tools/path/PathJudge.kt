@@ -50,7 +50,7 @@ object PathJudge : ToolScheduler {
         val ids = pathIds(context)
         return ids.mapNotNull { id ->
             val path = PathRead.of(context, id) ?: return@mapNotNull null
-            val ends = path.runs().filter { !path.isClosed(it) }.mapNotNull { it.plannedEnd }
+            val ends = path.runs().filter { !path.isDone(it) }.mapNotNull { it.plannedEnd }
             (ends + listOfNotNull(path.grammar.nextStart(now))).filter { it > now }.minOrNull()
         }.minOrNull()
     }

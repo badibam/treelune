@@ -21,16 +21,21 @@ import org.json.JSONObject
  *
  * - write_plan: `stages`, a tree of stages, each `{key, kind, name, fields, links, content}`, its
  *   links naming stages of the send by their `key` or stages already there by id; under `parent`,
- *   by default the current run's root. Checked whole (kinds allowed where they stand, link types,
+ *   by default the root of the run running, else of the next one prepared. Checked whole (kinds allowed where they stand, link types,
  *   loops of a type a rule reads), then written; the ids given back by key.
- * - update_stage: `stage`, and `name`, `fields` (merged, a null removing one) or `links` (replaced).
- * - move_stage: `stage`, into `parent` (at its end) or to `position` among its siblings.
- * - delete_stage: `stage`, with its content, the links that arrived from it removed.
+ * - update_stage: `stage`, and `name`, `fields` (merged, a null removing one), `links` (those
+ *   arriving on it, replaced) or `links_to` (those leaving it, replaced on the stages they reach).
+ * - move_stage: `stage`, into `parent` (at its end) or to `position` among its siblings; the root
+ *   of a run prepared, to `position` among them.
+ * - delete_stage: `stage`, with its content, the links that arrived from it removed; the root of a
+ *   run prepared or done, the run.
  * - note: `stage`, `state` — a manual state its `note_if` allows — at `at` (now by default),
  *   with `note`; unnote: `stage`, its last move removed when it is a manual state's.
- * - start: a run opened, closing the current one, its plan copied from the latest run unless
- *   `plan` is `empty`; stop: `run` (the current by default) closed, every stage's state frozen;
- *   validate: a run awaiting validation closed.
+ * - prepare: a run made, named `name`, its plan empty or copied from the run `copy`, whatever its
+ *   status, without its moves nor its fields to fill.
+ * - start: `run`, prepared (the next one by default), opened; refused while one is running.
+ * - stop: `run` (the one running by default) closed, every stage's state frozen, with the config
+ *   it was judged with; validate: a run awaiting validation closed.
  * - judge: the judge's records written and the runs that reached their end closed, by the app.
  * - state: the states of the stages of every run, now, and what the replay could not do.
  */
@@ -52,6 +57,7 @@ class PathService(private val context: Context) : ExecutableService {
                 "delete_stage" -> deleteStage(path, params)
                 "note" -> note(path, params)
                 "unnote" -> unnote(path, params)
+                "prepare" -> prepare(path, params)
                 "start" -> start(path, params)
                 "stop" -> stop(path, params)
                 "validate" -> validate(path, params)
@@ -96,9 +102,9 @@ class PathService(private val context: Context) : ExecutableService {
 
     private suspend fun writePlan(path: PathRead, params: JSONObject): OperationResult {
         val parentId = params.optString("parent").takeIf { it.isNotEmpty() }
-            ?: path.currentRun()?.id ?: throw Refused(s.tool("path_error_no_run"))
+            ?: (path.running() ?: path.prepared().firstOrNull())?.id ?: throw Refused(s.tool("path_error_no_run"))
         val parent = path.stage(parentId) ?: throw Refused(s.tool("path_error_stage").format(parentId))
-        refuseClosed(path, parent)
+        refuseDone(path, parent)
         val sent = objects(params.optJSONArray("stages")).map { planned(it) }
         if (sent.isEmpty()) throw Refused(s.shared("service_error_missing_required_params").format("stages"))
         val keys = mutableMapOf<String, Planned>()
@@ -159,7 +165,7 @@ class PathService(private val context: Context) : ExecutableService {
 
     private suspend fun updateStage(path: PathRead, params: JSONObject): OperationResult {
         val stage = stageOf(path, params)
-        refuseClosed(path, stage)
+        refuseDone(path, stage)
         val kind = path.grammar.kind(stage.kind) ?: throw Refused(s.tool("path_problem_kind").format(stage.kind))
         val update = mutableMapOf<String, Any?>("id" to stage.id)
         if (params.has("name")) update["name"] = params.optString("name").takeIf { it.isNotBlank() } ?: throw Refused(s.tool("path_error_plan_name"))
@@ -174,6 +180,16 @@ class PathService(private val context: Context) : ExecutableService {
             links.firstOrNull { path.stage(it.from) == null }?.let { throw Refused(s.tool("path_error_link_from").format(stage.name, it.from)) }
             update["state"] = mapOf(PathStages.LINKS to links.map { mapOf("from" to it.from, "type" to it.type) })
         }
+        // Those leaving it are kept where they arrive: written on the stages they reach, in the same step
+        params.optJSONArray("links_to")?.let { array ->
+            val leaving = objects(array).map { it.optString("to") to it.optString("type") }
+            leaving.firstOrNull { (_, type) -> path.grammar.linkTypes.none { it.key == type } }?.let { throw Refused(s.tool("path_error_link_type").format(it.second, path.grammar.linkTypes.joinToString(", ") { t -> t.key })) }
+            leaving.firstOrNull { (to, _) -> path.stage(to)?.run != stage.run }?.let { throw Refused(s.tool("path_error_link_from").format(stage.name, it.first)) }
+            for (other in path.stages.filter { it.run == stage.run && it.id != stage.id }) {
+                val links = other.links.filter { it.from != stage.id } + leaving.filter { it.first == other.id }.map { Link(stage.id, it.second) }
+                if (links != other.links) setState(other.id, mapOf(PathStages.LINKS to links.map { mapOf("from" to it.from, "type" to it.type) }))
+            }
+        }
         val result = coordinator.processUserAction("tool_data.update", update)
         if (!result.isSuccess) throw Refused(result.error ?: "")
         refuseLoop(path.toolId, PathOrder.linkTypesRead(path.grammar))
@@ -182,8 +198,16 @@ class PathService(private val context: Context) : ExecutableService {
 
     private suspend fun moveStage(path: PathRead, params: JSONObject): OperationResult {
         val stage = stageOf(path, params)
-        if (stage.isRoot) throw Refused(s.tool("path_error_move_root"))
-        refuseClosed(path, stage)
+        refuseDone(path, stage)
+        // A run prepared is moved among those prepared, the order they open in
+        if (stage.isRoot) {
+            if (stage.status() != RunStatus.PREPARED) throw Refused(s.tool("path_error_move_root"))
+            val prepared = path.prepared().filter { it.id != stage.id }.toMutableList()
+            val at = params.optInt("position", prepared.size).coerceIn(0, prepared.size)
+            prepared.add(at, stage)
+            prepared.forEachIndexed { i, root -> if (root.position != i) setState(root.id, mapOf(PathStages.POSITION to i)) }
+            return OperationResult.success(mapOf("id" to stage.id, "position" to at))
+        }
         val parentId = params.optString("parent").takeIf { it.isNotEmpty() } ?: stage.parent!!
         val parent = path.stage(parentId) ?: throw Refused(s.tool("path_error_stage").format(parentId))
         if (parent.run != stage.run) throw Refused(s.tool("path_error_move_run"))
@@ -215,6 +239,9 @@ class PathService(private val context: Context) : ExecutableService {
 
     private suspend fun deleteStage(path: PathRead, params: JSONObject): OperationResult {
         val stage = stageOf(path, params)
+        // A run goes once it is lived no more; a stage, while its run is
+        if (stage.isRoot) { if (stage.status() == RunStatus.RUNNING || stage.status() == RunStatus.AWAITING) throw Refused(s.tool("path_error_delete_open").format(stage.name)) }
+        else refuseDone(path, stage)
         val gone = mutableSetOf<String>()
         fun collect(id: String) { gone += id; path.stages.filter { it.parent == id }.forEach { collect(it.id) } }
         collect(stage.id)
@@ -240,7 +267,8 @@ class PathService(private val context: Context) : ExecutableService {
     /** Refuses the plan as now written when links of a type a rule reads make stages wait for one another. */
     private suspend fun refuseLoop(toolId: String, readTypes: Set<String>) {
         val path = PathRead.of(context, toolId) ?: return
-        for ((_, run) in path.stages.groupBy { it.run }) {
+        for ((id, run) in path.stages.groupBy { it.run }) {
+            if (path.stage(id)?.let { path.isDone(it) } == true) continue
             val loop = PathOrder.of(run, readTypes) as? PathOrder.Result.Loop ?: continue
             throw Refused(s.tool("path_problem_loop").format(loop.stages.joinToString(", ") { it.name }))
         }
@@ -252,7 +280,8 @@ class PathService(private val context: Context) : ExecutableService {
 
     private suspend fun note(path: PathRead, params: JSONObject): OperationResult {
         val stage = stageOf(path, params)
-        refuseClosed(path, stage)
+        refuseDone(path, stage)
+        refusePrepared(path, stage)
         val kind = path.grammar.kind(stage.kind) ?: throw Refused(s.tool("path_problem_kind").format(stage.kind))
         val key = params.optString("state")
         val state = kind.state(key)?.takeIf { it.manual }
@@ -277,7 +306,7 @@ class PathService(private val context: Context) : ExecutableService {
 
     private suspend fun unnote(path: PathRead, params: JSONObject): OperationResult {
         val stage = stageOf(path, params)
-        refuseClosed(path, stage)
+        refuseDone(path, stage)
         val kind = path.grammar.kind(stage.kind)
         val last = stage.moves.lastOrNull { it.state != Move.START && it.state != Move.END }
             ?.takeIf { kind?.state(it.state)?.manual == true } ?: throw Refused(s.tool("path_error_unnote").format(stage.name))
@@ -289,34 +318,81 @@ class PathService(private val context: Context) : ExecutableService {
     // The runs
     // -----------------------------------------------------------------------------------------
 
-    private suspend fun start(path: PathRead, params: JSONObject): OperationResult {
-        val now = System.currentTimeMillis()
-        path.currentRun()?.let { close(path, it, now) }
-        val root = open(path, params.optString("name").takeIf { it.isNotBlank() }, now, copy = params.optString("plan") != "empty")
-        return OperationResult.success(mapOf("run" to root))
+    /** A run made, its plan empty or copied from another's: in preparation, last of those prepared. */
+    private suspend fun prepare(path: PathRead, params: JSONObject): OperationResult {
+        val from = params.optString("copy").takeIf { it.isNotEmpty() && !params.isNull("copy") }
+            ?.let { path.stage(it)?.takeIf { s -> s.isRoot } ?: throw Refused(s.tool("path_error_run").format(it)) }
+        from?.let { root -> PathFit.copyProblem(path, root) { s.tool(it) }?.let { throw Refused(s.tool("path_error_copy").format(root.name, it)) } }
+        return OperationResult.success(mapOf("run" to make(path, params.optString("name").takeIf { it.isNotBlank() }, from)))
+    }
+
+    /** A run in preparation, named [name], else as [from], else as its kind; its plan [from]'s, empty without one. Its root's id. */
+    private suspend fun make(path: PathRead, name: String?, from: Stage?): String {
+        val rootKind = path.grammar.kind(path.grammar.rootKind) ?: throw Refused(s.tool("path_problem_kind").format(path.grammar.rootKind))
+        val position = path.prepared().maxOfOrNull { it.position }?.plus(1) ?: 0
+        val named = name ?: from?.name ?: rootKind.name
+        return if (from != null) copyPlan(path, from, named, position)
+        else create(path.toolId, named, emptyMap(), PathStages.state(rootKind.key, null, position, emptyList(), emptyList()))
+    }
+
+    private suspend fun start(path: PathRead, params: JSONObject): OperationResult = rhythm.withLock {
+        val fresh = PathRead.of(context, path.toolId) ?: path
+        fresh.running()?.let { throw Refused(s.tool("path_error_running").format(it.name)) }
+        val run = params.optString("run").takeIf { it.isNotEmpty() }?.let { fresh.stage(it)?.takeIf { s -> s.isRoot } ?: throw Refused(s.tool("path_error_run").format(it)) }
+            ?: fresh.prepared().firstOrNull() ?: throw Refused(s.tool("path_error_no_prepared"))
+        if (run.status() != RunStatus.PREPARED) throw Refused(s.tool("path_error_not_prepared").format(run.name))
+        launch(fresh, run.id, System.currentTimeMillis())
+        OperationResult.success(mapOf("run" to run.id))
     }
 
     /**
-     * A run opened at [at], named [name] or as the latest run, its plan copied from the latest
-     * run when [copy] and there is one, an empty plan otherwise. Its planned end is the rhythm's
+     * The run prepared [root] opened at [at]. Its planned end is the rhythm's
      * (PathGrammar.plannedEnd): [at] plus its length, the next start of its schedule if it comes
      * first, none without either.
      */
-    private suspend fun open(path: PathRead, name: String?, at: Long, copy: Boolean): String {
-        val latest = path.runs().firstOrNull()
-        val rootKind = path.grammar.kind(path.grammar.rootKind) ?: throw Refused(s.tool("path_problem_kind").format(path.grammar.rootKind))
-        val named = name ?: latest?.name ?: rootKind.name
-        val plannedEnd = path.grammar.plannedEnd(at)
-        return if (copy && latest != null) copyPlan(path, latest, named, at, plannedEnd)
-        else create(path.toolId, named, emptyMap(), PathStages.state(rootKind.key, null, 0, emptyList(), listOf(Move(at, Move.START)), plannedEnd = plannedEnd))
+    private suspend fun launch(path: PathRead, root: String, at: Long) = setState(root, buildMap {
+        put(PathStages.MOVES, listOf(JsonUtils.toMap(Move(at, Move.START).toJson())))
+        path.grammar.plannedEnd(at)?.let { put(PathStages.PLANNED_END, it) }
+    })
+
+    /**
+     * The run that opens by itself at [at], made or taken as the Path says (NextPlan), opened; or
+     * why there is none, in words.
+     */
+    private suspend fun openNext(path: PathRead, at: Long): String? {
+        val run = when (path.grammar.nextPlan) {
+            NextPlan.PREPARED -> path.prepared().firstOrNull { it.createdAt <= at }?.id ?: return s.tool("path_notice_no_prepared")
+            NextPlan.EMPTY -> make(path, path.runs().firstOrNull()?.name, null)
+            NextPlan.COPY -> {
+                val latest = path.runs().firstOrNull()
+                latest?.let { root -> PathFit.copyProblem(path, root) { s.tool(it) }?.let { return s.tool("path_notice_copy").format(root.name, it) } }
+                make(path, null, latest)
+            }
+        }
+        launch(path, run, at)
+        return null
+    }
+
+    /** Says that no run opened when one was to, and why ([reason]); it opens the Path. */
+    private suspend fun notifyNotOpened(path: PathRead, reason: String) = notify(path, s.tool("notification_not_opened").format(reason))
+
+    private suspend fun notify(path: PathRead, content: String) {
+        val sent = coordinator.processUserAction("notifications.send", mapOf(
+            "title" to path.config.optString("name").ifEmpty { s.tool("display_name") },
+            "content" to content,
+            "priority" to "default",
+            "icon_name" to path.config.optString("icon_name").ifEmpty { PathToolType.getDefaultIconName() },
+            "tool_instance_id" to path.toolId
+        ))
+        if (!sent.isSuccess) app.treelune.core.utils.LogManager.service("Path ${path.toolId}: not notified: ${sent.error}", "ERROR")
     }
 
     /**
      * A new run whose plan is [from]'s: its stages copied with their plan fields, never the
      * fields to fill nor the moves; what designates a stage of [from] — a link, a Reference field
-     * of the plan — designating its copy. Its root opened at [now].
+     * of the plan — designating its copy. In preparation, at [position] among those prepared.
      */
-    private suspend fun copyPlan(path: PathRead, from: Stage, name: String, now: Long, plannedEnd: Long?): String {
+    private suspend fun copyPlan(path: PathRead, from: Stage, name: String, position: Int): String {
         val stages = PathOrder.planOrder(path.stages.filter { it.run == from.run })
         val ids = mutableMapOf<String, String>()
         fun translated(value: Any?): Any? = when (value) {
@@ -329,8 +405,7 @@ class PathService(private val context: Context) : ExecutableService {
             val kind = path.grammar.kind(stage.kind)
             val fields = stage.fields.filterKeys { key -> kind?.planFields?.any { it.name == key } == true }
             ids[stage.id] = create(path.toolId, if (stage.isRoot) name else stage.name, fields,
-                PathStages.state(stage.kind, stage.parent?.let { ids.getValue(it) }, stage.position, emptyList(), if (stage.isRoot) listOf(Move(now, Move.START)) else emptyList(),
-                    plannedEnd = plannedEnd.takeIf { stage.isRoot }))
+                PathStages.state(stage.kind, stage.parent?.let { ids.getValue(it) }, if (stage.isRoot) position else stage.position, emptyList(), emptyList()))
         }
         for (stage in stages) {
             val kind = path.grammar.kind(stage.kind)
@@ -349,29 +424,31 @@ class PathService(private val context: Context) : ExecutableService {
 
     private suspend fun stop(path: PathRead, params: JSONObject): OperationResult {
         val run = params.optString("run").takeIf { it.isNotEmpty() }?.let { path.stage(it)?.takeIf { s -> s.isRoot } ?: throw Refused(s.tool("path_error_run").format(it)) }
-            ?: path.currentRun() ?: throw Refused(s.tool("path_error_no_run"))
-        if (path.isClosed(run)) throw Refused(s.tool("path_error_closed"))
+            ?: path.running() ?: throw Refused(s.tool("path_error_no_run"))
+        refuseDone(path, run)
+        refusePrepared(path, run)
         close(path, run, System.currentTimeMillis())
         return OperationResult.success(mapOf("run" to run.id))
     }
 
     private suspend fun validate(path: PathRead, params: JSONObject): OperationResult {
         val run = path.stage(params.optString("run"))?.takeIf { it.isRoot } ?: throw Refused(s.tool("path_error_run").format(params.optString("run")))
-        if (path.entity(run.id)?.state?.let { JSONObject(it).has(PathStages.AWAITING) } != true) throw Refused(s.tool("path_error_not_awaiting").format(run.name))
+        if (run.status() != RunStatus.AWAITING) throw Refused(s.tool("path_error_not_awaiting").format(run.name))
         val now = System.currentTimeMillis()
         close(path, run, now)
         chain(path, now)
         return OperationResult.success(mapOf("run" to run.id))
     }
 
-    /** The run [root] heads closed at [now]: each stage's state frozen on it, the root's end written. */
+    /** The run [root] heads closed at [now]: each stage's state frozen on it, the root's end written with the config it was judged with. */
     private suspend fun close(path: PathRead, root: Stage, now: Long) {
         val outcome = path.replay(now)
         for (stage in path.stages.filter { it.run == root.id }) {
-            val frozen = mutableMapOf<String, Any?>(PathStages.FINAL_STATE to outcome.states[stage.id]?.state)
+            val frozen = mutableMapOf<String, Any?>(PathStages.FINAL_STATE to outcome.states[stage.id]?.state, PathStages.FROZEN to true)
             if (stage.isRoot) {
                 frozen[PathStages.MOVES] = (stage.moves + Move(now, Move.END)).map { JsonUtils.toMap(it.toJson()) }
                 frozen[PathStages.AWAITING] = null
+                frozen[PathStages.GRAMMAR] = JsonUtils.toMap(PathGrammar.kept(path.config))
             }
             setState(stage.id, frozen)
         }
@@ -393,11 +470,11 @@ class PathService(private val context: Context) : ExecutableService {
         // Told before a run closes, while its stages still compute
         tell(written, now)
         val fresh = PathRead.of(context, path.toolId) ?: return OperationResult.success(emptyMap())
-        val ending = fresh.runs().filter { !fresh.isClosed(it) }.filter { root -> root.id in outcome.closes || (root.plannedEnd != null && root.plannedEnd <= now) }
+        val ending = fresh.runs().filter { !fresh.isDone(it) }.filter { root -> root.id in outcome.closes || (root.plannedEnd != null && root.plannedEnd <= now) }
         var closed = 0
         for (root in ending) {
             if (!path.grammar.confirm) { close(fresh, root, now); closed++ }
-            else if (fresh.entity(root.id)?.state?.let { JSONObject(it).has(PathStages.AWAITING) } != true) {
+            else if (root.status() != RunStatus.AWAITING) {
                 setState(root.id, mapOf(PathStages.AWAITING to now))
                 if (path.grammar.notifyValidation) notifyAwaiting(path, root, outcome)
             }
@@ -412,35 +489,31 @@ class PathService(private val context: Context) : ExecutableService {
 
     /** Says that the run [root] heads awaits its validation, with the state its root holds for now; it opens the Path. */
     private suspend fun notifyAwaiting(path: PathRead, root: Stage, outcome: PathReplay.Outcome) {
-        val state = outcome.states[root.id]?.state?.let { path.grammar.kind(root.kind)?.state(it)?.name } ?: "–"
-        val sent = coordinator.processUserAction("notifications.send", mapOf(
-            "title" to path.config.optString("name").ifEmpty { s.tool("display_name") },
-            "content" to s.tool("notification_awaiting").format(root.name, state),
-            "priority" to "default",
-            "icon_name" to path.config.optString("icon_name").ifEmpty { PathToolType.getDefaultIconName() },
-            "tool_instance_id" to path.toolId
-        ))
-        if (!sent.isSuccess) app.treelune.core.utils.LogManager.service("Path ${path.toolId}: ${root.name} awaiting, not notified: ${sent.error}", "ERROR")
+        val state = outcome.states[root.id]?.state?.let { path.grammar.kind(root.kind)?.state(it)?.name }
+        notify(path, if (state == null) s.tool("notification_awaiting").format(root.name) else s.tool("notification_awaiting_state").format(root.name, state))
     }
 
-    /** For a Path whose runs are chained, the next opened at [now], its plan copied, unless one is open already. */
+    /** For a Path whose runs are chained, the next opened at [now] (openNext), unless one is running already; none opened is said. */
     private suspend fun chain(path: PathRead, now: Long) = rhythm.withLock {
         if (path.grammar.opens != Opens.CHAINED) return@withLock
         val fresh = PathRead.of(context, path.toolId) ?: return@withLock
-        if (fresh.runs().none { !fresh.isClosed(it) && fresh.entity(it.id)?.state?.let { s -> JSONObject(s).has(PathStages.AWAITING) } != true }) open(fresh, null, now, copy = true)
+        if (fresh.running() == null) openNext(fresh, now)?.let { notifyNotOpened(fresh, it) }
     }
 
     /**
      * For a Path whose runs open on a schedule, the run of the last start come since the latest
      * run opened (since the Path was made, for the first), the starts in between not caught up,
-     * opened at that start, its plan copied: the run before, if still open, closes first, unless
-     * it awaits validation, which it keeps waiting for. Read again under the lock: two judges at
-     * once (a tick, a change of the Path) would each open the same run.
+     * opened at that start (openNext): the run before, if still running, closes first. A start
+     * that opens nothing is said once, noted on the latest run opened; before any run was, it
+     * opens nothing and says nothing. Read again under the lock: two judges at once (a tick, a
+     * change of the Path) would each open the same run.
      */
     private suspend fun scheduled(stale: PathRead, now: Long): Unit = rhythm.withLock {
         val path = PathRead.of(context, stale.toolId) ?: return@withLock
-        val latest = path.runs().firstOrNull()?.moves?.firstOrNull { it.state == Move.START }?.at
-        var cursor = latest ?: AppDatabase.getDatabase(context).toolInstanceDao().getToolInstanceById(path.toolId)?.created_at ?: return@withLock
+        val latest = path.runs().firstOrNull()
+        val missed = latest?.let { path.entity(it.id)?.state }?.let { (JSONObject(it).opt(PathStages.MISSED) as? Number)?.toLong() }
+        var cursor = listOfNotNull(latest?.let { path.startOf(it) }, missed).maxOrNull()
+            ?: AppDatabase.getDatabase(context).toolInstanceDao().getToolInstanceById(path.toolId)?.created_at ?: return@withLock
         var due: Long? = null
         var steps = 0
         while (steps++ < MAX_STEPS) {
@@ -450,10 +523,12 @@ class PathService(private val context: Context) : ExecutableService {
             cursor = next
         }
         val start = due ?: return@withLock
-        path.currentRun()?.let { current ->
-            if (path.entity(current.id)?.state?.let { JSONObject(it).has(PathStages.AWAITING) } != true) close(path, current, now)
-        }
-        open(PathRead.of(context, path.toolId) ?: return@withLock, null, start, copy = true)
+        path.running()?.let { close(path, it, now) }
+        val fresh = PathRead.of(context, path.toolId) ?: return@withLock
+        val reason = openNext(fresh, start) ?: return@withLock
+        if (latest == null) return@withLock
+        setState(latest.id, mapOf(PathStages.MISSED to start))
+        notifyNotOpened(fresh, reason)
     }
 
     /**
@@ -469,7 +544,7 @@ class PathService(private val context: Context) : ExecutableService {
         val title = path.config.optString("name").ifEmpty { s.tool("display_name") }
         for (stage in path.stages.filter { it.kind in tellers }) {
             val root = path.stage(stage.run) ?: continue
-            if (path.isClosed(root)) continue
+            if (path.isDone(root)) continue
             val state = outcome.states[stage.id]?.state ?: continue
             val told = path.entity(stage.id)?.state?.let { JSONObject(it).optString(PathStages.TOLD).takeIf { t -> t.isNotEmpty() } }
             if (state == told) continue
@@ -504,10 +579,16 @@ class PathService(private val context: Context) : ExecutableService {
         return path.stage(id) ?: throw Refused(s.tool("path_error_stage").format(id))
     }
 
-    /** A closed run's stages are inert data: no plan change nor move written by the Path's operations there. */
-    private fun refuseClosed(path: PathRead, stage: Stage) {
+    /** The stages of a run done are inert data: no plan change nor move written by the Path's operations there. */
+    private fun refuseDone(path: PathRead, stage: Stage) {
         val root = path.stage(stage.run) ?: return
-        if (path.isClosed(root)) throw Refused(s.tool("path_error_closed"))
+        if (path.isDone(root)) throw Refused(s.tool("path_error_closed"))
+    }
+
+    /** A run prepared is not lived yet: nothing is noted there, and it is not stopped. */
+    private fun refusePrepared(path: PathRead, stage: Stage) {
+        val root = path.stage(stage.run) ?: return
+        if (root.status() == RunStatus.PREPARED) throw Refused(s.tool("path_error_prepared").format(root.name))
     }
 
     private suspend fun create(toolId: String, name: String, fields: Map<String, Any?>, state: Map<String, Any?>): String {
@@ -530,7 +611,7 @@ class PathService(private val context: Context) : ExecutableService {
 
     companion object {
         /** Every operation, each verbalised by its own text. */
-        val OPERATIONS = setOf("write_plan", "update_stage", "move_stage", "delete_stage", "note", "unnote", "start", "stop", "validate", "judge", "state")
+        val OPERATIONS = setOf("write_plan", "update_stage", "move_stage", "delete_stage", "note", "unnote", "prepare", "start", "stop", "validate", "judge", "state")
 
         /** The operations that change the Path, after which the judge passes. */
         private val CHANGES = setOf("write_plan", "update_stage", "move_stage", "delete_stage", "note", "unnote", "start")

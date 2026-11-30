@@ -17,8 +17,8 @@ import org.json.JSONArray
  * effect goes off — at most [CEILING] virtual moves per real move. After the last, the states are
  * judged once more at the instant read; when it judges, the Path's judge writes there each
  * `record` state whose rule holds on a stage not in it, one per stage, the stages computed after
- * it seeing it. Then the marks, top-down. A closed run computes nothing: its stages show the
- * state frozen on them.
+ * it seeing it. Then the marks, top-down. A run done computes nothing: its stages show the
+ * state frozen on them; nor does a run prepared, whose stages have no state yet.
  *
  * @param grammar The Path's config read
  * @param pathId The Path's tool, which its rules' readings name
@@ -65,20 +65,25 @@ class PathReplay(
     )
 
     /**
-     * Every run of [stages] replayed at [now]: the moves after it ignored, a closed run as it was
-     * frozen. With [judge], the judge writes the `record` states of the open runs.
+     * Every run of [stages] replayed at [now]: the moves after it ignored, a run done as it was
+     * frozen, a run prepared without a state. With [judge], the judge writes the `record` states of the open runs.
      */
     suspend fun replay(stages: List<Stage>, now: Long, judge: Boolean): Outcome {
         val byRun = stages.groupBy { it.run }
-        val closedRuns = byRun.filter { (run, members) -> members.firstOrNull { it.id == run }?.let { isClosed(it, now) } == true }
-        val frozen = closedRuns.values.flatten().map { frozenKnown(it, stages, now) }
-        val frozenRows = frozen.map { PathRows.stageRow(it, pathId) }
-        val frozenMoves = closedRuns.values.flatten().flatMap { stage -> stage.moves.filter { it.at <= now }.mapIndexed { i, m -> PathRows.moveRow(stage, m, i, false, pathId) } }
-        val outcomes = byRun.filterKeys { it !in closedRuns }.map { (_, members) -> Run(members, frozenRows, frozenMoves, now).replay(judge) }
+        val statuses = byRun.mapValues { (run, members) -> members.firstOrNull { it.id == run }?.status(now) ?: RunStatus.RUNNING }
+        val children = stages.groupBy { it.parent }
+        val byId = stages.associateBy { it.id }
+        // A run not open computes nothing: done, as it was frozen; prepared, without a state yet
+        val still = byRun.filterKeys { statuses.getValue(it) == RunStatus.DONE || statuses.getValue(it) == RunStatus.PREPARED }.values.flatten()
+            .map { still(it, children, byId, now, statuses.getValue(it.run)) }
+        val stillRows = still.map { PathRows.stageRow(it, pathId) }
+        val stillMoves = still.flatMap { known -> known.stage.moves.filter { it.at <= now }.mapIndexed { i, m -> PathRows.moveRow(known.stage, m, i, false, pathId, known.status) } }
+        val open = byRun.filterKeys { statuses.getValue(it) == RunStatus.RUNNING || statuses.getValue(it) == RunStatus.AWAITING }
+        val outcomes = open.map { (run, members) -> Run(members, stillRows, stillMoves, now, statuses.getValue(run)).replay(judge) }
         return Outcome(
-            states = frozen.associate { it.stage.id to StageState(it.state, it.since, it.lastMove, emptyList(), false) } + outcomes.flatMap { it.states.entries }.associate { it.toPair() },
-            rows = frozenRows + outcomes.flatMap { it.rows },
-            moves = frozenMoves + outcomes.flatMap { it.moves },
+            states = still.associate { it.stage.id to StageState(it.state, it.since, it.lastMove, emptyList(), false) } + outcomes.flatMap { it.states.entries }.associate { it.toPair() },
+            rows = stillRows + outcomes.flatMap { it.rows },
+            moves = stillMoves + outcomes.flatMap { it.moves },
             records = outcomes.flatMap { it.records },
             virtual = outcomes.flatMap { it.virtual.entries }.associate { it.toPair() },
             closes = outcomes.flatMap { it.closes }.toSet(),
@@ -86,23 +91,22 @@ class PathReplay(
         )
     }
 
-    /** Whether the run [root] heads is closed at [now]: its journal holds its end. */
-    private fun isClosed(root: Stage, now: Long) = root.moves.any { it.state == Move.END && it.at <= now }
-
-    private fun frozenKnown(stage: Stage, all: List<Stage>, now: Long): PathRows.Known {
-        val root = all.first { it.id == stage.run }
-        val moves = stage.moves.filter { it.at <= now && it.state != Move.START && it.state != Move.END }
+    /** What is known of a stage of a run not open: done, its state frozen; prepared, none. */
+    private fun still(stage: Stage, children: Map<String?, List<Stage>>, byId: Map<String, Stage>, now: Long, status: RunStatus): PathRows.Known {
+        val root = byId.getValue(stage.run)
+        val done = status == RunStatus.DONE
+        val moves = if (done) stage.moves.filter { it.at <= now && it.state != Move.START && it.state != Move.END } else emptyList()
         return PathRows.Known(
             stage = stage,
-            state = stage.finalState,
+            state = stage.finalState.takeIf { done },
             since = moves.lastOrNull()?.at,
             lastMove = moves.lastOrNull(),
-            previous = PathOrder.previous(stage, all.groupBy { it.parent })?.id,
-            ancestors = ancestors(stage, all.associateBy { it.id }),
+            previous = PathOrder.previous(stage, children)?.id,
+            ancestors = ancestors(stage, byId),
             marks = emptyList(),
-            runStart = root.moves.firstOrNull { it.state == Move.START }?.at,
-            runEnd = root.moves.firstOrNull { it.state == Move.END }?.at ?: root.plannedEnd,
-            closed = true
+            runStart = root.moves.firstOrNull { it.state == Move.START }?.at.takeIf { done },
+            runEnd = if (done) root.moves.firstOrNull { it.state == Move.END }?.at ?: root.plannedEnd else null,
+            status = status
         )
     }
 
@@ -114,7 +118,8 @@ class PathReplay(
         private val stages: List<Stage>,
         private val otherRows: List<Map<String, Any?>>,
         private val otherMoves: List<Map<String, Any?>>,
-        private val now: Long
+        private val now: Long,
+        private val status: RunStatus
     ) {
         private val byId = stages.associateBy { it.id }
         private val children = stages.groupBy { it.parent }
@@ -316,14 +321,14 @@ class PathReplay(
                 marks = marks[stage.id].orEmpty(),
                 runStart = runStart,
                 runEnd = runEnd,
-                closed = false
+                status = status
             ), pathId)
         }
 
         private fun movesRows(): List<Map<String, Any?>> = stages.flatMap { stage ->
             val moves = applied.getValue(stage.id)
-            val real = moves.filter { !it.second }.mapIndexed { i, (m, _) -> PathRows.moveRow(stage, m, i, false, pathId) }
-            real + moves.filter { it.second }.mapIndexed { i, (m, _) -> PathRows.moveRow(stage, m, i, true, pathId) }
+            val real = moves.filter { !it.second }.mapIndexed { i, (m, _) -> PathRows.moveRow(stage, m, i, false, pathId, status) }
+            real + moves.filter { it.second }.mapIndexed { i, (m, _) -> PathRows.moveRow(stage, m, i, true, pathId, status) }
         }
     }
 

@@ -616,7 +616,8 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
             updated = plan.updated.filter { it.id !in removedIds },
             deleted = plan.deleted + removed,
             removals = groups.map { it.second },
-            removedByRules = removed.size
+            removedByRules = removed.size,
+            consequences = toolType.configConsequences(tool.id, previous, next, context)
         )
 
         // Then what its own rules change, on the entries as the change of fields leaves them
@@ -689,7 +690,8 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
         "names_cut" to plan.namesCut,
         "name_limit" to plan.nameLimit,
         "name_collisions" to plan.nameCollisions,
-        "json_wrapped" to plan.jsonWrapped
+        "json_wrapped" to plan.jsonWrapped,
+        "consequences" to plan.consequences
     ))
 
     /** Writes [plan] to the entries of [tool], inside the caller's transaction. */

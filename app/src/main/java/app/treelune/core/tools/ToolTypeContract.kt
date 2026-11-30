@@ -383,6 +383,14 @@ interface ToolTypeContract {
     suspend fun refuseConfig(config: JSONObject, toolId: String?, context: Context): String? = null
 
     /**
+     * What replacing [before] by [after] does to the tool [toolId] beyond its fields' own change,
+     * one sentence each, for whoever makes it to agree to (docs/DATA.md, « Config change »): a
+     * Path's states that change, its runs that can no longer be copied. ToolInstanceService asks
+     * it on every update, with the effect on the entries.
+     */
+    suspend fun configConsequences(toolId: String, before: JSONObject, after: JSONObject, context: Context): List<String> = emptyList()
+
+    /**
      * Why [after] may not replace [before], or null when it may, for a change [byAPerson] or not:
      * a setting that closes something to the AI, which only a person opens again (a goal's
      * validation closed to the AI). ToolInstanceService asks it on every update, once the config

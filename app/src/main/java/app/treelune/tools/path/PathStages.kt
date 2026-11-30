@@ -8,7 +8,8 @@ import org.json.JSONObject
  * A stage stored as an entry of its Path: its name in the entry's name, its fields in `data`
  * (those of its kind), and what the Path's operations alone write in `state` — its kind, parent,
  * position, links and journal of moves, the state frozen when its run closed, its run's planned
- * end on a root, and on a root awaiting validation, since when.
+ * end on a root, and on a root awaiting validation, since when; once its run is done, that it is
+ * frozen, and on its root the config it was judged with.
  */
 object PathStages {
 
@@ -20,6 +21,15 @@ object PathStages {
     const val FINAL_STATE = "final_state"
     const val PLANNED_END = "planned_end"
     const val AWAITING = "awaiting"
+
+    /** On the root of a run done, the config it was judged with (PathGrammar.kept). */
+    const val GRAMMAR = "grammar"
+
+    /** On each stage of a run done: it changes no more. */
+    const val FROZEN = "frozen"
+
+    /** On the root of the last run opened, the last start of the schedule that opened nothing: a note of the app's, out of the history. */
+    const val MISSED = "missed_start"
 
     /** The state last told of the stage (notified, emitted): a note of the app's, out of the history. */
     const val TOLD = "told"
@@ -45,7 +55,10 @@ object PathStages {
             moves = objects(state.optJSONArray(MOVES)).map { Move.fromJson(it) },
             finalState = state.optString(FINAL_STATE).takeIf { it.isNotEmpty() },
             plannedEnd = (state.opt(PLANNED_END) as? Number)?.toLong(),
-            awaiting = (state.opt(AWAITING) as? Number)?.toLong()
+            awaiting = (state.opt(AWAITING) as? Number)?.toLong(),
+            grammar = state.optJSONObject(GRAMMAR),
+            frozen = state.optBoolean(FROZEN, false),
+            createdAt = entity.createdAt
         )
     }
 
@@ -97,6 +110,9 @@ object PathStages {
             .put(Move.NOTE, JSONObject().put("type", "string")))
         .put("required", JSONArray(listOf(Move.AT, Move.STATE)))
         .put("additionalProperties", false))
+
+    /** The schema of the config a run done keeps, its Path's own checking what it holds. */
+    val GRAMMAR_SCHEMA: JSONObject get() = JSONObject().put("type", "object")
 
     private fun objects(array: JSONArray?): List<JSONObject> = (0 until (array?.length() ?: 0)).mapNotNull { array!!.optJSONObject(it) }
 }
