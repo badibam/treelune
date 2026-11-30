@@ -127,7 +127,15 @@ data class Placement(
     val groups: Map<String, PlacedRect>,
     val blocks: List<PlacedBlock>,
     val routes: List<PlacedRoute>
-)
+) {
+    /** The same placement with [margin] free on each of its four sides. */
+    fun inset(margin: Float): Placement {
+        fun PlacedRect.moved() = PlacedRect(left + margin, top + margin, right + margin, bottom + margin)
+        return Placement(width + 2 * margin, height + 2 * margin, boxes.mapValues { it.value.moved() }, groups.mapValues { it.value.moved() },
+            blocks.map { it.copy(rect = it.rect.moved()) },
+            routes.map { route -> route.copy(points = route.points.map { PlacedPoint(it.x + margin, it.y + margin) }, label = route.label?.moved()) })
+    }
+}
 
 /** Places a graph; its ids are expected valid, whoever builds it having refused the others (the Schema's config check). */
 class GraphLayout(private val options: LayoutOptions = LayoutOptions()) {

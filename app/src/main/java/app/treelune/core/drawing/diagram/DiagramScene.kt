@@ -20,6 +20,7 @@ import app.treelune.core.drawing.layout.PlacedRect
 import app.treelune.core.drawing.layout.Placement
 import app.treelune.core.selection.Reference
 import app.treelune.core.themes.TagColor
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
@@ -310,7 +311,7 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
         }
         val across = mode.across
         val placement = GraphLayout(LayoutOptions(
-            across = across, stackAspect = mode.aspect, maxWidth = width, boxGap = dp(16f) * spacing.gap * mode.gap, rowGap = dp(24f) * mode.gap, trackGap = dp(7f) * mode.gap, portGap = dp(9f) * spacing.gap * mode.gap,
+            across = across, stackAspect = mode.aspect, maxWidth = width - 2 * borderRoom(), boxGap = dp(16f) * spacing.gap * mode.gap, rowGap = dp(24f) * mode.gap, trackGap = dp(7f) * mode.gap, portGap = dp(9f) * spacing.gap * mode.gap,
             groupPadding = GROUP_PADDING * density, blockPadding = dp(6f), blockGap = dp(6f), loopSize = dp(12f)
         )).place(LayoutGraph(
             boxes = boxes.map { box -> portSpan(box.shape)?.let { LayoutBox(box.id, box.width, box.height, it) } ?: LayoutBox(box.id, box.width, box.height) },
@@ -332,7 +333,7 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
             starts = starts(spec, visible, upward),
             reference = reference,
             stack = parts.stacks[null]
-        ))
+        )).inset(borderRoom())
         return Prepared(visible, boxes, byId, lines, labels, titles, upward, mode, placement, parts.told.sorted().map { visible.edges[it] })
     }
 
@@ -414,7 +415,7 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
             val full = box.node.fill == DiagramFill.FULL
             val fade = if (box.node.faded) FADED_OPACITY else 1f
             val whole = box.color?.let { DrawColor.Palette(it) }
-            var border = if (box.folded) max(unit * 2, dp(2.5f)) else thin()
+            var border = if (box.folded) thick() else thin()
             when {
                 // A small shape: full, its colour whole; outlined, a pale fill in a thick border, which tells it from a full one
                 solid && full -> shapes += DrawShape.Path(outline, whole ?: DrawColor.Ink(InkLevel.MEDIUM), fade, 0f, null, true)
@@ -609,6 +610,15 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
     }
 
     private fun thin() = max(unit, dp(1.5f))
+
+    /** The thickest border, a folded group's. */
+    private fun thick() = max(unit * 2, dp(2.5f))
+
+    /**
+     * The room left around the whole drawing for what stands on its edges: a border is drawn half
+     * outside its box, and would be cut where the drawing ends.
+     */
+    private fun borderRoom() = ceil(thick() / unit) * unit
 
     private fun fill(color: TagColor?): DrawColor = color?.let { DrawColor.Palette(it) } ?: DrawColor.Ink(InkLevel.FAINT)
 

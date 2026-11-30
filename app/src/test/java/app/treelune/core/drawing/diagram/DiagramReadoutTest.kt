@@ -39,6 +39,16 @@ class DiagramReadoutTest {
     }
 
     @Test
+    fun `every box stands in from the drawing's edges by its border, inside the width asked for`() {
+        for (unit in listOf(1f, 3f)) {
+            val scene = DiagramSceneBuilder(1f, unit, text) { it }.build(spec, { null }, emptySet(), 340f)
+            val box = scene.hits.single().first
+            for (room in listOf(box.left, box.top, scene.drawing.width - box.right, scene.drawing.height - box.bottom)) assertTrue("$room at $unit", room >= maxOf(unit * 2, 2.5f) - 0.01f)
+            assertTrue(scene.drawing.width <= 340f)
+        }
+    }
+
+    @Test
     fun `compact, the short form goes and the bar stays`() {
         val scene = at(DiagramDetail.COMPACT)
         assertEquals(listOf("Week 1"), scene.drawing.shapes.filterIsInstance<DrawShape.Label>().map { it.text })
