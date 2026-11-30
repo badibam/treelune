@@ -145,23 +145,23 @@ class IconPacks(private val root: File) {
     }
 
     /**
-     * The packs 0.9.13 could write without being able to read them again: those of a pack.json whose
-     * categories are not objects with an id, copied as they came. Their malformed categories are
-     * taken out, the icons and the rest kept; a pack that reads is left untouched. To be removed
-     * with the version after 0.9.14.
+     * Deletes the packs 0.9.13 could write without being able to read them again (a pack.json copied
+     * with categories of another form), which no icon of the app can name: their import was refused,
+     * they never entered the vocabulary. Only a pack.json read whole and not in the form of a pack
+     * counts; a file that cannot be read is an error, never a deletion. To be removed with the
+     * version after 0.9.14.
      *
-     * @return The ids of the packs repaired
+     * @return The ids of the packs deleted
      */
-    fun repairCategories(): List<String> = folders().mapNotNull { dir ->
-        val file = File(dir, PACK_JSON).takeIf { it.exists() } ?: return@mapNotNull null
-        val json = JSONObject(file.readText(Charsets.UTF_8))
-        val categories = json.opt("categories")
-        if (categories == null || wellFormed(categories)) return@mapNotNull null
-        val kept = (categories as? JSONArray)?.let { a -> (0 until a.length()).map { a.opt(it) }.filter { isCategory(it) } }.orEmpty()
-        val partial = File(dir, "$PACK_JSON$PART")
-        partial.writeText(json.put("categories", JSONArray(kept)).toString(2), Charsets.UTF_8)
-        check(partial.renameTo(file)) { "The pack ${dir.name} could not be repaired" }
-        dir.name
+    fun deleteUnreadable(): List<String> = folders().mapNotNull { dir ->
+        val json = File(dir, PACK_JSON).takeIf { it.exists() }?.readText(Charsets.UTF_8) ?: return@mapNotNull null
+        try {
+            IconIndex.parse(json)
+            null
+        } catch (e: JSONException) {
+            check(dir.deleteRecursively()) { "The pack ${dir.name} could not be deleted" }
+            dir.name
+        }
     }
 
     private fun folders(): List<File> = root.listFiles { f -> f.isDirectory && !f.name.endsWith(PART) }.orEmpty().toList()
