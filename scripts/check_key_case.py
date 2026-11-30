@@ -39,7 +39,7 @@ FOREIGN = {
     # Vega-Lite's, which a chart's config speaks so that the AI writes it as it knows it
     "strokeDash", "strokeWidth", "bandPosition",
     # MCP's, which the app's MCP server speaks to its clients (core/mcp)
-    "protocolVersion", "serverInfo", "inputSchema", "readOnlyHint", "isError",
+    "protocolVersion", "serverInfo", "inputSchema", "readOnlyHint", "isError", "mimeType",
     # Tailscale's, in the access policy block the external access screen gives to copy
     "nodeAttrs",
     # SVG's, in a theme's cell of a motif (TextureCell)
