@@ -122,7 +122,7 @@ fun ThingBrowser(path: ThingPath, onPath: (ThingPath) -> Unit, target: Reference
                 val detail = listOfNotNull((row["zone_name"] as? String).takeIf { path.zone == null }, type).joinToString(" · ").ifEmpty { null }
                 Place(ThingPath(zone, named(row, tooltype = true)), detail, row["group"] as? String, icon(row), iconColor(row))
             } +
-            rows("variables").map { row -> Place(ThingPath(path.zone, variable = named(row)), s.shared("reference_kind_variable"), row["group"] as? String) } +
+            rows("variables").map { row -> Place(ThingPath(path.zone, variable = named(row)), s.shared("reference_kind_variable"), row["group"] as? String, icon(row), iconColor(row)) } +
             rows("events").takeIf { path.zone != null }.orEmpty().map { row -> Place(ThingPath(path.zone, event = named(row)), s.shared("reference_kind_event"), icon = "zap") } +
             rows("besides").takeIf { path.zone != null }.orEmpty().map { row ->
                 val kind = ReferenceKind.valueOf(row["kind"] as String)

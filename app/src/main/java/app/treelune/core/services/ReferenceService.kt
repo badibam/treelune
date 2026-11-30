@@ -160,7 +160,8 @@ class ReferenceService(private val context: Context) : ExecutableService {
                     "groups" to groups,
                     "tool_instances" to toolRows(tools.filter { it.zone_id == zoneId && leads(it) }, groups),
                     "variables" to variables.filter { it.zoneId == zoneId }.map { variable ->
-                        mapOf("id" to variable.id, "name" to variable.name, "group" to variable.group?.takeIf { it in groups })
+                        mapOf("id" to variable.id, "name" to variable.name, "group" to variable.group?.takeIf { it in groups },
+                            "icon_name" to variable.iconName, IconColor.KEY to variable.iconColor)
                     },
                     "events" to events.filter { it.zoneId == zoneId }.map { mapOf("id" to it.id, "name" to it.name) },
                     "besides" to besides.filter { it.zoneId == zoneId }.map { mapOf("kind" to it.kind.name, "id" to it.id, "name" to it.name,
