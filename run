@@ -759,6 +759,9 @@ def task_retrace(path=None):
         stack = sys.stdin.read()
     else:
         stack = Path(path).read_text(encoding="utf-8")
+    # A stack that came on one line (a note's text): each frame on its own, as retrace reads them
+    if sum(line.count(" at ") for line in stack.splitlines()) > stack.count("\n"):
+        stack = re.sub(r"\s+at (?=[\w$.]+\()", "\n\tat ", stack)
     ids = set(re.findall(r"r8-map-id-([0-9a-f]+)", stack))
     if len(ids) != 1:
         print("The stack names no build (r8-map-id-...)." if not ids
