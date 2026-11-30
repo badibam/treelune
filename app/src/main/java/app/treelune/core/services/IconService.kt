@@ -9,7 +9,7 @@ import org.json.JSONObject
 
 /**
  * The icon vocabulary, as the AI queries it through the ICONS command, and its packs, which the
- * user manages in Settings › Interface › Icons (docs/reference.md, « Icons »).
+ * user manages in Settings › Icons (docs/reference.md, « Icons »).
  *
  * - overview: how many icons there are, the packs with their size, the categories with theirs,
  *   and how many results a search returns at most. No icon is listed: that is what a search is for.
@@ -140,16 +140,17 @@ class IconService(private val context: Context) : ExecutableService {
     /**
      * What employs the icon `icon_name`, or any icon of `pack_id`: the zones, tools, variables,
      * readouts, Tasks, routines and identities that name it, by kind, each by its name. A tool
-     * names it anywhere in its config (its icon, a kind's, a box's).
+     * names it under any key of its config that says an icon (its icon, a kind's, a box's).
      */
     private suspend fun uses(params: JSONObject): OperationResult {
         val icon = params.optString("icon_name").takeIf { it.isNotEmpty() }
         val pack = params.optString("pack_id").takeIf { it.isNotEmpty() }
         fun names(value: String?): Boolean = value != null && (value == icon || (pack != null && value.startsWith("$pack/")))
         val database = app.treelune.core.database.AppDatabase.getDatabase(context)
-        // A tool's config names an icon as a whole JSON string
+        // A tool's config names an icon under a key that says so, as a whole JSON string: a name
+        // such as « calendar » may be any other value there
         val alternatives = listOfNotNull(pack?.let { Regex.escape("$it/") + "[^\"]+" }, icon?.let { Regex.escape(it) })
-        val named = Regex("\"(" + alternatives.joinToString("|") + ")\"")
+        val named = Regex("\"icon(?:_name)?\"\\s*:\\s*\"(" + alternatives.joinToString("|") + ")\"")
         return OperationResult.success(mapOf(
             "zones" to database.zoneDao().getAllZones().filter { names(it.icon_name) }.map { it.name },
             "tools" to database.toolInstanceDao().getAllToolInstances().filter { alternatives.isNotEmpty() && named.containsMatchIn(it.config_json) }

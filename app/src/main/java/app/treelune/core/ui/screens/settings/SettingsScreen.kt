@@ -68,6 +68,7 @@ private data class SettingsEntry(val id: String, val icon: String, val label: St
 private val SECTIONS = listOf(
     "settings_section_app" to listOf(
         SettingsEntry("ui", "palette", "settings_ui"),
+        SettingsEntry("icons", "shapes", "settings_icons"),
         SettingsEntry("format", "calendar-clock", "settings_format")
     ),
     "settings_section_ai" to listOf(

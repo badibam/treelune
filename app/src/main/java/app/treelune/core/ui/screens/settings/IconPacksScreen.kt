@@ -18,14 +18,18 @@ import app.treelune.core.icons.Icons
 import app.treelune.core.strings.Strings
 import app.treelune.core.strings.StringsContext
 import app.treelune.core.ui.*
+import app.treelune.core.ui.components.IconBrowser
+import app.treelune.core.ui.components.rememberIconPlace
 import kotlinx.coroutines.launch
 
 /**
- * Settings › Interface › Icons (docs/reference.md, « Icons »): the packs of the vocabulary, Lucide
- * built in and always there, then each pack imported, its name, its count, its credit, whether
- * every theme restyles it; an import from a `.zip` or SVGs chosen together, named at once, its
- * refused files said; a pack renamed, added to, its icons removed one by one, deleted. A deletion
- * names first what employs what it takes away (icons.uses), then asks.
+ * Settings › Icons (docs/reference.md, « Icons »): the vocabulary browsed as the picker browses it
+ * (IconBrowser), its first page the packs, Lucide built in and always there, then each pack
+ * imported, and under them an import from a `.zip` or SVGs chosen together, named at once, its
+ * refused files said. At the head of a pack opened: its credit, whether every theme restyles it,
+ * renaming it, adding to it, deleting it. An icon touched opens: its name, what employs it
+ * (icons.uses), its deletion when its pack is imported. A deletion names first what employs what
+ * it takes away, then asks.
  */
 @Composable
 fun IconPacksScreen(onBack: () -> Unit) {
@@ -35,7 +39,8 @@ fun IconPacksScreen(onBack: () -> Unit) {
     val coordinator = remember { Coordinator(context) }
     // Read again after each change of a pack
     var version by remember { mutableIntStateOf(0) }
-    val packs = remember(version) { Icons.index(context).packs }
+    val index = remember(version) { Icons.index(context) }
+    val place = rememberIconPlace()
 
     // Files picked, waiting for their pack's name; the pack they go to when adding
     var picked by remember { mutableStateOf<List<String>?>(null) }
@@ -45,7 +50,9 @@ fun IconPacksScreen(onBack: () -> Unit) {
     // An import refused because its pack is already there: its id, and the import to ask again
     var replacing by remember { mutableStateOf<Pair<String, Map<String, Any>>?>(null) }
     var renaming by remember { mutableStateOf<IconIndex.Pack?>(null) }
-    var browsing by remember { mutableStateOf<IconIndex.Pack?>(null) }
+    // The icon opened, and what employs it in words, null until read
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    var usedBy by remember { mutableStateOf<String?>(null) }
     // A deletion asked: what it takes, the users said, and what deletes it
     var deleting by remember { mutableStateOf<Triple<String, String, suspend () -> Unit>?>(null) }
 
@@ -68,51 +75,72 @@ fun IconPacksScreen(onBack: () -> Unit) {
     }
     val types = arrayOf("application/zip", "image/svg+xml", "application/octet-stream")
 
-    /** What a deletion of [label] would take from the things that employ it, then the confirmation. */
-    fun askDeletion(label: String, uses: Map<String, Any>, delete: suspend () -> Unit) = scope.launch {
-        val data = run("uses", uses) ?: return@launch
+    /** What employs what [uses] names (icons.uses), in words; null when nothing does or it could not be read. */
+    suspend fun users(uses: Map<String, Any>): Pair<Boolean, String?> {
+        val data = run("uses", uses) ?: return false to null
         val named = listOf("zones", "tools", "variables", "readouts", "tasks", "routines", "identities").mapNotNull { kind ->
             (data[kind] as? List<*>)?.takeIf { it.isNotEmpty() }?.let { s.shared("icon_uses_$kind").format(it.joinToString(", ")) }
         }
-        deleting = Triple(label, if (named.isEmpty()) s.shared("icon_uses_none") else s.shared("icon_uses_some").format(named.joinToString(" ; ")), delete)
+        return true to named.takeIf { it.isNotEmpty() }?.joinToString(" ; ")
+    }
+
+    /** What a deletion of [label] would take from the things that employ it, then the confirmation. */
+    fun askDeletion(label: String, uses: Map<String, Any>, delete: suspend () -> Unit) = scope.launch {
+        val (read, named) = users(uses)
+        if (read) deleting = Triple(label, named?.let { s.shared("icon_uses_some").format(it) } ?: s.shared("icon_uses_none"), delete)
+    }
+
+    LaunchedEffect(opened) {
+        usedBy = null
+        val icon = opened ?: return@LaunchedEffect
+        val (read, named) = users(mapOf("icon_name" to icon))
+        if (read) usedBy = named?.let { s.shared("icon_used_by").format(it) } ?: s.shared("icon_uses_none")
+    }
+
+    /** The pack opened: what it is, and what can be done to it when it is not the one built in. */
+    @Composable
+    fun Head(pack: IconIndex.Pack) {
+        if (pack.credit.isNotBlank()) UI.Text(pack.credit, TextType.CAPTION)
+        if (pack.id == IconIndex.LUCIDE) return UI.Text(s.shared("icon_pack_builtin"), TextType.CAPTION)
+        pack.pixel?.let { UI.Text(s.shared("icon_pack_pixel").format(it), TextType.CAPTION) }
+        UI.Switch(checked = pack.restyle, onCheckedChange = { on -> scope.launch { run("set_restyle", mapOf("pack_id" to pack.id, "restyle" to on)) } },
+            label = s.shared("icon_pack_restyle"))
+        app.treelune.core.ui.components.ButtonRow {
+            UI.Button(type = ButtonType.DEFAULT, onClick = { adding = pack.id; picker.launch(types) }) { UI.Text(s.shared("icon_pack_add"), TextType.LABEL) }
+            UI.Button(type = ButtonType.DEFAULT, onClick = { renaming = pack }) { UI.Text(s.shared("icon_pack_rename"), TextType.LABEL) }
+            UI.ActionButton(action = ButtonAction.DELETE, onClick = {
+                askDeletion(pack.name, mapOf("pack_id" to pack.id)) { if (run("delete_pack", mapOf("pack_id" to pack.id)) != null) place.pack = null }
+            })
+        }
     }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = UI.Space.L),
-        verticalArrangement = Arrangement.spacedBy(UI.Space.L)
+        verticalArrangement = Arrangement.spacedBy(UI.Space.S)
     ) {
         UI.PageHeader(title = s.shared("settings_icons"), subtitle = s.shared("settings_icons_description"), leftButton = ButtonAction.BACK, onLeftClick = onBack)
-        UI.FormActions {
+        // Back goes up in the browser first; registered after the header's own, it comes before it
+        androidx.activity.compose.BackHandler(enabled = !place.atHome) { place.back() }
+        IconBrowser(index, place, current = "", packHead = { Head(it) }, onIcon = { opened = it })
+        if (place.atHome) UI.FormActions {
             UI.Button(type = ButtonType.PRIMARY, onClick = { picker.launch(types) }) { UI.Text(s.shared("icon_pack_import"), TextType.BODY) }
-        }
-        packs.forEach { pack ->
-            UI.Card(type = CardType.DEFAULT) {
-                Column(modifier = Modifier.fillMaxWidth().padding(UI.Space.M), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.M)) {
-                        Icons.index(context).icons.firstOrNull { it.pack == pack.id }?.let { UI.Icon(iconName = it.name, size = 28.dp) }
-                        Box(modifier = Modifier.weight(1f)) { UI.Text(pack.name, TextType.SUBTITLE) }
-                        UI.Text(s.shared("icon_pack_count").format(pack.count), TextType.CAPTION)
-                    }
-                    if (pack.credit.isNotBlank()) UI.Text(pack.credit, TextType.CAPTION)
-                    if (pack.id == IconIndex.LUCIDE) UI.Text(s.shared("icon_pack_builtin"), TextType.CAPTION)
-                    else {
-                        pack.pixel?.let { UI.Text(s.shared("icon_pack_pixel").format(it), TextType.CAPTION) }
-                        UI.Switch(checked = pack.restyle, onCheckedChange = { on -> scope.launch { run("set_restyle", mapOf("pack_id" to pack.id, "restyle" to on)) } },
-                            label = s.shared("icon_pack_restyle"))
-                        app.treelune.core.ui.components.ButtonRow {
-                            UI.Button(type = ButtonType.DEFAULT, onClick = { browsing = pack }) { UI.Text(s.shared("icon_pack_icons"), TextType.LABEL) }
-                            UI.Button(type = ButtonType.DEFAULT, onClick = { adding = pack.id; picker.launch(types) }) { UI.Text(s.shared("icon_pack_add"), TextType.LABEL) }
-                            UI.Button(type = ButtonType.DEFAULT, onClick = { renaming = pack }) { UI.Text(s.shared("icon_pack_rename"), TextType.LABEL) }
-                            UI.ActionButton(action = ButtonAction.DELETE, onClick = {
-                                askDeletion(pack.name, mapOf("pack_id" to pack.id)) { run("delete_pack", mapOf("pack_id" to pack.id)) }
-                            })
-                        }
-                    }
-                }
-            }
         }
     }
 
+    opened?.let { name ->
+        UI.Dialog(type = DialogType.INFO, onConfirm = { opened = null }, onCancel = { opened = null }) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(UI.Space.M), horizontalAlignment = Alignment.CenterHorizontally) {
+                UI.Icon(iconName = name, size = 64.dp)
+                UI.Text(name.substringAfter('/'), TextType.SUBTITLE)
+                index.packOf(name)?.let { UI.Text(it.name, TextType.CAPTION) }
+                usedBy?.let { UI.Text(it, TextType.BODY) }
+                if (index.packOf(name)?.id != IconIndex.LUCIDE) UI.ActionButton(action = ButtonAction.DELETE, onClick = {
+                    opened = null
+                    askDeletion(name.substringAfter('/'), mapOf("icon_name" to name)) { run("remove_icon", mapOf("icon_name" to name)) }
+                })
+            }
+        }
+    }
     picked?.let { uris ->
         NameDialog(s.shared("icon_pack_name"), "", s, onDismiss = { picked = null }) { name ->
             picked = null
@@ -144,23 +172,6 @@ fun IconPacksScreen(onBack: () -> Unit) {
         NameDialog(s.shared("icon_pack_name"), pack.name, s, onDismiss = { renaming = null }) { name ->
             renaming = null
             scope.launch { run("rename_pack", mapOf("pack_id" to pack.id, "name" to name)) }
-        }
-    }
-    browsing?.let { pack ->
-        UI.Dialog(type = DialogType.SELECTION, onConfirm = {}, onCancel = { browsing = null }) {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-                UI.Text(pack.name, TextType.SUBTITLE)
-                UI.Text(s.shared("icon_pack_icons_hint"), TextType.CAPTION)
-                Icons.index(context).icons.filter { it.pack == pack.id }.forEach { icon ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.M)) {
-                        UI.Icon(iconName = icon.name, size = 28.dp)
-                        Box(modifier = Modifier.weight(1f)) { UI.Text(icon.name.substringAfter('/'), TextType.BODY) }
-                        UI.ActionButton(action = ButtonAction.DELETE, onClick = {
-                            askDeletion(icon.name.substringAfter('/'), mapOf("icon_name" to icon.name)) { run("remove_icon", mapOf("icon_name" to icon.name)) }
-                        })
-                    }
-                }
-            }
         }
     }
     deleting?.let { (label, uses, delete) ->

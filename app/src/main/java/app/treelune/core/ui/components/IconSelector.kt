@@ -18,12 +18,6 @@ import app.treelune.core.ui.*
 import app.treelune.core.strings.Strings
 import app.treelune.core.strings.StringsContext
 
-/** Icons shown for one search across all categories; a category shows all of its own. */
-private const val SEARCH_RESULTS_SHOWN = 60
-
-/** The icon whose cell sets the width of every cell of the picker's grids: a name of eight letters, longer ones wrapping. */
-private const val ICON_SAMPLE = "calendar"
-
 /**
  * An icon's colour (docs/reference.md, « Icons »): none, then each of IconColor.NAMES, every
  * choice a small tile of the thing as the theme draws it, its icon in that colour and its
@@ -74,12 +68,8 @@ fun iconColorPage(label: String, iconName: String, texture: String?) = object : 
 /**
  * Reusable icon selector: the current icon and a button opening the picker.
  *
- * The picker offers, in order: the [suggested] icons; a search on names and tags, over every pack
- * or the one chosen in the row above it (shown once a pack is imported), its results grouped by
- * pack under their count, Lucide first; and, when nothing is searched, Lucide's categories, then a
- * line per pack, opening its categories, or its grid when it has none. A category opens its grid,
- * where the search then applies within it. The search is the one the AI's ICONS command runs, so
- * the same words find the same icons on both sides. Lucide's tags are in English.
+ * The picker is the browser of the vocabulary (IconBrowser) the icons' settings page shows too,
+ * the [suggested] icons first; a touch on an icon chooses it.
  *
  * @param current Currently selected icon; null for none, which shows no icon
  * @param label What the icon is, before it: an icon in general by default
@@ -158,6 +148,7 @@ fun IconSelector(
     }
 }
 
+/** The window an icon is chosen in: the vocabulary browsed (IconBrowser), the [suggested] icons first. */
 @Composable
 private fun IconPickerDialog(
     current: String,
@@ -168,17 +159,7 @@ private fun IconPickerDialog(
 ) {
     val context = LocalContext.current
     val index = remember { Icons.index(context) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf<String?>(null) }
-    // A pack opened from the list, to its categories or its grid
-    var openPack by rememberSaveable { mutableStateOf<String?>(null) }
-    // The pack the search is within; null for all of them
-    var source by rememberSaveable { mutableStateOf<String?>(null) }
-
-    val words = query.split(' ', ',').filter { it.isNotBlank() }
-    val openCategory = category
-    val within = listOfNotNull(source)
-
+    val place = rememberIconPlace()
     UI.Dialog(
         type = DialogType.SELECTION,
         onConfirm = {},
@@ -190,155 +171,7 @@ private fun IconPickerDialog(
             verticalArrangement = Arrangement.spacedBy(UI.Space.S)
         ) {
             UI.Text(s.shared("tools_config_dialog_choose_icon"), TextType.SUBTITLE)
-
-            // Every pack, or one: offered once a pack is imported
-            if (index.packs.size > 1) {
-                val sources = listOf<String?>(null) + index.packs.map { it.id }
-                UI.Tabs(labels = listOf(s.shared("icon_source_all")) + index.packs.map { it.name },
-                    selected = sources.indexOf(source).coerceAtLeast(0), onSelect = { source = sources[it] })
-            }
-
-            UI.FormField(
-                label = s.shared("tools_config_dialog_search"),
-                value = query,
-                onChange = { query = it },
-                required = false
-            )
-
-            when {
-                openCategory != null -> {
-                    UI.ActionButton(
-                        action = ButtonAction.BACK,
-                        onClick = { category = null }
-                    )
-                    UI.Text(categoryTitle(s, openCategory), TextType.LABEL)
-                    val result = index.search(words, listOf(openCategory), Int.MAX_VALUE)
-                    IconGrid(result.matches.map { it.name }, current, onPick, s)
-                }
-
-                words.isNotEmpty() -> {
-                    val result = index.search(words, emptyList(), SEARCH_RESULTS_SHOWN, within)
-                    UI.Text(
-                        if (result.truncated) s.shared("tools_config_dialog_results_truncated").format(result.matches.size, result.total)
-                        else s.shared("tools_config_dialog_results").format(result.total),
-                        TextType.CAPTION
-                    )
-                    if (index.packs.size == 1) IconGrid(result.matches.map { it.name }, current, onPick, s)
-                    // Grouped by pack under its count, Lucide first
-                    else index.packs.forEach { pack ->
-                        val shown = result.matches.filter { it.pack == pack.id }
-                        if (shown.isEmpty()) return@forEach
-                        UI.Text("${pack.name} (${result.countByPack[pack.id] ?: shown.size})", TextType.LABEL)
-                        IconGrid(shown.map { it.name }, current, onPick, s)
-                    }
-                    if (result.matches.isEmpty() && index.packs.size > 1) IconGrid(emptyList(), current, onPick, s)
-                }
-
-                openPack != null -> {
-                    UI.ActionButton(action = ButtonAction.BACK, onClick = { openPack = null })
-                    UI.Text(index.packs.firstOrNull { it.id == openPack }?.name ?: openPack!!, TextType.LABEL)
-                    val categories = index.categories.filter { it.pack == openPack }
-                    if (categories.isNotEmpty()) CategoryList(categories, s) { category = it }
-                    else IconGrid(index.search(emptyList(), emptyList(), Int.MAX_VALUE, listOf(openPack!!)).matches.map { it.name }, current, onPick, s)
-                }
-
-                else -> {
-                    val offered = suggested.mapNotNull { index.resolve(it) }.distinct()
-                    if (offered.isNotEmpty()) {
-                        UI.Text(s.shared("tools_config_dialog_suggested_icons"), TextType.LABEL)
-                        IconGrid(offered, current, onPick, s)
-                    }
-                    if (source == null || source == IconIndex.LUCIDE) {
-                        UI.Text(s.shared("tools_config_dialog_categories"), TextType.LABEL)
-                        CategoryList(index.categories.filter { it.pack == IconIndex.LUCIDE }, s) { category = it }
-                    }
-                    // A line per pack, each kept apart: its own style, its own categories
-                    val packs = index.packs.filter { it.id != IconIndex.LUCIDE && (source == null || source == it.id) }
-                    if (packs.isNotEmpty()) UI.Text(s.shared("icon_packs_title"), TextType.LABEL)
-                    packs.forEach { pack ->
-                        UI.Button(type = ButtonType.DEFAULT, onClick = { openPack = pack.id }) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(UI.Space.XS),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(UI.Space.M)
-                            ) {
-                                index.icons.firstOrNull { it.pack == pack.id }?.let { UI.Icon(iconName = it.name, size = 24.dp) }
-                                Box(modifier = Modifier.weight(1f)) { UI.Text(pack.name, TextType.BODY) }
-                                UI.Text(pack.count.toString(), TextType.CAPTION)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * A category's title: Lucide's from the strings system, translated like any other text; a pack's
- * as the pack names it, its id without the pack's prefix.
- */
-private fun categoryTitle(s: StringsContext, id: String): String =
-    if ('/' in id) id.substringAfter('/').replace('-', ' ').replaceFirstChar { it.uppercase() }
-    else s.shared("icon_category_${id.replace('-', '_')}")
-
-@Composable
-private fun CategoryList(
-    categories: List<IconIndex.Category>,
-    s: StringsContext,
-    onOpen: (String) -> Unit
-) {
-    categories.forEach { category ->
-        UI.Button(
-            type = ButtonType.DEFAULT,
-            onClick = { onOpen(category.id) }
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(UI.Space.XS),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(UI.Space.M)
-            ) {
-                if (category.icon.isNotEmpty()) UI.Icon(iconName = category.icon, size = 24.dp)
-                Box(modifier = Modifier.weight(1f)) {
-                    UI.Text(categoryTitle(s, category.id), TextType.BODY)
-                }
-                UI.Text(category.count.toString(), TextType.CAPTION)
-            }
-        }
-    }
-}
-
-@Composable
-private fun IconGrid(
-    names: List<String>,
-    current: String,
-    onPick: (String) -> Unit,
-    s: StringsContext
-) {
-    if (names.isEmpty()) {
-        UI.Text(s.shared("tools_config_dialog_no_result"), TextType.CAPTION)
-        return
-    }
-    // As many icons on a row as hold with a name of eight letters (ChoiceGrid)
-    ChoiceGrid(names, sample = ICON_SAMPLE) { name ->
-        UI.Button(
-            type = if (current == name) ButtonType.PRIMARY else ButtonType.DEFAULT,
-            // The smallest padding a text button has: the name needs the width
-            size = Size.S,
-            onClick = { onPick(name) }
-        ) {
-            Column(
-                modifier = Modifier.heightIn(min = 64.dp).padding(UI.Space.XS),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                UI.Icon(iconName = name, size = 28.dp)
-                UI.Text(
-                    text = name.substringAfter('/'),
-                    type = TextType.CAPTION,
-                    textAlign = TextAlign.Center
-                )
-            }
+            IconBrowser(index, place, current, suggested = suggested, onIcon = onPick)
         }
     }
 }
