@@ -144,26 +144,6 @@ class IconPacks(private val root: File) {
         write(packId, json, text, copyFrom = File(root, packId)) { }
     }
 
-    /**
-     * Deletes the packs 0.9.13 could write without being able to read them again (a pack.json copied
-     * with categories of another form), which no icon of the app can name: their import was refused,
-     * they never entered the vocabulary. Only a pack.json read whole and not in the form of a pack
-     * counts; a file that cannot be read is an error, never a deletion. To be removed with the
-     * version after 0.9.14.
-     *
-     * @return The ids of the packs deleted
-     */
-    fun deleteUnreadable(): List<String> = folders().mapNotNull { dir ->
-        val json = File(dir, PACK_JSON).takeIf { it.exists() }?.readText(Charsets.UTF_8) ?: return@mapNotNull null
-        try {
-            IconIndex.parse(json)
-            null
-        } catch (e: JSONException) {
-            check(dir.deleteRecursively()) { "The pack ${dir.name} could not be deleted" }
-            dir.name
-        }
-    }
-
     private fun folders(): List<File> = root.listFiles { f -> f.isDirectory && !f.name.endsWith(PART) }.orEmpty().toList()
 
     /** A category as IconIndex.parse reads it: an object with its id. */

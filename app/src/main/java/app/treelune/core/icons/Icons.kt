@@ -33,18 +33,7 @@ object Icons {
     private val images = LruCache<String, IconImage>(512)
 
     /** The packs the user imported, in the app's files. */
-    fun packs(context: Context): IconPacks = IconPacks(java.io.File(context.applicationContext.filesDir, PACKS)).also { packs ->
-        // Once per launch, before any pack is read, whoever reads it first: a screen or a backup
-        synchronized(this) {
-            if (!cleaned) {
-                packs.deleteUnreadable().forEach { LogManager.service("Icon pack $it deleted: its pack.json does not read, its import had been refused", "WARN") }
-                cleaned = true
-            }
-        }
-    }
-
-    /** Whether the unreadable packs of 0.9.13 were deleted (IconPacks.deleteUnreadable); to be removed with it. */
-    private var cleaned = false
+    fun packs(context: Context): IconPacks = IconPacks(java.io.File(context.applicationContext.filesDir, PACKS))
 
     /** The icon vocabulary: Lucide, then each pack imported. */
     fun index(context: Context): IconIndex =

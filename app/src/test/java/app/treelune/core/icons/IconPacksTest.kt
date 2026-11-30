@@ -95,28 +95,6 @@ class IconPacksTest {
     }
 
     @Test
-    fun aPackOf0913_unreadableByItsCategories_isDeleted_theOthersUntouched_itsIdFree() {
-        val root = folder.newFolder("old")
-        val store = IconPacks(root)
-        store.import(mapOf("pack.json" to """{"id": "sound", "icons": [{"name": "a", "categories": ["x"]}], "categories": [{"id": "x", "icon": "a"}]}""", "a.svg" to line), null, false) { it }
-        // Icons naming a category the pack does not declare still read: nothing to delete
-        store.import(mapOf("pack.json" to """{"id": "loose", "icons": [{"name": "a", "categories": ["y"]}]}""", "a.svg" to line), null, false) { it }
-        val before = File(root, "sound/pack.json").readText()
-        // As 0.9.13 left them: words, or words among objects
-        for (categories in listOf("""["nature", "shapes"]""", """["nature", {"id": "sea", "icon": "b"}]""")) {
-            store.import(mapOf("pack.json" to """{"id": "ile"}""", "b.svg" to line), null, false) { it }
-            val broken = File(root, "ile/pack.json")
-            broken.writeText(org.json.JSONObject(broken.readText()).put("categories", org.json.JSONArray(categories)).toString())
-            assertThrows(org.json.JSONException::class.java) { store.all() }
-            assertEquals(listOf("ile"), store.deleteUnreadable())
-            assertFalse(File(root, "ile").exists())
-            assertEquals(setOf("sound", "loose"), store.all().map { it.packs.single().id }.toSet())
-            assertTrue(store.deleteUnreadable().isEmpty())
-        }
-        assertEquals(before, File(root, "sound/pack.json").readText())
-    }
-
-    @Test
     fun anImportOfAnIdTaken_saysWhich_andReplacesItOnceAsked() {
         val store = packs()
         val files = mapOf("pack.json" to """{"id": "ile"}""", "a.svg" to line)
