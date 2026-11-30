@@ -119,7 +119,7 @@ fun PathScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureCl
     }
 
     val run = read as? PathShown.Run
-    window?.let { id -> run?.let { StageWindow(toolInstanceId, id, onOpen = { window = it }, onClose = { window = null }) } }
+    window?.let { id -> run?.let { StageDialog(toolInstanceId, id, onOpen = { window = it }, onClose = { window = null }) } }
     if (listing && run != null) RunsDialog(toolInstanceId, run, onShow = { runId = it; planning = false; listing = false }, onNew = { listing = false; preparing = true }, onClose = { listing = false })
     (run?.path ?: (read as? PathShown.NoRun)?.path)?.let { path ->
         // Made, it opens on its plan

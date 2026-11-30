@@ -96,7 +96,7 @@ private suspend fun window(context: android.content.Context, toolId: String, sta
  * @param onOpen Opens another stage's window in its place
  */
 @Composable
-internal fun StageWindow(toolInstanceId: String, stageId: String, onOpen: (String) -> Unit, onClose: () -> Unit) = key(stageId) {
+internal fun StageDialog(toolInstanceId: String, stageId: String, onOpen: (String) -> Unit, onClose: () -> Unit) = key(stageId) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(tool = PathRows.TOOLTYPE, context = context) }
     val writer = rememberPathWriter(toolInstanceId)
