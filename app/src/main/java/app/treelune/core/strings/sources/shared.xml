@@ -355,7 +355,7 @@
     <string name="ai_condition_write_datetime">an ISO 8601 date-time with its offset, \"2026-09-15T08:00:00+02:00\", or a relative date</string>
     <string name="ai_error_period_unknown_type">Unknown period type: %1$s. Accepted types: %2$s</string>
     <string name="error_relative_date_invalid">Unreadable relative date: %1$s. Expected: {"relative": {"unit": "DAY", "offset": -1, "edge": "START"}} (edge START or END; SAME, or {"at": "18:00"} by the DAY, to keep the place in the unit, MINUTE included), or {"relative": "NOW"}</string>
-    <string name="error_relative_date_from">The instant a relative date starts from must be in milliseconds, not %1$s: a date of a stage ({"self": …}) is written only in the rules of a Path.</string>
+    <string name="error_relative_date_from">The instant a relative date starts from must be in milliseconds, not %1$s: a date of a brick ({"self": …}) is written only in the rules of a Path.</string>
 
     <!-- AI Data Types - Enrichment descriptions -->
     <string name="ai_data_zone">zone data</string>
@@ -1627,7 +1627,7 @@
     <string name="variable_error_unknown_names">Unknown in the formula: %1$s. Known: %2$s.</string>
     <string name="variable_error_loop">A variable would read itself: %1$s.</string>
     <string name="variable_error_term">The term %1$s cannot be read.</string>
-    <string name="term_error_self">The term %1$s reads {"self": …}, a value of the element the context computes for, and none is here: only a Path\'s rules and its kinds\' readouts judge a stage.</string>
+    <string name="term_error_self">The term %1$s reads {"self": …}, a value of the element the context computes for, and none is here: only a Path\'s rules and its kinds\' readouts judge a brick.</string>
     <string name="term_error_variable_value">The term %1$s reads a variable without naming its value: {"variable": "&lt;id&gt;", "value": "&lt;key&gt;"}.</string>
     <string name="rows_reading_term">The filter on %1$s compares with a value to read: read here, its value must be written.</string>
     <string name="variable_error_constant_value">A constant needs a numeric "value".</string>
@@ -1929,7 +1929,7 @@
     <string name="reading_error_streak_while">A streak says its condition, while: what each element must meet for it to go on.</string>
     <string name="reading_error_while_alone">A while condition serves a streak alone (STREAK).</string>
     <string name="reading_error_streak_in_group">A grouped reading counts its streak over its groups: put STREAK in the groups\' reduction, with its condition.</string>
-    <string name="reading_error_streak_rows">A Path\'s rule counts no streak over its own stages.</string>
+    <string name="reading_error_streak_rows">A Path\'s rule counts no streak over its own bricks.</string>
     <string name="reading_error_streak_per_entry">A streak is not computed by a formula in each entry.</string>
     <string name="reduction_sum">Sum</string>
     <string name="reduction_average">Average</string>
@@ -3593,7 +3593,7 @@
     <string name="phrase_edit_condition">Edit the condition</string>
     <string name="phrase_constant_title">Change this value</string>
     <string name="term_error_self_unknown">The term %1$s reads %2$s, which the element does not have; it has: %3$s.</string>
-    <string name="term_schema_self">{\"self\": \"key\"}, a value of the element the context computes for, read on it each time (a Path\'s stage: its facts, its links with \"type\", its fields)</string>
+    <string name="term_schema_self">{\"self\": \"key\"}, a value of the element the context computes for, read on it each time (a Path\'s brick: its facts, its links with \"type\", its fields)</string>
     <string name="variable_term_self_value">Value</string>
     <string name="icon_refused_element">The icon holds a &lt;%1$s&gt;, which the app does not draw: an icon is a drawing of shapes in one ink.</string>
     <string name="icon_refused_transform">A &lt;%1$s&gt; of the icon is moved by a transform, which the app does not read: flatten it first (Inkscape, SVGO).</string>

@@ -355,7 +355,7 @@
     <string name="ai_condition_write_datetime">une date-heure ISO 8601 avec son décalage, \"2026-09-15T08:00:00+02:00\", ou une date relative</string>
     <string name="ai_error_period_unknown_type">Type de période inconnu : %1$s. Types acceptés : %2$s</string>
     <string name="error_relative_date_invalid">Date relative illisible : %1$s. Attendu : {"relative": {"unit": "DAY", "offset": -1, "edge": "START"}} (edge START ou END ; SAME, ou {"at": "18:00"} avec DAY, pour garder la place dans l\'unité, MINUTE comprise), ou {"relative": "NOW"}</string>
-    <string name="error_relative_date_from">L\'instant d\'où part une date relative s\'écrit en millisecondes, pas %1$s : une date d\'une étape ({"self": …}) ne s\'écrit que dans les règles d\'un Parcours.</string>
+    <string name="error_relative_date_from">L\'instant d\'où part une date relative s\'écrit en millisecondes, pas %1$s : une date d\'une brique ({"self": …}) ne s\'écrit que dans les règles d\'un Parcours.</string>
 
     <!-- AI Data Types - Enrichment descriptions -->
     <string name="ai_data_zone">données zone</string>
@@ -1627,7 +1627,7 @@
     <string name="variable_error_unknown_names">Inconnu dans la formule : %1$s. Connus : %2$s.</string>
     <string name="variable_error_loop">Une variable se lirait elle-même : %1$s.</string>
     <string name="variable_error_term">Le terme %1$s ne peut pas être lu.</string>
-    <string name="term_error_self">Le terme %1$s lit {"self": …}, une valeur de l\'élément pour lequel le contexte calcule, et il n\'y en a pas ici : seules les règles d\'un Parcours et les repères de ses sortes jugent une étape.</string>
+    <string name="term_error_self">Le terme %1$s lit {"self": …}, une valeur de l\'élément pour lequel le contexte calcule, et il n\'y en a pas ici : seules les règles d\'un Parcours et les repères de ses sortes jugent une brique.</string>
     <string name="term_error_variable_value">Le terme %1$s lit une variable sans nommer sa valeur : {"variable": "&lt;id&gt;", "value": "&lt;clé&gt;"}.</string>
     <string name="rows_reading_term">Le filtre sur %1$s compare à une valeur à lire : lu ici, sa valeur doit être écrite.</string>
     <string name="variable_error_constant_value">Une constante demande une "value" numérique.</string>
@@ -1929,7 +1929,7 @@
     <string name="reading_error_streak_while">Une série d\'affilée dit sa condition, while : ce que chaque élément doit remplir pour qu\'elle continue.</string>
     <string name="reading_error_while_alone">Une condition while ne sert qu\'à une série d\'affilée (STREAK).</string>
     <string name="reading_error_streak_in_group">Une lecture regroupée compte sa série sur ses groupes : mets STREAK dans la réduction des groupes, avec sa condition.</string>
-    <string name="reading_error_streak_rows">Une règle de Parcours ne compte pas de série d\'affilée sur ses propres étapes.</string>
+    <string name="reading_error_streak_rows">Une règle de Parcours ne compte pas de série d\'affilée sur ses propres briques.</string>
     <string name="reading_error_streak_per_entry">Une série d\'affilée ne se calcule pas par une formule dans chaque entrée.</string>
     <string name="reduction_sum">Somme</string>
     <string name="reduction_average">Moyenne</string>
@@ -3593,7 +3593,7 @@
     <string name="phrase_edit_condition">Modifier la condition</string>
     <string name="phrase_constant_title">Changer cette valeur</string>
     <string name="term_error_self_unknown">Le terme %1$s lit %2$s, que l\'élément n\'a pas ; il a : %3$s.</string>
-    <string name="term_schema_self">{\"self\": \"clé\"}, une valeur de l\'élément pour lequel le contexte calcule, lue sur lui à chaque fois (une étape d\'un Parcours : ses faits, ses liens avec \"type\", ses champs)</string>
+    <string name="term_schema_self">{\"self\": \"clé\"}, une valeur de l\'élément pour lequel le contexte calcule, lue sur lui à chaque fois (une brique d\'un Parcours : ses faits, ses liens avec \"type\", ses champs)</string>
     <string name="variable_term_self_value">Valeur</string>
     <string name="icon_refused_element">L\'icône contient un &lt;%1$s&gt;, que l\'app ne dessine pas : une icône est un dessin de formes d\'une seule encre.</string>
     <string name="icon_refused_transform">Un &lt;%1$s&gt; de l\'icône est déplacé par une transformation, que l\'app ne lit pas : aplatis-la d\'abord (Inkscape, SVGO).</string>
