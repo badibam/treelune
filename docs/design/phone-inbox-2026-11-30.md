@@ -24,7 +24,7 @@ Les retours arrivés après la 0.9.13, ceux de l'utilisateur et ceux d'un nouvel
 
 ## B. À discuter, puis coder
 
-11. **Le Parcours** — à discuter, ses points ensemble, en commençant par 11.1 dont d'autres dépendent :
+11. **Le Parcours** — en discussion, la refonte d'ensemble dans `docs/design/path-flow.md` ; les points d'origine :
     1. Deux modes, plan et usage, qui ne montrent pas la même chose : les boutons d'édition en mode plan seulement ; en mode usage, la vie du parcours (toucher une tuile ouvre le choix de l'état, ou « montrer les détails »). Une idée parmi d'autres, à explorer.
     2. Le plan ne s'édite qu'après le démarrage, sans doute avant le premier démarrage seulement : pas intuitif.
     3. Dans l'éditeur de plan, modifier la brique passe par le bouton d'édition en haut à droite, une mauvaise place : un bouton nommé, qui cite la brique, ou introduit par un libellé.
