@@ -132,7 +132,7 @@ private fun WithSelf(content: @Composable () -> Unit) {
             val text = Strings.`for`(tool = tooltype, context = context)
             val target = app.treelune.core.selection.Reference(app.treelune.core.selection.ReferenceKind.TOOL_INSTANCE, app.treelune.core.terms.Term.SELF_TOOL)
             app.treelune.core.ui.selectors.SelfTool(keys, app.treelune.core.views.Views.namesOf(tooltype).map { view ->
-                app.treelune.core.ui.selectors.SelfTool.View(view, text.tool("self_view_$view"), try { sources.targetFields(target, view) } catch (e: IllegalStateException) { emptyMap() })
+                app.treelune.core.ui.selectors.SelfTool.View(view, text.tool("self_view_$view"), try { sources.targetFields(target, view) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: IllegalStateException) { emptyMap() })
             })
         }
     }
