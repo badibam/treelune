@@ -130,7 +130,7 @@ fun IconPacksScreen(onBack: () -> Unit) {
         }
     }
     replacing?.let { (id, params) ->
-        UI.Dialog(type = DialogType.DANGER, onConfirm = {
+        UI.Dialog(type = DialogType.CONFIRM, onConfirm = {
             replacing = null
             scope.launch { run("import_pack", params + ("replace" to true))?.let { refused = refusedOf(it) } }
         }, onCancel = { replacing = null }) {
