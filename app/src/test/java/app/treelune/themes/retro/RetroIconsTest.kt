@@ -12,10 +12,14 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Covers the retro's pixelization at run time (RetroIcons), with Android's own drawing: any
  * icon laid in the box of 22, a pixel inked when the icon covers at least 45 % of it.
+ *
+ * Native graphics give this test a sandbox of its own, and a native library loads in one class
+ * loader only: it starts Android's plain Application, the app's opening the database, whose SQLite
+ * the other tests' sandbox already holds.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34])
+@Config(sdk = [34], application = android.app.Application::class)
 class RetroIconsTest {
 
     private fun icon(name: String, svg: String) = IconImage(name, IconShape.parse(svg) { it })
