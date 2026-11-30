@@ -621,6 +621,10 @@
     <string name="settings_phrase_filters">Filtres : %1$s</string>
     <string name="settings_phrase_between">et</string>
     <string name="settings_phrase_unreadable">Illisible</string>
+    <string name="dialog_leave_title">Fermer sans enregistrer ?</string>
+    <string name="dialog_leave_text">Ce que tu as saisi sera perdu.</string>
+    <string name="dialog_leave_confirm">Fermer</string>
+    <string name="dialog_leave_stay">Revenir</string>
     <string name="settings_leave_unsaved">Quitter sans enregistrer ? Tes changements seront perdus.</string>
     <string name="field_label_inline">%1$s :</string>
     <string name="tag_color_red">Rouge</string>
@@ -2333,6 +2337,7 @@
     <string name="dialog_edit_group">Modifier le groupe</string>
     <string name="dialog_create_group">Créer un groupe</string>
     <string name="message_no_zone_groups">Aucun groupe de zones défini</string>
+    <string name="zone_group_add_zone">Ajouter une zone</string>
     <string name="message_no_zones_in_group">Aucune zone dans ce groupe</string>
     <string name="message_no_ungrouped_zones">Aucune zone hors groupe</string>
     <string name="dialog_add_tool_or_routine_title">Que veux-tu ajouter ?</string>

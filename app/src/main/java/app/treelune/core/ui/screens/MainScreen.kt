@@ -313,7 +313,7 @@ private fun PlaceScreen(place: Place, zones: ZonesState, demoInstalled: Boolean)
             is Place.IdentityText -> app.treelune.core.identities.ui.IdentityTextScreen(place, onName = { name(it) }, onBack = back, onGone = { Navigator.drop(place) })
             is Place.CreateZone -> {
                 name(s.shared("nav_new_zone"))
-                CreateZoneScreen(onCancel = back, onCreate = back)
+                CreateZoneScreen(group = place.group, onCancel = back, onCreate = back)
             }
             is Place.Zone -> {
                 name(zone!!.name)
@@ -623,7 +623,7 @@ private fun HomeScreenBody(zones: ZonesState) {
                     app.treelune.core.ui.components.GridHeaderButtons(zones.list.isNotEmpty(), gridEditor,
                         if (hiddenZones.isEmpty()) null else app.treelune.core.ui.components.HiddenTiles(showHidden,
                             hiddenZones.any { waiting.zone(it.id) || running.zone(it.id) }) { showHidden = !showHidden }
-                    ) { Navigator.push(Place.CreateZone) }
+                    ) { Navigator.push(Place.CreateZone(null)) }
                 },
                 // The Guide's book after the settings, marked while a tutorial waits
                 afterLeft = {
@@ -673,6 +673,8 @@ private fun HomeScreenBody(zones: ZonesState) {
                         // The readouts of its zones raised to its head, a hidden zone's too: hiding leaves its place at the head
                         groupHead = groupHead.filter { readout -> (shown + hidden).any { it.id == readout.zoneId } },
                         empty = s.shared(if (group != null) "message_no_zones_in_group" else "message_no_ungrouped_zones"),
+                        // While tiles are arranged, the empty group is only where one is dropped
+                        onAdd = if (group != null && !editing) ({ Navigator.push(Place.CreateZone(group)) }) else null,
                         piecesOf = piecesOf,
                         editor = gridEditor,
                         onZoneClick = { zone -> Navigator.push(Place.Zone(zone.id)) },
@@ -709,7 +711,7 @@ private fun HomeScreenBody(zones: ZonesState) {
  * A section of the home screen, [key] (Section.key) titled [title]: a zone group's, the ungrouped
  * one, or a hidden part; its [zones] on its grid, in edit mode while the page is, or [empty] when
  * it holds none, the readouts of [groupHead] raised to its head. Adding and organising are the
- * page header's (GridHeaderButtons).
+ * page header's (GridHeaderButtons), and adding [onAdd]'s too where it is empty.
  */
 @Composable
 private fun ZoneGroupSection(
@@ -718,6 +720,8 @@ private fun ZoneGroupSection(
     zones: List<Zone>,
     groupHead: List<app.treelune.core.readouts.ui.ReadoutRow>,
     empty: String,
+    /** Adds a zone to it, offered when it holds none; null where none is added. */
+    onAdd: (() -> Unit)? = null,
     /** The pieces a zone's tile lists, found among its own (ListedPiece). */
     piecesOf: (Zone) -> List<app.treelune.core.ui.components.ListedPiece>,
     editor: app.treelune.core.ui.components.GridEditor,
@@ -746,11 +750,12 @@ private fun ZoneGroupSection(
 
     if (zones.isEmpty()) {
         UI.Card(type = CardType.DEFAULT) {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(UI.Space.L),
-                contentAlignment = Alignment.Center
+                verticalArrangement = Arrangement.spacedBy(UI.Space.S),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 UI.Text(
                     text = empty,
@@ -758,6 +763,10 @@ private fun ZoneGroupSection(
                     fillMaxWidth = true,
                     textAlign = TextAlign.Center
                 )
+                if (onAdd != null) {
+                    val s = Strings.`for`(context = LocalContext.current)
+                    UI.Button(type = ButtonType.DEFAULT, onClick = onAdd) { UI.Text(s.shared("zone_group_add_zone"), TextType.LABEL) }
+                }
             }
         }
     } else {

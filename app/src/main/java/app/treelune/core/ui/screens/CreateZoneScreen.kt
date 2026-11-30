@@ -31,6 +31,8 @@ import org.json.JSONObject
 @Composable
 fun CreateZoneScreen(
     existingZone: Zone? = null,
+    /** The group a zone created is proposed in. */
+    group: String? = null,
     onCancel: () -> Unit,
     onCreate: (() -> Unit)? = null,
     onUpdate: (() -> Unit)? = null,
@@ -64,7 +66,7 @@ fun CreateZoneScreen(
                 zone.tile_pieces?.let { put(app.treelune.core.look.TilePieces.KEY, JSONArray(it)) }
                 put(app.treelune.core.look.TilePieces.ICONS, zone.tile_pieces_icons)
             }
-            existingZone?.group?.let { put("group", it) }
+            (existingZone?.group ?: group)?.let { put("group", it) }
         })
     }
 

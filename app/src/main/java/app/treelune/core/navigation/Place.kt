@@ -132,9 +132,10 @@ sealed class Place {
         }
     }
 
-    /** A zone to create, its group chosen in its form. */
-    object CreateZone : Place() {
+    /** A zone to create, in [group] unless its form chooses another. */
+    data class CreateZone(val group: String?) : Place() {
         override val kind = "zone_new"
+        override val parameters get() = listOf(group)
         override fun parent() = Home
     }
 
@@ -277,7 +278,7 @@ sealed class Place {
                 "ai_provider_kind" -> AIProviderKind
                 "ai_provider" -> AIProvider(p(1), p(2), p(3))
                 "api" -> Api(p(1), p(2))
-                "zone_new" -> CreateZone
+                "zone_new" -> CreateZone(p(1))
                 "zone" -> Zone(r(1))
                 "zone_config" -> ZoneConfig(r(1))
                 "tool" -> Tool(r(1), r(2))
