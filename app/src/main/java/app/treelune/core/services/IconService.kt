@@ -18,7 +18,8 @@ import org.json.JSONObject
  *   pack, so a search too wide to list says where to narrow it.
  * - packs: each pack, Lucide first: its id, name, credit, count, restyle and pixel grid.
  * - import_pack: a pack made of `uris` (a .zip, or SVGs chosen together), named `name` when its
- *   pack.json does not; an id the app has refused unless `replace`. Says each file refused.
+ *   pack.json does not; an id the app has refused unless `replace`, the refusal giving it
+ *   (`existing_pack`). Says each file refused.
  * - rename_pack, set_restyle, add_icons, remove_icon, delete_pack: a pack changed by hand.
  * - uses: what employs `icon_name`, or any icon of `pack_id`, by kind and name: what a deletion
  *   says first.
@@ -37,14 +38,14 @@ class IconService(private val context: Context) : ExecutableService {
             "search" -> search(params)
             "packs" -> OperationResult.success(mapOf("packs" to Icons.index(context).packs.map { packMap(it) }))
             "import_pack" -> importPack(params)
-            "rename_pack" -> write { Icons.packs(context).rename(packId(params), params.getString("name")) { s.shared(it) } }
-            "set_restyle" -> write { Icons.packs(context).setRestyle(packId(params), params.getBoolean("restyle")) { s.shared(it) } }
-            "add_icons" -> write(mapOf("refused" to Icons.packs(context).addIcons(packId(params), read(params)) { s.shared(it) }.map { refusalMap(it) })) { }
+            "rename_pack" -> write { Icons.packs(context).rename(packId(params), params.getString("name")) { s.shared(it) }; emptyMap() }
+            "set_restyle" -> write { Icons.packs(context).setRestyle(packId(params), params.getBoolean("restyle")) { s.shared(it) }; emptyMap() }
+            "add_icons" -> write { mapOf("refused" to Icons.packs(context).addIcons(packId(params), read(params)) { s.shared(it) }.map { refusalMap(it) }) }
             "remove_icon" -> {
                 val name = params.getString("icon_name")
-                write { Icons.packs(context).removeIcon(name.substringBefore('/'), name.substringAfter('/')) { s.shared(it) } }
+                write { Icons.packs(context).removeIcon(name.substringBefore('/'), name.substringAfter('/')) { s.shared(it) }; emptyMap() }
             }
-            "delete_pack" -> write { Icons.packs(context).delete(packId(params)) }
+            "delete_pack" -> write { Icons.packs(context).delete(packId(params)); emptyMap() }
             "uses" -> uses(params)
             else -> OperationResult.error(s.shared("service_error_unknown_operation").format(operation))
         }
@@ -117,15 +118,17 @@ class IconService(private val context: Context) : ExecutableService {
         val imported = Icons.packs(context).import(read(params), params.optString("name").takeIf { it.isNotBlank() }, params.optBoolean("replace")) { s.shared(it) }
         Icons.changed()
         OperationResult.success(mapOf("pack" to packMap(imported.pack), "refused" to imported.refused.map { refusalMap(it) }))
+    } catch (e: app.treelune.core.icons.IconPacks.Exists) {
+        OperationResult.error(e.message ?: s.shared("message_validation_error_simple"), mapOf("existing_pack" to e.id))
     } catch (e: IllegalArgumentException) {
         OperationResult.error(e.message ?: s.shared("message_validation_error_simple"))
     } catch (e: java.io.IOException) {
         OperationResult.error(e.message ?: s.shared("message_validation_error_simple"))
     }
 
-    /** A change of a pack, then the vocabulary read again; [data] what it returns. */
-    private fun write(data: Map<String, Any> = emptyMap(), change: () -> Unit): OperationResult = try {
-        change()
+    /** A change of a pack, then the vocabulary read again; what [change] gives is returned. */
+    private fun write(change: () -> Map<String, Any>): OperationResult = try {
+        val data = change()
         Icons.changed()
         OperationResult.success(data)
     } catch (e: IllegalArgumentException) {

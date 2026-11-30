@@ -1,6 +1,7 @@
 package app.treelune.core.icons
 
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 import java.util.zip.ZipInputStream
@@ -8,7 +9,8 @@ import java.util.zip.ZipInputStream
 /**
  * The packs of icons the user imported (docs/reference.md, « Icons »): each in its folder of
  * [root] named by its id, its SVGs and its pack.json, in the form of the built-in one
- * (assets/icons/lucide). Every write goes to a folder beside it, then swapped in whole, so an
+ * (assets/icons/lucide). Every write is read as the app will read it (IconIndex.parse) before a
+ * file of it is written, then goes to a folder beside the pack's, swapped in whole: a refused or
  * interrupted write leaves the pack as it was. Holds no Android type: [root] is given.
  */
 class IconPacks(private val root: File) {
@@ -20,7 +22,10 @@ class IconPacks(private val root: File) {
     data class Imported(val pack: IconIndex.Pack, val refused: List<Refusal>)
 
     /** Why a write of a pack is refused, in words. */
-    class Refused(message: String) : IllegalArgumentException(message)
+    open class Refused(message: String) : IllegalArgumentException(message)
+
+    /** An import refused because the app has the pack [id] already: it may be asked again with `replace`. */
+    class Exists(val id: String, message: String) : Refused(message)
 
     /** Every pack imported, by its id's order of creation (its folder's date), each as its pack.json says. */
     fun all(): List<IconIndex> = root.listFiles { f -> f.isDirectory && !f.name.endsWith(PART) }.orEmpty()
@@ -38,13 +43,13 @@ class IconPacks(private val root: File) {
      * restyled, any other not; without `pixel`, a pack whose icons are all whole pixels on their
      * view box is a pixel pack of that grid.
      *
-     * @throws Refused when nothing of it is an icon, or its id is taken
+     * @throws Refused when nothing of it is an icon, its pack.json does not read, or its id is taken ([Exists])
      */
     fun import(files: Map<String, String>, name: String?, replace: Boolean, text: (String) -> String): Imported {
-        val declared = files.entries.firstOrNull { it.key.substringAfterLast('/') == PACK_JSON }?.value?.let { JSONObject(it) }
+        val declared = files.entries.firstOrNull { it.key.substringAfterLast('/') == PACK_JSON }?.value?.let { declared(it, text) }
         val id = declared?.optString("id")?.let { keyOf(it) }?.takeIf { it.isNotEmpty() } ?: randomId()
         if (id == IconIndex.LUCIDE) throw Refused(text("icon_pack_error_lucide"))
-        if (File(root, id).exists() && !replace) throw Refused(text("icon_pack_error_exists").format(id))
+        if (File(root, id).exists() && !replace) throw Exists(id, text("icon_pack_error_exists").format(id))
         val described = declared?.optJSONArray("icons")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.associateBy { it.optString("name") } }.orEmpty()
         val read = mutableMapOf<String, Pair<String, IconShape>>()
         val refused = mutableListOf<Refusal>()
@@ -74,11 +79,10 @@ class IconPacks(private val root: File) {
                     .put("categories", meta?.optJSONArray("categories") ?: JSONArray())
             }))
             .put("categories", declared?.optJSONArray("categories") ?: JSONArray())
-        write(id) { dir ->
+        val written = write(id, index, text) { dir ->
             read.forEach { (iconName, svg) -> File(dir, "$iconName.svg").writeText(svg.first, Charsets.UTF_8) }
-            File(dir, PACK_JSON).writeText(index.toString(2), Charsets.UTF_8)
         }
-        return Imported(IconIndex.parse(index.toString()).packs.single(), refused)
+        return Imported(written.packs.single(), refused)
     }
 
     /** [packId] renamed [name]: its id, and so its icons' stored names, unchanged. */
@@ -93,10 +97,7 @@ class IconPacks(private val root: File) {
         val icons = json.getJSONArray("icons")
         val kept = JSONArray((0 until icons.length()).map { icons.getJSONObject(it) }.filter { it.optString("name") != name })
         if (kept.length() == 0) throw Refused(text("icon_pack_error_last"))
-        write(packId, copyFrom = File(root, packId)) { dir ->
-            File(dir, "$name.svg").delete()
-            File(dir, PACK_JSON).writeText(json.put("icons", kept).toString(2), Charsets.UTF_8)
-        }
+        write(packId, json.put("icons", kept), text, copyFrom = File(root, packId)) { dir -> File(dir, "$name.svg").delete() }
     }
 
     /** [files] added to [packId], an icon of a name it has replaced; the refused said. */
@@ -117,9 +118,11 @@ class IconPacks(private val root: File) {
                 refused += Refusal(file, e.message ?: "")
             }
         }
-        if (added.isNotEmpty()) write(packId, copyFrom = File(root, packId)) { dir ->
-            added.forEach { (iconName, svg) -> File(dir, "$iconName.svg").writeText(svg, Charsets.UTF_8) }
-            File(dir, PACK_JSON).writeText(json.put("icons", JSONArray(byName.keys.sorted().map { byName.getValue(it) })).toString(2), Charsets.UTF_8)
+        if (added.isNotEmpty()) {
+            json.put("icons", JSONArray(byName.keys.sorted().map { byName.getValue(it) }))
+            write(packId, json, text, copyFrom = File(root, packId)) { dir ->
+                added.forEach { (iconName, svg) -> File(dir, "$iconName.svg").writeText(svg, Charsets.UTF_8) }
+            }
         }
         return refused
     }
@@ -138,19 +141,37 @@ class IconPacks(private val root: File) {
 
     private fun edit(packId: String, text: (String) -> String, change: (JSONObject) -> Unit) {
         val json = read(packId, text).also(change)
-        write(packId, copyFrom = File(root, packId)) { File(it, PACK_JSON).writeText(json.toString(2), Charsets.UTF_8) }
+        write(packId, json, text, copyFrom = File(root, packId)) { }
     }
 
-    /** [packId]'s folder written beside it by [fill] (from a copy of [copyFrom]), then swapped in whole. */
-    private fun write(packId: String, copyFrom: File? = null, fill: (File) -> Unit) {
+    /** A pack.json as the one importing wrote it. @throws Refused when it is not JSON, or its categories are not of their form */
+    private fun declared(json: String, text: (String) -> String): JSONObject {
+        val root = try { JSONObject(json) } catch (e: JSONException) { throw Refused(text("icon_pack_error_json").format(e.message)) }
+        val categories = root.opt("categories") ?: return root
+        val wellFormed = categories is JSONArray && (0 until categories.length()).all { categories.optJSONObject(it)?.optString("id").orEmpty().isNotEmpty() }
+        if (!wellFormed) throw Refused(text("icon_pack_error_categories"))
+        return root
+    }
+
+    /**
+     * [packId]'s folder written beside it by [fill] (from a copy of [copyFrom]) with [index] as its
+     * pack.json, then swapped in whole; what [index] reads as.
+     *
+     * @throws Refused when [index] does not read, nothing written
+     */
+    private fun write(packId: String, index: JSONObject, text: (String) -> String, copyFrom: File? = null, fill: (File) -> Unit): IconIndex {
+        val json = index.toString(2)
+        val read = try { IconIndex.parse(json) } catch (e: JSONException) { throw Refused(text("icon_pack_error_json").format(e.message)) }
         root.mkdirs()
         val partial = File(root, "$packId$PART")
         partial.deleteRecursively()
         if (copyFrom != null && copyFrom.exists()) copyFrom.copyRecursively(partial) else partial.mkdirs()
         fill(partial)
+        File(partial, PACK_JSON).writeText(json, Charsets.UTF_8)
         val target = File(root, packId)
         target.deleteRecursively()
         check(partial.renameTo(target)) { "The pack $packId could not be swapped in" }
+        return read
     }
 
     companion object {

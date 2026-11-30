@@ -77,6 +77,34 @@ class IconPacksTest {
     }
 
     @Test
+    fun aRefusedImport_writesNothing_andLeavesThePacksAsTheyWere() {
+        val store = packs()
+        store.import(mapOf("pack.json" to """{"id": "kept"}""", "a.svg" to line), null, false) { it }
+        fun refusal(packJson: String, replace: Boolean = false) =
+            assertThrows(IconPacks.Refused::class.java) { store.import(mapOf("pack.json" to packJson, "a.svg" to line), null, replace) { it } }.message
+        // Categories as words rather than objects
+        assertEquals("icon_pack_error_categories", refusal("""{"id": "ile", "categories": ["nature", "buildings"]}"""))
+        assertEquals("icon_pack_error_categories", refusal("""{"id": "ile", "categories": "nature"}"""))
+        assertEquals("icon_pack_error_json", refusal("not json"))
+        // A pack of the app's, replaced by one that does not read, stays
+        assertEquals("icon_pack_error_categories", refusal("""{"id": "kept", "categories": ["nature"]}""", replace = true))
+        assertEquals(listOf("kept"), store.all().map { it.packs.single().id })
+        assertEquals(listOf("a"), store.all().single().icons.map { it.name })
+        // Nothing of the refused ones stands in the way of the corrected file
+        assertEquals("ile", store.import(mapOf("pack.json" to """{"id": "ile", "categories": [{"id": "nature", "icon": "a"}]}""", "a.svg" to line), null, false) { it }.pack.id)
+    }
+
+    @Test
+    fun anImportOfAnIdTaken_saysWhich_andReplacesItOnceAsked() {
+        val store = packs()
+        val files = mapOf("pack.json" to """{"id": "ile"}""", "a.svg" to line)
+        store.import(files, null, false) { it }
+        assertEquals("ile", assertThrows(IconPacks.Exists::class.java) { store.import(files, null, false) { it } }.id)
+        store.import(mapOf("pack.json" to """{"id": "ile"}""", "b.svg" to line), null, true) { it }
+        assertEquals(listOf("b"), store.all().single().icons.map { it.name })
+    }
+
+    @Test
     fun anIconRemoved_renamed_restyled_added_andTheLastOneKept() {
         val store = packs()
         val id = store.import(mapOf("a.svg" to line, "b.svg" to line), "P", false) { it }.pack.id

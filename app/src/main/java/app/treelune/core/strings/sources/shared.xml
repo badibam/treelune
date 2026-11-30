@@ -3593,6 +3593,10 @@
     <string name="icon_pack_error_lucide">“lucide” is the built-in pack\'s id: another pack cannot take it.</string>
     <string name="icon_pack_error_exists">A pack “%1$s” is already there: keep it, or replace it.</string>
     <string name="icon_pack_error_empty">Nothing in it is an icon the app reads.</string>
+    <string name="icon_pack_error_json">The pack.json cannot be read: %1$s</string>
+    <string name="icon_pack_error_categories">In the pack.json, “categories” must be a list of objects, each with its “id”: [{"id": "nature", "icon": "tree"}].</string>
+    <string name="icon_pack_replace_title">Replace the pack “%1$s”?</string>
+    <string name="icon_pack_replace_text">A pack with this id is already there. Its icons and its name will be replaced by those of the file.</string>
     <string name="icon_pack_error_name">An icon\'s file name gives no name: letters or digits are needed.</string>
     <string name="icon_pack_error_last">It is the pack\'s last icon: delete the pack instead.</string>
     <string name="icon_pack_error_unknown">There is no pack “%1$s”.</string>

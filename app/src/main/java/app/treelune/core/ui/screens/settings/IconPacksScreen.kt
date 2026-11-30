@@ -42,6 +42,8 @@ fun IconPacksScreen(onBack: () -> Unit) {
     var adding by remember { mutableStateOf<String?>(null) }
     // What an import or an addition refused, said once it is done
     var refused by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
+    // An import refused because its pack is already there: its id, and the import to ask again
+    var replacing by remember { mutableStateOf<Pair<String, Map<String, Any>>?>(null) }
     var renaming by remember { mutableStateOf<IconIndex.Pack?>(null) }
     var browsing by remember { mutableStateOf<IconIndex.Pack?>(null) }
     // A deletion asked: what it takes, the users said, and what deletes it
@@ -114,7 +116,28 @@ fun IconPacksScreen(onBack: () -> Unit) {
     picked?.let { uris ->
         NameDialog(s.shared("icon_pack_name"), "", s, onDismiss = { picked = null }) { name ->
             picked = null
-            scope.launch { run("import_pack", mapOf("uris" to uris, "name" to name))?.let { refused = refusedOf(it) } }
+            scope.launch {
+                val params = mapOf<String, Any>("uris" to uris, "name" to name)
+                val result = coordinator.processUserAction("icons.import_pack", params)
+                version++
+                val existing = result.data?.get("existing_pack") as? String
+                when {
+                    result.isSuccess -> refused = refusedOf(result.data)
+                    existing != null -> replacing = existing to params
+                    else -> UI.Toast(result.error ?: s.shared("error_operation_failed"), Duration.LONG)
+                }
+            }
+        }
+    }
+    replacing?.let { (id, params) ->
+        UI.Dialog(type = DialogType.DANGER, onConfirm = {
+            replacing = null
+            scope.launch { run("import_pack", params + ("replace" to true))?.let { refused = refusedOf(it) } }
+        }, onCancel = { replacing = null }) {
+            Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+                UI.Text(s.shared("icon_pack_replace_title").format(id), TextType.SUBTITLE)
+                UI.Text(s.shared("icon_pack_replace_text"), TextType.BODY)
+            }
         }
     }
     renaming?.let { pack ->

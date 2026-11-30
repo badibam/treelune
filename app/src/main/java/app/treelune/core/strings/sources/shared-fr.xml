@@ -3593,6 +3593,10 @@
     <string name="icon_pack_error_lucide">« lucide » est l\'identifiant du pack intégré : un autre pack ne peut pas le prendre.</string>
     <string name="icon_pack_error_exists">Un pack « %1$s » est déjà là : garde-le, ou remplace-le.</string>
     <string name="icon_pack_error_empty">Rien dedans n\'est une icône que l\'app lit.</string>
+    <string name="icon_pack_error_json">Le pack.json ne se lit pas : %1$s</string>
+    <string name="icon_pack_error_categories">Dans le pack.json, « categories » doit être une liste d\'objets, chacun avec son « id » : [{"id": "nature", "icon": "tree"}].</string>
+    <string name="icon_pack_replace_title">Remplacer le pack « %1$s » ?</string>
+    <string name="icon_pack_replace_text">Un pack de cet identifiant est déjà là. Ses icônes et son nom seront remplacés par ceux du fichier.</string>
     <string name="icon_pack_error_name">Le nom de fichier d\'une icône ne donne pas de nom : il faut des lettres ou des chiffres.</string>
     <string name="icon_pack_error_last">C\'est la dernière icône du pack : supprime plutôt le pack.</string>
     <string name="icon_pack_error_unknown">Il n\'y a pas de pack « %1$s ».</string>
