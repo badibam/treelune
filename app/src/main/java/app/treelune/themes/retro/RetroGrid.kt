@@ -53,6 +53,15 @@ class RetroGrid(
      */
     fun steady(count: Int): Dp = dp((count * CELL * base / scale.toFloat()).roundToInt().coerceAtLeast(1))
 
+    /**
+     * The page's margin on each side of a screen [screenWidthPx] wide, in screen pixels: what is
+     * left of it once the page is cut in whole cells, two drawing pixels at least.
+     */
+    fun edgePx(screenWidthPx: Int): Int {
+        val columns = ((screenWidthPx - 2 * px(EDGE_MIN)) / cellPx).coerceAtLeast(0)
+        return (screenWidthPx - columns * cellPx) / 2
+    }
+
     /** The cell, in screen pixels. */
     val cellPx: Int get() = px(CELL)
 
@@ -107,6 +116,9 @@ class RetroGrid(
 
         /** Between two rows of the tile grid, in drawing pixels (RetroTheme.gridRowGapPx). */
         const val ROW_GAP = 10
+
+        /** The least a page leaves on each side of the screen, in drawing pixels. */
+        const val EDGE_MIN = 2
 
         /** An icon's box, the register's second size: two cells. */
         const val ICON = 22

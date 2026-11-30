@@ -9,7 +9,7 @@ A guide to the UI patterns and components, to keep things consistent and simple.
 **Business**: specialised components (ZoneCard, ToolCard)
 
 ### Standard layout
-A Column with fillMaxWidth, vertical padding `UI.Space.L` and automatic spacing between elements. A screen sets no margin on the sides: the edge margin (`UI.Space.EDGE`, the smallest the theme allows, 1 cell in retro, 8 dp elsewhere) is given once by `MainScreen` around the place shown, and it is also that of a floating window (`FloatingDialog`).
+A Column with fillMaxWidth, vertical padding `UI.Space.L` and automatic spacing between elements. A screen sets no margin on the sides: the edge margin (`UI.Space.EDGE`, the smallest the theme allows: in retro what is left of the width once the page is cut in whole cells, 8 dp and more elsewhere) is given once by `MainScreen` around the place shown, and it is also that of a floating window (`FloatingDialog`).
 
 ### Spacings
 A screen never writes a spacing in dp: it names it, `UI.Space.XS`, `S`, `M`, `L`, `XL` or `EDGE`, and the theme gives its size (`ThemeContract.spacing`) — 4, 8, 12, 16 and 24 dp for the default theme, whole cells for the retro theme. Spacings are the arguments of `padding()`, `Arrangement.spacedBy()` and `PaddingValues()`, the height or width of a `Spacer`, and a `spacing =` argument; `scripts/check_spacing.py` refuses a dp in these places, outside the themes' code. A size (of an icon, of a block) is not a spacing.

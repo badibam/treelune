@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
@@ -87,7 +86,7 @@ fun <T> GridLayout(items: List<T>, stored: List<Grid.Tile>, grows: List<Boolean>
     val rowCount = Grid.rowCount(tiles)
     val cells = if (edit != null) rowCount * Grid.COLUMNS else 0
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().reaching(CurrentTheme.current.gridReachPx()), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val cellPx = CurrentTheme.current.gridCellPx(constraints.maxWidth)
         val rowPx = CurrentTheme.current.gridRowPx(cellPx)
         val gap = CurrentTheme.current.gridColumnGapPx()
@@ -200,13 +199,6 @@ fun <T> GridLayout(items: List<T>, stored: List<Grid.Tile>, grows: List<Boolean>
 private const val HEADER_SAMPLE = "header_sample"
 private const val TILES = "tiles"
 
-/** Laid [reach] wider on each side than the room it is given, into the page's margin (ThemeContract.gridReachPx), its height its own. */
-private fun Modifier.reaching(reach: Int): Modifier = if (reach == 0) this else layout { measurable, constraints ->
-    val wide = constraints.maxWidth + 2 * reach
-    val placeable = measurable.measure(constraints.copy(minWidth = wide, maxWidth = wide))
-    layout(constraints.maxWidth, placeable.height) { placeable.place(-reach, 0) }
-}
-
 /**
  * [content] as wide as a grid of tiles in the same width and centred as it is: the cards set under
  * a zone's grid (its variables, its routines) keep to the tiles' edges. A theme on whole pixels
@@ -214,7 +206,7 @@ private fun Modifier.reaching(reach: Int): Modifier = if (reach == 0) this else 
  */
 @Composable
 fun GridWide(content: @Composable () -> Unit) {
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().reaching(CurrentTheme.current.gridReachPx())) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val cellPx = CurrentTheme.current.gridCellPx(constraints.maxWidth)
         val gap = CurrentTheme.current.gridColumnGapPx()
         val width = (Grid.COLUMNS * cellPx + (Grid.COLUMNS - 1) * gap).coerceAtMost(constraints.maxWidth)

@@ -183,14 +183,6 @@ object RetroTheme : ThemeContract {
     @Composable
     override fun gridRowGapPx(): Int = retroGrid().px(RetroGrid.ROW_GAP)
 
-    /**
-     * The page's margin, a cell: four tiles of whole cells and their three gaps rarely fill the
-     * page's width, the cells left over going to the sides; counted on the screen's whole cells,
-     * the grid gets a cell more per tile where they fit.
-     */
-    @Composable
-    override fun gridReachPx(): Int = with(LocalDensity.current) { spacing(Spacing.EDGE).roundToPx() }
-
     override fun sound(signal: UISignal): Int? = when (signal) {
         UISignal.CONFIRM -> R.raw.retro_confirm
         UISignal.ENTER -> R.raw.retro_enter
@@ -222,15 +214,24 @@ object RetroTheme : ThemeContract {
         androidx.compose.foundation.layout.PaddingValues(end = grid.dp(RetroGrid.CELL - RetroGrid.BORDER), bottom = grid.dp(RetroGrid.CELL - RetroGrid.BORDER))
     }
 
-    /** Every space a whole number of cells: the three small ones and the page's edge one cell, then two, then three. */
+    /**
+     * Every space a whole number of cells: the three small ones one cell, then two, then three.
+     * The page's edge is what is left of the screen's width once the page is cut in whole cells.
+     */
     @Composable
-    override fun spacing(spacing: Spacing): Dp = retroGrid().steady(
-        when (spacing) {
-            Spacing.XS, Spacing.S, Spacing.M, Spacing.EDGE -> 1
-            Spacing.L -> 2
-            Spacing.XL -> 3
-        }
-    )
+    override fun spacing(spacing: Spacing): Dp = when (spacing) {
+        Spacing.XS, Spacing.S, Spacing.M -> retroGrid().steady(1)
+        Spacing.L -> retroGrid().steady(2)
+        Spacing.XL -> retroGrid().steady(3)
+        Spacing.EDGE -> with(LocalDensity.current) { retroGrid().edgePx(screenWidthPx()).toDp() }
+    }
+
+    /** The screen's width, in screen pixels; read with the configuration, so that a rotation reads it again. */
+    @Composable
+    private fun screenWidthPx(): Int {
+        androidx.compose.ui.platform.LocalConfiguration.current
+        return LocalContext.current.resources.displayMetrics.widthPixels
+    }
 
     // =====================================
     // INTERACTIVE
@@ -607,9 +608,8 @@ object RetroTheme : ThemeContract {
         val grid = retroGrid()
         val density = LocalDensity.current
         // The tile's icon as GridLayout and UI.TileIcon size it, on a page's width: a readout may stand outside any grid
-        val screenWidth = Dp(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.toFloat())
-        val edge = spacing(Spacing.EDGE)
-        val pageWidth = with(density) { (screenWidth - edge * 2).roundToPx() } + 2 * gridReachPx()
+        val screenWidth = screenWidthPx()
+        val pageWidth = screenWidth - 2 * grid.edgePx(screenWidth)
         val row = gridRowPx(gridCellPx(pageWidth))
         val tileIconPx = (row - with(density) { tileFrame(TileSize.Icon).roundToPx() }) / 2f
         val zoneUnit = (tileIconPx / grid.px(RetroGrid.ICON)).roundToInt().coerceAtLeast(1) * grid.scale

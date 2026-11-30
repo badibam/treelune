@@ -4,7 +4,7 @@ Les retours arrivés après la 0.9.13, ceux de l'utilisateur et ceux d'un nouvel
 
 ## Reprise
 
-Où on en est le 2026-11-30 : le groupe A (1 à 10) est codé, le groupe B entièrement discuté et rien n'en est codé. Prochain geste : le 13 (le retro : `spacing(EDGE)`, `gridReachPx` et `SmallItemIcon` de `RetroTheme`, `reaching` de `GridLayout` et `GridWide`), puis 12, 15 et 11. La suite complète (`./run test`) n'a pas tourné : elle se lance une fois tout codé.
+Où on en est le 2026-11-30 : le groupe A (1 à 10) et le 13 sont codés. Prochain geste : 12, puis 15 et 11, en autonomie, sans téléphone (décidé le 2026-11-30). La suite complète (`./run test`) n'a pas tourné : elle se lance une fois tout codé.
 
 ## La méthode
 
@@ -42,7 +42,7 @@ L'ordre : 13, 12, 15, puis 11.
     9. Le résumé de la tuile, seulement s'il ne fait pas perdre de place ; autrement, une autre façon de dire ce statut, et de montrer l'état de la racine (arrière-plan à sa couleur, icône, libellé ou pastille au coin du schéma).
     10. Des textes courts qui décrivent mieux les champs de la config, dans le style de `docs/WRITING.md`, à valider avec l'utilisateur.
 12. **Les icônes** — décidé, à coder. Une entrée à elles dans Réglages, section « App ». Un seul navigateur pour l'écran et pour le sélecteur : une recherche en haut qui filtre tout, les packs, puis les catégories. Un toucher choisit dans le sélecteur ; sur l'écran, il ouvre l'icône (son nom, ce qui l'emploie, la supprimer si son pack est importé). La gestion d'un pack (renommer, ajouter, « Chaque thème le redessine », supprimer) est en tête du pack ouvert ; la page d'accueil est la liste des packs sous la recherche.
-13. **La marge de la page fournie par le thème** — décidé, à coder. Le thème la fournit déjà (`Spacing.EDGE`) : le débordement (`ThemeContract.gridReachPx`, `5cce0ca65`) est supprimé, et en retro la marge devient ce que laisse la page découpée en cellules entières, 2 pixels du dessin au moins, à ajuster sur le téléphone. Les autres thèmes ne changent pas.
+13. **La marge de la page fournie par le thème** — fait : le débordement (`gridReachPx`) supprimé, en retro la marge est ce que laisse la page découpée en cellules entières, 2 pixels du dessin au moins (`RetroGrid.edgePx`, `RetroEdgeTest`). À voir sur le téléphone, les 2 pixels à ajuster.
 14. **« Selon le contenu » comme taille par défaut d'une tuile** — écarté le 2026-11-30 : rien ne change.
 15. **Un fournisseur d'IA de repli** — décidé, à coder.
     - Réglages : sur un fournisseur, « Premier choix » et « Choix de repli », deux marques du même nom ; « Par défaut » disparaît. Aucun repli au départ. Supprimer le repli vide le réglage ; supprimer le premier choix demande toujours par qui le remplacer. Une routine dont le premier choix est supprimé est vidée (« Comme dans les Réglages ») et éteinte, comme aujourd'hui ; son choix de repli supprimé est seulement vidé (décidé le 2026-11-30).
