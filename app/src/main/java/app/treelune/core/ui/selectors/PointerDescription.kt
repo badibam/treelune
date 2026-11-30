@@ -52,11 +52,17 @@ object PointerDescription {
     }
 
     /** One filter: "Duration < 6 h", "Place is one of Home, Work", "Mood no answer". */
-    fun filter(filter: JSONObject, fields: Map<String, FieldDefinition>, s: StringsContext): String {
+    fun filter(filter: JSONObject, fields: Map<String, FieldDefinition>, s: StringsContext, self: app.treelune.core.terms.SelfTerms.SelfKeys? = null): String {
         val path = Conditions.fieldOf(filter) ?: ""
         val field = fields[path]
         val op = FilterOperator.of(filter.optString(Conditions.OP))
         val label = field?.displayName ?: path
+        // A value of the element judged, named as the screen names it
+        (filter.optJSONObject(Conditions.RIGHT))?.takeIf { it.has(app.treelune.core.terms.Term.SELF) }?.let { json ->
+            val term = app.treelune.core.terms.Term.Self(json.optString(app.treelune.core.terms.Term.SELF), json.optString(app.treelune.core.terms.Term.SELF_TYPE).takeIf { it.isNotEmpty() })
+            val name = self?.fieldOf(term)?.displayName ?: term.key
+            return "$label ${op?.let { operator(it, s) } ?: filter.optString(Conditions.OP)} ${listOfNotNull(self?.name, name).joinToString(" ${s.shared("settings_path_separator")} ")}"
+        }
         val right = Conditions.right(filter)
         if (field == null || op == null || right is Conditions.Right.NotWritten) return "$label ${filter.optString(Conditions.OP)} ${filter.opt(Conditions.RIGHT) ?: ""}".trim()
         val raw = (right as? Conditions.Right.Written)?.value
@@ -119,9 +125,9 @@ object PointerDescription {
     }
 
     /** What narrows the entries, in words: the period, then each condition, then the fields kept. */
-    fun narrowing(draft: SelectionDraft, fields: Map<String, FieldDefinition>, s: StringsContext): List<String> = buildList {
+    fun narrowing(draft: SelectionDraft, fields: Map<String, FieldDefinition>, s: StringsContext, self: app.treelune.core.terms.SelfTerms.SelfKeys? = null): List<String> = buildList {
         period(draft.period, s)?.let { add(it) }
-        for (i in 0 until draft.filters.length()) add(filter(draft.filters.getJSONObject(i), fields, s))
+        for (i in 0 until draft.filters.length()) add(filter(draft.filters.getJSONObject(i), fields, s, self))
         draft.fields?.let { kept -> add(s.shared("pointer_part_fields").format(fieldLabels(fields).let { labels -> kept.joinToString(", ") { labels[it] ?: it } })) }
     }
 

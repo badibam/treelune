@@ -62,10 +62,11 @@ fun ReadingPicker(reading: JSONObject, s: StringsContext, where: ReadingContext,
 
     // The stored selection, its tool and zone named as they are now; a tool deleted since starts over
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf<SelectionDraft?>(null) }
+    val own = LocalSelfTool.current
     LaunchedEffect(Unit) {
         if (draft != null) return@LaunchedEffect
         val stored = reading.optJSONObject("selection")?.takeIf { it.has("target") }?.let { EntrySelection.fromJson(it) { key -> s.shared(key) } }
-        draft = stored?.target?.id?.let { id -> if (stored.target.kind == ReferenceKind.VARIABLE) variablePath(id, context) else toolPath(id, context) }
+        draft = stored?.takeIf { it.target.id == app.treelune.core.terms.Term.SELF_TOOL }?.let { SelectionDraft.ofSelf(it.view, own?.view(it.view)?.label ?: "", it) } ?: stored?.target?.id?.let { id -> if (stored.target.kind == ReferenceKind.VARIABLE) variablePath(id, context) else toolPath(id, context) }
             ?.let { SelectionDraft.of(stored, it) } ?: SelectionDraft()
     }
     val current = draft ?: return UI.LoadingIndicator()
@@ -77,7 +78,7 @@ fun ReadingPicker(reading: JSONObject, s: StringsContext, where: ReadingContext,
         edit {
             put("selection", if (next.level in READ.kinds) next.selection().toJson() else JSONObject())
             // Another source's fields are not this one's, nor what no entry of them is worth
-            if (next.tool != current.tool || next.variable != current.variable) { remove("field"); remove(app.treelune.core.terms.Term.IF_NONE) }
+            if (next.tool?.id != current.tool?.id || next.view != current.view || next.variable != current.variable) { remove("field"); remove(app.treelune.core.terms.Term.IF_NONE) }
         }
     }, READ, fields, where.reference, offerFields = false, emptyPeriod = where.emptyPeriod, offerOrder = true)
 

@@ -280,6 +280,9 @@ fun rememberSourceFields(source: app.treelune.core.selection.Reference?, view: S
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     var fields by remember { mutableStateOf<Map<String, app.treelune.core.fields.FieldDefinition>>(emptyMap()) }
+    // The tool being configured: its views' fields come from the config being written
+    val own = LocalSelfTool.current
+    if (source?.id == app.treelune.core.terms.Term.SELF_TOOL) return own?.view(view)?.fields.orEmpty()
     LaunchedEffect(source, view) {
         fields = if (source == null) emptyMap() else try {
             app.treelune.core.fields.ToolFields.ofTarget(source, view, context, s)

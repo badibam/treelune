@@ -31,6 +31,15 @@ object ElementKeys {
         }
     }
 
+    /**
+     * Copies of [elements], each with its key: the one it has, or the one its name is to give it
+     * (complete), for an element not saved yet to be designated.
+     */
+    fun named(elements: List<JSONObject>): List<JSONObject> = elements.map { JSONObject(it.toString()) }.also { complete(it) }
+
+    /** Gives each of [elements] without a `key` one from its `name`, in place. */
+    fun complete(elements: List<JSONObject>) = complete(elements, "key") { keyOf("", it.optString("name")).ifEmpty { "k" } }
+
     /** The objects of [array], none when it is absent. */
     fun objects(array: org.json.JSONArray?): List<JSONObject> =
         if (array == null) emptyList() else (0 until array.length()).mapNotNull { array.optJSONObject(it) }

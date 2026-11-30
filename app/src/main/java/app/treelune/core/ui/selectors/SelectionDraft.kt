@@ -46,7 +46,10 @@ data class SelectionDraft(
     }
 
     /** Where the picker stands, for its browser. */
-    val path: ThingPath get() = ThingPath(zone, tool, entry, variable)
+    val path: ThingPath get() = if (isSelf) ThingPath() else ThingPath(zone, tool, entry, variable)
+
+    /** Whether it reads the tool being configured itself (SelfTool), which no zone leads to. */
+    val isSelf: Boolean get() = tool?.id == app.treelune.core.terms.Term.SELF_TOOL
 
     /** Whether the entries are narrowed, by a period or a condition. */
     val narrowed: Boolean get() = !period.isEmpty || filters.length() > 0
@@ -130,6 +133,17 @@ data class SelectionDraft(
             sort = json.optJSONArray("sort")?.let { app.treelune.core.fields.EntrySort.read(it) { key -> key } } ?: emptyList(),
             limit = json.optInt("limit", 0).takeIf { it > 0 },
             view = json.optString("view").takeIf { it.isNotEmpty() }
+        )
+
+        /** The tool being configured itself, by its [view]; a stored [selection] of it to edit again. */
+        fun ofSelf(view: String?, label: String, selection: EntrySelection? = null) = SelectionDraft(
+            tool = Named(app.treelune.core.terms.Term.SELF_TOOL, label),
+            period = selection?.period ?: EntryPeriod(),
+            filters = selection?.filters ?: JSONArray(),
+            fields = selection?.fields,
+            sort = selection?.sort ?: emptyList(),
+            limit = selection?.limit,
+            view = view
         )
 
         /** A stored [selection] to edit again, the places of [path] named as they are now. */

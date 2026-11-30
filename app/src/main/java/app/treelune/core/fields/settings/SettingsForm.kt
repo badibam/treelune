@@ -114,6 +114,31 @@ private fun rememberSelfKeys(): app.treelune.core.terms.SelfTerms.SelfKeys? {
     return keys
 }
 
+/**
+ * [content] with what its readings may read of the tool being configured itself (SelfTool), where
+ * the config computes for an element of its own: its views, their fields from the config as it is
+ * being written.
+ */
+@Composable
+private fun WithSelf(content: @Composable () -> Unit) {
+    val place = LocalPlace.current
+    val keys = rememberSelfKeys()
+    val tooltype = place?.tooltype
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var own by remember { mutableStateOf<app.treelune.core.ui.selectors.SelfTool?>(null) }
+    androidx.compose.runtime.LaunchedEffect(keys, tooltype, place?.root?.toString()) {
+        val sources = place?.conditions?.invoke(place.root)
+        own = if (keys == null || tooltype == null || sources == null) null else {
+            val text = Strings.`for`(tool = tooltype, context = context)
+            val target = app.treelune.core.selection.Reference(app.treelune.core.selection.ReferenceKind.TOOL_INSTANCE, app.treelune.core.terms.Term.SELF_TOOL)
+            app.treelune.core.ui.selectors.SelfTool(keys, app.treelune.core.views.Views.namesOf(tooltype).map { view ->
+                app.treelune.core.ui.selectors.SelfTool.View(view, text.tool("self_view_$view"), try { sources.targetFields(target, view) } catch (e: IllegalStateException) { emptyMap() })
+            })
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.selectors.LocalSelfTool provides own) { content() }
+}
+
 /** [content] drawn one step further into the config: a group's name, a list's name and a position. */
 @Composable
 private fun Into(vararg steps: Any, content: @Composable () -> Unit) {
@@ -147,12 +172,15 @@ internal sealed class Step {
     data class Element(val list: String, val index: Int) : Step()
     /** A setting edited on its own page (SettingPageEditor), by its name. */
     data class Setting(val name: String) : Step()
+    /** A section that is a page (SettingNode.Section.page), by its name: its settings are stored beside it. */
+    data class Section(val page: String) : Step()
 
     /** The keys and positions it goes through in the stored config. */
     val keys: List<Any> get() = when (this) {
         is Group -> listOf(name)
         is Element -> listOf(list, index)
         is Setting -> listOf(name)
+        is Section -> emptyList()
     }
 }
 
@@ -164,6 +192,7 @@ private val TrailSaver: androidx.compose.runtime.saveable.Saver<List<Step>, Stri
                 is Step.Group -> JSONObject().put("group", step.name)
                 is Step.Element -> JSONObject().put("list", step.list).put("index", step.index)
                 is Step.Setting -> JSONObject().put("setting", step.name)
+                is Step.Section -> JSONObject().put("section", step.page)
             }
         }).toString()
     },
@@ -174,6 +203,7 @@ private val TrailSaver: androidx.compose.runtime.saveable.Saver<List<Step>, Stri
             when {
                 step.has("group") -> Step.Group(step.getString("group"))
                 step.has("setting") -> Step.Setting(step.getString("setting"))
+                step.has("section") -> Step.Section(step.getString("section"))
                 else -> Step.Element(step.getString("list"), step.getInt("index"))
             }
         }
@@ -267,10 +297,14 @@ private fun pagesOf(nodes: List<SettingNode>, config: JSONObject, trail: List<St
             is Step.Element -> level.shown(current).filterIsInstance<SettingNode.ListOf>().firstOrNull { it.name == step.list }?.let { list ->
                 val element = current.optJSONArray(list.name)?.opt(step.index) as? JSONObject
                 val shape = list.item as? SettingNode.Item.Of
+                val designated = if (pages.isEmpty()) level.filterIsInstance<SettingNode.Section>().firstOrNull { it.element?.list == step.list && it.element.indexIn(current) == step.index } else null
                 if (element == null || shape == null) null
+                else if (designated != null) Page(designated.element!!.nodes, element, designated.label, backTo(designated.label))
                 else if (list.fieldDefinitions) fieldPage(shape.nodes, element, context)
-                else summaryText(list, shape.nodes, element, step.index, context).let { Page(shape.nodes, element, it, backTo(it)) }
+                else summaryText(list, shape.nodes, element, step.index, context).let { Page(shape.onScreen, element, it, backTo(it)) }
             }
+            is Step.Section -> level.filterIsInstance<SettingNode.Section>().firstOrNull { it.page == step.page }
+                ?.let { Page(it.nodes, current, it.label, backTo(it.label)) }
             // Owners attach editors at the top level only, so a setting's page is opened from the root
             is Step.Setting -> (editors[step.name] as? SettingPageEditor)?.takeIf { pages.isEmpty() }
                 ?.let { Page(emptyList(), current, it.label, backTo(it.label), step.name to it) }
@@ -585,11 +619,15 @@ private suspend fun brickPhrase(brick: JSONObject, context: Context): String {
     }
 }
 
+/** Whether [element] of this list is shown elsewhere (SettingNode.ListOf.hides), as the config's [root] says. */
+private fun SettingNode.ListOf.hidden(element: Any?, root: JSONObject): Boolean =
+    hides != null && (element as? JSONObject)?.optString("key")?.takeIf { it.isNotEmpty() }?.let { it == root.optString(hides) } == true
+
 /** The lists [config] holds where [nodes] describe it, those not empty, each with its number of elements. */
 private fun counts(nodes: List<SettingNode>, config: JSONObject, context: Context): List<String> {
     val s = Strings.`for`(context = context)
     return nodes.shown(config).filterIsInstance<SettingNode.ListOf>().mapNotNull { list ->
-        config.optJSONArray(list.name)?.length()?.takeIf { it > 0 }?.let { s.shared("settings_count").format(list.label, it) }
+        config.optJSONArray(list.name)?.let { a -> (0 until a.length()).count { !list.hidden(a.opt(it), config) } }?.takeIf { it > 0 }?.let { s.shared("settings_count").format(list.label, it) }
     }
 }
 
@@ -655,6 +693,8 @@ private fun NodeForm(
                 editor != null -> editor.Edit(stored) { set(name, it) }
                 // A field of the rows where the setting stands, chosen among them
                 node.rowField -> RowFieldChoice(node.definition.displayName, stored as? String, node.required) { set(name, it) }
+                // An element of a list of the config, chosen by its name among those there now
+                node.keyOf != null -> KeyChoice(node.definition.displayName, node.keyOf, stored as? String, node.required) { set(name, it) }
                 // A field of the tool the setting beside it designates, chosen among its fields
                 node.fieldOf != null -> ToolFieldChoice(node, config.opt(node.fieldOf), stored as? String, context) { set(name, it) }
                 // A value of the field this object defines, entered as that field: its type, and
@@ -758,8 +798,31 @@ private fun NodeForm(
             node.cases[chosen]?.let { NodesForm(it, level, config, onChange, context, editors) }
         }
 
-        is SettingNode.Section -> if (node.shownWith == null || node.shownWith.isChosenIn(config)) Titled(node.label) {
-            NodesForm(node.nodes, level, config, onChange, context, editors)
+        is SettingNode.Section -> if (node.shownWith == null || node.shownWith.isChosenIn(config)) {
+            val pages = LocalPages.current
+            val element = node.element
+            when {
+                element != null -> element.indexIn(config)?.let { index ->
+                    requireNotNull(pages) { "An element's page is opened from a SettingsForm" }
+                    val held = config.getJSONArray(element.list).getJSONObject(index)
+                    UI.Card(type = CardType.DEFAULT) {
+                        Into(element.list, index) {
+                            PageLine(
+                                title = { UI.Text(node.label, TextType.SUBTITLE) },
+                                summary = { held.optString("name").takeIf { it.isNotBlank() }?.let { UI.Text(it, TextType.BODY) } },
+                                nodes = element.nodes, config = held, context = context,
+                                onOpen = { pages.open(Step.Element(element.list, index)) }, trailing = {}
+                            )
+                        }
+                    }
+                }
+                node.page != null && pages != null -> UI.Card(type = CardType.DEFAULT) {
+                    PageLine(title = { UI.Text(node.label, TextType.SUBTITLE) }, summary = {}, nodes = node.nodes, config = config, context = context,
+                        onOpen = { pages.open(Step.Section(node.page)) }, trailing = {})
+                }
+                node.folded -> Folded(node.label) { NodesForm(node.nodes, level, config, onChange, context, editors) }
+                else -> Titled(node.label) { NodesForm(node.nodes, level, config, onChange, context, editors) }
+            }
         }
 
         // Put on each row: its sides are the row's fields or written values
@@ -776,7 +839,7 @@ private fun NodeForm(
                     s = Strings.`for`(context = context)
                 )
             }
-        } else {
+        } else WithSelf {
             // Its left side is the value entered beside it once that value has a type
             val entered = node.enteredField?.let { config.optJSONObject(it) }?.let { declared ->
                 app.treelune.core.fields.FieldType.entries.firstOrNull { it.name == declared.optString("type") }?.let { type ->
@@ -797,7 +860,7 @@ private fun NodeForm(
             }
         }
 
-        is SettingNode.Term -> {
+        is SettingNode.Term -> WithSelf {
             val s = Strings.`for`(context = context)
             Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
                 UI.Text(text = node.label, type = TextType.SUBTITLE)
@@ -817,13 +880,15 @@ private fun NodeForm(
         is SettingNode.Sort -> requireNotNull(editors[node.name]) { "The sort '${node.name}' is edited by the editor its screen gives (ToolConfigScreen)" }
             .Edit(config.optJSONArray(node.name)) { set(node.name, it) }
 
-        is SettingNode.Selection -> app.treelune.core.ui.selectors.SelectionSetting(
-            label = node.label,
-            selection = config.optJSONObject(node.name),
-            reference = node.reference,
-            onChange = { set(node.name, it) },
-            ordered = node.ordered
-        )
+        is SettingNode.Selection -> WithSelf {
+            app.treelune.core.ui.selectors.SelectionSetting(
+                label = node.label,
+                selection = config.optJSONObject(node.name),
+                reference = node.reference,
+                onChange = { set(node.name, it) },
+                ordered = node.ordered
+            )
+        }
 
         is SettingNode.Period -> {
             val s = Strings.`for`(context = context)
@@ -950,12 +1015,14 @@ private fun ListForm(
     // Positions, not elements, key the column: an edited element is a new object, and keying the
     // items by it would rebuild the field being typed in at every keystroke. Each position comes
     // with its element, so a move taken into account is a list of other content
+    val place = LocalPlace.current
+    val shown = values.withIndex().filter { !list.hidden(it.value, place?.root ?: holder) }
     UI.ReorderableColumn(
-        items = values.withIndex().toList(),
+        items = shown,
         key = { it.index },
         onMove = { from, to ->
             // An element keeps its open state where it lands
-            val order = values.indices.toMutableList().apply { add(to, removeAt(from)) }
+            val order = values.indices.toMutableList().apply { add(shown[to].index, removeAt(shown[from].index)) }
             open = order.indices.filter { order[it] in open }.toIntArray()
             origins?.moved(list.name, order)
             publish(order.map { values[it] })
@@ -977,6 +1044,9 @@ private fun ListForm(
                         holder.opt(shape.fieldOf), item.takeIf { it != JSONObject.NULL } as? String, context) { value ->
                         publish(values.toMutableList().also { it[index] = value ?: JSONObject.NULL })
                     }
+                    else if (shape.keyOf != null) KeyChoice(shape.definition.displayName, shape.keyOf, item.takeIf { it != JSONObject.NULL } as? String, required = true) { value ->
+                        publish(values.toMutableList().also { it[index] = value ?: JSONObject.NULL })
+                    }
                     else FieldInput(shape.definition, item.takeIf { it != JSONObject.NULL }, { value ->
                         publish(values.toMutableList().also { it[index] = value ?: JSONObject.NULL })
                     }, context)
@@ -993,7 +1063,7 @@ private fun ListForm(
                         PageLine(
                             title = null,
                             summary = { Summary(list.summary, shape.nodes, element, context) },
-                            nodes = shape.nodes,
+                            nodes = shape.onScreen,
                             config = element,
                             context = context,
                             onOpen = { pages.open(Step.Element(list.name, index)) },
@@ -1026,7 +1096,7 @@ private fun ListForm(
                     if (isOpen) {
                         Column(modifier = Modifier.padding(start = UI.Space.M, end = UI.Space.M, bottom = UI.Space.M)) {
                             Into(index) {
-                                NodesForm(shape.nodes, shape.nodes, element, { changed ->
+                                NodesForm(shape.onScreen, shape.onScreen, element, { changed ->
                                     publish(values.toMutableList().also { it[index] = changed })
                                 }, context, emptyMap())
                             }
@@ -1103,6 +1173,39 @@ private fun summaryText(list: SettingNode.ListOf, nodes: List<SettingNode>, elem
     }
     // Empty, it is named by its place: « Item 1 », the list's label read badly before a number (« Also starts when… 1 »)
     return shown.joinToString(" · ").ifEmpty { Strings.`for`(context = context).shared("settings_list_element").format(index + 1) }
+}
+
+/** A card with [label] as its title, closed until it is touched, over [content]. */
+@Composable
+private fun Folded(label: String, content: @Composable () -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    UI.Card(type = CardType.DEFAULT) {
+        Column(modifier = Modifier.padding(UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
+            Row(modifier = Modifier.clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.weight(1f)) { UI.Text(label, TextType.SUBTITLE) }
+                UI.Icon(if (open) "chevron-up" else "chevron-down", size = 20.dp)
+            }
+            if (open) content()
+        }
+    }
+}
+
+/** The choice of an element of a list of the config (SettingNode.KeyOf) by its name; one gone since shows its key. */
+@Composable
+private fun KeyChoice(label: String, keyOf: SettingNode.KeyOf, stored: String?, required: Boolean, onChange: (String?) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val root = requireNotNull(LocalPlace.current) { "An element of a list is chosen inside a SettingsForm" }.root
+    val offered = keyOf.offered(root)
+    // Two elements of one name are told apart by their keys
+    fun shown(key: String, name: String) = if (offered.count { it.second == name } > 1) "$name ($key)" else name
+    if (offered.isEmpty()) return UI.Text("$label — ${Strings.`for`(context = context).shared("setting_key_none")}", TextType.CAPTION)
+    UI.FormSelection(
+        label = label,
+        options = offered.map { (key, name) -> shown(key, name) },
+        selected = stored?.let { key -> offered.firstOrNull { it.first == key }?.let { shown(it.first, it.second) } ?: key } ?: "",
+        onSelect = { picked -> onChange(offered.firstOrNull { shown(it.first, it.second) == picked }?.first) },
+        required = required
+    )
 }
 
 /** A card with [label] as its title, over [content]; with [onRemove], a button removing what it holds. */

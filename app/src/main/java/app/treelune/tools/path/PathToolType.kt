@@ -96,22 +96,33 @@ object PathToolType : ToolTypeContract {
     private fun rule(context: Context, name: String, label: String) =
         SettingNode.Condition(name, label, reference = s(context).tool("reference_judged"), emptyPeriod = null)
 
-    override fun getConfigSettings(context: Context): List<SettingNode> {
+    /** The states of a kind, in order; [whole], those of the whole, which may close the run. */
+    private fun states(context: Context, whole: Boolean): SettingNode.Item.Of {
         val s = s(context)
         val shared = Strings.`for`(context = context)
-        val states = SettingNode.ListOf("states", s.tool("field_states"), SettingNode.Item.Of(listOf(
+        return SettingNode.Item.Of(listOf(
             key(context, s.tool("schema_state_key")),
             name(context, s.tool("schema_state_name")),
+            paint(context),
             SettingNode.Field(field("manual", s.tool("field_manual"), FieldType.BOOLEAN, s.tool("schema_manual"))),
             rule(context, "when", s.tool("field_when")),
-            SettingNode.Field(field("record", s.tool("field_record"), FieldType.BOOLEAN, s.tool("schema_record"))),
-            rule(context, "note_if", s.tool("field_note_if")),
-            SettingNode.Field(field("closes_run", s.tool("field_closes_run"), FieldType.BOOLEAN, s.tool("schema_closes_run"))),
-            paint(context),
-            // What the app says when a stage enters it
-            SettingNode.Field(field("notify", s.tool("field_notify"), FieldType.BOOLEAN, s.tool("schema_notify"))),
-            app.treelune.core.events.EventPoints.node { shared.shared(it) }
-        ), description = s.tool("schema_state")), summary = listOf("name"), description = s.tool("schema_states"))
+            SettingNode.Section(s.tool("section_advanced"), listOfNotNull(
+                SettingNode.Field(field("record", s.tool("field_record"), FieldType.BOOLEAN, s.tool("schema_record"))),
+                rule(context, "note_if", s.tool("field_note_if")),
+                SettingNode.Field(field("closes_run", s.tool("field_closes_run"), FieldType.BOOLEAN, s.tool("schema_closes_run"))).takeIf { whole },
+                // What the app says when a stage enters it
+                SettingNode.Field(field("notify", s.tool("field_notify"), FieldType.BOOLEAN, s.tool("schema_notify"))),
+                app.treelune.core.events.EventPoints.node { shared.shared(it) }
+            ), folded = true)
+        ), description = s.tool("schema_state"))
+    }
+
+    /** What a kind holds; [whole], the whole's, whose states may close the run. */
+    private fun kind(context: Context, whole: Boolean): List<SettingNode> {
+        val s = s(context)
+        val shared = Strings.`for`(context = context)
+        val definitions = app.treelune.core.fields.settings.FieldTypeSettings.definitionNodes({ shared.shared(it) })
+        val states = states(context, whole)
         val marks = SettingNode.ListOf("marks", s.tool("field_marks"), SettingNode.Item.Of(listOf(
             key(context, s.tool("schema_mark_key")),
             name(context, s.tool("schema_mark_name")),
@@ -123,10 +134,10 @@ object PathToolType : ToolTypeContract {
             rule(context, "on", s.tool("field_on")),
             SettingNode.Group("set", s.tool("field_set"), listOf(
                 SettingNode.Selection("stages", s.tool("field_set_stages"), reference = s.tool("reference_judged"), required = true, ordered = false),
-                SettingNode.Field(field("state", s.tool("field_set_state"), FieldType.TEXT, s.tool("schema_set_state"), short()), required = true)
+                SettingNode.Field(field("state", s.tool("field_set_state"), FieldType.TEXT, s.tool("schema_set_state"), short()), required = true,
+                    keyOf = SettingNode.KeyOf(listOf(PathGrammar.KINDS, "states")))
             ), required = true, description = s.tool("schema_set"))
         ), description = s.tool("schema_effect")), summary = listOf("label"), description = s.tool("schema_effects"))
-        val definitions = app.treelune.core.fields.settings.FieldTypeSettings.definitionNodes({ shared.shared(it) })
         // A readout computed on each stage of the kind, its values read with self: its short form and its gauge
         val readout = SettingNode.Group("readout", s.tool("field_readout"), listOf(
             SettingNode.ListOf(app.treelune.core.readouts.ReadoutSettings.VALUES, shared.shared("readout_values"), SettingNode.Item.Of(listOf(
@@ -139,22 +150,37 @@ object PathToolType : ToolTypeContract {
             SettingNode.Field(field(app.treelune.core.readouts.ReadoutSettings.GAUGE, shared.shared("readout_gauge"), FieldType.TEXT, shared.shared("readout_schema_gauge"), short()))
         ), description = s.tool("schema_readout"))
         return listOf(
+            key(context, s.tool("schema_kind_key")),
+            name(context, s.tool("schema_kind_name")),
+            SettingNode.Field(field("icon", s.tool("field_icon"), FieldType.TEXT, s.tool("schema_icon"), short()), icon = true),
+            SettingNode.ListOf("contains", s.tool("field_contains"), SettingNode.Item.Value(field("contains", s.tool("field_contains"), FieldType.TEXT, s.tool("schema_contains"), short()),
+                keyOf = SettingNode.KeyOf(listOf(PathGrammar.KINDS), without = PathGrammar.ROOT_KIND)), distinct = true, description = s.tool("schema_contains")),
+            SettingNode.ListOf("states", s.tool("field_states"), states, summary = listOf("name"), description = s.tool("schema_states")),
+            SettingNode.ListOf("plan_fields", s.tool("field_plan_fields"), SettingNode.Item.Of(definitions), fieldDefinitions = true,
+                summary = listOf("display_name", "type"), description = s.tool("schema_plan_fields")),
+            SettingNode.ListOf("fill_fields", s.tool("field_fill_fields"), SettingNode.Item.Of(definitions), fieldDefinitions = true,
+                summary = listOf("display_name", "type"), description = s.tool("schema_fill_fields")),
+            SettingNode.Section(s.tool("section_advanced"), listOf(
+                marks, effects, readout,
+                SettingNode.Field(field("layout", s.tool("field_layout"), FieldType.CHOICE, s.tool("schema_layout"), choice(listOf("graph", "parts")) { s.tool("layout_$it") }), default = "graph")
+            ), folded = true)
+        )
+    }
+
+    /**
+     * On screen, pages (docs/design/path-flow.md, « Les écrans », G): the whole, the kinds of
+     * stage, the link types, the runs. The whole is stored as a kind, named by `root_kind`.
+     */
+    override fun getConfigSettings(context: Context): List<SettingNode> {
+        val s = s(context)
+        val shared = Strings.`for`(context = context)
+        return listOf(
+            SettingNode.Section(s.tool("section_whole"), emptyList(), element = SettingNode.Element(PathGrammar.KINDS, PathGrammar.ROOT_KIND, kind(context, whole = true))),
             SettingNode.Section(s.tool("section_kinds"), listOf(
-                SettingNode.ListOf(PathGrammar.KINDS, s.tool("field_kinds"), SettingNode.Item.Of(listOf(
-                    key(context, s.tool("schema_kind_key")),
-                    name(context, s.tool("schema_kind_name")),
-                    SettingNode.Field(field("icon", s.tool("field_icon"), FieldType.TEXT, s.tool("schema_icon"), short()), icon = true),
-                    SettingNode.ListOf("contains", s.tool("field_contains"), SettingNode.Item.Value(field("contains", s.tool("field_contains"), FieldType.TEXT, s.tool("schema_contains"), short())),
-                        distinct = true, description = s.tool("schema_contains")),
-                    SettingNode.ListOf("plan_fields", s.tool("field_plan_fields"), SettingNode.Item.Of(definitions), fieldDefinitions = true,
-                        summary = listOf("display_name", "type"), description = s.tool("schema_plan_fields")),
-                    SettingNode.ListOf("fill_fields", s.tool("field_fill_fields"), SettingNode.Item.Of(definitions), fieldDefinitions = true,
-                        summary = listOf("display_name", "type"), description = s.tool("schema_fill_fields")),
-                    states, marks, effects, readout,
-                    SettingNode.Field(field("layout", s.tool("field_layout"), FieldType.CHOICE, s.tool("schema_layout"), choice(listOf("graph", "parts")) { s.tool("layout_$it") }), default = "graph")
-                ), description = s.tool("schema_kind")), required = true, minItems = 1, summary = listOf("name"), description = s.tool("schema_kinds")),
-                SettingNode.Field(field(PathGrammar.ROOT_KIND, s.tool("field_root_kind"), FieldType.TEXT, s.tool("schema_root_kind"), short()), required = true)
-            )),
+                SettingNode.ListOf(PathGrammar.KINDS, s.tool("field_kinds"), SettingNode.Item.Of(kind(context, whole = true), description = s.tool("schema_kind"), onScreen = kind(context, whole = false)),
+                    required = true, minItems = 1, summary = listOf("name"), description = s.tool("schema_kinds"), hides = PathGrammar.ROOT_KIND),
+                SettingNode.Field(field(PathGrammar.ROOT_KIND, s.tool("field_root_kind"), FieldType.TEXT, s.tool("schema_root_kind"), short()), required = true, systemWritten = true)
+            ), page = "kinds"),
             SettingNode.Section(s.tool("section_links"), listOf(
                 SettingNode.ListOf(PathGrammar.LINK_TYPES, s.tool("field_link_types"), SettingNode.Item.Of(listOf(
                     key(context, s.tool("schema_link_type_key")),
@@ -162,30 +188,69 @@ object PathToolType : ToolTypeContract {
                     SettingNode.Field(field("stroke", s.tool("field_stroke"), FieldType.CHOICE, s.tool("schema_stroke"), choice(app.treelune.core.drawing.diagram.DiagramLine.entries.map { it.key }) { s.tool("stroke_$it") }), default = app.treelune.core.drawing.diagram.DiagramLine.NORMAL.key),
                     color(context)
                 ), description = s.tool("schema_link_type")), summary = listOf("name"), description = s.tool("schema_link_types"))
-            )),
+            ), page = "links"),
             SettingNode.Section(s.tool("section_runs"), listOf(
                 SettingNode.Field(field(PathGrammar.OPENS, s.tool("field_opens"), FieldType.CHOICE, s.tool("schema_opens"),
                     choice(Opens.entries.map { it.key }) { s.tool("opens_$it") }), default = Opens.MANUAL.key),
-                SettingNode.Field(field(PathGrammar.LASTS, s.tool("field_lasts"), FieldType.DURATION, s.tool("schema_lasts"))),
+                SettingNode.Section(s.tool("section_scheduled"), listOf(
+                    app.treelune.core.fields.settings.ScheduleSettings.group(s.tool("field_schedule"), shared::shared)
+                ), shownWith = SettingNode.ShownWith(PathGrammar.OPENS, Opens.SCHEDULED.key)),
                 SettingNode.Field(field(PathGrammar.NEXT_PLAN, s.tool("field_next_plan"), FieldType.CHOICE, s.tool("schema_next_plan"),
                     choice(NextPlan.entries.map { it.key }) { s.tool("next_plan_$it") }), default = NextPlan.COPY.key),
+                SettingNode.Field(field(PathGrammar.LASTS, s.tool("field_lasts"), FieldType.DURATION, s.tool("schema_lasts"))),
                 SettingNode.Field(field(PathGrammar.CONFIRM, s.tool("field_confirm"), FieldType.BOOLEAN, s.tool("schema_confirm"))),
                 SettingNode.Field(field(PathGrammar.NOTIFY_VALIDATION, s.tool("field_notify_validation"), FieldType.BOOLEAN, s.tool("schema_notify_validation")))
-            )),
-            SettingNode.Section(s.tool("section_scheduled"), listOf(
-                app.treelune.core.fields.settings.ScheduleSettings.group(s.tool("field_schedule"), shared::shared)
-            ), shownWith = SettingNode.ShownWith(PathGrammar.OPENS, Opens.SCHEDULED.key))
+            ), page = "runs")
         )
     }
+
+    /** A new Path: the whole, called « Run », holding one kind, « Brick », noted done by hand. */
+    override fun newConfig(defaults: JSONObject, context: Context): JSONObject {
+        val s = s(context)
+        return JSONObject(defaults.toString())
+            .put(PathGrammar.ROOT_KIND, "run")
+            .put(PathGrammar.KINDS, JSONArray()
+                .put(JSONObject().put("key", "run").put("name", s.tool("new_whole")).put("contains", JSONArray().put("brick")))
+                .put(JSONObject().put("key", "brick").put("name", s.tool("new_kind")).put("states", JSONArray().put(JSONObject()
+                    .put("key", "done").put("name", s.tool("new_state")).put("manual", true)
+                    .put("paint", JSONObject().put("color", TagColor.GREEN.name).put("fill", "full"))))))
+    }
+
+    /** The lists whose elements others designate, each with its own keys. */
+    private fun keyed(config: JSONObject): List<List<JSONObject>> {
+        val kinds = ElementKeys.objects(config.optJSONArray(PathGrammar.KINDS))
+        return listOf(kinds, ElementKeys.objects(config.optJSONArray(PathGrammar.LINK_TYPES))) +
+            kinds.flatMap { listOf(ElementKeys.objects(it.optJSONArray("states")), ElementKeys.objects(it.optJSONArray("marks"))) }
+    }
+
+    /** A kind, a state, a mark or a link type designated somewhere keeps the key it was designated by. */
+    override fun settledDraft(config: JSONObject): JSONObject {
+        val settled = JSONObject(config.toString())
+        val designated = designations(settled)
+        keyed(settled).forEach { elements ->
+            val named = ElementKeys.named(elements)
+            elements.forEachIndexed { i, element ->
+                val key = named[i].optString("key")
+                if (element.optString("key").isEmpty() && element.optString("name").isNotBlank() && key in designated) element.put("key", key)
+            }
+        }
+        return settled
+    }
+
+    /** Every text of [json] that may be a key: all but what is written to be read. */
+    private fun designations(json: Any?): Set<String> = when (json) {
+        is JSONObject -> json.keys().asSequence().filter { it !in READ }.flatMap { designations(json.opt(it)) }.toSet()
+        is JSONArray -> (0 until json.length()).flatMap { designations(json.opt(it)) }.toSet()
+        is String -> setOf(json)
+        else -> emptySet()
+    }
+
+    private val READ = setOf("key", "name", "label", "display_name", "description", "icon", "icon_name")
 
     /** Kinds, states, marks and link types get their keys from their names, fixed from then on. */
     override fun completeConfig(config: JSONObject, previous: JSONObject?): JSONObject {
         val completed = JSONObject(config.toString())
-        fun keys(array: JSONArray?) = ElementKeys.complete(ElementKeys.objects(array), "key") { ElementKeys.keyOf("", it.optString("name")).ifEmpty { "k" } }
-        val kinds = completed.optJSONArray(PathGrammar.KINDS)
-        keys(kinds)
-        ElementKeys.objects(kinds).forEach { kind -> keys(kind.optJSONArray("states")); keys(kind.optJSONArray("marks")) }
-        keys(completed.optJSONArray(PathGrammar.LINK_TYPES))
+        keyed(completed).forEach { ElementKeys.complete(it) }
         return completed
     }
 

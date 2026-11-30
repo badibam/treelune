@@ -144,7 +144,7 @@ private fun VariableValuePicker(term: JSONObject, s: StringsContext, onChange: (
  * the name the screen gives it; none chosen yet, the first.
  */
 @Composable
-private fun SelfValuePicker(term: JSONObject, keys: app.treelune.core.terms.SelfTerms.SelfKeys, s: StringsContext, onChange: (JSONObject) -> Unit) {
+internal fun SelfValuePicker(term: JSONObject, keys: app.treelune.core.terms.SelfTerms.SelfKeys, s: StringsContext, onChange: (JSONObject) -> Unit) {
     if (keys.keys.isEmpty()) return
     val current = Term.Self(term.optString(SELF), term.optString(Term.SELF_TYPE).takeIf { it.isNotEmpty() })
     val chosen = keys.keys.firstOrNull { it.first == current } ?: keys.keys.first()

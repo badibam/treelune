@@ -78,7 +78,7 @@
     <string name="field_set_stages">Ces étapes</string>
     <string name="field_set_state">Passent à l\'état</string>
     <string name="schema_set_state">La clé de l\'état qu\'elles prennent.</string>
-    <string name="section_kinds">Les sortes d\'étape</string>
+    <string name="section_kinds">Sortes de briques</string>
     <string name="field_kinds">Sortes</string>
     <string name="schema_kinds">Les sortes d\'étape du Parcours, chacune avec ses champs et ses états.</string>
     <string name="schema_kind">Une sorte d\'étape, comme Mois, Semaine ou Séance.</string>
@@ -98,7 +98,7 @@
     <string name="layout_parts">En parties</string>
     <string name="field_root_kind">Sorte de la racine</string>
     <string name="schema_root_kind">La clé de la sorte de la racine, l\'étape qui est le passage lui-même.</string>
-    <string name="section_links">Les liens</string>
+    <string name="section_links">Types de lien</string>
     <string name="field_link_types">Types de lien</string>
     <string name="schema_link_types">Les types de lien entre étapes : une règle qui lit un type lui donne son sens.</string>
     <string name="schema_link_type">Un type de lien.</string>
@@ -110,7 +110,7 @@
     <string name="stroke_dotted">Pointillé</string>
     <string name="stroke_dashed">Tirets</string>
     <string name="stroke_thick">Épais</string>
-    <string name="section_runs">Les passages</string>
+    <string name="section_runs">Passages</string>
     <string name="field_confirm">Valider la fin</string>
     <string name="schema_confirm">À la fin d\'un passage, l\'état de la racine est proposé à valider au lieu d\'être figé.</string>
     <string name="field_stage_kind">Sorte</string>
@@ -328,4 +328,11 @@
     <string name="change_state">%1$s (%2$s → %3$s)</string>
     <string name="change_states">dans « %1$s », ces états changent : %2$s</string>
     <string name="change_closes">« %1$s » arrive à sa fin</string>
+    <string name="section_whole">L\'ensemble</string>
+    <string name="section_advanced">Avancé</string>
+    <string name="new_whole">Passage</string>
+    <string name="new_kind">Brique</string>
+    <string name="new_state">Fait</string>
+    <string name="self_view_stages">Les briques de ce parcours</string>
+    <string name="self_view_moves">L\'historique de ce parcours</string>
 </resources>

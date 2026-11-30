@@ -78,7 +78,7 @@
     <string name="field_set_stages">These stages</string>
     <string name="field_set_state">Go to the state</string>
     <string name="schema_set_state">The key of the state they take.</string>
-    <string name="section_kinds">Kinds of stage</string>
+    <string name="section_kinds">Kinds of brick</string>
     <string name="field_kinds">Kinds</string>
     <string name="schema_kinds">The Path\'s kinds of stage, each with its fields and its states.</string>
     <string name="schema_kind">A kind of stage, such as Month, Week or Session.</string>
@@ -98,7 +98,7 @@
     <string name="layout_parts">In parts</string>
     <string name="field_root_kind">Root\'s kind</string>
     <string name="schema_root_kind">The key of the root\'s kind, the stage that is the run itself.</string>
-    <string name="section_links">Links</string>
+    <string name="section_links">Link types</string>
     <string name="field_link_types">Link types</string>
     <string name="schema_link_types">The link types between stages: a rule that reads a type gives it its meaning.</string>
     <string name="schema_link_type">A link type.</string>
@@ -328,4 +328,11 @@
     <string name="change_state">%1$s (%2$s → %3$s)</string>
     <string name="change_states">in “%1$s”, these states change: %2$s</string>
     <string name="change_closes">“%1$s” comes to its end</string>
+    <string name="section_whole">The whole</string>
+    <string name="section_advanced">Advanced</string>
+    <string name="new_whole">Run</string>
+    <string name="new_kind">Brick</string>
+    <string name="new_state">Done</string>
+    <string name="self_view_stages">The bricks of this Path</string>
+    <string name="self_view_moves">The history of this Path</string>
 </resources>

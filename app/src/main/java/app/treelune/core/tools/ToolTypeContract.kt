@@ -365,6 +365,16 @@ interface ToolTypeContract {
      */
     fun getRowFields(): app.treelune.core.fields.settings.RowFields? = null
 
+    /** What a new tool of this type starts from: [defaults], its declared defaults, unless it starts with elements of its own (a Path's kinds). */
+    fun newConfig(defaults: JSONObject, context: Context): JSONObject = defaults
+
+    /**
+     * [config] as its screen is writing it, after each change: an element of a list that another
+     * setting designates (SettingNode.KeyOf) keeps from then on the key it was designated by,
+     * whatever its name becomes before the save.
+     */
+    fun settledDraft(config: JSONObject): JSONObject = config
+
     /**
      * Where the conditions of [config] read what they name (ConditionCheck, ConditionValues):
      * [base], the app's, unless this tool type's config judges a thing of its own — a Path's

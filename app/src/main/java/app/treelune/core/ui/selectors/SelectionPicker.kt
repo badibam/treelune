@@ -64,12 +64,17 @@ fun SelectionPicker(
     fun final(path: ThingPath) = path.kind in target.kinds && target.kinds.none { it in path.kind.below }
 
     // Where the browser stands: the draft's place, or while changing, the zone above it
-    var browsing by rememberSaveable(stateSaver = ThingPathSaver) { mutableStateOf(if (final(draft.path)) null else draft.path) }
+    var browsing by rememberSaveable(stateSaver = ThingPathSaver) { mutableStateOf(if (draft.isSelf || final(draft.path)) null else draft.path) }
+    // The tool being configured, where its config reads itself: by its views alone
+    val own = LocalSelfTool.current?.takeIf { ReferenceKind.TOOL_INSTANCE in target.kinds }
     val chosen = draft.level in target.kinds
 
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
         val open = browsing
         if (open != null) {
+            own?.views?.forEach { view ->
+                UI.Button(type = ButtonType.DEFAULT, onClick = { onChange(SelectionDraft.ofSelf(view.name, view.label)); browsing = null }) { UI.Text(view.label, TextType.BODY) }
+            }
             ThingBrowser(open, { path ->
                 if (path.kind in target.kinds || path.kind == ReferenceKind.APP) onChange(draft.at(path))
                 browsing = if (final(path)) null else path
@@ -77,7 +82,7 @@ fun SelectionPicker(
         } else {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
                 Box(modifier = Modifier.weight(1f)) {
-                    UI.Text(text = draft.entry?.let { s.shared("selection_entry_in_tool").format(it.name, draft.tool?.name ?: "") }
+                    UI.Text(text = own?.view(draft.view)?.label?.takeIf { draft.isSelf } ?: draft.entry?.let { s.shared("selection_entry_in_tool").format(it.name, draft.tool?.name ?: "") }
                         ?: listOfNotNull(draft.tool?.name ?: draft.variable?.name, draft.zone?.name).let { names ->
                             if (names.size == 2) s.shared("selection_place_in_zone").format(names[0], names[1]) else names.firstOrNull() ?: ""
                         }, type = TextType.SUBTITLE)
@@ -91,7 +96,7 @@ fun SelectionPicker(
         if (!chosen || draft.level == ReferenceKind.ENTRY) return@Column
 
         // Where views are read (a reading), a tool that has some offers them beside its entries
-        if (ReferenceKind.VARIABLE in target.kinds && draft.tool != null) ViewChoice(draft, onChange, s)
+        if (ReferenceKind.VARIABLE in target.kinds && draft.tool != null && !draft.isSelf) ViewChoice(draft, onChange, s)
 
         // A period is read on the entries' date: a tool whose entries have none (a Records tool, a
         // chart) offers none, a period already set shown to be taken away rather than dropped in silence
@@ -111,10 +116,10 @@ fun SelectionPicker(
                 UI.Text(text = s.shared(if (offerFields) "pointer_filters_and_fields" else "selection_filters"), type = TextType.BODY)
             }
             // The period is said above: only the conditions and the fields here
-            PointerDescription.narrowing(draft.copy(period = app.treelune.core.selection.EntryPeriod()), fields, s).forEach {
+            PointerDescription.narrowing(draft.copy(period = app.treelune.core.selection.EntryPeriod()), fields, s, own?.keys).forEach {
                 UI.Text(text = it, type = TextType.CAPTION)
             }
-            if (offerOrder) OrderSetting(draft, onChange, tool.id.takeIf { draft.variable == null && draft.view == null }, fields, s)
+            if (offerOrder && !draft.isSelf) OrderSetting(draft, onChange, tool.id.takeIf { draft.variable == null && draft.view == null }, fields, s)
             if (editing) {
                 PointerFiltersDialog(
                     toolInstanceId = tool.id,

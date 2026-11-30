@@ -40,6 +40,8 @@ sealed class SettingNode {
      *   schema's arrow, its box): the form gives a new element a short one of its own as it
      *   creates it (SettingDefaults), so that it can be designated before it is saved; written by
      *   the app, it is [systemWritten] too, never shown
+     * @property keyOf The key of an element of a list of the same config, chosen by its name among
+     *   those there now, never typed
      */
     data class Field(
         val definition: FieldDefinition,
@@ -53,7 +55,8 @@ sealed class SettingNode {
         val fieldOf: String? = null,
         val fieldOfKinds: Set<app.treelune.core.files.FileKind> = emptySet(),
         val rowField: Boolean = false,
-        val newId: Boolean = false
+        val newId: Boolean = false,
+        val keyOf: KeyOf? = null
     ) : SettingNode() {
         init {
             require(!newId || systemWritten) { "The id '${definition.name}' given by the form is written by the app: systemWritten" }
@@ -94,6 +97,8 @@ sealed class SettingNode {
      *   list only while that option is chosen, or while the list still holds elements, to be
      *   emptied. The screen's alone: the schema and the service know nothing of it
      * @property description What the list is, for the AI that reads its schema
+     * @property hides The setting of the config's root that names, by its key, an element shown
+     *   elsewhere (Section.element): the list on screen leaves it out. The screen's alone
      */
     data class ListOf(
         val name: String,
@@ -105,7 +110,8 @@ sealed class SettingNode {
         val fieldDefinitions: Boolean = false,
         val summary: List<String> = emptyList(),
         val shownWith: ShownWith? = null,
-        val description: String? = null
+        val description: String? = null,
+        val hides: String? = null
     ) : SettingNode() {
         init {
             if (item is Item.Of) {
@@ -133,19 +139,41 @@ sealed class SettingNode {
         }
     }
 
+    /**
+     * The key of an element of a list of the config: [path], the lists leading to it from the
+     * root, each in the elements of the one before (`kinds`, or `kinds` then `states`). An element
+     * has its key under `key` and its name under `name`; one without its key yet is designated by
+     * the one it is to have (ElementKeys.named), which its tool type then fixes
+     * (ToolTypeContract.settledDraft). [without], the setting of the root that names an element
+     * left out.
+     */
+    data class KeyOf(val path: List<String>, val without: String? = null) {
+
+        /** The elements offered in [root], their keys and their names, each key once. */
+        fun offered(root: org.json.JSONObject): List<Pair<String, String>> {
+            fun named(list: org.json.JSONArray?) = ElementKeys.named(ElementKeys.objects(list))
+            val elements = path.drop(1).fold(named(root.optJSONArray(path.first()))) { above, list -> above.flatMap { named(it.optJSONArray(list)) } }
+            val left = without?.let { root.optString(it) }
+            return elements.filter { it.optString("name").isNotBlank() && it.optString("key") != left }
+                .map { it.optString("key") to it.optString("name") }.distinctBy { it.first }
+        }
+    }
+
     /** What one element of a [ListOf] is. */
     sealed class Item {
         /**
          * An object of settings; [description] says what one element is, the list saying what they
-         * make together; [definition], the name it is written under once, as Group.definition.
+         * make together; [definition], the name it is written under once, as Group.definition;
+         * [onScreen], its settings the form draws, when some are another page's (Section.element).
          */
-        data class Of(val nodes: List<SettingNode>, val description: String? = null, val definition: String? = null) : Item()
+        data class Of(val nodes: List<SettingNode>, val description: String? = null, val definition: String? = null, val onScreen: List<SettingNode> = nodes) : Item()
         /**
          * A single value; the field's name is not stored, only its value. With [rowField], the
          * name of a field of the rows, as SettingNode.Field.rowField; with [fieldOf], the path of
-         * a field of the tool the setting beside the list designates, as SettingNode.Field.fieldOf.
+         * a field of the tool the setting beside the list designates, as SettingNode.Field.fieldOf;
+         * with [keyOf], the key of an element of a list of the config, as SettingNode.Field.keyOf.
          */
-        data class Value(val definition: FieldDefinition, val rowField: Boolean = false, val fieldOf: String? = null) : Item()
+        data class Value(val definition: FieldDefinition, val rowField: Boolean = false, val fieldOf: String? = null, val keyOf: KeyOf? = null) : Item()
     }
 
     /**
@@ -301,12 +329,34 @@ sealed class SettingNode {
      * @property shownWith The option of a setting beside it the section serves: the form shows it
      *   only while that option is chosen, its settings kept as they are while it is hidden. The
      *   screen's alone: the schema and the service know nothing of it
+     * @property page The name of the page it is, at the root of the form: one line there, which
+     *   opens it; null for a card on its parent's page
+     * @property folded Whether it starts closed, opened by a touch on its title: what is set seldom
+     * @property element The element of a list it is, at the root of the form, its [nodes] then
+     *   empty: one line, which opens that element's page
      */
     data class Section(
         val label: String,
         val nodes: List<SettingNode>,
-        val shownWith: ShownWith? = null
-    ) : SettingNode()
+        val shownWith: ShownWith? = null,
+        val page: String? = null,
+        val folded: Boolean = false,
+        val element: Element? = null
+    ) : SettingNode() {
+        init {
+            require(element == null || nodes.isEmpty()) { "The section '$label' is an element of a list, which stores its settings" }
+        }
+    }
+
+    /** An element of the list [list] of the root: the one whose `key` the setting [by] of the root holds, its settings [nodes]. */
+    data class Element(val list: String, val by: String, val nodes: List<SettingNode>) {
+        /** Its place in [root]; null while there is none. */
+        fun indexIn(root: org.json.JSONObject): Int? {
+            val key = root.optString(by).takeIf { it.isNotEmpty() } ?: return null
+            val elements = root.optJSONArray(list) ?: return null
+            return (0 until elements.length()).firstOrNull { elements.optJSONObject(it)?.optString("key") == key }
+        }
+    }
 }
 
 /**

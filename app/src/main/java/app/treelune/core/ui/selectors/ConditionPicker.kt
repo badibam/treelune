@@ -101,10 +101,24 @@ fun ConditionPicker(
         key(path) {
             PeriodPicker(period, { next -> onDraft(JSONObject(draft.toString()).put(PERIOD, next.toJson())) }, field.type, reference)
         }
-    } else if (op != null && readsTerm(field, op)) {
+        return
+    }
+    // Where the tool being configured reads itself, the value may be one of the element judged
+    val own = LocalSelfTool.current?.keys?.let { keys -> keys.copy(keys = keys.keys.filter { (_, of) -> comparable(field, of) }) }?.takeIf { it.keys.isNotEmpty() && op != null && op in SELF_OPERATORS }
+    val reads = op != null && readsTerm(field, op)
+    val compared = draft.optJSONObject(Conditions.RIGHT)
+    if (own != null && !reads) {
+        val labels = listOf(s.shared("variable_term_constant"), own.name)
+        val bySelf = compared?.has(app.treelune.core.terms.Term.SELF) == true
+        UI.FormSelection(label = s.shared("variable_term_kind"), options = labels, selected = labels[if (bySelf) 1 else 0], onSelect = { label ->
+            onDraft(JSONObject(draft.toString()).apply { if (label == own.name) put(Conditions.RIGHT, JSONObject().put(app.treelune.core.terms.Term.SELF, "")) else remove(Conditions.RIGHT) })
+        }, required = true)
+        if (bySelf) return SelfValuePicker(compared!!, own, s) { term -> onDraft(JSONObject(draft.toString()).put(Conditions.RIGHT, term)) }
+    }
+    if (reads) {
         // A value written, a variable or a reading
         TermPicker(draft.optJSONObject(Conditions.RIGHT) ?: JSONObject(), field,
-            { term -> onDraft(JSONObject(draft.toString()).put(Conditions.RIGHT, term)) }, s, ReadingContext(reference ?: "", perEntry = false))
+            { term -> onDraft(JSONObject(draft.toString()).put(Conditions.RIGHT, term)) }, s, ReadingContext(reference ?: "", perEntry = false, self = own))
     } else if (op != null) {
         fun setValue(next: Any?) = onDraft(Conditions.onField(path, op.key, next))
         ValueInput(field, op, value, ::setValue)
@@ -127,6 +141,7 @@ fun conditions(draft: JSONObject, fields: Map<String, FieldDefinition>, text: (S
     val single = JSONArray().put(draft)
     // A variable or a reading is read where the entries are: whole once it reads as a term
     val right = draft.optJSONObject(Conditions.RIGHT)
+    if (right != null && right.has(app.treelune.core.terms.Term.SELF)) return single.takeIf { op in SELF_OPERATORS && right.optString(app.treelune.core.terms.Term.SELF).isNotEmpty() }
     if (right != null && !right.has(Conditions.CONSTANT)) {
         val field = fields[path] ?: return null
         if (!readsTerm(field, op)) return null
@@ -140,6 +155,15 @@ fun conditions(draft: JSONObject, fields: Map<String, FieldDefinition>, text: (S
         }
     }
     return single.takeIf { EntryFilters.parse(it, fields, text) is EntryFilters.Parsed.Ready }
+}
+
+/** The comparisons a value of the element judged may stand in: all that take one value, or a list of them. */
+private val SELF_OPERATORS = setOf(FilterOperator.LESS, FilterOperator.LESS_OR_EQUAL, FilterOperator.EQUAL, FilterOperator.GREATER_OR_EQUAL, FilterOperator.GREATER, FilterOperator.IN)
+
+/** Whether [field] may be compared with [other], a value of the element judged: of its type, a number with a number. */
+private fun comparable(field: FieldDefinition, other: FieldDefinition): Boolean {
+    val numbers = setOf(FieldType.NUMERIC, FieldType.SCALE)
+    return field.type == other.type || (field.type in numbers && other.type in numbers)
 }
 
 /** The comparisons a variable or a reading may stand in: of one value, on a number or a duration. */

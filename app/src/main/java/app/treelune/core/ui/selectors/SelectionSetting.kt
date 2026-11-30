@@ -45,10 +45,11 @@ fun SelectionSetting(label: String, selection: JSONObject?, reference: String, o
 
     // The stored selection, its tool and zone named as they are now; a tool deleted since starts over
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf<SelectionDraft?>(null) }
+    val own = LocalSelfTool.current
     LaunchedEffect(Unit) {
         if (draft != null) return@LaunchedEffect
         val stored = selection?.takeIf { it.has("target") }?.let { EntrySelection.fromJson(it) { key -> s.shared(key) } }
-        draft = stored?.target?.id?.let { toolPath(it, context) }?.let { SelectionDraft.of(stored, it) } ?: SelectionDraft()
+        draft = stored?.takeIf { it.target.id == app.treelune.core.terms.Term.SELF_TOOL }?.let { SelectionDraft.ofSelf(it.view, own?.view(it.view)?.label ?: "", it) } ?: stored?.target?.id?.let { toolPath(it, context) }?.let { SelectionDraft.of(stored, it) } ?: SelectionDraft()
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
@@ -58,6 +59,6 @@ fun SelectionSetting(label: String, selection: JSONObject?, reference: String, o
             draft = next
             // Only a tool's entries make a selection here; until one is reached, none is set
             onChange(if (next.level == ReferenceKind.TOOL_INSTANCE) (if (offerPeriod) next else next.copy(period = EntryPeriod())).let { if (ordered) it else it.copy(sort = emptyList(), limit = null) }.selection().toJson() else null)
-        }, ENTRIES, rememberToolFields(current.tool?.id), reference, offerFields = true, offerPeriod = offerPeriod, offerOrder = ordered)
+        }, ENTRIES, if (current.isSelf) own?.view(current.view)?.fields.orEmpty() else rememberToolFields(current.tool?.id), reference, offerFields = true, offerPeriod = offerPeriod, offerOrder = ordered)
     }
 }

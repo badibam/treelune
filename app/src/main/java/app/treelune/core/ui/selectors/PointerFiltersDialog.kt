@@ -47,6 +47,7 @@ fun PointerFiltersDialog(
 ) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
+    val own = LocalSelfTool.current
 
     // The period is a filter on timestamp, set on the selector
     val filterable = remember(fields) { fields.filterKeys { it != "timestamp" } }
@@ -84,7 +85,7 @@ fun PointerFiltersDialog(
             for (i in 0 until list.length()) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(modifier = Modifier.weight(1f)) {
-                        UI.Text(text = PointerDescription.filter(list.getJSONObject(i), fields, s), type = TextType.BODY)
+                        UI.Text(text = PointerDescription.filter(list.getJSONObject(i), fields, s, own?.keys), type = TextType.BODY)
                     }
                     UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, onClick = {
                         current = JSONArray((0 until list.length()).filter { it != i }.map { list.get(it) }).toString()
