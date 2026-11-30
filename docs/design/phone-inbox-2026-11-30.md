@@ -2,6 +2,10 @@
 
 Les retours arrivés après la 0.9.13, ceux de l'utilisateur et ceux d'un nouvel utilisateur, triés le 2026-11-30. Ce fichier tient l'avancement : chaque point dit où il en est, « à faire », « à discuter », « décidé » ou « fait ». La 0.9.14 sort une fois tous les points faits. Les points laissés pour plus tard sont dans `TODO.md`. Le tri précédent est `docs/design/phone-inbox-2026-11-28.md`.
 
+## Reprise
+
+Où on en est le 2026-11-30 : le groupe A (1 à 10) est codé, le groupe B entièrement discuté et rien n'en est codé. Prochain geste : le 13 (le retro : `spacing(EDGE)`, `gridReachPx` et `SmallItemIcon` de `RetroTheme`, `reaching` de `GridLayout` et `GridWide`), puis 12, 15 et 11. La suite complète (`./run test`) n'a pas tourné : elle se lance une fois tout codé.
+
 ## La méthode
 
 - Tout sur `develop`, un commit par intention, chaque commit compilant (`./run compile`) ; la suite complète (`./run test`) une seule fois, à la fin de l'ensemble.
