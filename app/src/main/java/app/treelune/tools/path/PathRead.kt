@@ -88,10 +88,15 @@ class PathRead private constructor(
         override val moveFields = PathRows.moveFields(grammar)
     }
 
-    /** How its rules read: its own views in the rows given, anything else by the core. */
+    /**
+     * How its rules read: its own views in the rows given, anything else by the core, each term
+     * once per instant for the life of what is returned (one replay): the stages of a kind mostly
+     * read the same terms, against thresholds of their own.
+     */
     fun rules(): PathRules {
         val reader = TermReader(context)
-        return PathRules(toolId, { term, at -> reader.read(term, at, null) }, { TimeResolver.at(it) }, { s.shared(it) }, { s.tool(it) })
+        val read = mutableMapOf<Pair<String, Long>, TermReader.Read>()
+        return PathRules(toolId, { term, at -> read.getOrPut(term.toJson().toString() to at) { reader.read(term, at, null) } }, { TimeResolver.at(it) }, { s.shared(it) }, { s.tool(it) })
     }
 
     /**

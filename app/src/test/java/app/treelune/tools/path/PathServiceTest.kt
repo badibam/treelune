@@ -279,4 +279,33 @@ class PathServiceTest {
         // A kind without a readout has none
         assertFalse(readouts.containsKey(ids["a"]))
     }
+
+    @Test
+    fun `a write judges the Paths whose rules read its tool, through a variable too, and no other`() = runBlocking {
+        val zone = ok("zones.create", mapOf("name" to "Reading"))["zone_id"] as String
+        suspend fun tracking(name: String) = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to "tracking",
+            "config" to mapOf("name" to name, "type" to "numeric", "value" to mapOf("decimals" to 0), "units" to emptyList<String>())))["tool_instance_id"] as String
+        suspend fun note(tool: String) = ok("tool_data.create", mapOf("tool_instance_id" to tool, "name" to "Page", "data" to mapOf("value" to 1)))
+        val pages = tracking("Pages")
+        val other = tracking("Other")
+        val variable = ok("variables.create", mapOf("zone_id" to zone, "name" to "pages_read", "label" to "Pages read", "definition" to json("""{
+            "terms": {"n": {"reading": {"selection": {"target": {"kind": "TOOL_INSTANCE", "id": "$pages"}}, "reduction": "COUNT"}}},
+            "values": [{"key": "value", "formula": "n", "field": {"name": "value", "display_name": "Value", "type": "NUMERIC", "config": {"decimals": 0}}}]}""")))["variable_id"] as String
+        val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to json("""{"name": "Book", "root_kind": "book", "kinds": [
+            {"name": "Book", "key": "book", "states": [
+                {"key": "begun", "name": "Begun", "record": true, "when": {"left": {"variable": "$variable", "value": "value"}, "op": ">=", "right": {"constant": 1}}},
+                {"key": "closed", "name": "Closed"}], "default_state": "closed"}]}""")))["tool_instance_id"] as String
+        val run = begin(mapOf("tool_instance_id" to path, "name" to "Spring"))
+        suspend fun records() = PathRead.of(context, path)!!.stage(run)!!.moves.map { it.state }.filter { it == "begun" }
+
+        // The rule already holds, by an entry no step wrote: a write elsewhere does not bring the judge
+        val dao = app.treelune.core.database.AppDatabase.getDatabase(context).toolDataDao()
+        val read = dao.getById(note(other)["id"] as String)!!
+        dao.insert(read.copy(id = "page-0", toolInstanceId = pages))
+        note(other)
+        assertTrue(records().isEmpty())
+        // One in the tool the variable reads does
+        note(pages)
+        assertEquals(listOf("begun"), records())
+    }
 }

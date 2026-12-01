@@ -458,7 +458,7 @@ class PathService(private val context: Context) : ExecutableService {
         }
         val written = if (outcome.records.isEmpty()) path else PathRead.of(context, path.toolId) ?: return OperationResult.success(emptyMap())
         // Told before a run closes, while its stages still compute
-        tell(written, now)
+        tell(written, now, outcome.takeIf { outcome.records.isEmpty() })
         val fresh = PathRead.of(context, path.toolId) ?: return OperationResult.success(emptyMap())
         val ending = fresh.runs().filter { !fresh.isDone(it) }.filter { root -> root.id in outcome.closes || (root.plannedEnd != null && root.plannedEnd <= now) }
         var closed = 0
@@ -525,12 +525,12 @@ class PathService(private val context: Context) : ExecutableService {
      * What the app tells when a stage enters a state (EventPoints): for each stage of an open run
      * whose state is not the one last told, its state's notification and event, if it has them;
      * the state told noted on the stage, out of the history. A stage seen for the first time
-     * tells the state it is in.
+     * tells the state it is in. [replayed] is the replay of [path] at [now], when it is known.
      */
-    private suspend fun tell(path: PathRead, now: Long) {
+    private suspend fun tell(path: PathRead, now: Long, replayed: PathReplay.Outcome? = null) {
         val tellers = path.grammar.kinds.filter { kind -> kind.states.any { it.notify || it.emitEvent != null } }.map { it.key }.toSet()
         if (tellers.isEmpty()) return
-        val outcome = path.replay(now)
+        val outcome = replayed ?: path.replay(now)
         val title = path.config.optString("name").ifEmpty { s.tool("display_name") }
         for (stage in path.stages.filter { it.kind in tellers }) {
             val root = path.stage(stage.run) ?: continue

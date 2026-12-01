@@ -1,11 +1,15 @@
 package app.treelune.tools.path
 
 import android.content.Context
+import app.treelune.core.backup.IdWords
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.Origin
 import app.treelune.core.coordinator.Source
 import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.database.AppDatabase
+import app.treelune.core.database.entities.ToolInstance
+import app.treelune.core.selection.ReferenceKind
+import app.treelune.core.services.VariableService
 import app.treelune.core.tools.ToolScheduler
 import app.treelune.core.utils.LogManager
 import kotlinx.coroutines.CoroutineScope
@@ -13,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.json.JSONObject
 
 /**
  * When the Path's judge passes (« Les états », who writes a `record`): after a step that wrote
@@ -26,14 +31,30 @@ object PathJudge : ToolScheduler {
     private val judging = Mutex()
 
     /**
-     * Every Path, after a step that wrote another tool's entries. A step that wrote Paths alone
+     * The Paths whose rules read what a step wrote in another tool, the others waiting for the
+     * tick: the writer waits for the judge, whatever it wrote. A step that wrote Paths alone
      * starts nothing: a Path's own operation judges itself, and the judge's writes, which pass
      * here too, must not start it again while it runs.
      */
     suspend fun afterWrites(context: Context, written: Set<String>) {
         val paths = pathIds(context)
         if (written.all { it in paths }) return
-        detached { judgeAll(context) { true } }
+        detached { judgeAll(context) { mayRead(context, it, written) } }
+    }
+
+    /**
+     * Whether the rules of [path] may read the entries of one of the tools [written]: one its
+     * config names, or that a variable its config names reads. One that names an entry is taken
+     * to read any tool.
+     */
+    private suspend fun mayRead(context: Context, path: ToolInstance, written: Set<String>): Boolean {
+        val named = IdWords.words(JSONObject(path.config_json)).toSet()
+        if (named.any { it in written } || ReferenceKind.ENTRY.name in named) return true
+        return AppDatabase.getDatabase(context).variableDao().getAll().filter { it.id in named }.any { variable ->
+            val result = Coordinator(context).processUserAction("variables.get", mapOf("variable_id" to variable.id))
+            val read = (result.data?.get("variable") as? Map<*, *>)?.get("tools_read") as? List<*> ?: return true
+            read.any { it == VariableService.ANY_TOOL || it in written }
+        }
     }
 
     private suspend fun pathIds(context: Context): Set<String> =
@@ -55,8 +76,8 @@ object PathJudge : ToolScheduler {
         }.minOrNull()
     }
 
-    private suspend fun judgeAll(context: Context, which: (String) -> Boolean) = judging.withLock {
-        val paths = AppDatabase.getDatabase(context).toolInstanceDao().getAllToolInstances().filter { it.tooltype == PathRows.TOOLTYPE && which(it.id) }
+    private suspend fun judgeAll(context: Context, which: suspend (ToolInstance) -> Boolean) = judging.withLock {
+        val paths = AppDatabase.getDatabase(context).toolInstanceDao().getAllToolInstances().filter { it.tooltype == PathRows.TOOLTYPE }.filter { which(it) }
         for (path in paths) {
             val result = Coordinator(context).processScheduledTask("path.judge", mapOf("tool_instance_id" to path.id))
             if (!result.isSuccess) LogManager.service("Path ${path.id}: not judged: ${result.error}", "ERROR")
