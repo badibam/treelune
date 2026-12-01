@@ -154,8 +154,9 @@ object BackupPart {
                         .filter { it.id in keptPieces }
                     put(app.treelune.core.look.TilePieces.KEY, app.treelune.core.look.TilePieces.write(pieces) ?: JSONObject.NULL)
                 } else {
-                    // Only what holds the elements ticked: its home group and place, its tool groups;
-                    // its own name, description, appearance and settings stay home
+                    // Only what holds the elements ticked: its place, its tool groups; its home
+                    // group, its name, description, appearance and settings stay home
+                    put("group", JSONObject.NULL)
                     put("name", holderName(if (holders.size == 1) null else holders.indexOf(id) + 1))
                     put("description", JSONObject.NULL)
                     put("icon_name", JSONObject.NULL)

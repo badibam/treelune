@@ -125,14 +125,15 @@ class BackupPartTest {
     @Test
     fun `a zone goes with its own details only when they are ticked, a bare holder numbered among the others otherwise`() {
         val whole = backup()
-        whole.getJSONObject("data").getJSONArray("zones").getJSONObject(0).put("description", "Ce que je mange").put("icon_name", "salad").put("validate", true)
+        whole.getJSONObject("data").getJSONArray("zones").getJSONObject(0).put("description", "Ce que je mange").put("icon_name", "salad").put("validate", true).put("group", "Maison")
         val detailed = row("zones", cut(whole, PartSelection(setOf("z1"), mapOf("meals" to false), emptySet(), emptySet(), emptySet(), zoneDetails = setOf("z1"))).getJSONObject("data"), "z1")
         assertEquals("Cuisine", detailed.getString("name"))
         assertEquals("Ce que je mange", detailed.getString("description"))
+        assertEquals("Maison", detailed.getString("group"))
 
         val holder = row("zones", cut(whole, PartSelection(setOf("z1"), mapOf("meals" to false), emptySet(), emptySet(), emptySet())).getJSONObject("data"), "z1")
         assertEquals("Shared zone", holder.getString("name"))
-        listOf("description", "icon_name", "identity_id").forEach { assertTrue(it, holder.isNull(it)) }
+        listOf("description", "icon_name", "identity_id", "group").forEach { assertTrue(it, holder.isNull(it)) }
         assertFalse(holder.getBoolean("validate"))
         // Its tool groups stay: they are those of what is ticked in it
         assertEquals(JSONArray(listOf("Repas")).toString(), holder.getString("tool_groups"))
