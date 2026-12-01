@@ -71,13 +71,17 @@ object LogManager {
     @Volatile
     private var writerStarted = false
 
-    /**
-     * Check purge every N insertions (probabilistic to reduce DB queries)
-     * More aggressive than before (1 in 5 instead of 1 in 10)
-     */
-    private const val PURGE_CHECK_PROBABILITY = 5
+    /** The most lines written in one insertion, those waiting taken together. */
+    private const val BATCH = 200
 
-    private var insertionCounter = 0
+    /**
+     * Lines written between two purges: a purge reads every line kept (about 80 ms on the phone at
+     * the ceiling, the database's one writer held), so it must stay rare, the ceilings passed by
+     * this many lines at most. Counted from a full round, the first lines of a process purge: one
+     * too short to write that many would never.
+     */
+    private const val PURGE_EVERY = 500
+    private var sincePurge = PURGE_EVERY
 
     /**
      * Initialize LogManager with application context
@@ -98,6 +102,9 @@ object LogManager {
         GlobalScope.launch {
             val database = AppDatabase.getDatabase(ctx)
             for (entry in pending) {
+                // Written with those that wait behind it, in one insertion
+                val entries = mutableListOf(entry)
+                while (entries.size < BATCH) entries += pending.tryReceive().getOrNull() ?: break
                 try {
                     dropped.getAndSet(0).takeIf { it > 0 }?.let { lost ->
                         database.logDao().insertLog(LogEntry(
@@ -105,12 +112,11 @@ object LogManager {
                             message = "$lost log lines not written: the database was held too long", throwableMessage = null
                         ))
                     }
-                    database.logDao().insertLog(entry)
+                    database.logDao().insertLogs(entries)
 
-                    // Probabilistic purge check (1 in PURGE_CHECK_PROBABILITY chance)
-                    // This avoids checking on every insertion, reducing DB load
-                    insertionCounter++
-                    if (insertionCounter % PURGE_CHECK_PROBABILITY == 0) {
+                    sincePurge += entries.size
+                    if (sincePurge >= PURGE_EVERY) {
+                        sincePurge = 0
                         purgeOldLogsIfNeeded(database)
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {

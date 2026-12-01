@@ -24,6 +24,10 @@ interface LogDao {
     @Insert
     suspend fun insertLog(log: LogEntry)
 
+    /** Insert several log entries, in one transaction. */
+    @Insert
+    suspend fun insertLogs(logs: List<LogEntry>)
+
     /**
      * Get logs filtered by time range and optional tag pattern
      *
