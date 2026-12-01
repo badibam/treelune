@@ -345,7 +345,8 @@ class PartImport(private val context: Context) {
         }
 
         // The tools, the variables, the routines, the Tasks and the readouts of a new zone at the places they
-        // had, section by section; a row left empty by what does not come is closed as the grid closes them
+        // had, section by section, its hidden part a grid of its own (Section); a row left empty by what does
+        // not come is closed as the grid closes them
         val tiles = rows(data, "tool_instances").map { it to JSONObject(it.getString("config_json")).let { c -> c.optString("group") to c.getString("tile_size") } } +
             rows(data, "variables").map { it to (it.optString("group") to it.getString("tile_size")) } +
             rows(data, "routines").map { it to (it.optString("group") to it.getString("tile_size")) } +
@@ -355,14 +356,22 @@ class PartImport(private val context: Context) {
         tiles.filter { (item, _) -> item.getString("zone_id") !in existing }
             .groupBy({ (item, look) -> item.getString("zone_id") to look.first.takeIf { it.isNotEmpty() } }, { (item, look) -> item to look.second })
             .forEach { (section, items) ->
-                val placed = Grid.closeEmptyRows(items.map { (item, mode) ->
-                    val size = app.treelune.core.look.TileSize.ofStored(mode).cells
-                    Grid.Tile(item.getString("id"), item.getInt("grid_x"), item.getInt("grid_y"), size.width, size.height)
-                })
+                // Both parts together: each tile was created shown, one hidden crosses into the hidden part
+                val parts = items.groupBy { (item, _) -> item.getBoolean("hidden") }.map { (hidden, tiles) ->
+                    val placed = Grid.closeEmptyRows(tiles.map { (item, mode) ->
+                        val size = app.treelune.core.look.TileSize.ofStored(mode).cells
+                        Grid.Tile(item.getString("id"), item.getInt("grid_x"), item.getInt("grid_y"), size.width, size.height)
+                    })
+                    JSONObject().apply { section.second?.let { put("group", it) } }
+                        .put("hidden", hidden)
+                        .put("places", JSONObject().apply { placed.forEach { put(it.id, JSONObject().put("grid_x", it.column).put("grid_y", it.row)) } })
+                }
+                // The shown part first, named even when all its tiles leave it
+                val shown = parts.firstOrNull { !it.getBoolean("hidden") }
+                    ?: JSONObject().apply { section.second?.let { put("group", it) } }.put("hidden", false).put("places", JSONObject())
                 run("zones.place_section", JSONObject()
                     .put("zone_id", section.first)
-                    .put("sections", org.json.JSONArray().put(JSONObject().apply { section.second?.let { put("group", it) } }
-                        .put("places", JSONObject().apply { placed.forEach { put(it.id, JSONObject().put("grid_x", it.column).put("grid_y", it.row)) } }))))
+                    .put("sections", JSONArray(listOf(shown) + parts.filter { it.getBoolean("hidden") })))
             }
 
         // A new zone's tile lists its pieces, now that they are made
@@ -544,7 +553,8 @@ class PartImport(private val context: Context) {
      * The new zones of each section of the home screen as one block under that section's last
      * row, keeping their arrangement in the file: their columns, their order down, the rows left
      * empty by the zones the part does not bring closed (Grid.closeEmptyRows); the zones already
-     * there stay where they are, its hidden part untouched: a zone arrives shown. Each created zone
+     * there stay where they are, its hidden part untouched: a zone arrives shown, those hidden in the
+     * file under those shown, their rows counted apart there. Each created zone
      * arrived alone on a row of its own, in column 0.
      */
     private suspend fun placeNewZones(newZones: List<JSONObject>) {
@@ -554,10 +564,13 @@ class PartImport(private val context: Context) {
         val newIds = newZones.map { it.getString("id") }.toSet()
         val sections = newZones.groupBy { ZonePositions.section(it.optString("group").takeIf { g -> g.isNotEmpty() }, groups) }.map { (section, arriving) ->
             val there = stored.filter { it.id !in newIds && ZonePositions.part(it, groups) == app.treelune.core.grid.Section(section) }.map { ZonePositions.tile(it) }
-            val block = arriving.map { zone ->
+            fun tile(zone: JSONObject, down: Int): Grid.Tile {
                 val size = app.treelune.core.look.TileSize.ofStored(zone.getString("tile_size")).cells
-                Grid.Tile(zone.getString("id"), zone.getInt("grid_x"), zone.getInt("grid_y"), size.width, size.height)
+                return Grid.Tile(zone.getString("id"), zone.getInt("grid_x"), zone.getInt("grid_y") + down, size.width, size.height)
             }
+            val (hidden, visible) = arriving.partition { it.getBoolean("hidden") }
+            val shown = visible.map { tile(it, 0) }
+            val block = shown + hidden.map { tile(it, shown.maxOfOrNull { above -> above.row + above.height } ?: 0) }
             val places = JSONObject()
             Grid.blockUnder(there, block).forEach { places.put(it.id, JSONObject().put("grid_x", it.column).put("grid_y", it.row)) }
             JSONObject().apply { section?.let { put("group", it) } }.put("places", places)

@@ -73,6 +73,7 @@ class PartImportTest {
                         val ids = IdWords.words(document).filter { it.startsWith(DemoContent.PREFIX) && it !in kept }.distinct()
                             .associateWith { OWN + it.removePrefix(DemoContent.PREFIX) }
                         IdWords.replace(document, ids)
+                        hideSome(data)
                         output.putNextEntry(java.util.zip.ZipEntry(entry.name))
                         output.write(document.toString().toByteArray(Charsets.UTF_8))
                     } else {
@@ -85,6 +86,23 @@ class PartImportTest {
         }
         return Uri.fromFile(file)
     }
+
+    /**
+     * A zone and a tool of it hidden in the file, each at the first place of its hidden part,
+     * which a shown tile holds in the visible one: two grids, each counting its own places.
+     */
+    private fun hideSome(data: JSONObject) {
+        fun rows(table: String) = data.getJSONArray(table).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+        val zone = rows("zones").first { it.getString("id") == OWN + "course" }
+        val tool = rows("tool_instances").first { it.getString("zone_id") == zone.getString("id") && it.getInt("grid_y") > 0 }
+        assertTrue(rows("tool_instances").any { it != tool && it.getString("zone_id") == zone.getString("id") })
+        val shown = rows("zones").first { it.getString("id") != zone.getString("id") && it.optString("group") == zone.optString("group") }
+        zone.put("hidden", true).put("grid_x", shown.getInt("grid_x")).put("grid_y", shown.getInt("grid_y"))
+        tool.put("hidden", true).put("grid_x", 0).put("grid_y", 0)
+        hiddenTool = JSONObject(tool.getString("config_json")).getString("name")
+    }
+
+    private var hiddenTool = ""
 
     /** The backup's document read from the file at [uri]. */
     private fun document(uri: Uri): JSONObject = ZipInputStream(File(uri.path!!).inputStream()).use { zip ->
@@ -189,6 +207,12 @@ class PartImportTest {
         // The readouts, which go with their zone when what they read goes too, a second time
         val readouts = database.readoutDao().getAll().filter { !it.id.startsWith(DemoContent.PREFIX) }
         assertEquals(database.readoutDao().getAll().count { it.id.startsWith(DemoContent.PREFIX) }, readouts.size)
+
+        // A tool hidden arrives hidden, alone in its hidden part, the shown ones apart; a zone arrives shown
+        val hidden = database.toolInstanceDao().getAllToolInstances().filter { !it.id.startsWith(DemoContent.PREFIX) && it.hidden }
+        assertEquals(listOf(hiddenTool), hidden.map { JSONObject(it.config_json).getString("name") })
+        assertEquals(0 to 0, hidden.single().let { it.grid_x to it.grid_y })
+        assertTrue(database.zoneDao().getAllZones().none { it.hidden })
 
         // What the import's window counts: the zones created, the elements, the entries
         assertEquals(selection.zones.size, imported.data!!["zones"])
