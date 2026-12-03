@@ -141,7 +141,7 @@ class InUseTest {
 
     @Test
     fun `an identity a routine names refuses its deletion, naming it`() = runBlocking {
-        val created = coordinator.processUserAction("identities.create", mapOf("name" to "Stan Prokopenko", "language" to "en"))
+        val created = coordinator.processUserAction("identities.create", mapOf("name" to "Mentor", "language" to "en"))
         assertTrue(created.error, created.isSuccess)
         val identityId = created.data!!["identity_id"] as String
 
