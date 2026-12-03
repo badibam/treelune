@@ -68,8 +68,6 @@ app/src/main/res/values*/strings_generated.xml
 # Python bytecode cache
 __pycache__/
 
-# Open work, kept on this machine only: it names the real data the app is tried on
-TODO.md
 
 # My own setup of the app, kept on this machine only: it names its real data
 MY_SETUP.md
