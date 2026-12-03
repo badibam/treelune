@@ -64,8 +64,9 @@ data class HttpResponse(val status: Int, val headers: Map<String, String> = empt
 /**
  * Every address the server answers under the relay's public one ([base]): the two OAuth
  * descriptions, the client registration, the authorization page and its status, the token
- * endpoint, /mcp, which only an access token opens, and the upload addresses, each handed out by
- * a call through /mcp and good for one file ([upload]). Nothing else exists.
+ * endpoint, /mcp, which only an access token opens, the upload addresses, each handed out by a
+ * call through /mcp and good for one file ([upload]), and the download addresses, the same the
+ * other way ([download]). Nothing else exists.
  *
  * @param text A text for the person, on the authorization page (the strings system)
  * @param onCall Told of each call that does something: /mcp let through, an authorization page
@@ -83,6 +84,8 @@ class McpHttp(
     private val log: (String) -> Unit = {},
     /** The file sent to an upload address (McpUploads.receive) */
     private val upload: (HttpRequest) -> HttpResponse = { HttpResponse(404) },
+    /** The file taken from a download address (McpDownloads.send) */
+    private val download: suspend (HttpRequest) -> HttpResponse = { HttpResponse(404) },
     private val onCall: () -> Unit = {}
 ) {
     private val resource get() = "$base$MCP_PATH"
@@ -123,6 +126,7 @@ class McpHttp(
             request.path == "/token" && request.method == "POST" -> token(request)
             request.path == MCP_PATH -> mcp(request)
             request.path.startsWith(McpUploads.PATH) -> upload(request).also { if (it.status == 200) onCall() }
+            request.path.startsWith(McpDownloads.PATH) -> download(request).also { if (it.status == 200) onCall() }
             else -> HttpResponse(404)
         }
     } catch (e: OAuthServer.OAuthError) {

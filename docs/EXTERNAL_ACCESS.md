@@ -35,7 +35,7 @@ The app is its own OAuth server (metadata, dynamic client registration, authoris
 
 ## What the client sees
 
-- One MCP tool per command of the catalogue (`AICommands`: name, parameters' schema, description, read or write, `readOnlyHint`), and `upload_address`, the connector's own (« Sending a file »); the client sets tool by tool what it allows at once or asks.
+- One MCP tool per command of the catalogue (`AICommands`: name, parameters' schema, description, read or write, `readOnlyHint`), and `upload_address` and `download_address`, the connector's own (« Sending a file », « Taking a file out »); the client sets tool by tool what it allows at once or asks.
 - `app_doc` then `app_context`, in read, the context in two calls so that each holds within a client's size limit: `app_doc` the app's notions, fixed in size, and a doc token; `app_context`, which requires that token, L2 and L3, which grow with the app, its context token at its head, in slices past the data threshold (`text_from`, as any read). Both tokens are signed by the app with their kind, valid 24 hours (`ContextTokens`); every other tool requires the context token, refused otherwise ("call `app_doc`, then `app_context`"): the model can do nothing before reading the context, and a conversation taken up after 24 hours reads it again. Nothing depends on the MCP session, which is not a conversation. No server `instructions` nor anything sent unasked: only the tools and their answers surely reach the model.
 - `images`: an outside AI has no conversation of the app's to bring an entry's images into, so the answer itself carries them, each an MCP `image` block after the line `[image <id>]` (`McpImage`), as a model reads it (`Images.forModel`, an original reduced on the way). Each id is held to the client's access as the tool whose entry holds it; together they are refused past 700 KB through the relay (its 1 MB, once in base64) or 3 MB through the node (a bound chosen, not measured), the refusal giving each one's size.
 - Each tool's answer bears the date and time, in the app's zone; the parameters read as the built-in AI's (ISO, relative periods), by the same path.
@@ -46,6 +46,10 @@ The bytes of a file never go through the AI, which writes a tool's parameters an
 
 - **Through the Tailscale node**, every other request's body is held to 4 MiB in memory; a PUT to an upload address the node was told of (`expectUpload`, JNI) is written straight into a file, through a part renamed, up to 200 MB, a video's size, whatever its kind, and Kotlin receives its path (`file` in the request's JSON) instead of its bytes.
 - **Through the relay**, a body holds 1 MB at most, refused beyond by the relay itself: a larger file goes through the Tailscale node.
+
+## Taking a file out
+
+The other way, for the same reason: a kept file never goes through a tool's answer, which `images` fills with a copy reduced for a model to see. The connector's own tool `download_address` (`{id}`, a file's id as an entry's FILE field gives it) hands out an address `<base>/download/<token>`, valid once and 5 minutes (`McpDownloads`), with the file's `name` and `size_bytes`; the client fetches it there with a GET, beside the model (`curl -o <name> <download_url>`), as the app keeps it: an image whole, a linked file read where it is. The file is held to the client's access as the tool that keeps it, as for `images`. Its answer goes back whole in memory, through the relay as through the node, whose reply crosses JNI as one string: a file is refused past 700 KB through the relay (its 1 MB, once in base64) and past 20 MB through the node (a bound chosen, not measured), the refusal giving its size.
 
 ## The Tailscale node
 

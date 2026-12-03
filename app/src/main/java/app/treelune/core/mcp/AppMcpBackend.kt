@@ -35,7 +35,7 @@ class AppMcpBackend(private val context: Context) : McpBackend {
 
     private val s = Strings.`for`(context = context)
 
-    override suspend fun tools(): List<McpTool> = listOf(uploadTool()) + AICommands.ALL.map { command ->
+    override suspend fun tools(): List<McpTool> = listOf(uploadTool(), downloadTool()) + AICommands.ALL.map { command ->
         McpTool(
             name = command.type.lowercase(),
             description = if (command.type == IMAGES) s.shared("ai_mcp_images_description") else PromptChunks.commandText(context, command),
@@ -88,8 +88,38 @@ class AppMcpBackend(private val context: Context) : McpBackend {
         }
     }
 
+    /**
+     * The connector's own tool, the other way: an address to fetch a kept file from, once, beside
+     * the model (McpDownloads), held to the client's access as the tool `images` is.
+     */
+    private fun downloadTool() = McpTool(
+        name = DOWNLOAD_TOOL,
+        description = s.shared("ai_mcp_download_description").format(McpDownloads.TTL_SECONDS / 60),
+        inputSchema = JSONObject()
+            .put("type", "object")
+            .put("properties", JSONObject()
+                .put("id", JSONObject().put("type", "string").put("minLength", 1).put("description", s.shared("ai_mcp_download_id"))))
+            .put("required", org.json.JSONArray().put("id"))
+            .put("additionalProperties", false),
+        readOnly = true
+    )
+
+    private suspend fun download(arguments: JSONObject, caller: McpCaller): McpToolResult {
+        val id = arguments.optString("id").takeIf { it.isNotBlank() }
+            ?: return McpToolResult(s.shared("service_error_missing_required_params").format("id"), isError = true)
+        return when (val address = McpDownloads.address(context, id, McpClientAccess.read(context, caller.id), caller.name, s::shared)) {
+            is McpDownloads.Address.Refused -> McpToolResult(address.message, isError = true)
+            is McpDownloads.Address.Ready -> McpToolResult(JSONObject()
+                .put("download_url", address.url)
+                .put("name", address.name)
+                .put("size_bytes", address.sizeBytes)
+                .put("expires_in", McpDownloads.TTL_SECONDS).toString(), isError = false)
+        }
+    }
+
     override suspend fun call(name: String, arguments: JSONObject, caller: McpCaller): McpToolResult {
         if (name == UPLOAD_TOOL) return upload(arguments)
+        if (name == DOWNLOAD_TOOL) return download(arguments, caller)
         val command = AICommands.find(name.uppercase())
             ?: return McpToolResult(s.shared("ai_error_command_unknown_type").format(name), isError = true)
 
@@ -196,6 +226,7 @@ class AppMcpBackend(private val context: Context) : McpBackend {
 
     private companion object {
         const val UPLOAD_TOOL = "upload_address"
+        const val DOWNLOAD_TOOL = "download_address"
         const val IMAGES = "IMAGES"
         /** The most bytes of images one answer carries through the relay, under its 1 MB once in base64. */
         const val RELAY_IMAGES_BYTES = 700_000
