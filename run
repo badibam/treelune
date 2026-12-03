@@ -948,14 +948,6 @@ def task_bench(*args):
                           check=False).returncode
 
 
-def task_bugs():
-    """Bring the bugs noted on the phone (Dev › Treelune) into TODO.md, then delete them there.
-
-    Through the claude.ai connector to the app's MCP server: the phone's external access must be open.
-    """
-    return subprocess.run([sys.executable, str(ROOT / "scripts" / "phone_bugs.py")], cwd=ROOT,
-                          check=False).returncode
-
 
 def task_themes():
     """Serve the themes' benches and open their page; Ctrl+C stops the server."""
@@ -1105,7 +1097,6 @@ ACTIONS = {
     "retrace": task_retrace,
     "db": task_db,
     "bench": task_bench,
-    "bugs": task_bugs,
     "themes": task_themes,
     "tracks": task_tracks,
     "site": task_site,
@@ -1131,7 +1122,6 @@ LABELS = {
     "retrace": "retrace    decode a crash's stack with the R8 mapping of its build (a file, or pasted)",
     "db": "db         back up or restore the device database",
     "bench": "bench      free models played on the app's scenarios, on the emulator",
-    "bugs": "bugs       the bugs noted on the phone (Dev › Treelune) into TODO.md, then deleted there",
     "themes": "themes     the themes' benches: their colours, their palettes and their sounds set and saved",
     "tracks": "tracks     the theme tracks mocked up, noted and ranked in the order they will be made",
     "site": "site       serve the site treelune.app locally and open it",
@@ -1180,7 +1170,7 @@ def menu():
     choices = [Separator("Build")]
     choices += [Choice(LABELS[k], k) for k in ("compile", "strings", "build", "install")]
     choices += [Separator("Device")]
-    choices += [Choice(LABELS[k], k) for k in ("logs", "devices", "db", "bench", "bugs")]
+    choices += [Choice(LABELS[k], k) for k in ("logs", "devices", "db", "bench")]
     choices += [Separator("Release")]
     choices += [Choice(LABELS[k], k) for k in ("release", "install-release", "release-tag", "provider-facts", "retrace")]
     choices += [Separator("Theme")]

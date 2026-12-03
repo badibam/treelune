@@ -70,3 +70,10 @@ __pycache__/
 
 # Open work, kept on this machine only: it names the real data the app is tried on
 TODO.md
+
+# My own setup of the app, kept on this machine only: it names its real data
+MY_SETUP.md
+
+# What is this machine's alone: the commands and notes that name the app's real data
+.claude/local.md
+.claude/commands/inbox.md

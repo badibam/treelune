@@ -3,5 +3,6 @@
 @TODO.md
 @NOTES.md
 @docs/reference.md
+@.claude/local.md
 
 $ARGUMENTS
