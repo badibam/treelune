@@ -308,4 +308,22 @@ class PathServiceTest {
         note(pages)
         assertEquals(listOf("begun"), records())
     }
+
+    @Test
+    fun `fields written without their name in two kinds are named by the app, the same label the same key`() = runBlocking {
+        val zone = ok("zones.create", mapOf("name" to "Cellar"))["zone_id"] as String
+        val created = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to json("""{"name": "Cellar", "root_kind": "season", "kinds": [
+            {"name": "Season", "key": "season", "contains": ["cask", "bottle"]},
+            {"name": "Cask", "key": "cask", "plan_fields": [{"display_name": "Grape", "type": "TEXT"}, {"display_name": "Position", "type": "TEXT"}]},
+            {"name": "Bottle", "key": "bottle", "plan_fields": [{"display_name": "Litres", "type": "NUMERIC", "config": {"decimals": 1}}],
+             "fill_fields": [{"display_name": "Grape", "type": "TEXT"}]}]}""")))
+        val config = (ok("tools.get", mapOf("tool_instance_id" to created["tool_instance_id"]))["tool_instance"] as Map<*, *>)["config"] as Map<*, *>
+        val kinds = config["kinds"] as List<*>
+        fun names(kind: Int, list: String) = ((kinds[kind] as Map<*, *>)[list] as? List<*>).orEmpty().map { (it as Map<*, *>)["name"] as String }
+        assertEquals("grape", names(1, "plan_fields")[0])
+        assertTrue(names(1, "plan_fields")[1].let { it.isNotEmpty() && it != "position" })
+        assertEquals(1, names(2, "plan_fields").size)
+        assertTrue(names(2, "plan_fields")[0].isNotEmpty())
+        assertEquals(listOf("grape"), names(2, "fill_fields"))
+    }
 }

@@ -26,7 +26,6 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 (titre à laisser en place, même une fois la section vidée : `/inbox` y ajoute les notes prises sur le téléphone)
 ## En provenance du tel
 
-- La création d'un Parcours par l'IA (connecteur) refuse deux champs de plan sans `name` dans deux sortes différentes : « Le champ « » est de deux types ». Le `name` est donné par l'app à la création, un champ neuf doit pouvoir l'omettre ; la cause dans le code non cherchée. — Parcours — Bug
 - `ARRANGE_PAGE` (connecteur) : `PAGE_PLAN` rend l'empreinte « plan c9a70d », sa description demande « the print PAGE_PLAN gave », et `ARRANGE_PAGE` n'accepte que `c9a70d` (avec « plan », il répond que la page a changé ; `962837` et `eaff17` seuls sont passés le 2026-12-01) : accepter les deux formes ou n'en rendre qu'une. — IA — Bug
 - Champs suppl. : Pour le type fichier au moins (autres à envisager) : paramètre qui permet de chosiir entre affichage minimal ou +déployé en lecture. Actuellement, des images sur u e note s'affichent en miniature (et 1seule). C'est bien ou pas, selon les cas. Dans la mesire où ça serait une manière de définir l'importa'ce de ''image e' qiestion, le même paramètre pourrait il influer sur ce qui s'affiche sur la tuile d'outil parmi les éléments ? Je ne vois pas de moyen simple. — UI — Amélioration — images : `tmp/inbox/68c0ef23-3ac6-45d9-bd48-36b7be979709.png`
 - On ne voit pas bien le texte des schémas en retro... Cbanger le fond ou mettre le gexte en gras ? — UI — Amélioration — images : `tmp/inbox/97679d36-b113-4c80-9e9c-daf369ec6b91.png`
@@ -50,6 +49,7 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 
 Codé, jamais vu sur l'appareil.
 
+- Un Parcours créé par le connecteur, deux sortes chacune avec un champ de plan sans `name` : créé, chaque champ nommé depuis son libellé.
 - `min` et `max` dans une formule de variable : écrits sur l'écran (les boutons `min(`, `max(` et la virgule, en français), un élément plafonné à son attendu dans une moyenne, puis remplacer le contournement par un Repère.
 - La lenteur d'un Parcours qui lit une variable à fenêtres sur une série (`ab89b2971`, `49b18be4a`) : le premier jugement, un toucher sur la tuile et la fenêtre d'une brique, chronométrés sur un Parcours réel ; mesuré sur l'ordinateur, sur un montage reproduit : 12,7 s le jugement avant, 0,6 s après.
 - Les icônes (0.9.14, point 12) : Réglages › Icônes, la recherche sur tous les packs, un pack ouvert (renommer, ajouter, « Chaque thème le redessine », supprimer), une icône ouverte et ce qui l'emploie, le retour du téléphone qui remonte (catégorie, pack, liste) ; le sélecteur, les icônes suggérées en tête, avec Lucide seul et avec un pack importé.

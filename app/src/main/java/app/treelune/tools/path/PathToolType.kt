@@ -253,10 +253,22 @@ object PathToolType : ToolTypeContract {
 
     private val READ = setOf("key", "name", "label", "display_name", "description", "icon", "icon_name")
 
-    /** Kinds, states, marks and link types get their keys from their names, fixed from then on. */
+    /**
+     * Kinds, states, marks and link types get their keys from their names, fixed from then on;
+     * a kind's field written without its `name` gets one from its label, as the core names the
+     * user's fields (FieldNameGenerator), which it does only for the lists at a config's first
+     * level: unique among the kind's plan and fill fields, never a key `self` reads.
+     */
     override fun completeConfig(config: JSONObject, previous: JSONObject?): JSONObject {
         val completed = JSONObject(config.toString())
         keyed(completed).forEach { ElementKeys.complete(it) }
+        for (kind in ElementKeys.objects(completed.optJSONArray(PathGrammar.KINDS))) {
+            val fields = listOf("plan_fields", "fill_fields").flatMap { ElementKeys.objects(kind.optJSONArray(it)) }
+            val taken = (fields.map { it.optString("name") }.filter { it.isNotEmpty() } + PathSelf.RESERVED).toMutableList()
+            fields.filter { it.optString("name").isEmpty() && it.optString("display_name").isNotBlank() }.forEach { field ->
+                field.put("name", app.treelune.core.fields.FieldNameGenerator.generateName(field.getString("display_name"), taken).also { taken.add(it) })
+            }
+        }
         return completed
     }
 
