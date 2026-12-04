@@ -93,4 +93,18 @@ class GraphLayoutTest {
         val c = placement.boxes.getValue("C")
         assertTrue("$a $b $c", a.right <= b.left && b.right <= c.left)
     }
+
+    @Test
+    fun `under a title wider than its chain, the chain stands in the middle of its group`() {
+        val placement = GraphLayout(LayoutOptions(maxWidth = 1000f)).place(LayoutGraph(
+            boxes = listOf(LayoutBox("A", 60f, 30f), LayoutBox("B", 60f, 30f)),
+            edges = listOf(LayoutEdge("A", "B")),
+            groups = listOf(LayoutGroup("G", 300f, 16f, listOf("A", "B")))
+        ))
+        val group = placement.groups.getValue("G")
+        for (id in listOf("A", "B")) {
+            val box = placement.boxes.getValue(id)
+            assertTrue("$box in $group", kotlin.math.abs((box.left + box.right) / 2 - (group.left + group.right) / 2) < 1f)
+        }
+    }
 }

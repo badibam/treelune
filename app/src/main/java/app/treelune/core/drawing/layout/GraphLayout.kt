@@ -629,8 +629,10 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
         val packed = if (stack == null) packLines(ordered.map { it.width to it.height }, scope.limit - 2 * pad, options.boxGap)
             else options.stackAspect?.takeIf { scope === root }?.let { gridParts(ordered.map { it.width to it.height }, options.rowGap * PART_GAP, it) }
                 ?: stackParts(ordered.map { it.width to it.height }, options.rowGap * PART_GAP)
-        ordered.forEachIndexed { i, part -> part.translate(packed.places[i].x + pad, packed.places[i].y + pad + title) }
+        // Under a title wider than what it holds, the content centered rather than on the left
         val contentWidth = max(packed.width, scope.group?.titleWidth ?: 0f)
+        val shift = (contentWidth - packed.width) / 2
+        ordered.forEachIndexed { i, part -> part.translate(packed.places[i].x + pad + shift, packed.places[i].y + pad + title) }
         scope.width = contentWidth + 2 * pad
         scope.height = packed.height + title + 2 * pad
 
