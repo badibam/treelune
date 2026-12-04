@@ -4,8 +4,7 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 
 ## Release F-Droid
 
-
-- La relecture de la merge request d'inclusion, https://gitlab.com/fdroid/fdroiddata/-/merge_requests/53578 (0.9.2 poussée le 2026-10-24, avec le site en `WebSite` : sa CI à regarder) : une demande du relecteur se corrige dans `scripts/fdroid/app.treelune.yml`, se recopie dans le clone `~/fdroid-test/fdroiddata-fork` (branche `app.treelune`, clé SSH réglée) et se pousse. Publiée, le README cesse de dire « It is not on F-Droid yet », et treelune.app s'annonce (r/fossdroid, Lemmy, forum F-Droid, Show HN, LinuxFr, Mastodon).
+- L'inclusion dans F-Droid, à soumettre à nouveau vers début ou mi-janvier 2027 (date estimée, à confirmer) : la merge request https://gitlab.com/fdroid/fdroiddata/-/merge_requests/53578 a été fermée sans fusion le 2026-10-25, F-Droid demandant une app maintenue depuis au moins 3 mois, compteur relancé par une longue pause du projet. La recette d'alors : `scripts/fdroid/app.treelune.yml` (avec le site en `WebSite`), recopié dans le clone `~/fdroid-test/fdroiddata-fork` (branche `app.treelune`, clé SSH réglée) et poussé, puis sa CI à regarder. Publiée, le README cesse de dire « It is not on F-Droid yet », et treelune.app s'annonce (r/fossdroid, Lemmy, forum F-Droid, Show HN, LinuxFr, Mastodon).
 
 ## Textes
 
