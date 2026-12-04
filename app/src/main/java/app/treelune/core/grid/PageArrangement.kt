@@ -40,7 +40,8 @@ object PageArrangement {
 
     /** [params] read against [page]. */
     fun resolve(page: Page, params: JSONObject): Outcome {
-        if (params.optString("plan") != PagePlan.fingerprint(page)) return Refused("page_error_plan_stale")
+        // The print alone, or as the plan's first line writes it, « plan c9a70d »
+        if (params.optString("plan").trim().removePrefix("plan").trim() != PagePlan.fingerprint(page)) return Refused("page_error_plan_stale")
         val sections = params.optJSONArray("sections") ?: JSONArray()
         if (sections.length() == 0 && !params.has("section_order") && !params.has("zone_tile")) return Refused("page_error_nothing")
 

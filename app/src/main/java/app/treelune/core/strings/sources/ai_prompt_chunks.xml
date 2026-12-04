@@ -693,7 +693,7 @@ Arranges one page, a zone or the home screen, in one step the user can undo: the
 
 **Parameters**:
 
-- `plan` (string, **required**): the print PAGE_PLAN gave; refused if the page changed since
+- `plan` (string, **required**): the print PAGE_PLAN gave on its first line, `c9a70d` of `plan c9a70d`; refused if the page changed since
 - `zone_id` (string, optional): that zone\'s page
 - `home` (boolean, optional): `true` for the home screen; give this or `zone_id`
 - `section_order` (array, optional): every section\'s name once, in order; the ungrouped section stays last

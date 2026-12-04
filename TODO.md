@@ -26,7 +26,6 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 (titre à laisser en place, même une fois la section vidée : `/inbox` y ajoute les notes prises sur le téléphone)
 ## En provenance du tel
 
-- `ARRANGE_PAGE` (connecteur) : `PAGE_PLAN` rend l'empreinte « plan c9a70d », sa description demande « the print PAGE_PLAN gave », et `ARRANGE_PAGE` n'accepte que `c9a70d` (avec « plan », il répond que la page a changé ; `962837` et `eaff17` seuls sont passés le 2026-12-01) : accepter les deux formes ou n'en rendre qu'une. — IA — Bug
 - Champs suppl. : Pour le type fichier au moins (autres à envisager) : paramètre qui permet de chosiir entre affichage minimal ou +déployé en lecture. Actuellement, des images sur u e note s'affichent en miniature (et 1seule). C'est bien ou pas, selon les cas. Dans la mesire où ça serait une manière de définir l'importa'ce de ''image e' qiestion, le même paramètre pourrait il influer sur ce qui s'affiche sur la tuile d'outil parmi les éléments ? Je ne vois pas de moyen simple. — UI — Amélioration — images : `tmp/inbox/68c0ef23-3ac6-45d9-bd48-36b7be979709.png`
 - On ne voit pas bien le texte des schémas en retro... Cbanger le fond ou mettre le gexte en gras ? — UI — Amélioration — images : `tmp/inbox/97679d36-b113-4c80-9e9c-daf369ec6b91.png`
 - Parcours : on peut définir une icône par sorte. J'aimerais qu'on le puisse aussi par brique (surcharge de celle de la sorte) — Outils — Amélioration

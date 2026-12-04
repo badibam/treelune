@@ -144,7 +144,8 @@ class PageArrangeTest {
         tool(zone, "Stays", "B")
         val before = plan(zone)
 
-        val after = ok("zones.arrange", mapOf("zone_id" to zone, "plan" to print(before), "sections" to listOf(
+        // The print as the plan's first line writes it, « plan » before it
+        val after = ok("zones.arrange", mapOf("zone_id" to zone, "plan" to before.lineSequence().first(), "sections" to listOf(
             mapOf("name" to "A", "tiles" to emptyList<Any>()),
             mapOf("name" to "B", "tiles" to listOf(mark(before, "Stays"), mark(before, "Moved")))
         )))["plan"] as String
