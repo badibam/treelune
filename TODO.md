@@ -31,7 +31,6 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 - Parcours : on peut définir une icône par sorte. J'aimerais qu'on le puisse aussi par brique (surcharge de celle de la sorte) — Outils — Amélioration
 - Parcours (schéma): un centrage (/répartition ) est il possible ? Cf le screeshot : tout est laigné à gauche... — Core — Amélioration — images : `tmp/inbox/3ec2bb97-90aa-4304-9dd3-412632ac628e.png`
 - Séances : le titre dans la liste des étapes devrait faire apparaître les grouoes d'étapes... Cf screenshot, on ne comprend rien ! (Aussi dans "ensuite", par exemple) — Outils — Amélioration — images : `tmp/inbox/450197d5-b780-4fe3-bc89-1a3d15502e10.png`
-- Parcours : Geste et "détails" sont affichés pareil... — Outils — Amélioration — images : `tmp/inbox/ee6e3220-0180-4e49-bf6f-8e51675fad37.png`
 - Les séances avec programme multiple : inconvénient non anticipé : les champs à remplir sont en commun à tous les programmes... Voir si on peut / doit changer ça — Outils — Idée
 - Parcours : dans un schéma une boîte qui en contient d'autres peut être dépliée ou repliée. Danun parcours par phases,ça serait bien de pouvoir replier une phase passée. Ça pourrait être une dynamique analogue aux états. Par exemple un statut déplié/replié qui peut être calculé et/ou aplliqué par un effet ? Version la + simple possible qui permet de se comporter comme on le souhaite = ? Cr serait le statut par défaut = celui, enregistré, qui détermine ce qu'on voit 1) sur la tuile 2) quand ln ouvre l'écran — Outils — Amélioration
 - Refobte des modes d'affichage : il faidrait pouvoir avoir n'importe quelle taille en mode icône, par exemple. — UI — Idée
@@ -47,6 +46,7 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 
 Codé, jamais vu sur l'appareil.
 
+- Les boutons « Noter » de la fenêtre d'une brique en bouton principal, « Compléter » et « Détails » neutres : distincts dans chaque thème, le rétro surtout.
 - Le nom de l'état sous celui d'une brique (« Montrer le nom de l'état » dans la config d'une sorte, les attributs et leur grade) et la taille des icônes (« Taille des icônes », d'une sorte et d'un Schéma : petite devant le texte, moyenne par défaut et grande au-dessus) : sur la page, sur la tuile, dans chaque thème ; les Schémas existants, leurs icônes passées à moyenne.
 - Un Parcours créé par le connecteur, deux sortes chacune avec un champ de plan sans `name` : créé, chaque champ nommé depuis son libellé.
 - `min` et `max` dans une formule de variable : écrits sur l'écran (les boutons `min(`, `max(` et la virgule, en français), un élément plafonné à son attendu dans une moyenne, puis remplacer le contournement par un Repère.

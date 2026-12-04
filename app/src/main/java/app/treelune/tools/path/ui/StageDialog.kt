@@ -220,10 +220,11 @@ private fun States(shown: WindowShown.Found, toolId: String, writer: PathWriter,
         val notable = shown.kind.states.filter { it.manual }
         if (notable.isEmpty()) return@Column
         UI.Text(s.tool("window_note"), TextType.CAPTION)
+        // Noting is what the window is for: its buttons primary, set apart from Fill and Details below
         ButtonRow {
             notable.forEach { noted ->
                 val refusal = if (shown.status == RunStatus.PREPARED) s.tool("path_error_prepared").format(shown.path.stage(stage.run)?.name ?: "") else shown.refusals[noted.key]
-                UI.Button(type = ButtonType.DEFAULT, state = if (refusal == null) ComponentState.NORMAL else ComponentState.DISABLED, refusal = refusal,
+                UI.Button(type = ButtonType.PRIMARY, state = if (refusal == null) ComponentState.NORMAL else ComponentState.DISABLED, refusal = refusal,
                     onClick = { writer.write("note", mapOf("stage" to stage.id, "state" to noted.key)) { result ->
                         sayNoted(context, toolId, stage.id, noted, result["step_id"] as? String)
                         onWritten()
