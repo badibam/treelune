@@ -280,7 +280,7 @@ La marche à suivre, chaque étape s'appuyant sur la précédente (les étapes 1
    - Le trait d'un type de lien (plein, pointillé, tirets, épais) et sa couleur (« Couleur » dans sa config) sont ceux de ses flèches : le diagramme partagé a gagné les tirets et la couleur d'une flèche, que le Schéma n'offre pas, Mermaid, sa langue, n'ayant pas de tirets (`SchemaConfig.LINES`).
    - Écrit autrement : sur une tuile où même les pastilles ne tiennent pas, rien n'est dessiné (pas encore de compte « 4 / 9 », qui attend le repère par sorte).
    - Fait le 2026-11-26, pas vu sur le téléphone : la validation (le bandeau de la page, « Valider » sur la fiche de la racine, le point d'attente de la tuile, « Prévenir quand un passage attend sa validation ») ; la phrase générique d'une Condition dans le core (`ConditionPhrase`, crochets autour de ce qui s'imbrique, les états et les types de lien nommés), sur la ligne de la page qui la porte dans un formulaire, ses constantes touchables (`ConditionPhraseLine`) ; le repère par sorte (`readout` d'une sorte, calculé par `ReadoutComputed`, sorti de `ReadoutService`, ses valeurs lues avec `self`), sur la fiche, dans la boîte (la forme courte sous le nom, la barre de la jauge, le remplissage depuis le bas sans texte), et sur une tuile trop petite pour le dessin.
-   - Fait le 2026-11-26 : le montage Objectif (« Les montages »), en test et dans le guide de conception ; pas essayé avec une vraie IA (« 3 courses par semaine »), la condition du retrait.
-   - Reste : le retrait de l'ancien outil.
+   - Fait le 2026-11-26 : le montage Objectif (« Les montages »), en test et dans le guide de conception ; pas essayé avec une vraie IA (« 3 courses par semaine »), le retrait décidé le 2026-12-04 sans attendre.
+   - Reste : le retrait de l'ancien outil, décidé le 2026-12-04.
 
 Reste à concevoir en parallèle : les points de « Ouvert ».
