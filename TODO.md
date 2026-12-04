@@ -103,7 +103,6 @@ Ce qui doit monter dans un module de sagesse (`/update push`).
 ## Idée sans besoin
 
 - Un mode sans IA, qui masque tout ce qui concerne l'IA ?
-- L'IA qui crée un fournisseur (« Recette sur GitHub » demandé par l'IA d'un autre utilisateur, le 2026-11-27) : aucune commande de l'IA ne touche aux fournisseurs ; la création finirait sur l'écran de toute façon, le jeton n'étant jamais lu ni écrit par l'IA ; le gain, deux champs non secrets.
 - Corriger un passage fermé du Parcours, en lecture seule (`docs/design/progression.md`, « Le passage ») : préférence a priori, ne garder à la fermeture que le résultat (l'état final de chaque étape, la date où elle l'a atteint, ses champs, ses mouvements effacés), qui se modifie alors sans rien contredire, la vue `moves` et l'historique de la fiche ne couvrant plus que les passages ouverts ; sinon une archive modifiable sans cohérence promise, ou corriger le journal puis rejuger à la date de fermeture, qui lit les données externes d'aujourd'hui.
 - Un OU dans les filtres d'une sélection (deux champs différents, « type = A ou durée > 1 h ») : les filtres restent une liste toute vraie, le OU d'un seul champ s'écrivant `in` ; il demande le SQL des filtres (`EntryFilters`, des `OR` entre parenthèses), leur parcours (`ConfigConditions`) et l'écran des filtres.
 - Une Condition imbriquée à l'écran (un OU dans un ET) : le sélecteur (`SettingNode.Condition`) ne relie qu'une liste de comparaisons toutes par ET ou toutes par OU, l'imbrication réservée à l'IA et au JSON.
@@ -111,7 +110,7 @@ Ce qui doit monter dans un module de sagesse (`/update push`).
 - Démarrer et arrêter le chronomètre d'un Suivi depuis une Tâche : le Suivi ne déclare aucune opération (`getOperations`), quand `ToolDataService` sait déjà `start_duration` et `stop_duration` ; un premier repas noté qui arrête un jeûne. Avec, une condition qui dit si un chronomètre tourne (`state.running`), non vérifiée : le toucher du coucher qui prévient quand le jeûne ne tourne pas.
 - Les liens d'un événement dans la config de sa zone : sous chacun, ce qui l'émet et ce qui l'écoute (les Tâches, les routines, les outils qui préviennent), que l'app connaît déjà (`EventUses`, qui refuse la suppression d'un événement utilisé).
 - L'occurrence d'un questionnaire ouvert par sa notification ou sa tuile, dite quand plusieurs attendent (deux en retard, on croit répondre à la dernière) : sur l'écran de saisie (« Prévu il y a 2 jours · 1 sur 2 à remplir »), ou un écran intermédiaire, la liste « À remplir », quand plusieurs attendent.
-- Le champ Image : la galerie comme affichage d'un outil (la grille des premières images de ses entrées), les images d'une entrée lues par le connecteur MCP.
+- Le champ Image : la galerie comme affichage d'un outil (la grille des premières images de ses entrées).
 - Le relais de l'accès externe (le projet `relay`) servi à d'autres : il n'a pas de licence aujourd'hui.
 - Flashcards : les statistiques (cartes acquises, prévision des jours à venir), la liste des cartes et leur état, la réponse tapée, le jugement d'une réponse libre par l'IA, une face en image, les révisions d'une ligne disparue de la source.
 - Le texte d'une image d'un message (un ticket) transcrit par un modèle qui lit les images, réglé à part, pour un modèle qui ne les lit pas : modifiable dans son bloc, il part à la place de l'image.
@@ -128,6 +127,7 @@ Ce qui doit monter dans un module de sagesse (`/update push`).
 
 ## Écarté
 
+- L'IA qui crée un fournisseur (« Recette sur GitHub » demandé par l'IA d'un autre utilisateur, le 2026-11-27) : aucune commande de l'IA ne touche aux fournisseurs ; la création finirait sur l'écran de toute façon, le jeton n'étant jamais lu ni écrit par l'IA ; le gain, deux champs non secrets.
 - « Selon le contenu » comme taille par défaut d'une tuile (2026-11-30) : une tuile qui grandit avec ses entrées (Liste, Journal, Notes) deviendrait très longue ; la taille se choisit.
 - Une Séance d'un autre outil qui démarre pendant qu'une Séance attend « Terminer la séance » (`to_finish`) : le blocage de toute l'app est gardé tel quel (2026-11-28).
 - `step` pour un champ Nombre : `step` est l'écart entre deux crans du curseur d'une échelle ; un nombre se tape, sa précision est `decimals`.
