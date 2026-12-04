@@ -5,6 +5,7 @@ Every text the user reads follows these rules: the app's texts (`shared`, tools,
 ## The sentence
 
 - One sentence, one idea, with a real verb. Never a thing acting in someone's place: not "the routine keeps a message", nor "the message opens a conversation", but "a message is prepared once", "touch the bubble to start a conversation".
+- Say what is measured, over what, and from which threshold, in a whole sentence. No elliptic formula that leaves the reader to guess ("A practice that starts"), and no abstraction acting ("the sap holds the pale green"). « Premier niveau. Il est atteint quand, sur les 7 derniers jours, au moins 90 % de l'attendu a été fait. »
 - No avalanche of you and your (in French tu, ton, ta, tes, or vous, votre, vos): an article is enough when it is clear who is meant ("a first zone", "the list"), and "one" or a passive turn lightens the sentence.
 - The why before the how: what it is for, then where to touch. A button is named in a sentence that says why to touch it.
 - A colon announces a list or an example, never half a sentence; no semicolon.
