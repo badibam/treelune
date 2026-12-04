@@ -97,6 +97,9 @@ Ce qui doit monter dans un module de sagesse (`/update push`).
 
 ## À surveiller
 
+- Le fournisseur de repli (0.9.14, `docs/AI.md`, « Who calls what ») jamais essayé avec un vrai fournisseur : il ne part que sur un échec du premier choix (`REFUSED`, `CONFIG`, un second `EMPTY`), ce que l'usage ne montre pas.
+- Le temps de lecture d'un Parcours de 365 passages, chacun gardant sa config, jamais mesuré ; trop lourd, une copie partagée.
+- La saisie d'une Fiche à champ Fichier d'images sous Android 10, plantage signalé le 2026-11-22 et corrigé, jamais vu sur un tel téléphone : un nouveau signalement le dira.
 - « Invalid content from server » sur une écriture du connecteur pourtant faite (une dizaine d'`update_tool` et de `create_tool` de Parcours de 40 à 70 Ko, le 2026-12-04 au matin, le téléphone saturé par les jugements des Parcours). Non reproduit le soir même : une config de Parcours réécrite en 3,6 et 3,7 s. Seule cause trouvée dans le code, non mesurée : le nœud coupe à 25 s et répond un 503 en texte brut (`replyTimeout`, `node.go`). Si l'erreur revient : `adb logcat -d | grep -E "no answer from the app|answer [0-9]+ (written|lost)"` ; la ligne « no answer from the app within 25s, 503 » la confirme, sinon c'est autre chose.
 - Des lectures du connecteur lancées à plusieurs à la fois : trois fois le 2026-11-30, des erreurs 502 ou une connexion coupée, cause inconnue ; par 2 à 4, souvent ça passe.
 - La réponse entière d'une API (`answer`) gardée sans limite de taille dans le résultat de chaque exécution de Tâche, la réponse brute (`raw`) coupée à 4 000 caractères : un historique d'exécutions qui grossit.
