@@ -11,7 +11,8 @@ import app.treelune.core.fields.FieldType
  * The user completes what this does not give (the unit "km/h") and corrects a setting.
  *
  * An instant (`now()`, a date read, DATETIME) enters a formula only to be subtracted from
- * another, which gives a duration (`now() - dernier_repas`, the time since a meal). Anything else
+ * another, which gives a duration (`now() - dernier_repas`, the time since a meal), or in a `min`
+ * or a `max` of instants alone, which gives the earliest or the latest of them. Anything else
  * done with one has no meaning and is refused ([problem]): an instant is milliseconds since 1970,
  * a number that added, multiplied or turned into hours would give a value nobody meant.
  */
@@ -65,7 +66,16 @@ object FormulaType {
             Deduced(field.type, field.config)
         } ?: BARE
         is Formula.Negate -> shape(node.operand, leaf).also { if (instant(it)) throw Stop(Problem.InstantMisused(node)) }
-        is Formula.Call -> BARE.also { if (instant(shape(node.argument, leaf))) throw Stop(Problem.InstantMisused(node)) }
+        is Formula.Call -> if (!node.function.several) BARE.also { if (instant(shape(node.arguments.single(), leaf))) throw Stop(Problem.InstantMisused(node)) } else {
+            // The smallest or the largest keeps what its arguments share, as a sum does; of
+            // instants, the earliest or the latest, an instant itself
+            val shapes = node.arguments.map { shape(it, leaf) }
+            when {
+                shapes.all { instant(it) } -> Deduced(FieldType.DATETIME, null)
+                shapes.any { instant(it) } -> throw Stop(Problem.InstantMisused(node))
+                else -> shapes.filterNotNull().distinct().let { kinds -> if (kinds.size <= 1) kinds.firstOrNull() else BARE }
+            }
+        }
         is Formula.Binary -> {
             val left = shape(node.left, leaf)
             val right = shape(node.right, leaf)

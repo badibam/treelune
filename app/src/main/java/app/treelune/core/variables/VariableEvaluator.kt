@@ -110,7 +110,7 @@ class VariableEvaluator(
         is Formula.Number -> emptySet()
         is Formula.Negate -> leavesOf(formula.operand)
         is Formula.Binary -> leavesOf(formula.left) + leavesOf(formula.right)
-        is Formula.Call -> leavesOf(formula.argument)
+        is Formula.Call -> formula.arguments.flatMap { leavesOf(it) }.toSet()
     }
 
     /** Another variable's value at the same instant; its causes named by it. */

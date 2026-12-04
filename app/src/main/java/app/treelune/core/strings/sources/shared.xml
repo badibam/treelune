@@ -1652,10 +1652,13 @@
     <string name="formula_problem_missing_operand">a value is missing</string>
     <string name="formula_problem_unknown_function">unknown function</string>
     <string name="formula_problem_bad_number">unreadable number</string>
+    <string name="formula_problem_arguments">min and max compare two values or more, separated by commas; the other functions take one</string>
     <string name="formula_function_hours">hours</string>
     <string name="formula_function_minutes">minutes</string>
     <string name="formula_function_seconds">seconds</string>
     <string name="formula_function_now">now</string>
+    <string name="formula_function_min">min</string>
+    <string name="formula_function_max">max</string>
     <string name="variable_cause_no_entry">no entry in the period</string>
     <string name="variable_cause_missing_value">%2$d entr(ies) without %1$s: a filter “%1$s answered” leaves them out</string>
     <string name="variable_cause_source_not_found">the tool read no longer exists</string>

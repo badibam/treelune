@@ -138,4 +138,30 @@ class FormulaTest {
         assertEquals(FormulaType.Problem.InstantResult, problem("repas"))
         assertEquals(FormulaType.Problem.NotAnInstant(Formula.Name("jour")), problem("now() - jour"))
     }
+
+    @Test
+    fun `min and max take two values or more, and a value capped at what was expected leaves no surplus`() {
+        // 6 showers out of 4 expected count 100 %, without making up for the 1 of 2 walks
+        assertEquals(75.0, value("(min(douches, 4) / 4 + min(marches, 2) / 2) × 50", mapOf("douches" to 6.0, "marches" to 1.0)), 1e-9)
+        assertEquals(3.0, value("max(1, 3, 2)"), 0.0)
+        assertEquals(-2.0, value("min(-2, 0)"), 0.0)
+        assertEquals("min(fait, attendu)", read("min( fait ,attendu )").text({ Formula.stored(it) }))
+        assertEquals(Formula.Problem.ARGUMENTS, unreadable("min(fait)").problem)
+        assertEquals(Formula.Problem.ARGUMENTS, unreadable("heures(a, b)").problem)
+    }
+
+    @Test
+    fun `min of a failing value fails, with its causes`() {
+        val outcome = read("min(fait, 4)").evaluate { Outcome.Failed(listOf(Cause("NO_ENTRY", term = "fait"))) }
+        assertEquals(Outcome.Failed(listOf(Cause("NO_ENTRY", term = "fait"))), outcome)
+    }
+
+    @Test
+    fun `min and max keep what their values share, and of instants give an instant`() {
+        assertEquals(FormulaType.Deduced(FieldType.NUMERIC, kcal.config), deduce("max(mange, 1800)", mapOf("mange" to kcal)))
+        assertEquals(FormulaType.BARE, deduce("max(mange, km)", mapOf("mange" to kcal, "km" to km)))
+        assertEquals(null, problem("now() - max(repas, coucher)"))
+        assertTrue(problem("max(repas, temps)") is FormulaType.Problem.InstantMisused)
+        assertEquals(FormulaType.Problem.InstantResult, problem("min(repas, coucher)"))
+    }
 }

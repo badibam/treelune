@@ -2,7 +2,7 @@ package app.treelune.core.variables
 
 /**
  * A formula as its text reads: numbers, names, `+ - × ÷` (`*` and `/` too), parentheses, and the
- * functions of [Function]. The app reads it into this tree and computes it; it never runs it as
+ * functions of [Function], their arguments parted by commas (`min(fait, attendu)`). The app reads it into this tree and computes it; it never runs it as
  * code (docs/DATA.md, « Variables »).
  *
  * A name is a word of letters, digits and `_`, accents included (`quantité`), possibly dotted to
@@ -19,7 +19,7 @@ sealed interface Formula {
     data class VariableRef(val id: String, val key: String) : Formula
     data class Negate(val operand: Formula) : Formula
     data class Binary(val op: Operator, val left: Formula, val right: Formula) : Formula
-    data class Call(val function: Function, val argument: Formula) : Formula
+    data class Call(val function: Function, val arguments: List<Formula>) : Formula
 
     /** `now()`: the instant the formula is computed at, in milliseconds, an instant like a date read. */
     data object Now : Formula
@@ -28,12 +28,17 @@ sealed interface Formula {
 
     /**
      * A function, added for a real case only: the first ones turn a duration into a number of
-     * units; [NOW] takes no argument and gives the instant computed at (the time since a meal).
-     * [canonical] is its name as stored and as the AI writes it.
+     * units, of one argument; [NOW] takes no argument and gives the instant computed at (the time
+     * since a meal); [MIN] and [MAX] the smallest and the largest of two arguments or more (a day
+     * counted at most at what was expected: `min(fait, attendu)`). [canonical] is its name as
+     * stored and as the AI writes it.
      */
     enum class Function(val canonical: String, val millis: Double?) {
         HOURS("hours", 3_600_000.0), MINUTES("minutes", 60_000.0), SECONDS("seconds", 1_000.0),
-        NOW("now", null);
+        NOW("now", null), MIN("min", null), MAX("max", null);
+
+        /** Whether it takes two arguments or more, rather than one. */
+        val several: Boolean get() = this == MIN || this == MAX
 
         companion object {
             /** Each function under its name in the app's language ([text], the shared strings), for the screen. */
@@ -50,7 +55,16 @@ sealed interface Formula {
         is Number -> Outcome.Value(value)
         is Name, is VariableRef, is Now -> leaf(this)
         is Negate -> when (val o = operand.evaluate(leaf)) { is Outcome.Value -> Outcome.Value(-o.number); is Outcome.Failed -> o }
-        is Call -> when (val o = argument.evaluate(leaf)) { is Outcome.Value -> Outcome.Value(o.number / function.millis!!); is Outcome.Failed -> o }
+        is Call -> {
+            val values = arguments.map { it.evaluate(leaf) }
+            val failed = values.filterIsInstance<Outcome.Failed>()
+            when {
+                failed.isNotEmpty() -> Outcome.Failed(failed.flatMap { it.causes })
+                function == Function.MIN -> Outcome.Value(values.minOf { (it as Outcome.Value).number })
+                function == Function.MAX -> Outcome.Value(values.maxOf { (it as Outcome.Value).number })
+                else -> Outcome.Value((values.single() as Outcome.Value).number / function.millis!!)
+            }
+        }
         is Binary -> {
             val l = left.evaluate(leaf)
             val r = right.evaluate(leaf)
@@ -77,7 +91,7 @@ sealed interface Formula {
         is Name -> listOf(name)
         is Negate -> operand.names()
         is Binary -> left.names() + right.names()
-        is Call -> argument.names()
+        is Call -> arguments.flatMap { it.names() }
     }
 
     /** Every variable the formula reads by id. */
@@ -86,7 +100,7 @@ sealed interface Formula {
         is VariableRef -> listOf(id)
         is Negate -> operand.variableIds()
         is Binary -> left.variableIds() + right.variableIds()
-        is Call -> argument.variableIds()
+        is Call -> arguments.flatMap { it.variableIds() }
     }
 
     /** The tree with each name [replace] gives a node for replaced by it: a variable's name by its id. */
@@ -95,7 +109,7 @@ sealed interface Formula {
         is Name -> replace(name) ?: this
         is Negate -> Negate(operand.mapNames(replace))
         is Binary -> Binary(op, left.mapNames(replace), right.mapNames(replace))
-        is Call -> Call(function, argument.mapNames(replace))
+        is Call -> Call(function, arguments.map { it.mapNames(replace) })
     }
 
     /** Every variable's value the formula reads. */
@@ -104,7 +118,7 @@ sealed interface Formula {
         is VariableRef -> listOf(this)
         is Negate -> operand.variableRefs()
         is Binary -> left.variableRefs() + right.variableRefs()
-        is Call -> argument.variableRefs()
+        is Call -> arguments.flatMap { it.variableRefs() }
     }
 
     /** The formula written back as text, a variable's value by [variableName], a function by [functionName] (its English name by default). */
@@ -122,7 +136,7 @@ sealed interface Formula {
             is Name -> node.name
             is VariableRef -> variableName(node)
             is Negate -> "-" + write(node.operand, variableName, functionName, 3)
-            is Call -> functionName(node.function) + "(" + write(node.argument, variableName, functionName, 0) + ")"
+            is Call -> functionName(node.function) + "(" + node.arguments.joinToString(", ") { write(it, variableName, functionName, 0) } + ")"
             is Now -> functionName(Function.NOW) + "()"
             is Binary -> {
                 val level = if (node.op == Operator.PLUS || node.op == Operator.MINUS) 1 else 2
@@ -141,7 +155,7 @@ sealed interface Formula {
     }
 
     /** What stops a text from reading. */
-    enum class Problem { EMPTY, UNEXPECTED, MISSING_CLOSING, MISSING_OPERAND, UNKNOWN_FUNCTION, BAD_NUMBER }
+    enum class Problem { EMPTY, UNEXPECTED, MISSING_CLOSING, MISSING_OPERAND, UNKNOWN_FUNCTION, BAD_NUMBER, ARGUMENTS }
 }
 
 /** A recursive descent over the text: sums of products of signed factors. */
@@ -225,10 +239,13 @@ private class Parser(private val text: String, private val aliases: Map<String, 
             at++
             return Formula.Now
         }
-        val argument = sum()
+        val arguments = mutableListOf(sum())
+        while (peek() == ',') { at++; arguments.add(sum()) }
         if (peek() != ')') throw Stop(open, Formula.Problem.MISSING_CLOSING)
         at++
-        return Formula.Call(function, argument)
+        // min and max compare two values or more; a unit converts one
+        if (function.several != (arguments.size > 1)) throw Stop(start, Formula.Problem.ARGUMENTS, name)
+        return Formula.Call(function, arguments)
     }
 
     private fun variableRef(): Formula {
