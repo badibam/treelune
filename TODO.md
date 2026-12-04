@@ -28,7 +28,6 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 
 - Champs suppl. : Pour le type fichier au moins (autres à envisager) : paramètre qui permet de chosiir entre affichage minimal ou +déployé en lecture. Actuellement, des images sur u e note s'affichent en miniature (et 1seule). C'est bien ou pas, selon les cas. Dans la mesire où ça serait une manière de définir l'importa'ce de ''image e' qiestion, le même paramètre pourrait il influer sur ce qui s'affiche sur la tuile d'outil parmi les éléments ? Je ne vois pas de moyen simple. — UI — Amélioration — images : `tmp/inbox/68c0ef23-3ac6-45d9-bd48-36b7be979709.png`
 - On ne voit pas bien le texte des schémas en retro... Cbanger le fond ou mettre le gexte en gras ? — UI — Amélioration — images : `tmp/inbox/97679d36-b113-4c80-9e9c-daf369ec6b91.png`
-- Parcours : on peut définir une icône par sorte. J'aimerais qu'on le puisse aussi par brique (surcharge de celle de la sorte) — Outils — Amélioration
 - Séances : le titre dans la liste des étapes devrait faire apparaître les grouoes d'étapes... Cf screenshot, on ne comprend rien ! (Aussi dans "ensuite", par exemple) — Outils — Amélioration — images : `tmp/inbox/450197d5-b780-4fe3-bc89-1a3d15502e10.png`
 - Les séances avec programme multiple : inconvénient non anticipé : les champs à remplir sont en commun à tous les programmes... Voir si on peut / doit changer ça — Outils — Idée
 - Parcours : dans un schéma une boîte qui en contient d'autres peut être dépliée ou repliée. Danun parcours par phases,ça serait bien de pouvoir replier une phase passée. Ça pourrait être une dynamique analogue aux états. Par exemple un statut déplié/replié qui peut être calculé et/ou aplliqué par un effet ? Version la + simple possible qui permet de se comporter comme on le souhaite = ? Cr serait le statut par défaut = celui, enregistré, qui détermine ce qu'on voit 1) sur la tuile 2) quand ln ouvre l'écran — Outils — Amélioration
@@ -45,6 +44,7 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 
 Codé, jamais vu sur l'appareil.
 
+- L'icône propre d'une brique (« Son icône, à la place de celle de sa sorte » dans Modifier ; `icon` de `write_plan`/`update_stage`) : sur le schéma, la fiche, la boîte du passage pour la racine ; retirée, celle de la sorte revient ; gardée par la copie d'un passage.
 - Le dessin d'un Parcours et d'un Schéma : sans flèches, les boîtes et les cadres dans l'ordre du plan (plus les boîtes simples d'abord) ; sous un titre plus large qu'elle, une chaîne centrée dans son cadre (les perles d'une phase).
 - Les boutons « Noter » de la fenêtre d'une brique en bouton principal, « Compléter » et « Détails » neutres : distincts dans chaque thème, le rétro surtout.
 - Le nom de l'état sous celui d'une brique (« Montrer le nom de l'état » dans la config d'une sorte, les attributs et leur grade) et la taille des icônes (« Taille des icônes », d'une sorte et d'un Schéma : petite devant le texte, moyenne par défaut et grande au-dessus) : sur la page, sur la tuile, dans chaque thème ; les Schémas existants, leurs icônes passées à moyenne.

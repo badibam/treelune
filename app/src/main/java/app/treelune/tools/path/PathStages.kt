@@ -7,7 +7,7 @@ import org.json.JSONObject
 /**
  * A stage stored as an entry of its Path: its name in the entry's name, its fields in `data`
  * (those of its kind), and what the Path's operations alone write in `state` — its kind, parent,
- * position, links and journal of moves, the state frozen when its run closed, its run's planned
+ * position, its own icon, links and journal of moves, the state frozen when its run closed, its run's planned
  * end on a root, and on a root awaiting validation, since when; once its run is done, that it is
  * frozen, and on its root the config it was judged with.
  */
@@ -21,6 +21,9 @@ object PathStages {
     const val FINAL_STATE = "final_state"
     const val PLANNED_END = "planned_end"
     const val AWAITING = "awaiting"
+
+    /** A stage's own icon, in place of its kind's. */
+    const val ICON = "icon"
 
     /** On the root of a run done, the config it was judged with (PathGrammar.kept). */
     const val GRAMMAR = "grammar"
@@ -58,7 +61,8 @@ object PathStages {
             awaiting = (state.opt(AWAITING) as? Number)?.toLong(),
             grammar = state.optJSONObject(GRAMMAR),
             frozen = state.optBoolean(FROZEN, false),
-            createdAt = entity.createdAt
+            createdAt = entity.createdAt,
+            icon = state.optString(ICON).takeIf { it.isNotBlank() }
         )
     }
 
@@ -81,7 +85,7 @@ object PathStages {
     }
 
     /** The state a stage of [kind] is written with, its journal [moves]. */
-    fun state(kind: String, parent: String?, position: Int, links: List<Link>, moves: List<Move>, finalState: String? = null, plannedEnd: Long? = null): Map<String, Any?> = buildMap {
+    fun state(kind: String, parent: String?, position: Int, links: List<Link>, moves: List<Move>, finalState: String? = null, plannedEnd: Long? = null, icon: String? = null): Map<String, Any?> = buildMap {
         put(KIND, kind)
         parent?.let { put(PARENT, it) }
         put(POSITION, position)
@@ -89,10 +93,11 @@ object PathStages {
         put(MOVES, moves.map { m -> buildMap { put(Move.AT, m.at); put(Move.STATE, m.state); m.note?.let { put(Move.NOTE, it) } } })
         finalState?.let { put(FINAL_STATE, it) }
         plannedEnd?.let { put(PLANNED_END, it) }
+        icon?.let { put(ICON, it) }
     }
 
     /** [stage]'s state as stored, for a write that changes part of it. */
-    fun stateOf(stage: Stage): Map<String, Any?> = state(stage.kind, stage.parent, stage.position, stage.links, stage.moves, stage.finalState, stage.plannedEnd)
+    fun stateOf(stage: Stage): Map<String, Any?> = state(stage.kind, stage.parent, stage.position, stage.links, stage.moves, stage.finalState, stage.plannedEnd, stage.icon)
 
     /** The schema of a stage's links, a list of objects no field type says (StateField.schema). */
     val LINKS_SCHEMA: JSONObject get() = JSONObject().put("type", "array").put("items", JSONObject()

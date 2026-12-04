@@ -326,4 +326,27 @@ class PathServiceTest {
         assertTrue(names(2, "plan_fields")[0].isNotEmpty())
         assertEquals(listOf("grape"), names(2, "fill_fields"))
     }
+
+    @Test
+    fun `a brick's own icon drawn in place of its kind's, kept by a copy, taken away for its kind's again`() = runBlocking {
+        val zone = ok("zones.create", mapOf("name" to "Garden"))["zone_id"] as String
+        val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to json("""{"name": "Garden", "root_kind": "year", "kinds": [
+            {"name": "Year", "key": "year", "contains": ["bed"]},
+            {"name": "Bed", "key": "bed", "icon": "leaf"}]}""")))["tool_instance_id"] as String
+        val run = begin(mapOf("tool_instance_id" to path, "name" to "This year"))
+        val ids = ok("path.write_plan", mapOf("tool_instance_id" to path, "stages" to listOf(
+            mapOf("key" to "roses", "kind" to "bed", "name" to "Roses", "icon" to "flower"),
+            mapOf("key" to "herbs", "kind" to "bed", "name" to "Herbs")
+        )))["ids"] as Map<*, *>
+        suspend fun icons(of: String): Map<String, String?> {
+            val read = PathRead.of(context, path)!!
+            val stages = read.stages.filter { it.run == of }
+            return PathDiagram.of(read.grammar, stages, { null }, { emptyList() }).nodes.associate { it.label!! to it.icon }
+        }
+        assertEquals(mapOf("Roses" to "flower", "Herbs" to "leaf"), icons(run))
+        val copy = ok("path.prepare", mapOf("tool_instance_id" to path, "copy" to run))["run"] as String
+        assertEquals(mapOf("Roses" to "flower", "Herbs" to "leaf"), icons(copy))
+        ok("path.update_stage", mapOf("tool_instance_id" to path, "stage" to ids["roses"], "icon" to null))
+        assertEquals(mapOf("Roses" to "leaf", "Herbs" to "leaf"), icons(run))
+    }
 }

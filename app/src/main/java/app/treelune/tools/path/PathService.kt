@@ -19,11 +19,12 @@ import org.json.JSONObject
  * l'IA fait sur un Parcours »). Its stages are written by these alone, an ordinary creation being
  * refused; each operation is one step of the history of writes, however many stages it writes.
  *
- * - write_plan: `stages`, a tree of stages, each `{key, kind, name, fields, links, content}`, its
+ * - write_plan: `stages`, a tree of stages, each `{key, kind, name, icon, fields, links, content}`, its
  *   links naming stages of the send by their `key` or stages already there by id; under `parent`,
  *   by default the root of the run running, else of the next one prepared. Checked whole (kinds allowed where they stand, link types,
  *   loops of a type a rule reads), then written; the ids given back by key.
- * - update_stage: `stage`, and `name`, `fields` (merged, a null removing one), `links` (those
+ * - update_stage: `stage`, and `name`, `icon` (its own, in place of its kind's; null for its
+ *   kind's again), `fields` (merged, a null removing one), `links` (those
  *   arriving on it, replaced) or `links_to` (those leaving it, replaced on the stages they reach).
  * - move_stage: `stage`, into `parent` (at its end) or to `position` among its siblings; the root
  *   of a run prepared, to `position` among them.
@@ -90,7 +91,7 @@ class PathService(private val context: Context) : ExecutableService {
      * of the send it goes into, null for the stage the send is written under. Not a data class:
      * two stages sent alike (two « Session » without a key) stay two, compared by identity.
      */
-    private class Planned(val key: String?, val under: String?, val kind: String, val name: String, val fields: Map<String, Any?>, val links: List<Pair<String, String>>)
+    private class Planned(val key: String?, val under: String?, val kind: String, val name: String, val fields: Map<String, Any?>, val links: List<Pair<String, String>>, val icon: String?)
 
     private fun planned(json: JSONObject): Planned = Planned(
         key = json.optString("key").takeIf { it.isNotEmpty() },
@@ -98,7 +99,8 @@ class PathService(private val context: Context) : ExecutableService {
         kind = json.optString("kind").takeIf { it.isNotEmpty() } ?: throw Refused(s.tool("path_error_plan_kind").format(json.optString("name"))),
         name = json.optString("name").takeIf { it.isNotBlank() } ?: throw Refused(s.tool("path_error_plan_name")),
         fields = json.optJSONObject("fields")?.let { JsonUtils.toMap(it) }.orEmpty(),
-        links = objects(json.optJSONArray("links")).map { (it.optString("from") to it.optString("type")) }
+        links = objects(json.optJSONArray("links")).map { (it.optString("from") to it.optString("type")) },
+        icon = json.optString("icon").takeIf { it.isNotBlank() && !json.isNull("icon") }?.trim()
     )
 
     private suspend fun writePlan(path: PathRead, params: JSONObject): OperationResult {
@@ -147,7 +149,7 @@ class PathService(private val context: Context) : ExecutableService {
                 "tool_instance_id" to path.toolId,
                 "name" to stage.name,
                 "data" to stage.fields,
-                "state" to PathStages.state(stage.kind, parentOfIt, position, emptyList(), emptyList())
+                "state" to PathStages.state(stage.kind, parentOfIt, position, emptyList(), emptyList(), icon = stage.icon)
             ))
             if (!result.isSuccess) throw Refused(result.error ?: "")
             ids[stage] = result.data?.get("id") as String
@@ -170,6 +172,9 @@ class PathService(private val context: Context) : ExecutableService {
         val kind = path.grammar.kind(stage.kind) ?: throw Refused(s.tool("path_problem_kind").format(stage.kind))
         val update = mutableMapOf<String, Any?>("id" to stage.id)
         if (params.has("name")) update["name"] = params.optString("name").takeIf { it.isNotBlank() } ?: throw Refused(s.tool("path_error_plan_name"))
+        // Its own icon, or its kind's again: null and empty take it away
+        val state = mutableMapOf<String, Any?>()
+        if (params.has("icon")) state[PathStages.ICON] = params.optString("icon").takeIf { !params.isNull("icon") && it.isNotBlank() }?.trim()
         params.optJSONObject("fields")?.let { fields ->
             val given = JsonUtils.toMap(fields)
             refuseFields(kind, given.filterValues { it != null }, stage.name)
@@ -179,8 +184,9 @@ class PathService(private val context: Context) : ExecutableService {
             val links = objects(array).map { Link(it.optString("from"), it.optString("type")) }
             links.firstOrNull { link -> path.grammar.linkTypes.none { it.key == link.type } }?.let { throw Refused(s.tool("path_error_link_type").format(it.type, path.grammar.linkTypes.joinToString(", ") { t -> t.key })) }
             links.firstOrNull { path.stage(it.from) == null }?.let { throw Refused(s.tool("path_error_link_from").format(stage.name, it.from)) }
-            update["state"] = mapOf(PathStages.LINKS to links.map { mapOf("from" to it.from, "type" to it.type) })
+            state[PathStages.LINKS] = links.map { mapOf("from" to it.from, "type" to it.type) }
         }
+        if (state.isNotEmpty()) update["state"] = state
         // Those leaving it are kept where they arrive: written on the stages they reach, in the same step
         params.optJSONArray("links_to")?.let { array ->
             val leaving = objects(array).map { it.optString("to") to it.optString("type") }
@@ -396,7 +402,7 @@ class PathService(private val context: Context) : ExecutableService {
             val kind = path.grammar.kind(stage.kind)
             val fields = stage.fields.filterKeys { key -> kind?.planFields?.any { it.name == key } == true }
             ids[stage.id] = create(path.toolId, if (stage.isRoot) name else stage.name, fields,
-                PathStages.state(stage.kind, stage.parent?.let { ids.getValue(it) }, if (stage.isRoot) position else stage.position, emptyList(), emptyList()))
+                PathStages.state(stage.kind, stage.parent?.let { ids.getValue(it) }, if (stage.isRoot) position else stage.position, emptyList(), emptyList(), icon = stage.icon))
         }
         for (stage in stages) {
             val kind = path.grammar.kind(stage.kind)
@@ -545,7 +551,7 @@ class PathService(private val context: Context) : ExecutableService {
                     "title" to title,
                     "content" to s.tool("notification_entered").format(stage.name, rule.name),
                     "priority" to "default",
-                    "icon_name" to (path.grammar.kind(stage.kind)?.icon ?: path.config.optString("icon_name").ifEmpty { PathToolType.getDefaultIconName() }),
+                    "icon_name" to (stage.icon ?: path.grammar.kind(stage.kind)?.icon ?: path.config.optString("icon_name").ifEmpty { PathToolType.getDefaultIconName() }),
                     "tool_instance_id" to path.toolId
                 ))
                 if (!sent.isSuccess) app.treelune.core.utils.LogManager.service("Path ${path.toolId}: ${stage.name} not notified: ${sent.error}", "ERROR")

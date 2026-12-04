@@ -230,6 +230,7 @@
     <string name="sheet_move_end">Finished</string>
     <string name="sheet_by_effect">by an effect</string>
     <string name="edit_move">Move to…</string>
+    <string name="edit_icon">Its icon, in place of its kind\'s</string>
     <string name="pick_group">Where to put it?</string>
     <string name="pick_self">This is the brick itself.</string>
     <string name="pick_linked">It is already linked.</string>
@@ -304,6 +305,8 @@
     <string name="schema_param_link_leaving">One link: the brick it goes to and its type.</string>
     <string name="param_link_to">To</string>
     <string name="schema_param_link_to">The id of the brick the link arrives on.</string>
+    <string name="param_icon">Icon</string>
+    <string name="schema_param_icon">The brick\'s own icon, a name of the vocabulary, drawn in place of its kind\'s; null on update_stage for its kind\'s again.</string>
     <string name="param_copy">Copy of</string>
     <string name="schema_param_copy">The id of the root of the run whose plan is copied, whatever its status; left out, the plan is empty.</string>
     <string name="operation_prepare">Prepare a run</string>

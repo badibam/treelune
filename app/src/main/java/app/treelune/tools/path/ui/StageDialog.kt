@@ -133,7 +133,7 @@ internal fun StageDialog(toolInstanceId: String, stageId: String, onOpen: (Strin
                     val stage = current.stage
                     val kind = current.kind
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-                        kind.icon?.let { UI.Icon(it) }
+                        (stage.icon ?: kind.icon)?.let { UI.Icon(it) }
                         Column(Modifier.weight(1f)) {
                             UI.Text(stage.name, TextType.SUBTITLE)
                             // Its kind named from two kinds of stage on, and the whole's

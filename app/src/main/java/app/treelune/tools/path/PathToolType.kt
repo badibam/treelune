@@ -323,6 +323,7 @@ object PathToolType : ToolTypeContract {
                 StateField(field(PathStages.KIND, s.tool("field_stage_kind"), FieldType.TEXT, s.tool("schema_stage_kind"), short()), filterable = true),
                 StateField(field(PathStages.PARENT, s.tool("field_stage_parent"), FieldType.TEXT, s.tool("schema_stage_parent"), short()), filterable = true),
                 StateField(field(PathStages.POSITION, s.tool("field_stage_position"), FieldType.NUMERIC, s.tool("schema_stage_position"), mapOf("decimals" to 0)), filterable = false, sortable = true),
+                StateField(field(PathStages.ICON, s.tool("param_icon"), FieldType.TEXT, s.tool("schema_param_icon"), short()), filterable = false),
                 StateField(field(PathStages.LINKS, s.tool("field_stage_links"), FieldType.TEXT, s.tool("schema_stage_links")), filterable = false, schema = PathStages.LINKS_SCHEMA),
                 StateField(field(PathStages.MOVES, s.tool("field_stage_moves"), FieldType.TEXT, s.tool("schema_stage_moves")), filterable = false, schema = PathStages.MOVES_SCHEMA),
                 StateField(field(PathStages.FINAL_STATE, s.tool("field_stage_final_state"), FieldType.TEXT, s.tool("schema_stage_final_state"), short()), filterable = true),
@@ -357,6 +358,8 @@ object PathToolType : ToolTypeContract {
         val s = s(context)
         fun text(name: String, required: Boolean = false) = SettingNode.Field(field(name, s.tool("param_$name"), FieldType.TEXT, s.tool("schema_param_$name"), short()), required = required)
         val stage = text("stage", required = true)
+        // A stage's own icon, in place of its kind's
+        val icon = SettingNode.Field(field("icon", s.tool("param_icon"), FieldType.TEXT, s.tool("schema_param_icon"), short()), icon = true)
         // A stage's fields, the values of its kind's plan_fields, checked by the service against its kind
         val fields = SettingNode.FieldValues("fields", s.tool("param_fields"), "plan_fields", s.tool("schema_param_fields"))
         fun links(from: String) = SettingNode.ListOf("links", s.tool("param_links"), SettingNode.Item.Of(listOf(
@@ -369,11 +372,11 @@ object PathToolType : ToolTypeContract {
         ), description = s.tool("schema_param_link_leaving")), summary = listOf("to"), description = s.tool("schema_param_links_to"))
         // The plan sent flat, each stage going into the stage of the send its `under` names
         val planned = SettingNode.ListOf("stages", s.tool("param_stages"), SettingNode.Item.Of(listOf(
-            text("key"), text("under"), text("kind", required = true), text("name", required = true), fields, links("schema_param_plan_link_from")
+            text("key"), text("under"), text("kind", required = true), text("name", required = true), icon, fields, links("schema_param_plan_link_from")
         ), description = s.tool("schema_param_stage_planned")), required = true, minItems = 1, summary = listOf("name"), description = s.tool("schema_param_stages"))
         return listOf(
             ToolOperation("write_plan", s.tool("operation_write_plan"), listOf(text("parent"), planned)),
-            ToolOperation("update_stage", s.tool("operation_update_stage"), listOf(stage, text("name"), fields, links("schema_param_stage_link_from"), linksTo)),
+            ToolOperation("update_stage", s.tool("operation_update_stage"), listOf(stage, text("name"), icon, fields, links("schema_param_stage_link_from"), linksTo)),
             ToolOperation("move_stage", s.tool("operation_move_stage"), listOf(stage, text("parent"),
                 SettingNode.Field(field("position", s.tool("param_position"), FieldType.NUMERIC, s.tool("schema_param_position"), mapOf("decimals" to 0))))),
             ToolOperation("delete_stage", s.tool("operation_delete_stage"), listOf(stage)),

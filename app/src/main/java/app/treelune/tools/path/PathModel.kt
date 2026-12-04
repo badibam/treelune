@@ -60,6 +60,7 @@ data class Link(val from: String, val type: String) {
  * @property grammar On the root of a run done, what it keeps of the config it was judged with
  *   (PathGrammar.kept); null otherwise
  * @property frozen Whether its run is done: it changes no more, a config change leaving it as it is
+ * @property icon Its own icon, drawn in place of its kind's; null for its kind's
  * @property createdAt When it was written
  */
 data class Stage(
@@ -77,7 +78,8 @@ data class Stage(
     val awaiting: Long? = null,
     val grammar: JSONObject? = null,
     val frozen: Boolean = false,
-    val createdAt: Long = 0L
+    val createdAt: Long = 0L,
+    val icon: String? = null
 ) {
     val isRoot: Boolean get() = parent == null
 

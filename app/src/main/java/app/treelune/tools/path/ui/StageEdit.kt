@@ -41,8 +41,8 @@ import app.treelune.tools.path.Stage
 import kotlinx.coroutines.launch
 
 /**
- * The edit of a stage's plan (docs/design/path-flow.md, « Les écrans », F): its name, its plan
- * fields and its links, read both ways, saved together; then « Move to… », the run's plan to
+ * The edit of a stage's plan (docs/design/path-flow.md, « Les écrans », F): its name, its own
+ * icon in place of its kind's, its plan fields and its links, read both ways, saved together; then « Move to… », the run's plan to
  * choose its new group, and its deletion, confirmed with what goes with it. Opened from the plan
  * mode alone, so that using the Path never touches the plan by mistake. The stage of a run done
  * is not edited: its run is computed no more.
@@ -56,6 +56,8 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
     var path by remember { mutableStateOf<PathRead?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
+    // Its own icon, null for its kind's
+    var icon by rememberSaveable { mutableStateOf<String?>(null) }
     var fields by rememberSaveable(stateSaver = FieldValuesSaver) { mutableStateOf(emptyMap()) }
     // Its links as « type|way|stage », the way « from » for those arriving on it, « to » for those leaving it
     var links by rememberSaveable(stateSaver = StringListSaver) { mutableStateOf(emptyList()) }
@@ -76,6 +78,7 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
     val load = rememberLoadOnce(toolInstanceId, stageId, path != null) {
         val stage = path?.stage(stageId) ?: return@rememberLoadOnce false
         name = stage.name
+        icon = stage.icon
         fields = path!!.grammar.kind(stage.kind)?.planFields.orEmpty().associate { it.name to stage.fields[it.name] }.filterValues { it != null }
         links = links(path!!, stage).map { (type, leaving, other) -> "$type|${if (leaving) TO else FROM}|${other.id}" }
         true
@@ -113,6 +116,9 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
         }
 
         UI.FormField(label = s.shared("label_name"), value = name, onChange = { name = it }, required = true)
+        // Its own icon in place of its kind's, shown while it has none; taken away, its kind's again
+        app.treelune.core.ui.components.IconSelector(current = icon ?: kind?.icon, label = s.tool("edit_icon"),
+            onChange = { icon = it }, onClear = icon?.let { { icon = null } })
         kind?.planFields?.takeIf { it.isNotEmpty() }?.let { planFields ->
             CustomFieldsInput(customFieldsMetadata = planFields, values = fields, onValuesChange = { fields = it }, context = context)
         }
@@ -136,6 +142,7 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
             UI.ActionButton(action = ButtonAction.SAVE, enabled = !writing && name.isNotBlank(), onClick = {
                 write("path.update_stage", mapOf(
                     "name" to name.trim(),
+                    "icon" to icon,
                     // A field emptied is removed, as update_stage merges
                     "fields" to kind?.planFields.orEmpty().associate { it.name to fields[it.name] },
                     "links" to links.map { it.split("|", limit = 3) }.filter { it[1] == FROM }.map { (type, _, other) -> mapOf("type" to type, "from" to other) },

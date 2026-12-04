@@ -230,6 +230,7 @@
     <string name="sheet_move_end">Terminé</string>
     <string name="sheet_by_effect">par un effet</string>
     <string name="edit_move">Déplacer vers…</string>
+    <string name="edit_icon">Son icône, à la place de celle de sa sorte</string>
     <string name="pick_group">Où la mettre ?</string>
     <string name="pick_self">C\'est la brique elle-même.</string>
     <string name="pick_linked">Elle est déjà liée.</string>
@@ -304,6 +305,8 @@
     <string name="schema_param_link_leaving">Un lien : la brique où il arrive et son type.</string>
     <string name="param_link_to">Vers</string>
     <string name="schema_param_link_to">L\'id de la brique où le lien arrive.</string>
+    <string name="param_icon">Icône</string>
+    <string name="schema_param_icon">L\'icône propre de la brique, un nom du vocabulaire, dessinée à la place de celle de sa sorte ; null dans update_stage pour revenir à celle de sa sorte.</string>
     <string name="param_copy">Copie de</string>
     <string name="schema_param_copy">L\'id de la racine du passage dont le plan est copié, quel que soit son statut ; absent, le plan est vide.</string>
     <string name="operation_prepare">Préparer un passage</string>

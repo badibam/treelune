@@ -144,7 +144,7 @@ private fun RunBox(run: PathShown.Run, modifier: Modifier) {
         label = listOfNotNull(kind?.name, run.root.name).distinct().joinToString(" - "),
         shape = DiagramShape.ROUNDED, thing = null,
         color = state?.paint?.color?.let { name -> TagColor.entries.firstOrNull { it.name == name } },
-        icon = kind?.icon,
+        icon = run.root.icon ?: kind?.icon,
         fill = if (state?.paint?.fill == true) DiagramFill.FULL else DiagramFill.OUTLINE,
         faded = state?.paint?.faded == true,
         readout = line,
