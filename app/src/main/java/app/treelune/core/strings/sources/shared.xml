@@ -1627,6 +1627,8 @@
     <string name="variable_error_unknown_names">Unknown in the formula: %1$s. Known: %2$s.</string>
     <string name="variable_error_loop">A variable would read itself: %1$s.</string>
     <string name="variable_error_term">The term %1$s cannot be read.</string>
+    <string name="term_error_relative">The term %1$s cannot be read: a relative date is written inside a constant, %2$s.</string>
+    <string name="term_error_forms">A term is one of {"reading": …}, {"constant": …}, {"variable": …, "value": …}, {"self": …}.</string>
     <string name="term_error_self">The term %1$s reads {"self": …}, a value of the element the context computes for, and none is here: only a Path\'s rules and its kinds\' readouts judge a brick.</string>
     <string name="term_error_variable_value">The term %1$s reads a variable without naming its value: {"variable": "&lt;id&gt;", "value": "&lt;key&gt;"}.</string>
     <string name="rows_reading_term">The filter on %1$s compares with a value to read: read here, its value must be written.</string>

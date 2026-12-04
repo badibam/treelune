@@ -110,7 +110,6 @@ Codé, jamais vu sur l'appareil.
 
 ## Décidé, à coder
 
-- Le message d'erreur d'une date relative mal placée dans le filtre d'une variable (connecteur) : une date relative doit être écrite dans une constante, et l'erreur dit seulement « le terme ne peut pas être lu ». Relevé le 2026-12-04. Le message nomme la forme attendue.
 - L'outil Parcours (`docs/design/progression.md`, « Reprise », étape 6, qui dit où on en est) : codé du 2026-11-25 au 2026-11-26, montage Objectif compris ; prochaine étape, le retrait de l'ancien outil Objectif.
 
 

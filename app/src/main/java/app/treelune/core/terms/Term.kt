@@ -157,7 +157,9 @@ sealed interface Term {
             json.optString("variable").isNotEmpty() -> Variable(json.getString("variable"),
                 json.optString(VARIABLE_VALUE).takeIf { it.isNotEmpty() } ?: throw IllegalArgumentException(text("term_error_variable_value").format(name)))
             json.optString(SELF).isNotEmpty() -> Self(json.getString(SELF), json.optString(SELF_TYPE).takeIf { it.isNotEmpty() })
-            else -> throw IllegalArgumentException(text("variable_error_term").format(name))
+            // A relative date stands only inside a constant: say how it is written
+            json.has("relative") -> throw IllegalArgumentException(text("term_error_relative").format(name, JSONObject().put("constant", json).toString()))
+            else -> throw IllegalArgumentException(text("variable_error_term").format(name) + " " + text("term_error_forms"))
         }
     }
 }

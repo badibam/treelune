@@ -1627,6 +1627,8 @@
     <string name="variable_error_unknown_names">Inconnu dans la formule : %1$s. Connus : %2$s.</string>
     <string name="variable_error_loop">Une variable se lirait elle-même : %1$s.</string>
     <string name="variable_error_term">Le terme %1$s ne peut pas être lu.</string>
+    <string name="term_error_relative">Le terme %1$s ne peut pas être lu : une date relative s\'écrit dans une constante, %2$s.</string>
+    <string name="term_error_forms">Un terme est l\'un de {"reading": …}, {"constant": …}, {"variable": …, "value": …}, {"self": …}.</string>
     <string name="term_error_self">Le terme %1$s lit {"self": …}, une valeur de l\'élément pour lequel le contexte calcule, et il n\'y en a pas ici : seules les règles d\'un Parcours et les repères de ses sortes jugent une brique.</string>
     <string name="term_error_variable_value">Le terme %1$s lit une variable sans nommer sa valeur : {"variable": "&lt;id&gt;", "value": "&lt;clé&gt;"}.</string>
     <string name="rows_reading_term">Le filtre sur %1$s compare à une valeur à lire : lu ici, sa valeur doit être écrite.</string>
