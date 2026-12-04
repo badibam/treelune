@@ -3,7 +3,7 @@ package app.treelune.core.grid
 /**
  * A section of a page's grid: a group's tiles ([group], null for the ungrouped ones), or, when
  * [hidden], that group's hidden part, a grid of its own just after it, where its hidden tiles stand
- * among themselves (docs/design/phone-inbox.md, « Cacher une tuile »). A hidden tile's place counts
+ * among themselves (docs/UI.md, « Hidden tiles »). A hidden tile's place counts
  * in its hidden part, never in the visible grid, which changes without it.
  */
 data class Section(val group: String?, val hidden: Boolean = false) {

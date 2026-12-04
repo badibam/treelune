@@ -35,7 +35,7 @@ data class VariableRow(
     val toolsRead: Set<String>,
     /** How its tile lays its values when it has several */
     val items: app.treelune.core.look.ItemLayout = app.treelune.core.variables.VariableLook.items(null),
-    /** Hidden from its page, in its section's hidden part (docs/design/phone-inbox.md) */
+    /** Hidden from its page, in its section's hidden part (docs/UI.md, « Hidden tiles ») */
     val hidden: Boolean = false
 ) {
     val tile: Grid.Tile get() = look.tileSize.cells.let { Grid.Tile(id, gridX, gridY, it.width, it.height) }

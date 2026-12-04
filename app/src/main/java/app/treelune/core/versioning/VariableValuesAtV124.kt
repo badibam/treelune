@@ -4,9 +4,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Brings what names a variable to its v124 form (docs/design/phone-inbox.md, « Une variable à
- * plusieurs valeurs »): a variable is a list of values, each with a key, and whatever reads one
- * names that key.
+ * Brings what names a variable to its v124 form (docs/DATA.md, « Variables »): a variable is a
+ * list of values, each with a key, and whatever reads one names that key.
  *
  * - A variable's definition: `{"kind": "CONSTANT", "value", "field"}` becomes
  *   `{"values": [{"key": "value", "constant", "field"}]}`; `{"kind": "FORMULA", "formula",

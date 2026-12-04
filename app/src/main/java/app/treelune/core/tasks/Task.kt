@@ -24,7 +24,7 @@ data class Task(
     val updatedAt: Long,
     /** The last judgement of each condition its triggers name */
     val conditionJudgements: List<app.treelune.core.triggers.ui.ConditionJudgementLine> = emptyList(),
-    /** Hidden from its page, in its section's hidden part (docs/design/phone-inbox.md) */
+    /** Hidden from its page, in its section's hidden part (docs/UI.md, « Hidden tiles ») */
     val hidden: Boolean = false
 ) {
     val name: String get() = look.name

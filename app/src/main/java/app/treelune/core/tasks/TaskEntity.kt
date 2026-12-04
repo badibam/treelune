@@ -48,7 +48,7 @@ data class TaskEntity(
     @ColumnInfo(name = "triggers_json") val triggersJson: String? = null,
     /** The event a run that ends well emits (EventPoints), its id; null for none */
     @ColumnInfo(name = "emit_event") val emitEvent: String? = null,
-    /** Hidden from its page until the page shows its hidden tiles: placed in its section's hidden part, grid_x and grid_y counted there (docs/design/phone-inbox.md). */
+    /** Hidden from its page until the page shows its hidden tiles: placed in its section's hidden part, grid_x and grid_y counted there (docs/UI.md, « Hidden tiles »). */
     val hidden: Boolean = false
 )
 

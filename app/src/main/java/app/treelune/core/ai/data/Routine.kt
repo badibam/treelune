@@ -55,7 +55,7 @@ data class Routine(
     /** Its place in the grid of its group's section (SectionGrid) */
     val gridX: Int,
     val gridY: Int,
-    /** Hidden from its page, in its section's hidden part (docs/design/phone-inbox.md) */
+    /** Hidden from its page, in its section's hidden part (docs/UI.md, « Hidden tiles ») */
     val hidden: Boolean = false
 ) {
     /** Whether it can be run alone: its Run button */

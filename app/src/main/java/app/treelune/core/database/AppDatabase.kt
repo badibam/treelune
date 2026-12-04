@@ -2549,7 +2549,7 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /**
-         * A tile may be hidden from its page (docs/design/phone-inbox.md, « Cacher une tuile »): a
+         * A tile may be hidden from its page (docs/UI.md, « Hidden tiles »): a
          * column `hidden` on each table of what a page's grid holds, none hidden, the history's
          * copies with it.
          */

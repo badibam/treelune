@@ -4,7 +4,7 @@ import org.json.JSONObject
 
 /**
  * Brings a Schema's config to its v122 form: a box's `folded`, a boolean, becomes `fold`, one of
- * three values (docs/design/phone-inbox.md). `true` becomes `folded`, folded at first; `false`
+ * three values. `true` becomes `folded`, folded at first; `false`
  * becomes `open`, never folded by the app: the form wrote `false` only when the person chose « No »,
  * which the app's own folding to fit did not respect before. A box without it stays without it,
  * read as `fit`, folded only for the schema to fit, as before.

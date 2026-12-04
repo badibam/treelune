@@ -50,7 +50,7 @@ data class ReadoutRow(
     val toolsRead: Set<String>,
     /** The zone of the tool or the zone it opens; null for the app */
     val targetZoneId: String?,
-    /** Hidden from its page, in its section's hidden part (docs/design/phone-inbox.md) */
+    /** Hidden from its page, in its section's hidden part (docs/UI.md, « Hidden tiles ») */
     val hidden: Boolean = false
 ) {
     val tile: Grid.Tile get() = look.tileSize.cells.let { Grid.Tile(id, gridX, gridY, it.width, it.height) }
