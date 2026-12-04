@@ -117,7 +117,6 @@ Codé, jamais vu sur l'appareil.
 
 ## À concevoir
 
-- Une réponse du connecteur refusée par le relais alors que l'écriture est passée : « Invalid content from server » sur une dizaine d'`update_tool` et de `create_tool` de grosses configurations de Parcours (40 à 70 Ko), le 2026-12-04, chaque fois l'écriture faite. Il faut relire pour savoir si elle est passée. Non mesuré : la taille ou la forme de la réponse de l'app. À chercher : ce que l'app renvoie sur ces appels, et ce que le relais refuse.
 - Modifier un passage d'une note par le connecteur : aujourd'hui `update_data` remplace tout le contenu, donc changer trois phrases d'une note de 15 000 caractères oblige à la renvoyer entière, au risque d'abîmer le reste par une faute de recopie. Relevé le 2026-12-04. Une piste : une opération de Notes qui remplace un texte unique par un autre, refusée si le texte est absent ou en double.
 - Le dessin d'un Parcours, relevé le 2026-11-30 sur un vrai : sans flèches, il ne suit pas l'ordre du plan (les boîtes simples avant les cadres) ; les perles d'un cadre plus large que sa chaîne sont calées à gauche ; l'en-tête dit « sorte — passage ». Le code du placement (`GraphLayout`) non lu.
 - Créer un peu + de flexibilité dans les dispositions de tuiles de zone. Par exemple pour la zone dev, j'aurais bien mis titre zone sur 1 ligne puis 4 notes (une pour chaque projet) en mode icônes, avec la 'paire' pour ajouter une note de chaque, mais paires disposées verticalement. Options : A) 1) choisir taille prise par header 2) choisir disposition des paires= v ou h... Au niveau de chaque piece ou en reglage commun ? Et valable aussi pour les pièces en texte ? . B) Alternativement autres choix de sets de paramètres si tu vois des possibilités intéressantes — UI — Idée
@@ -162,6 +161,7 @@ Ce qui doit monter dans un module de sagesse (`/update push`).
 
 ## À surveiller
 
+- « Invalid content from server » sur une écriture du connecteur pourtant faite (une dizaine d'`update_tool` et de `create_tool` de Parcours de 40 à 70 Ko, le 2026-12-04 au matin, le téléphone saturé par les jugements des Parcours). Non reproduit le soir même : une config de Parcours réécrite en 3,6 et 3,7 s. Seule cause trouvée dans le code, non mesurée : le nœud coupe à 25 s et répond un 503 en texte brut (`replyTimeout`, `node.go`). Si l'erreur revient : `adb logcat -d | grep -E "no answer from the app|answer [0-9]+ (written|lost)"` ; la ligne « no answer from the app within 25s, 503 » la confirme, sinon c'est autre chose.
 - Des lectures du connecteur lancées à plusieurs à la fois : trois fois le 2026-11-30, des erreurs 502 ou une connexion coupée, cause inconnue ; par 2 à 4, souvent ça passe.
 - La réponse entière d'une API (`answer`) gardée sans limite de taille dans le résultat de chaque exécution de Tâche, la réponse brute (`raw`) coupée à 4 000 caractères : un historique d'exécutions qui grossit.
 - Une API du téléphone dont une valeur déclarée s'appellerait déjà `answer` : remplacée en silence par la réponse entière, et son prochain enregistrement refusé ; non vérifié sur les données réelles.
