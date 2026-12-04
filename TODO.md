@@ -39,6 +39,11 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 - Dans menu d'ajout d'outil, revoir catégoroes. Flashcards : dans apprendre (il y aura d'autres outils d'apprentissage). Schéma graphique parcours : dans montrer ? Meilleire idée ? — UI — Amélioration
 - "Garder l'original" dans affichage de champ fichier : je ne saos pas ce que ça veut dire — UI — Amélioration — images : `tmp/inbox/7dd84c0f-4663-40e1-874b-6f30ae4ea587.png`
 - Ordre dans notes/listes : manuel/par une liste de champs (même brique que pour séances - d'ailleurs : symétriser et permettre l'ordre manuel comme option du même composant, donc aussi pour séances et autres ?). Si triés par champs : si 1 champ : le champ en question est écrit 1 fois = section et les items sont déplaçables au seon de la section. Si plusoeurs champs : le 1er fait des sections, et par contre pas de déplacement manuel dans les sections, car le tri est configuré par les autres champs au sein de chaque section. // c'est un brouillon, vois tu mieux ? — Outils — Idée
+- Option de n'afficher que le corps: devrait aussi être possible pour les repères par exemple : dans ce cas ça afficherait la phrase entiere, pas juste le coeur ..? — UI — Idée
+- Bug visuel dans schéma : s'affiche ok dans outil, pas ok sur tuile — Outils — Bug — images : `tmp/inbox/2d42814b-b93d-488f-afe2-563997b0fa40.png`, `tmp/inbox/1a90fffc-b3fe-428d-8c29-cdc51c0df1de.png`
+- Je ne comprends pas pour quoi ce parcours ne s'affoche pas horizontalement, et pourquoi pas du tout en mode 2 lignes alors qu'il y aurait la place — Outils — Bug — images : `tmp/inbox/8d143fa4-40aa-4f19-9f84-47190df73aa4.png`, `tmp/inbox/1b5d923a-baa6-43da-b975-95f5e0cc01db.png`
+- Les 3 flèches qui se rejoigbent comme ça, c'est moche — Outils — Amélioration — images : `tmp/inbox/bb871822-745f-47ae-97a7-2ee2d1636e52.png`
+- Longieir réglable des textes dans lzs listes ? — Outils — Idée
 
 ## À passer sur le téléphone
 
@@ -115,6 +120,7 @@ Codé, jamais vu sur l'appareil.
 
 ## À concevoir
 
+- Une variable qui prend un paramètre, ou une lecture nommée et réutilisable. Le besoin, relevé le 2026-12-04 sur un montage réel : la même part de l'attendu se calcule sur 7, 14, 28, 60 et 90 jours, et il faut une variable par fenêtre, presque identiques ; changer la façon de compter oblige à les reprendre toutes. Une piste : une fenêtre en paramètre, lue par `nom(60)` dans une formule ou une règle.
 - Modifier un passage d'une note par le connecteur : aujourd'hui `update_data` remplace tout le contenu, donc changer trois phrases d'une note de 15 000 caractères oblige à la renvoyer entière, au risque d'abîmer le reste par une faute de recopie. Relevé le 2026-12-04. Une piste : une opération de Notes qui remplace un texte unique par un autre, refusée si le texte est absent ou en double.
 - Créer un peu + de flexibilité dans les dispositions de tuiles de zone. Par exemple pour la zone dev, j'aurais bien mis titre zone sur 1 ligne puis 4 notes (une pour chaque projet) en mode icônes, avec la 'paire' pour ajouter une note de chaque, mais paires disposées verticalement. Options : A) 1) choisir taille prise par header 2) choisir disposition des paires= v ou h... Au niveau de chaque piece ou en reglage commun ? Et valable aussi pour les pièces en texte ? . B) Alternativement autres choix de sets de paramètres si tu vois des possibilités intéressantes — UI — Idée
 - Revoir pattern "sauvegarder/annuler" qui ''est pas intuitif d'après un user. Revoir le flux des menus de config... Voyons si des idées nous viennent à ce sujet. — UI — Idée
@@ -140,6 +146,7 @@ Codé, jamais vu sur l'appareil.
 
 ## Dette de code
 
+- La démo n'a pas de Parcours (`assets/demo/structure.json`) : `DemoContentTest` (« the demo shows every tool type… ») échoue, seul échec de la suite complète du 2026-12-04 (2153 sur 2154). Un petit Parcours d'exemple à écrire : deux ou trois sortes, des états peints, un passage en cours.
 - Des écrans encore ouverts à l'intérieur d'un lieu, hors de la pile (`Place`, `docs/UI.md`) : la config d'un fournisseur d'IA, les pages d'un formulaire de config, les écrans internes d'un outil (fiche, historique), l'historique des conversations — à passer en lieux (une page d'outil par `Place.ToolPart`, comme la fiche d'une étape du Parcours), au plus tard quand un tutoriel, une notification ou un pointeur doit les viser.
 
 ## Sagesse
