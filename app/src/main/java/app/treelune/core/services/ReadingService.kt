@@ -205,11 +205,22 @@ class ReadingService(private val context: Context) : ExecutableService {
 
         // Several instants: the filters on values are the same at each when none holds a relative
         // date, and the entries of every period are then read at once, each instant keeping those
-        // its own period takes. Otherwise each instant reads its own
+        // its own period takes. A relative date written in a filter: the entries the other filters
+        // keep read at once, that filter judged at each instant in memory, as a view's rows are
+        // (RowsReading), rather than a read per instant — a variable's series of 180 days read
+        // 180 times. Otherwise each instant reads its own
+        val byMove = selection.filtersByMove()
         val values = try {
             // A view moves with the instant too: its rows are computed at it (a series' last step).
-            // A count is one of each instant's own period, never of the periods read together
-            if (selection.filtersMove || view != null || selection.limit != null) {
+            // A count is one of each instant's own period, never of the periods read together.
+            // In memory, the rows keep the order the base gave them: no sort of its own there
+            if (selection.filtersMove && byMove != null && view == null && entry == null && selection.limit == null) {
+                val (fixed, moving) = byMove
+                val shared = app.treelune.core.selection.SharedRead.of(selection.period, instants)
+                val rows = entries(toolInstanceId, selection.copy(period = shared.union, filters = fixed).storedFilters(fields, TimeResolver.at(instants.first())) { s.shared(it) }, instants.first())
+                val judged = selection.copy(period = app.treelune.core.selection.EntryPeriod(), filters = moving, sort = emptyList())
+                instants.mapIndexed { i, at -> at to reduced(app.treelune.core.views.RowsReading.selected(shared.at(i, rows), judged, fields, TimeResolver.at(at)) { s.shared(it) }, at) }
+            } else if (selection.filtersMove || view != null || selection.limit != null) {
                 instants.map { at -> at to reduced(entries(toolInstanceId, selection.storedFilters(fields, TimeResolver.at(at)) { s.shared(it) }, at), at) }
             } else {
                 val shared = app.treelune.core.selection.SharedRead.of(selection.period, instants)

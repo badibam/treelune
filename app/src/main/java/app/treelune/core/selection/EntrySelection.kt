@@ -129,13 +129,30 @@ data class EntrySelection(
      * each instant (FilterTerms): its entries then change with the instant they are read at,
      * beyond the period.
      */
-    val filtersMove: Boolean get() = (0 until filters.length()).any { i ->
-        when (val right = Conditions.right(filters.getJSONObject(i))) {
-            is Conditions.Right.Written -> (right.value as? JSONArray)?.let { pair -> (0 until pair.length()).any { TimePoint.isRelative(pair.opt(it)) } }
-                ?: TimePoint.isRelative(right.value)
-            is Conditions.Right.NotWritten -> true
-            Conditions.Right.None -> false
+    val filtersMove: Boolean get() = (0 until filters.length()).any { moves(filters.getJSONObject(it)) }
+
+    /**
+     * Its filters parted in two: those that do not move with the instant, and those that compare
+     * with a written relative date; null when one compares with a variable or a reading, which
+     * only the service reads. What a reading at several instants reads once for the first and
+     * judges in memory at each instant for the second (ReadingService).
+     */
+    fun filtersByMove(): Pair<JSONArray, JSONArray>? {
+        val fixed = JSONArray()
+        val moving = JSONArray()
+        for (i in 0 until filters.length()) {
+            val filter = filters.getJSONObject(i)
+            if (Conditions.right(filter) is Conditions.Right.NotWritten) return null
+            (if (moves(filter)) moving else fixed).put(filter)
         }
+        return fixed to moving
+    }
+
+    private fun moves(filter: JSONObject): Boolean = when (val right = Conditions.right(filter)) {
+        is Conditions.Right.Written -> (right.value as? JSONArray)?.let { pair -> (0 until pair.length()).any { TimePoint.isRelative(pair.opt(it)) } }
+            ?: TimePoint.isRelative(right.value)
+        is Conditions.Right.NotWritten -> true
+        Conditions.Right.None -> false
     }
 
     /**
