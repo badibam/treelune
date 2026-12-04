@@ -1,6 +1,6 @@
 # Le flux du Parcours
 
-Conçu avec l'utilisateur le 2026-11-30, depuis ses dix retours sur l'écran du Parcours (`docs/design/phone-inbox-2026-11-30.md`, point 11) ; codé le même jour, rien vu sur le téléphone. Les numéros entre parenthèses sont ceux de la discussion. Le moteur (états, règles, effets, rejeu) reste celui de `docs/design/progression.md`, dont ce document renverse ce qui est dit à « Ce qui est renversé ».
+Conçu avec l'utilisateur le 2026-11-30, depuis ses dix retours sur l'écran du Parcours ; codé le même jour, rien vu sur le téléphone. Les numéros entre parenthèses sont ceux de la discussion. Le moteur (états, règles, effets, rejeu) reste celui de `docs/design/progression.md`, dont ce document renverse ce qui est dit à « Ce qui est renversé ».
 
 ## Les mots
 
