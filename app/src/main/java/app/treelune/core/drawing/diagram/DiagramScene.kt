@@ -332,7 +332,9 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
             },
             starts = starts(spec, visible, upward),
             reference = reference,
-            stack = parts.stacks[null]
+            stack = parts.stacks[null],
+            // The parts in the order the boxes are written: a Path's in its plan's
+            order = spec.nodes.map { it.id }
         )).inset(borderRoom())
         return Prepared(visible, boxes, byId, lines, labels, titles, upward, mode, placement, parts.told.sorted().map { visible.edges[it] })
     }

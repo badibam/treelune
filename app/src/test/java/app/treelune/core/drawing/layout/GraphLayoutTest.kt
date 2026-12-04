@@ -80,4 +80,17 @@ class GraphLayoutTest {
         assertTrue(kotlin.math.abs(route.first().y - placement.boxes.getValue("B").bottom) < 0.5f)
         assertTrue(kotlin.math.abs(route.last().y - placement.groups.getValue("H").top) < 0.5f)
     }
+
+    @Test
+    fun `without arrows, boxes and groups follow the order they were written in, not the boxes first`() {
+        val placement = GraphLayout(LayoutOptions(maxWidth = 1000f)).place(LayoutGraph(
+            boxes = listOf(LayoutBox("A", 60f, 30f), LayoutBox("C", 60f, 30f), LayoutBox("X", 60f, 30f)),
+            groups = listOf(LayoutGroup("B", 40f, 16f, listOf("X"))),
+            order = listOf("A", "B", "X", "C")
+        ))
+        val a = placement.boxes.getValue("A")
+        val b = placement.groups.getValue("B")
+        val c = placement.boxes.getValue("C")
+        assertTrue("$a $b $c", a.right <= b.left && b.right <= c.left)
+    }
 }

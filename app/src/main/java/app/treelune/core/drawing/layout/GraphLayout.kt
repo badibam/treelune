@@ -66,7 +66,9 @@ data class LayoutGroup(
  * the boxes no arrow reaches, then the others as written. [reference] gives the x each box or group
  * stands at in another drawing of the same graph: among equally clean drawings, the one that leaves
  * neighbours on the same side is kept, so that folding a group does not swap what surrounds it.
- * [stack] stacks the drawing's top level as [LayoutGroup.stack] does a group's.
+ * [stack] stacks the drawing's top level as [LayoutGroup.stack] does a group's. [order] gives the
+ * boxes and groups in the order they were written: parts that are not stacked follow it, those an
+ * arrow joins first; empty, they follow the boxes then the groups.
  */
 data class LayoutGraph(
     val boxes: List<LayoutBox>,
@@ -74,7 +76,8 @@ data class LayoutGraph(
     val groups: List<LayoutGroup> = emptyList(),
     val starts: List<String> = emptyList(),
     val reference: Map<String, Float> = emptyMap(),
-    val stack: List<String>? = null
+    val stack: List<String>? = null,
+    val order: List<String> = emptyList()
 )
 
 /**
@@ -326,6 +329,7 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
         val reached = graph.edges.filter { it.from != it.to }.map { it.to }.toSet()
         graph.boxes.map { it.id }.sortedBy { it in reached }
     }.withIndex().associate { (i, id) -> id to i }
+    private val writtenIndex: Map<String, Int> = graph.order.withIndex().associate { (i, id) -> id to i }
 
     fun place(): Placement {
         buildScopes()
@@ -620,7 +624,7 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
 
         // The parts in lines at the scope's width, or stacked in the order asked
         val stack = scope.stack
-        val ordered = if (stack == null) scope.parts.sortedByDescending { it.nodes.size > 1 }
+        val ordered = if (stack == null) scope.parts.sortedBy { part -> part.nodes.minOf { writtenIndex[it.id] ?: Int.MAX_VALUE } }.sortedByDescending { it.nodes.size > 1 }
             else scope.parts.sortedBy { part -> part.nodes.minOf { node -> stack.indexOf(node.id).takeIf { it >= 0 } ?: Int.MAX_VALUE } }
         val packed = if (stack == null) packLines(ordered.map { it.width to it.height }, scope.limit - 2 * pad, options.boxGap)
             else options.stackAspect?.takeIf { scope === root }?.let { gridParts(ordered.map { it.width to it.height }, options.rowGap * PART_GAP, it) }
