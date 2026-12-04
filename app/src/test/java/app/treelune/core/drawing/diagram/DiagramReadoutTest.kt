@@ -63,4 +63,31 @@ class DiagramReadoutTest {
         assertEquals(outline.bottom, fill.rect.bottom, 2f)
         assertTrue(fill.rect.top > outline.top + (outline.bottom - outline.top) * 0.2f)
     }
+
+    @Test
+    fun `the state's name on a line under the name, above the short form, gone when compact`() {
+        val named = DiagramSpec(DiagramDirection.TOP_DOWN, listOf(spec.nodes.single().copy(state = "Violet")), emptyList())
+        val labels = DiagramSceneBuilder(1f, 1f, text) { it }.build(named, { null }, emptySet(), 340f).drawing.shapes.filterIsInstance<DrawShape.Label>()
+        val y = labels.associate { it.text to it.at.y }
+        assertTrue(y.getValue("Week 1") < y.getValue("Violet") && y.getValue("Violet") < y.getValue("3 / 4"))
+        val compact = DiagramSceneBuilder(1f, 1f, text) { it }.build(named, { null }, emptySet(), 340f, detail = DiagramDetail.COMPACT)
+        assertEquals(listOf("Week 1"), compact.drawing.shapes.filterIsInstance<DrawShape.Label>().map { it.text })
+    }
+
+    @Test
+    fun `the icon small before the text, medium and large above it at two and three lines`() {
+        fun icon(size: DiagramIconSize): Pair<DrawShape.Icon, DrawShape.Label> {
+            val one = DiagramSpec(DiagramDirection.TOP_DOWN, listOf(DiagramNode("w", "Week 1", DiagramShape.ROUNDED, null, null, icon = "calendar", iconSize = size)), emptyList())
+            val shapes = DiagramSceneBuilder(1f, 1f, text) { it }.build(one, { null }, emptySet(), 340f).drawing.shapes
+            return shapes.filterIsInstance<DrawShape.Icon>().single() to shapes.filterIsInstance<DrawShape.Label>().single()
+        }
+        val (small, smallText) = icon(DiagramIconSize.SMALL)
+        assertEquals(16f, small.size, 0.01f)
+        assertTrue(small.center.x < smallText.at.x)
+        for ((size, lines) in listOf(DiagramIconSize.MEDIUM to 2, DiagramIconSize.LARGE to 3)) {
+            val (above, label) = icon(size)
+            assertEquals(16f * lines, above.size, 0.01f)
+            assertTrue(above.center.y < label.at.y)
+        }
+    }
 }

@@ -96,6 +96,9 @@
     <string name="schema_layout">Le contenu d\'une brique dessiné en graphe ou en parties empilées.</string>
     <string name="layout_graph">En graphe</string>
     <string name="layout_parts">En parties</string>
+    <string name="schema_icon_size">La taille de l\'icône d\'une brique de cette sorte sur le schéma : petite devant son nom, moyenne ou grande au-dessus.</string>
+    <string name="field_show_state">Montrer le nom de l\'état</string>
+    <string name="schema_show_state">Une brique de cette sorte écrit le nom de son état sous le sien sur le schéma (un grade obtenu).</string>
     <string name="field_root_kind">Sorte de l\'ensemble</string>
     <string name="schema_root_kind">La clé de la sorte de l\'ensemble, la brique qui est le passage lui-même.</string>
     <string name="section_links">Types de lien</string>

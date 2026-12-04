@@ -51,7 +51,9 @@ object SchemaConfig {
         val direction = config.optString(SchemaKeys.DIRECTION, DiagramDirection.TOP_DOWN.key).let { key ->
             DiagramDirection.of(key) ?: refuse(own("error_direction").format(key))
         }
-        val nodes = config.objects(SchemaKeys.NODES).map { node(it, own) }
+        // Every box's icon at the size the schema chooses
+        val iconSize = config.text(DiagramIconSize.SETTING)?.let { DiagramIconSize.of(it) ?: refuse(own("error_icon_size").format(it)) } ?: DiagramIconSize.DEFAULT
+        val nodes = config.objects(SchemaKeys.NODES).map { node(it, own).copy(iconSize = iconSize) }
         val edges = config.objects(SchemaKeys.EDGES).map { edge(it, own) }
         return DiagramSpec(direction, nodes, edges, config.optBoolean(SchemaKeys.PARTS, false)).also { check(it, own) }
     }

@@ -1661,6 +1661,10 @@
     <string name="formula_function_now">now</string>
     <string name="formula_function_min">min</string>
     <string name="formula_function_max">max</string>
+    <string name="diagram_icon_size">Icon size</string>
+    <string name="diagram_icon_size_small">Small, before the text</string>
+    <string name="diagram_icon_size_medium">Medium, above the text</string>
+    <string name="diagram_icon_size_large">Large, above the text</string>
     <string name="variable_cause_no_entry">no entry in the period</string>
     <string name="variable_cause_missing_value">%2$d entr(ies) without %1$s: a filter “%1$s answered” leaves them out</string>
     <string name="variable_cause_source_not_found">the tool read no longer exists</string>

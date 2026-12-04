@@ -96,6 +96,9 @@
     <string name="schema_layout">A brick\'s content drawn as a graph or as parts one under another.</string>
     <string name="layout_graph">As a graph</string>
     <string name="layout_parts">In parts</string>
+    <string name="schema_icon_size">The size of the icon of a brick of this kind on the diagram: small before its name, medium or large above it.</string>
+    <string name="field_show_state">Show the state\'s name</string>
+    <string name="schema_show_state">A brick of this kind writes the name of its state under its own on the diagram (a grade reached).</string>
     <string name="field_root_kind">Root\'s kind</string>
     <string name="schema_root_kind">The key of the whole\'s kind, the stage that is the run itself.</string>
     <string name="section_links">Link types</string>

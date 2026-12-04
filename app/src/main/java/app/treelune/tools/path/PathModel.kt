@@ -163,9 +163,16 @@ data class Kind(
     val marks: List<MarkRule>,
     val effects: List<EffectRule>,
     val readout: JSONObject?,
-    val inParts: Boolean
+    val inParts: Boolean,
+    val iconSize: app.treelune.core.drawing.diagram.DiagramIconSize = app.treelune.core.drawing.diagram.DiagramIconSize.DEFAULT,
+    val showState: Boolean = false
 ) {
     val fields: List<FieldDefinition> get() = planFields + fillFields
+
+    companion object {
+        /** The setting by which its boxes write their state's name under their own. */
+        const val SHOW_STATE = "show_state"
+    }
 
     fun state(key: String): StateRule? = states.firstOrNull { it.key == key }
 }
@@ -278,7 +285,10 @@ data class PathGrammar(
                 EffectRule(effect.optJSONObject("on") ?: JSONObject(), set.optJSONObject("stages")?.optJSONArray("filters") ?: JSONArray(), set.optString("state"))
             },
             readout = json.optJSONObject("readout"),
-            inParts = json.optString("layout") == "parts"
+            inParts = json.optString("layout") == "parts",
+            iconSize = app.treelune.core.drawing.diagram.DiagramIconSize.of(json.optString(app.treelune.core.drawing.diagram.DiagramIconSize.SETTING))
+                ?: app.treelune.core.drawing.diagram.DiagramIconSize.DEFAULT,
+            showState = json.optBoolean(Kind.SHOW_STATE, false)
         )
 
         private fun objects(array: JSONArray?): List<JSONObject> = (0 until (array?.length() ?: 0)).mapNotNull { array!!.optJSONObject(it) }

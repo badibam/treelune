@@ -433,23 +433,24 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
             // The icon and the text centered together in the box above its gauge, the icon above or beside
             val centerX = (rect.left + rect.right) / 2
             val middleY = (rect.top + rect.bottom - gaugeRoom(box.node, box.lines.isNotEmpty())) / 2
-            val readout = readoutLine(box.node, mode)
-            val textHeight = (box.lines.size + (if (readout != null) 1 else 0)) * text.height
+            val notes = noteLines(box.node, mode)
+            val textHeight = (box.lines.size + notes.size) * text.height
             val iconColor = if (box.node.faded) DrawColor.Ink(InkLevel.MEDIUM) else stroke(box.color, InkLevel.STRONG)
+            val room = box.iconSize + dp(6f)
             when {
-                box.icon == null -> writeLines(box, centerX, middleY - textHeight / 2, shapes, readout)
+                box.icon == null -> writeLines(box, centerX, middleY - textHeight / 2, shapes, notes)
                 // The icon alone, at its own size
                 box.lines.isEmpty() -> shapes += DrawShape.Icon(box.icon, DrawPoint(centerX, middleY), box.iconSize, iconColor)
                 box.iconBeside -> {
-                    val textWidth = textWidth(box.lines, box.cut)
-                    val startX = centerX - (iconRoom() + textWidth) / 2
-                    shapes += DrawShape.Icon(box.icon, DrawPoint(startX + iconSize() / 2, middleY), iconSize(), iconColor)
-                    writeLines(box, startX + iconRoom() + textWidth / 2, middleY - textHeight / 2, shapes, readout)
+                    val textWidth = max(textWidth(box.lines, box.cut), notes.maxOfOrNull { text.width(it) } ?: 0f)
+                    val startX = centerX - (room + textWidth) / 2
+                    shapes += DrawShape.Icon(box.icon, DrawPoint(startX + box.iconSize / 2, middleY), box.iconSize, iconColor)
+                    writeLines(box, startX + room + textWidth / 2, middleY - textHeight / 2, shapes, notes)
                 }
                 else -> {
-                    val startY = middleY - (iconRoom() + textHeight) / 2
-                    shapes += DrawShape.Icon(box.icon, DrawPoint(centerX, startY + iconSize() / 2), iconSize(), iconColor)
-                    writeLines(box, centerX, startY + iconRoom(), shapes, readout)
+                    val startY = middleY - (room + textHeight) / 2
+                    shapes += DrawShape.Icon(box.icon, DrawPoint(centerX, startY + box.iconSize / 2), box.iconSize, iconColor)
+                    writeLines(box, centerX, startY + room, shapes, notes)
                 }
             }
             hits += rect to (if (box.folded) DiagramTouch.Group(box.id, folded = true) else DiagramTouch.Box(box.node, box.whole, box.cut, box.open))
@@ -553,9 +554,13 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
      * A box's text. What is underlined can be touched: the whole text of a linked box, and the
      * word that closes a cut text, which a touch shows whole.
      */
-    /** The short form of [node]'s readout as [mode] writes it: under its text at the richest level, nowhere below. */
-    private fun readoutLine(node: DiagramNode, mode: Mode): String? =
-        node.readout?.takeIf { it.isNotBlank() && mode.detail == DiagramDetail.TEXT }?.let { ellipsize(it.trim(), dp(150f)) }
+    /**
+     * The lines [mode] writes under [node]'s text, its state's name then its readout's short form:
+     * at the richest level, nowhere below.
+     */
+    private fun noteLines(node: DiagramNode, mode: Mode): List<String> =
+        if (mode.detail != DiagramDetail.TEXT) emptyList()
+        else listOfNotNull(node.state, node.readout).filter { it.isNotBlank() }.map { ellipsize(it.trim(), dp(150f)) }
 
     /** The room a gauge bar takes at the bottom of a box with text; none without a gauge or without text. */
     private fun gaugeRoom(node: DiagramNode, withText: Boolean = true): Float = if (node.gauge != null && withText) dp(GAUGE_BAR + 3f) else 0f
@@ -582,7 +587,7 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
         )
     }
 
-    private fun writeLines(box: Measured, centerX: Float, top: Float, shapes: MutableList<DrawShape>, readout: String? = null) {
+    private fun writeLines(box: Measured, centerX: Float, top: Float, shapes: MutableList<DrawShape>, notes: List<String> = emptyList()) {
         // A faded box's text in the medium ink, still read
         val ink = DrawColor.Ink(if (box.node.faded) InkLevel.MEDIUM else InkLevel.STRONG)
         val linked = box.open != null
@@ -590,8 +595,10 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
             val y = lineTop + text.height - dp(1f)
             shapes += DrawShape.Segment(DrawPoint(from, y), DrawPoint(to, y), ink, max(unit, dp(1f)), null)
         }
-        // The readout's short form under the text, quieter
-        readout?.let { shapes += DrawShape.Label(it, DrawPoint(centerX, top + box.lines.size * text.height), TextAnchor.MIDDLE, TextBaseline.TOP, DrawColor.Ink(InkLevel.MEDIUM)) }
+        // The state's name and the readout's short form under the text, quieter
+        notes.forEachIndexed { i, note ->
+            shapes += DrawShape.Label(note, DrawPoint(centerX, top + (box.lines.size + i) * text.height), TextAnchor.MIDDLE, TextBaseline.TOP, DrawColor.Ink(InkLevel.MEDIUM))
+        }
         box.lines.forEachIndexed { i, line ->
             val lineTop = top + i * text.height
             if (box.cut && i == box.lines.lastIndex) {
@@ -668,21 +675,26 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
         }
         // Compact, one short line: nothing on a tile opens the whole text
         val (lines, cut) = if (mode.detail == DiagramDetail.COMPACT) listOf(ellipsize(whole.trim(), dp(COMPACT_LINE))) to false else wrap(whole, limit)
+        // Beside the text on a drawing that runs sideways and when small, above it at its size
+        // otherwise; a compact line keeps it as tall as a line
         val across = mode.across
-        val beside = icon != null && across
-        val above = icon != null && !across
-        // Its readout's short form on a line of its own under the text, written only at the richest level
-        val readout = readoutLine(node, mode)
-        val textBlock = max(textWidth(lines, cut), readout?.let { text.width(it) } ?: 0f)
-        val w = (if (above) max(textBlock, iconSize()) else textBlock) + (if (beside) iconRoom() else 0f) + 2 * dp(10f)
-        val h = (lines.size + (if (readout != null) 1 else 0)) * text.height + (if (above) iconRoom() else 0f) + 2 * dp(6f) + gaugeRoom(node)
+        val beside = icon != null && (across || node.iconSize == DiagramIconSize.SMALL)
+        val above = icon != null && !beside
+        val size = if (across || mode.detail != DiagramDetail.TEXT) iconSize() else iconSize() * node.iconSize.lines
+        val room = size + dp(6f)
+        // Its state's name and its readout's short form, each on a line of its own under the text
+        val notes = noteLines(node, mode)
+        val textBlock = max(textWidth(lines, cut), notes.maxOfOrNull { text.width(it) } ?: 0f)
+        val textHeight = (lines.size + notes.size) * text.height
+        val w = (if (above) max(textBlock, size) else textBlock) + (if (beside) room else 0f) + 2 * dp(10f)
+        val h = (if (above) textHeight + room else max(textHeight, if (beside) size else 0f)) + 2 * dp(6f) + gaugeRoom(node)
         val (width, height) = when (shape) {
             DiagramShape.RECT, DiagramShape.ROUNDED -> max(w, dp(56f)) to h
             DiagramShape.STADIUM -> max(w + h / 2, dp(56f)) to h
             DiagramShape.CIRCLE -> max(w, h).let { it * 1.1f to it * 1.1f }
             DiagramShape.DIAMOND -> w * 1.6f to h * 1.7f
         }
-        return Measured(id, lines, whole, cut, shape, color, node, folded, open, icon, across, iconSize(), width, height)
+        return Measured(id, lines, whole, cut, shape, color, node, folded, open, icon, beside, size, width, height)
     }
 
     /** [whole] on three lines at most, cut with an ellipsis beyond; whether it was cut. */

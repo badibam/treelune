@@ -37,6 +37,23 @@ enum class DiagramFold(val key: String) {
     }
 }
 
+/**
+ * The size of a box's icon where its text is written in full: [SMALL] before its text, as tall as
+ * a line; [MEDIUM] and [LARGE] above it, as tall as two and three lines. A Path's kind and a
+ * schema choose it (`icon_size`), medium by default.
+ */
+enum class DiagramIconSize(val key: String, val lines: Int) {
+    SMALL("small", 1), MEDIUM("medium", 2), LARGE("large", 3);
+
+    companion object {
+        val DEFAULT = MEDIUM
+
+        /** The setting that chooses it, a Path's kind's and a schema's. */
+        const val SETTING = "icon_size"
+        fun of(key: String?): DiagramIconSize? = entries.firstOrNull { it.key == key }
+    }
+}
+
 /** A box's shape, by its name in Mermaid 11's `@{ shape: … }`. */
 enum class DiagramShape(val key: String) {
     RECT("rect"), ROUNDED("rounded"), STADIUM("stadium"), CIRCLE("circle"), DIAMOND("diamond");
@@ -65,9 +82,10 @@ enum class DiagramLine(val key: String) {
  * is at first when its [fold] says so, and the app folds it to make room only when its [fold] lets it. In [parts], what it holds is read as parts stacked one under the
  * other rather than as one graph (docs/design/progression.md, « La linéarisation »). Its [fill]
  * and whether it is [faded] say how it is painted, set by hand (not this season, planned). A box
- * may carry a [readout], a short form written under its text, and a [gauge] from 0 to 1, a bar
- * at its bottom while it has text, its fill rising from the bottom once it has none (a Path's
- * stage, its kind's readout).
+ * may carry a [state], the name of the state it is in, and a [readout], a short form, each on a
+ * line under its text, and a [gauge] from 0 to 1, a bar at its bottom while it has text, its fill
+ * rising from the bottom once it has none (a Path's stage, its kind's state name and readout). Its
+ * icon is drawn at [iconSize] where its text is written in full.
  */
 data class DiagramNode(
     val id: String,
@@ -82,7 +100,9 @@ data class DiagramNode(
     val fill: DiagramFill = DiagramFill.OUTLINE,
     val faded: Boolean = false,
     val readout: String? = null,
-    val gauge: Float? = null
+    val gauge: Float? = null,
+    val state: String? = null,
+    val iconSize: DiagramIconSize = DiagramIconSize.DEFAULT
 )
 
 /** An arrow between two boxes; without [head], a plain line; in [color], a name of the palette, or the theme's ink without one. */

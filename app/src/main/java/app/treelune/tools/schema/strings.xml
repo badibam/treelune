@@ -45,6 +45,8 @@
     <string name="error_parent_loop">Box “%1$s” ends up inside itself.</string>
     <string name="error_edge_inside">The arrow from “%1$s” to “%2$s” joins a group and what it holds.</string>
     <string name="schema_direction">Which way the arrows run: TD top to bottom, BT bottom to top; never sideways</string>
+    <string name="schema_icon_size">The size of every box\'s icon: small before its text, medium or large above it.</string>
+    <string name="error_icon_size">The icon size “%1$s” does not exist: small, medium or large.</string>
     <string name="schema_nodes">The boxes</string>
     <string name="schema_node">One box, with a label, a thing, or both</string>
     <string name="schema_node_id">Short id, unique among boxes, used by arrows and by the boxes inside it. Give one to a new box that an arrow or a box of the same write designates; omitted, the app makes one from its text. Repeat an existing box's id as it is: changing it cuts what designates it</string>

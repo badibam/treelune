@@ -14,7 +14,8 @@ import app.treelune.core.themes.TagColor
  * itself and never a box; an arrow per link, from the stage it comes from to the one it arrives
  * on, in its type's line and colour. The icon says what a stage is (its kind's), the paint how it
  * stands: its state's colour, fill and fading, a mark's colour where the state has none, and faded
- * as soon as one of its marks is; its kind's readout, its short form under its name and its gauge.
+ * as soon as one of its marks is; its state's name under its own when its kind shows it (a grade
+ * reached); its kind's readout, its short form under its name and its gauge; its icon at its kind's size.
  * A kind in parts, the root's included, reads its content in parts.
  */
 object PathDiagram {
@@ -45,7 +46,9 @@ object PathDiagram {
                 fill = if (state?.paint?.fill == true) DiagramFill.FULL else DiagramFill.OUTLINE,
                 faded = state?.paint?.faded == true || marks.any { it.paint?.faded == true },
                 readout = readoutOf(stage)?.core?.takeIf { it.isNotBlank() },
-                gauge = readoutOf(stage)?.gauge?.toFloat()
+                gauge = readoutOf(stage)?.gauge?.toFloat(),
+                state = state?.name?.takeIf { kind?.showState == true },
+                iconSize = kind?.iconSize ?: app.treelune.core.drawing.diagram.DiagramIconSize.DEFAULT
             )
         }
         fun ancestors(id: String) = generateSequence(byId[id]?.parent) { byId[it]?.parent }

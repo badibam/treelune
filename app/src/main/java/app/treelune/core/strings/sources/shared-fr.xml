@@ -1661,6 +1661,10 @@
     <string name="formula_function_now">maintenant</string>
     <string name="formula_function_min">min</string>
     <string name="formula_function_max">max</string>
+    <string name="diagram_icon_size">Taille des icônes</string>
+    <string name="diagram_icon_size_small">Petite, devant le texte</string>
+    <string name="diagram_icon_size_medium">Moyenne, au-dessus du texte</string>
+    <string name="diagram_icon_size_large">Grande, au-dessus du texte</string>
     <string name="variable_cause_no_entry">aucune entrée dans la période</string>
     <string name="variable_cause_missing_value">%2$d entrée(s) sans %1$s : un filtre « %1$s avec réponse » les laisse de côté</string>
     <string name="variable_cause_source_not_found">l\'outil lu n\'existe plus</string>

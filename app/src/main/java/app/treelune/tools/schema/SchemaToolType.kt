@@ -86,6 +86,8 @@ object SchemaToolType : ToolTypeContract {
                 SettingNode.Field(field(SchemaKeys.DIRECTION, s.tool("field_direction"), FieldType.CHOICE, s.tool("schema_direction"),
                     choice(DiagramDirection.entries.map { it.key }) { s.tool("direction_${it.lowercase()}") }), required = true, default = DiagramDirection.TOP_DOWN.key),
                 SettingNode.Field(field(SchemaKeys.PARTS, s.tool("field_parts"), FieldType.BOOLEAN, s.tool("schema_parts_top"))),
+                SettingNode.Field(field(DiagramIconSize.SETTING, Strings.`for`(context = context).shared("diagram_icon_size"), FieldType.CHOICE, s.tool("schema_icon_size"),
+                    choice(DiagramIconSize.entries.map { it.key }) { Strings.`for`(context = context).shared("diagram_icon_size_$it") }), default = DiagramIconSize.DEFAULT.key),
                 SettingNode.ListOf(SchemaKeys.NODES, s.tool("field_nodes"), SettingNode.Item.Of(listOf(
                     SettingNode.Field(field(SchemaKeys.ID, s.tool("field_id"), FieldType.TEXT, s.tool("schema_node_id"), short()), systemWritten = true, newId = true),
                     SettingNode.Field(field(SchemaKeys.LABEL, s.tool("field_label"), FieldType.TEXT, s.tool("schema_node_label"), mapOf("length" to TextLength.MEDIUM.name))),
