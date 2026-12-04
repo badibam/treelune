@@ -3,6 +3,7 @@ package app.treelune.tools.path
 import android.content.Context
 import app.treelune.core.database.AppDatabase
 import app.treelune.core.database.entities.ToolDataEntity
+import app.treelune.core.reading.ReadingScope
 import app.treelune.core.selection.TimeResolver
 import app.treelune.core.strings.Strings
 import app.treelune.core.terms.TermReader
@@ -90,12 +91,13 @@ class PathRead private constructor(
 
     /**
      * How its rules read: its own views in the rows given, anything else by the core, each term
-     * once per instant for the life of what is returned (one replay): the stages of a kind mostly
-     * read the same terms, against thresholds of their own.
+     * once per instant for the life of what is returned (one replay), or of the reading scope
+     * around (ReadingScope), shared by the replays of one piece of work: the stages of a kind
+     * mostly read the same terms, against thresholds of their own.
      */
-    fun rules(): PathRules {
+    suspend fun rules(): PathRules {
         val reader = TermReader(context)
-        val read = mutableMapOf<Pair<String, Long>, TermReader.Read>()
+        val read = kotlin.coroutines.coroutineContext[ReadingScope]?.terms ?: mutableMapOf()
         return PathRules(toolId, { term, at -> read.getOrPut(term.toJson().toString() to at) { reader.read(term, at, null) } }, { TimeResolver.at(it) }, { s.shared(it) }, { s.tool(it) })
     }
 

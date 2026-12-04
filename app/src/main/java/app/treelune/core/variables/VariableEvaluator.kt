@@ -40,14 +40,17 @@ interface VariableSources {
  * Nothing is stored, nothing is made up: a term that fails, a division by zero, a variable deleted
  * since or reached again, a value of no such key fail the value, with the causes.
  */
-class VariableEvaluator(private val sources: VariableSources) {
-
+class VariableEvaluator(
+    private val sources: VariableSources,
     /**
-     * Each variable computed once per instant, for this evaluator's life alone (one call, one
-     * read of a chart): a share read beside the totals it divides reuses them rather than reading
-     * the same entries again. Nothing outlives the evaluator.
+     * Each variable computed once per instant, by its id, the key of the value and the instant:
+     * a share read beside the totals it divides reuses them rather than reading the same entries
+     * again. The evaluator's own by default, living as long as it (one call, one read of a
+     * chart); a reading scope's when one is around (ReadingScope), shared by every evaluation of
+     * a piece of work.
      */
-    private val computed = mutableMapOf<Triple<String, String, Long>, VariableValue>()
+    private val computed: MutableMap<Triple<String, String, Long>, VariableValue> = mutableMapOf()
+) {
 
     /** Each term of a variable read once per instant, shared by its values: by variable, term and instant. */
     private val termsRead = mutableMapOf<Triple<String, String, Long>, Outcome>()

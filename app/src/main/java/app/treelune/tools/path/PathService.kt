@@ -49,8 +49,9 @@ class PathService(private val context: Context) : ExecutableService {
         if (token.isCancelled) return OperationResult.cancelled()
         val toolId = params.optString("tool_instance_id").takeIf { it.isNotEmpty() }
             ?: return OperationResult.error(s.shared("service_error_missing_tool_instance_id"))
-        return try {
-            val path = PathRead.of(context, toolId) ?: return OperationResult.error(s.shared("service_error_tool_instance_not_found").format(toolId))
+        // One reading scope for the whole operation: its replays read the same variables
+        return try { app.treelune.core.reading.ReadingScope.around {
+            val path = PathRead.of(context, toolId) ?: return@around OperationResult.error(s.shared("service_error_tool_instance_not_found").format(toolId))
             val result = when (operation) {
                 "write_plan" -> writePlan(path, params)
                 "update_stage" -> updateStage(path, params)
@@ -68,7 +69,7 @@ class PathService(private val context: Context) : ExecutableService {
             // A change of the Path itself may make a rule hold: the judge passes after it
             if (result.success && operation in CHANGES) PathRead.of(context, toolId)?.let { judge(it) }
             result
-        } catch (e: kotlinx.coroutines.CancellationException) {
+        } } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Refused) {
             OperationResult.error(e.message ?: "")

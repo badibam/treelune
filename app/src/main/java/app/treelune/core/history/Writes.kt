@@ -180,32 +180,38 @@ class Writes(private val context: Context) {
      * Deletes from [tableName] each row whose id [query] selects (its first column), each kept
      * with what goes along with it: the demo's removal (DemoRemoval).
      */
-    suspend fun deleteSelected(tableName: String, query: String) = database.transaction {
+    suspend fun deleteSelected(tableName: String, query: String) = forgetting { database.transaction {
         val table = CoveredTable.of(tableName)
         val ids = database.useWriterConnection { connection ->
             connection.usePrepared(query) { statement -> buildList { while (statement.step()) add(statement.getText(0)) } }
         }
         ids.forEach { id -> delete(table, id) { Rows.delete(database, table, id) } }
-    }
+    } }
 
     // ── The door ──
 
     /** A row of [table] whose id is [id] written by [block], which creates, changes or deletes that row alone. */
-    private suspend fun write(table: CoveredTable, id: String, block: suspend () -> Unit) = database.transaction {
+    private suspend fun write(table: CoveredTable, id: String, block: suspend () -> Unit) = forgetting { database.transaction {
         val before = Rows.read(database, table, id)
         val whereBefore = before?.let { where(table, it) }
         block()
         val after = Rows.read(database, table, id)
         val where = whereBefore ?: after?.let { where(table, it) } ?: return@transaction
         record(listOf(Touched(table, id, before, after, where, partsOf(table, (after ?: before)!!, where))))
-    }
+    } }
 
     /** The row of [table] whose id is [id] deleted by [block], with all that SQLite deletes along with it. */
-    private suspend fun delete(table: CoveredTable, id: String, block: suspend () -> Unit) = database.transaction {
+    private suspend fun delete(table: CoveredTable, id: String, block: suspend () -> Unit) = forgetting { database.transaction {
         val gone = descent(table, id)
         block()
         record(gone)
-    }
+    } }
+
+    /**
+     * [block], then what the reading scope around holds forgotten (ReadingScope): a value
+     * computed before the write may not hold after it.
+     */
+    private suspend fun <T> forgetting(block: suspend () -> T): T = block().also { app.treelune.core.reading.ReadingScope.forget() }
 
     /**
      * One row a write touched: its copies before and after, where it stands (Where), and its

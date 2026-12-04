@@ -46,8 +46,8 @@ object PathChange {
 
         // The open runs computed with each config, at the same instant, as the judge would
         val now = System.currentTimeMillis()
-        val then = path.replay(now, judge = true)
-        val later = next.replay(now, judge = true)
+        // In one reading scope: both configs read the same variables
+        val (then, later) = app.treelune.core.reading.ReadingScope.around { path.replay(now, judge = true) to next.replay(now, judge = true) }
         val states = path.runs().filter { !path.isDone(it) }.flatMap { root ->
             fun name(read: PathRead, stage: Stage, key: String?) = key?.let { read.kindOf(stage)?.state(it)?.name ?: it } ?: "–"
             val changed = path.stages.filter { it.run == root.id }.mapNotNull { stage ->

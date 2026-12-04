@@ -51,7 +51,7 @@ internal sealed interface PathShown {
 internal fun state(path: PathRead, outcome: PathReplay.Outcome, stage: Stage): StateRule? = outcome.states[stage.id]?.state?.let { path.kindOf(stage)?.state(it) }
 
 /** The run [runId] of the Path [toolId], or by default the one it shows (PathRead.shown). */
-internal suspend fun shown(context: Context, toolId: String, runId: String? = null): PathShown = try {
+internal suspend fun shown(context: Context, toolId: String, runId: String? = null): PathShown = try { app.treelune.core.reading.ReadingScope.around {
     val path = PathRead.of(context, toolId)
     val run = path?.let { read -> runId?.let { read.stage(it) }?.takeIf { it.isRoot } ?: read.shown() }
     when {
@@ -64,7 +64,7 @@ internal suspend fun shown(context: Context, toolId: String, runId: String? = nu
             PathShown.Run(path, run, stages, outcome, path.readouts(stages, outcome, now))
         }
     }
-} catch (e: kotlinx.coroutines.CancellationException) {
+} } catch (e: kotlinx.coroutines.CancellationException) {
     throw e
 } catch (e: IllegalStateException) {
     PathShown.Problem(e.message ?: "")

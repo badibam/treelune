@@ -78,9 +78,13 @@ object PathJudge : ToolScheduler {
 
     private suspend fun judgeAll(context: Context, which: suspend (ToolInstance) -> Boolean) = judging.withLock {
         val paths = AppDatabase.getDatabase(context).toolInstanceDao().getAllToolInstances().filter { it.tooltype == PathRows.TOOLTYPE }.filter { which(it) }
-        for (path in paths) {
-            val result = Coordinator(context).processScheduledTask("path.judge", mapOf("tool_instance_id" to path.id))
-            if (!result.isSuccess) LogManager.service("Path ${path.id}: not judged: ${result.error}", "ERROR")
+        // One reading scope for them all: Paths that read the same variables compute them once,
+        // until one of them writes
+        app.treelune.core.reading.ReadingScope.around {
+            for (path in paths) {
+                val result = Coordinator(context).processScheduledTask("path.judge", mapOf("tool_instance_id" to path.id))
+                if (!result.isSuccess) LogManager.service("Path ${path.id}: not judged: ${result.error}", "ERROR")
+            }
         }
     }
 

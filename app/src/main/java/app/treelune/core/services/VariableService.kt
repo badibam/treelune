@@ -497,18 +497,25 @@ class VariableService(private val context: Context) : ExecutableService {
     private suspend fun evaluate(params: JSONObject): OperationResult {
         val at = params.optJSONArray("at")?.let { a -> (0 until a.length()).map { (a.get(it) as? Number)?.toLong() ?: throw Refused(s.shared("variable_error_param").format("at")) } }
             ?: throw Refused(s.shared("variable_error_param").format("at"))
-        val evaluator = VariableEvaluator(Sources(at))
-        return try {
-            params.optJSONArray("variable_ids")?.let { ids ->
-                OperationResult.success(mapOf("variables" to (0 until ids.length()).map { i ->
-                    evaluated(dao.getById(ids.getString(i)) ?: throw Refused(s.shared("variable_error_not_found").format(ids.getString(i))), at, evaluator, null)
-                }))
-            } ?: run {
-                val entity = params.optString("variable_id").takeIf { it.isNotEmpty() }?.let { dao.getById(it) }
-                    ?: params.optString("name").takeIf { it.isNotEmpty() }?.let { n -> dao.getAll().firstOrNull { it.name == n } }
-                    ?: throw Refused(s.shared("variable_error_not_found").format(params.optString("variable_id").ifEmpty { params.optString("name") }))
-                OperationResult.success(evaluated(entity, at, evaluator, params.optString("value").takeIf { it.isNotEmpty() }))
+        val asked = params.optJSONArray("variable_ids")?.let { ids ->
+            (0 until ids.length()).map { i -> dao.getById(ids.getString(i)) ?: throw Refused(s.shared("variable_error_not_found").format(ids.getString(i))) }
+        } ?: listOf(params.optString("variable_id").takeIf { it.isNotEmpty() }?.let { dao.getById(it) }
+            ?: params.optString("name").takeIf { it.isNotEmpty() }?.let { n -> dao.getAll().firstOrNull { it.name == n } }
+            ?: throw Refused(s.shared("variable_error_not_found").format(params.optString("variable_id").ifEmpty { params.optString("name") })))
+        val key = params.optString("value").takeIf { it.isNotEmpty() && !params.has("variable_ids") }
+        // Inside a reading scope, what it already holds is not read again: the terms are read in
+        // one go at the instants still to compute alone (a series' new last step)
+        val scope = kotlin.coroutines.coroutineContext[app.treelune.core.reading.ReadingScope]
+        val pending = if (scope == null) at else at.filter { instant ->
+            asked.any { entity ->
+                val keys = try { stored(entity).definition.values.map { it.key } } catch (e: IllegalArgumentException) { return@any true }
+                keys.filter { key == null || it == key }.any { Triple(entity.id, it, instant) !in scope.values }
             }
+        }
+        val evaluator = scope?.let { VariableEvaluator(Sources(pending), it.values) } ?: VariableEvaluator(Sources(at))
+        return try {
+            if (params.has("variable_ids")) OperationResult.success(mapOf("variables" to asked.map { evaluated(it, at, evaluator, null) }))
+            else OperationResult.success(evaluated(asked.single(), at, evaluator, key))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: IllegalStateException) {

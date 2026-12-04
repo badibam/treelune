@@ -68,7 +68,7 @@ private sealed interface WindowShown {
     data class Problem(val message: String) : WindowShown
 }
 
-private suspend fun window(context: android.content.Context, toolId: String, stageId: String): WindowShown = try {
+private suspend fun window(context: android.content.Context, toolId: String, stageId: String): WindowShown = try { app.treelune.core.reading.ReadingScope.around {
     val path = PathRead.of(context, toolId)
     val stage = path?.stage(stageId)
     val kind = stage?.let { path.kindOf(it) }
@@ -85,7 +85,7 @@ private suspend fun window(context: android.content.Context, toolId: String, sta
             WindowShown.Found(path, stage, kind, outcome, status, refusals, path.readouts(listOf(stage), outcome, now)[stage.id])
         }
     }
-} catch (e: kotlinx.coroutines.CancellationException) {
+} } catch (e: kotlinx.coroutines.CancellationException) {
     throw e
 } catch (e: IllegalStateException) {
     WindowShown.Problem(e.message ?: "")
