@@ -351,11 +351,11 @@ class PathServiceTest {
     }
 
     @Test
-    fun `a brick holding others is never folded by the app to fit, and a tile reads every level as a graph`() = runBlocking {
+    fun `a brick is folded by its state alone, never by the app to fit, and a tile reads every level as a graph`() = runBlocking {
         val zone = ok("zones.create", mapOf("name" to "Seasons"))["zone_id"] as String
         val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to json("""{"name": "Seasons", "root_kind": "year", "kinds": [
             {"name": "Year", "key": "year", "contains": ["season"], "layout": "parts"},
-            {"name": "Season", "key": "season", "contains": ["week"], "layout": "parts"},
+            {"name": "Season", "key": "season", "contains": ["week"], "layout": "parts", "states": [{"key": "past", "name": "Past", "paint": {"folded": true}}], "default_state": "past"},
             {"name": "Week", "key": "week"}]}""")))["tool_instance_id"] as String
         val run = begin(mapOf("tool_instance_id" to path, "name" to "This year"))
         ok("path.write_plan", mapOf("tool_instance_id" to path, "stages" to listOf(
@@ -363,8 +363,11 @@ class PathServiceTest {
             mapOf("key" to "w1", "kind" to "week", "name" to "Week 1", "under" to "winter")
         )))
         val read = PathRead.of(context, path)!!
-        val spec = PathDiagram.of(read.grammar, read.stages.filter { it.run == run }, { null }, { emptyList() })
-        assertTrue(spec.nodes.all { it.fold == app.treelune.core.drawing.diagram.DiagramFold.OPEN })
+        val stages = read.stages.filter { it.run == run }
+        val spec = PathDiagram.of(read.grammar, stages, { stage -> if (stage.kind == "season") "past" else null }, { emptyList() })
+        val winter = stages.first { it.name == "Winter" }.id
+        assertEquals(setOf(winter), spec.foldedAtFirst)
+        assertTrue(spec.nodes.filter { it.id != winter }.all { it.fold == app.treelune.core.drawing.diagram.DiagramFold.OPEN })
         assertTrue(spec.parts && spec.nodes.any { it.parts })
         val graph = spec.inGraph()
         assertTrue(!graph.parts && graph.nodes.none { it.parts })

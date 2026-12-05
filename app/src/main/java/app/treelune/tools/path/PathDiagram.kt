@@ -43,8 +43,9 @@ object PathDiagram {
                 color = color,
                 icon = stage.icon ?: kind?.icon,
                 parent = stage.parent?.takeIf { it != root.id },
-                // Never folded by the app to fit: a brick folded hides where one stands (docs/design/path-folding.md)
-                fold = DiagramFold.OPEN,
+                // Folded by its state or a mark, never by the app to fit: a brick folded hides where
+                // one stands (docs/design/path-folding.md)
+                fold = if (state?.paint?.folded == true || marks.any { it.paint?.folded == true }) DiagramFold.FOLDED else DiagramFold.OPEN,
                 parts = kind?.inParts == true,
                 fill = if (state?.paint?.fill == true) DiagramFill.FULL else DiagramFill.OUTLINE,
                 faded = state?.paint?.faded == true || marks.any { it.paint?.faded == true },

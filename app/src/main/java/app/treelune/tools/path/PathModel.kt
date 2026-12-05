@@ -101,11 +101,15 @@ enum class RunStatus(val key: String) { PREPARED("prepared"), RUNNING("running")
 /** What a run that opens by itself starts from: a copy of the last one, an empty plan, or the next one prepared. */
 enum class NextPlan(val key: String) { COPY("copy"), EMPTY("empty"), PREPARED("prepared") }
 
-/** How a state shows on a box: a colour of the icons' palette, filled or outlined, faded (`paint`). */
-data class Paint(val color: String?, val fill: Boolean, val faded: Boolean) {
+/**
+ * How a state shows on a box: a colour of the icons' palette, filled or outlined, faded, and
+ * [folded], a brick that holds others drawn as one box, on its tile and when its page opens, until
+ * opened for the visit (`paint`, docs/design/path-folding.md).
+ */
+data class Paint(val color: String?, val fill: Boolean, val faded: Boolean, val folded: Boolean = false) {
     companion object {
         fun fromJson(json: JSONObject?): Paint? = json?.let {
-            Paint(it.optString("color").takeIf { c -> c.isNotEmpty() }, it.optString("fill") == "full", it.optBoolean("faded", false))
+            Paint(it.optString("color").takeIf { c -> c.isNotEmpty() }, it.optString("fill") == "full", it.optBoolean("faded", false), it.optBoolean("folded", false))
         }
     }
 }

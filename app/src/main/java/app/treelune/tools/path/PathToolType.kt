@@ -85,13 +85,14 @@ object PathToolType : ToolTypeContract {
             colors, colors.associateWith { shared.shared("tag_color_${it.lowercase()}") }, TagColor.entries.associate { it.name to it }))))
     }
 
-    /** How a state or a mark shows on a box: a colour of the palette, full or outlined, faded (`paint`). */
+    /** How a state or a mark shows on a box: a colour of the palette, full or outlined, faded, folded (`paint`). */
     private fun paint(context: Context): SettingNode {
         val s = s(context)
         return SettingNode.Group("paint", s.tool("field_paint"), listOf(
             color(context),
             SettingNode.Field(field("fill", s.tool("field_fill"), FieldType.CHOICE, s.tool("schema_fill"), choice(listOf("outline", "full")) { s.tool("fill_$it") }), default = "outline"),
-            SettingNode.Field(field("faded", s.tool("field_faded"), FieldType.BOOLEAN, s.tool("schema_faded")))
+            SettingNode.Field(field("faded", s.tool("field_faded"), FieldType.BOOLEAN, s.tool("schema_faded"))),
+            SettingNode.Field(field("folded", s.tool("field_folded"), FieldType.BOOLEAN, s.tool("schema_folded")))
         ), description = s.tool("schema_paint"))
     }
 

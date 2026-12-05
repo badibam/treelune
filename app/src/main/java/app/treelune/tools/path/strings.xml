@@ -48,6 +48,8 @@
     <string name="fill_full">Full</string>
     <string name="field_faded">Faded</string>
     <string name="schema_faded">The box faded, for what is not to do now.</string>
+    <string name="field_folded">Folds the brick</string>
+    <string name="schema_folded">A brick that holds others shows as one box, on the tile and when you open the page: a phase done, for one. You can open it in its window, for your visit.</string>
     <string name="reference_judged">The moment the brick is judged</string>
     <string name="field_states">States</string>
     <string name="schema_states">The kind\'s states, in order: a brick\'s state is the first true one, and the default state when none is.</string>
@@ -342,6 +344,8 @@
     <string name="new_run_copy">Copy of “%1$s” (%2$s)</string>
     <string name="window_fill">Fill in</string>
     <string name="window_details">Details</string>
+    <string name="window_unfold">Unfold</string>
+    <string name="window_fold">Fold</string>
     <string name="window_details_none">Nothing noted, no link.</string>
     <string name="link_from">%1$s, from: %2$s</string>
     <string name="link_to">%1$s, to: %2$s</string>

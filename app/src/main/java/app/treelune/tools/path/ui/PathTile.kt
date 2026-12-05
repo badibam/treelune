@@ -76,8 +76,10 @@ fun rememberPathTile(tool: ToolInstance): ToolTile {
                 val run = read as? PathShown.Run ?: return Summary()
                 if (run.diagram.spec.nodes.isEmpty()) return
                 val graph = remember(run.diagram) { run.diagram.copy(spec = run.diagram.spec.inGraph()) }
-                if (room.rows == null) DiagramView(graph, emptySet(), onTouch = null)
-                else DiagramView(graph, emptySet(), onTouch = null, modifier = Modifier.fillMaxSize(), reduced = true,
+                // Folded as their states say (docs/design/path-folding.md)
+                val folded = graph.spec.foldedAtFirst
+                if (room.rows == null) DiagramView(graph, folded, onTouch = null)
+                else DiagramView(graph, folded, onTouch = null, modifier = Modifier.fillMaxSize(), reduced = true,
                     across = room.width > room.rows, none = { Small(run) })
             }
         }

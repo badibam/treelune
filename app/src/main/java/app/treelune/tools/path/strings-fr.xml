@@ -48,6 +48,8 @@
     <string name="fill_full">Plein</string>
     <string name="field_faded">Estompée</string>
     <string name="schema_faded">La boîte estompée, pour ce qui n\'est pas à faire maintenant.</string>
+    <string name="field_folded">Replie la brique</string>
+    <string name="schema_folded">Une brique qui en contient d\'autres se montre en une seule boîte, sur la tuile et quand tu ouvres la page : une phase finie, par exemple. Tu peux la déplier dans sa fenêtre, le temps de ta visite.</string>
     <string name="reference_judged">Le moment où la brique est jugée</string>
     <string name="field_states">États</string>
     <string name="schema_states">Les états de la sorte, dans l\'ordre : l\'état d\'une brique est le premier vrai, et l\'état par défaut si aucun ne l\'est.</string>
@@ -342,6 +344,8 @@
     <string name="new_run_copy">Copie de « %1$s » (%2$s)</string>
     <string name="window_fill">Compléter</string>
     <string name="window_details">Détails</string>
+    <string name="window_unfold">Déplier</string>
+    <string name="window_fold">Replier</string>
     <string name="window_details_none">Rien de noté, aucun lien.</string>
     <string name="link_from">%1$s, depuis : %2$s</string>
     <string name="link_to">%1$s, vers : %2$s</string>

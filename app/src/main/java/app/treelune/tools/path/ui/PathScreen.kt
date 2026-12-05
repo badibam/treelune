@@ -62,6 +62,9 @@ fun PathScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureCl
     var window by rememberSaveable { mutableStateOf<String?>(null) }
     var listing by rememberSaveable { mutableStateOf(false) }
     var preparing by rememberSaveable { mutableStateOf(false) }
+    // The bricks the visit unfolded or folded against what their states say, for the time the page stays (docs/design/path-folding.md)
+    var unfoldedHere by rememberSaveable(runId) { mutableStateOf(listOf<String>()) }
+    var foldedHere by rememberSaveable(runId) { mutableStateOf(listOf<String>()) }
     var read by rememberShown<PathShown?>("page:$toolInstanceId:run:$runId") { null }
     var version by remember { mutableIntStateOf(0) }
     LaunchedEffect(toolInstanceId, runId, version) { read = shown(context, toolInstanceId, runId) }
@@ -104,7 +107,7 @@ fun PathScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureCl
                 }
                 if (planning && current.status != RunStatus.DONE) PlanMode(toolInstanceId, current)
                 else if (current.diagram.spec.nodes.isEmpty()) UI.Text(s.tool("screen_plan_empty"), TextType.CAPTION)
-                else DiagramView(current.diagram, folded = emptySet(), pageScroll = scroll, onTouch = { touch ->
+                else DiagramView(current.diagram, folded = current.diagram.spec.foldedAtFirst - unfoldedHere.toSet() + foldedHere, pageScroll = scroll, onTouch = { touch ->
                     when (touch) {
                         is DiagramTouch.Box -> window = touch.node.id
                         is DiagramTouch.Group -> window = touch.id
@@ -119,7 +122,18 @@ fun PathScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureCl
     }
 
     val run = read as? PathShown.Run
-    window?.let { id -> run?.let { StageDialog(toolInstanceId, id, onOpen = { window = it }, onClose = { window = null }) } }
+    window?.let { id ->
+        run?.let {
+            // Unfolded or folded by hand, from its window, only a brick that holds others
+            val spec = it.diagram.spec
+            val folded = if (id in spec.holders) id in spec.foldedAtFirst && id !in unfoldedHere || id in foldedHere else null
+            StageDialog(toolInstanceId, id, onOpen = { window = it }, onClose = { window = null }, folded = folded, onFold = {
+                if (folded == true) { foldedHere = foldedHere - id; if (id in spec.foldedAtFirst) unfoldedHere = unfoldedHere + id }
+                else { unfoldedHere = unfoldedHere - id; if (id !in spec.foldedAtFirst) foldedHere = foldedHere + id }
+                window = null
+            })
+        }
+    }
     if (listing && run != null) RunsDialog(toolInstanceId, run, onShow = { runId = it; planning = false; listing = false }, onNew = { listing = false; preparing = true }, onClose = { listing = false })
     (run?.path ?: (read as? PathShown.NoRun)?.path)?.let { path ->
         // Made, it opens on its plan

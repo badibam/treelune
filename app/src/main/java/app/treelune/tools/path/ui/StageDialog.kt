@@ -95,12 +95,16 @@ private suspend fun window(context: android.content.Context, toolId: String, sta
  * A stage's window (docs/design/path-flow.md, « Les écrans », E), opened by a touch on its box: its
  * name, its plan's fields and those already filled, read; its states; « Fill in », which turns its
  * fields to fill into inputs; « Details », its history and its links, both ways, each opening the
- * other stage's window. Nothing of the plan is written here.
+ * other stage's window; « Unfold » or « Fold » for a stage that holds others, for the visit.
+ * Nothing of the plan is written here.
  *
  * @param onOpen Opens another stage's window in its place
+ * @param folded Whether the stage is drawn folded now; null for one that holds nothing
+ * @param onFold Unfolds it, or folds it, for the time the page stays
  */
 @Composable
-internal fun StageDialog(toolInstanceId: String, stageId: String, onOpen: (String) -> Unit, onClose: () -> Unit) = key(stageId) {
+internal fun StageDialog(toolInstanceId: String, stageId: String, onOpen: (String) -> Unit, onClose: () -> Unit,
+                         folded: Boolean? = null, onFold: () -> Unit = {}) = key(stageId) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(tool = PathRows.TOOLTYPE, context = context) }
     val writer = rememberPathWriter(toolInstanceId)
@@ -171,6 +175,7 @@ internal fun StageDialog(toolInstanceId: String, stageId: String, onOpen: (Strin
                                 filling = true
                             }) { UI.Text(s.tool("window_fill"), TextType.LABEL) }
                             UI.Button(type = ButtonType.DEFAULT, onClick = { details = !details }) { UI.Text(s.tool("window_details"), TextType.LABEL) }
+                            folded?.let { UI.Button(type = ButtonType.DEFAULT, onClick = onFold) { UI.Text(s.tool(if (it) "window_unfold" else "window_fold"), TextType.LABEL) } }
                         }
                         if (details) Details(current, onOpen)
                     }
