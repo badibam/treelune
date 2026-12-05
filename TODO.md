@@ -22,7 +22,8 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 (titre à laisser en place, même une fois la section vidée : `/inbox` y ajoute les notes prises sur le téléphone)
 ## En provenance du tel
-
+- Des outils/variables créés via le connecteur montrent une description rouge dans leur config (trop longue) mais la config s'enregistre quand même.
+- Une variable qui en contient beaucoup fait une page supeeeer longue... à cause de la liste des varaibles, qui en plus est dupliquée pour chacune.
 
 ## Décidé, à coder
 
