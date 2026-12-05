@@ -119,6 +119,9 @@ data class DiagramSpec(
     val edges: List<DiagramEdge>,
     val parts: Boolean = false
 ) {
+    /** The same diagram read as one graph at every level, nothing in parts: no stack, no lettered reference. */
+    fun inGraph(): DiagramSpec = copy(parts = false, nodes = nodes.map { if (it.parts) it.copy(parts = false) else it })
+
     /** The boxes that hold others, drawn as frames unless folded. */
     val holders: Set<String> by lazy { nodes.mapNotNull { it.parent }.toSet() }
 

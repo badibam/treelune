@@ -1,6 +1,7 @@
 package app.treelune.tools.path
 
 import app.treelune.core.drawing.diagram.DiagramDirection
+import app.treelune.core.drawing.diagram.DiagramFold
 import app.treelune.core.drawing.diagram.DiagramEdge
 import app.treelune.core.drawing.diagram.DiagramFill
 import app.treelune.core.drawing.diagram.DiagramNode
@@ -42,6 +43,8 @@ object PathDiagram {
                 color = color,
                 icon = stage.icon ?: kind?.icon,
                 parent = stage.parent?.takeIf { it != root.id },
+                // Never folded by the app to fit: a brick folded hides where one stands (docs/design/path-folding.md)
+                fold = DiagramFold.OPEN,
                 parts = kind?.inParts == true,
                 fill = if (state?.paint?.fill == true) DiagramFill.FULL else DiagramFill.OUTLINE,
                 faded = state?.paint?.faded == true || marks.any { it.paint?.faded == true },

@@ -349,4 +349,24 @@ class PathServiceTest {
         ok("path.update_stage", mapOf("tool_instance_id" to path, "stage" to ids["roses"], "icon" to null))
         assertEquals(mapOf("Roses" to "leaf", "Herbs" to "leaf"), icons(run))
     }
+
+    @Test
+    fun `a brick holding others is never folded by the app to fit, and a tile reads every level as a graph`() = runBlocking {
+        val zone = ok("zones.create", mapOf("name" to "Seasons"))["zone_id"] as String
+        val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to json("""{"name": "Seasons", "root_kind": "year", "kinds": [
+            {"name": "Year", "key": "year", "contains": ["season"], "layout": "parts"},
+            {"name": "Season", "key": "season", "contains": ["week"], "layout": "parts"},
+            {"name": "Week", "key": "week"}]}""")))["tool_instance_id"] as String
+        val run = begin(mapOf("tool_instance_id" to path, "name" to "This year"))
+        ok("path.write_plan", mapOf("tool_instance_id" to path, "stages" to listOf(
+            mapOf("key" to "winter", "kind" to "season", "name" to "Winter"),
+            mapOf("key" to "w1", "kind" to "week", "name" to "Week 1", "under" to "winter")
+        )))
+        val read = PathRead.of(context, path)!!
+        val spec = PathDiagram.of(read.grammar, read.stages.filter { it.run == run }, { null }, { emptyList() })
+        assertTrue(spec.nodes.all { it.fold == app.treelune.core.drawing.diagram.DiagramFold.OPEN })
+        assertTrue(spec.parts && spec.nodes.any { it.parts })
+        val graph = spec.inGraph()
+        assertTrue(!graph.parts && graph.nodes.none { it.parts })
+    }
 }

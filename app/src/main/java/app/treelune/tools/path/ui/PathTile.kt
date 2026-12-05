@@ -67,13 +67,17 @@ fun rememberPathTile(tool: ToolInstance): ToolTile {
             @Composable
             override fun Glance() = Drawn(TileSize.Room(2, 1))
 
-            /** The run's drawing in [room], sideways on one wider than tall (DiagramView, a root in parts placed both ways). */
+                    /**
+             * The run's drawing in [room], sideways on one wider than tall; always a graph, its
+             * settings in parts left to the page, where one scrolls (docs/design/path-folding.md).
+             */
             @Composable
             private fun Drawn(room: TileSize.Room) {
                 val run = read as? PathShown.Run ?: return Summary()
                 if (run.diagram.spec.nodes.isEmpty()) return
-                if (room.rows == null) DiagramView(run.diagram, emptySet(), onTouch = null)
-                else DiagramView(run.diagram, emptySet(), onTouch = null, modifier = Modifier.fillMaxSize(), reduced = true,
+                val graph = remember(run.diagram) { run.diagram.copy(spec = run.diagram.spec.inGraph()) }
+                if (room.rows == null) DiagramView(graph, emptySet(), onTouch = null)
+                else DiagramView(graph, emptySet(), onTouch = null, modifier = Modifier.fillMaxSize(), reduced = true,
                     across = room.width > room.rows, none = { Small(run) })
             }
         }
