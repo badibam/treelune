@@ -59,11 +59,11 @@ fun rememberSchemaTile(tool: ToolInstance): ToolTile {
                 if (read.spec.nodes.isEmpty()) return
                 val folded = read.spec.nodes.filter { it.fold == app.treelune.core.drawing.diagram.DiagramFold.FOLDED && it.id in read.spec.holders }.map { it.id }.toSet()
                 // Sideways when the body has more columns than rows, a square one staying upright
-                // (docs/design/progression.md): read on the cells, never by placing both ways
+                // (docs/design/progression.md): read on the cells, never by placing both ways, a top level in parts aside
                 if (room.rows == null) DiagramView(read, folded, onTouch = null)
                 else DiagramView(read, folded, onTouch = null, modifier = Modifier.fillMaxSize(), reduced = true,
-                    // A top level in parts fills the tile as a grid of them, each running down
-                    across = room.width > room.rows && !read.spec.parts)
+                    // A top level in parts fills the tile as a grid of them, placed both ways (DiagramView)
+                    across = room.width > room.rows)
             }
         }
     }

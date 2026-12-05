@@ -142,7 +142,7 @@ fun DiagramView(read: DiagramReading.Drawn, folded: Set<String>, onTouch: ((Diag
                 val iconOf = { thing: Reference -> read.things[thing]?.icon }
                 if (!reduced) Shown(builder.build(read.spec, nameOf, folded, width, keptOpen, fit = true, iconOf = iconOf)
                     .also { app.treelune.core.utils.LogManager.ui("Schema laid out in ${System.currentTimeMillis() - start} ms (${it.autoFolded.size} folded to fit, scale ${it.scale})", "INFO") })
-                else tileShown(read.spec, builder, nameOf, iconOf, folded, width, available, room, across, unit)
+                else tileShown(read.spec, builder, nameOf, iconOf, folded, { sideways -> if (sideways) room * reading else available * reading }, available, room, across, unit)
                     .also { app.treelune.core.utils.LogManager.ui("Schema tile laid out in ${System.currentTimeMillis() - start} ms: ${it.log}", "INFO") }
             }.also { scenes[key] = it }
         }
@@ -237,8 +237,11 @@ private fun Modifier.shownAt(scale: Float): Modifier = if (scale == 1f) this els
     }
 }
 
-/** A schema laid out for where it shows: none on a tile it cannot fit even in dots; [log] says how it was chosen. */
-private data class Shown(val scene: DiagramScene?, val log: String = "")
+/**
+ * A schema laid out for where it shows: none on a tile it cannot fit even in dots; [log] says how
+ * it was chosen. On a tile, the [detail] it holds at and the [scale] it shows at.
+ */
+private data class Shown(val scene: DiagramScene?, val log: String = "", val detail: DiagramDetail? = null, val scale: Float = 0f)
 
 /**
  * A tile's drawing at the richest level of detail that holds (docs/design/progression.md): one
@@ -247,9 +250,27 @@ private data class Shown(val scene: DiagramScene?, val log: String = "")
  * drawing is placed there, and one level lower each time it does not hold. A level is judged at
  * the scale it will really be shown at, a pixel theme's whole steps included: in steps of a third,
  * a drawing wanting 0.61 shows at 0.33, and the next level, at 0.67, fills the tile better.
+ *
+ * [across] is what the tile's cells ask; [widthAt] gives the limit a placement keeps to, running
+ * across or down. A top level in parts on a wide tile is placed both ways, the richer level kept,
+ * then the bigger: its parts stand in a grid fitted to the tile's shape, so that the cells no
+ * longer say which way its content reads best (a single part running down, too tall for a low
+ * tile, held at no level).
  */
 private fun tileShown(spec: DiagramSpec, builder: DiagramSceneBuilder, nameOf: (Reference) -> String?, iconOf: (Reference) -> String?,
-                      folded: Set<String>, width: Float, available: Float, room: Float, across: Boolean, unit: Float): Shown {
+                      folded: Set<String>, widthAt: (Boolean) -> Float, available: Float, room: Float, across: Boolean, unit: Float): Shown {
+    val ways = if (across && spec.parts) listOf(true, false) else listOf(across)
+    val levels = DiagramDetail.entries
+    val shown = ways.map { sideways -> tileShownOneWay(spec, builder, nameOf, iconOf, folded, widthAt(sideways), available, room, sideways, unit) }
+    if (shown.size == 1) return shown.single()
+    val best = shown.filter { it.scene != null }.minWithOrNull(compareBy<Shown> { levels.indexOf(it.detail) }.thenByDescending { it.scale })
+        ?: return Shown(null, shown.joinToString(" / ") { it.log })
+    return best.copy(log = "${if (best === shown.first()) "across" else "down"} kept; ${shown.joinToString(" / ") { it.log }}")
+}
+
+/** [tileShown] for one way, [across] or down. */
+private fun tileShownOneWay(spec: DiagramSpec, builder: DiagramSceneBuilder, nameOf: (Reference) -> String?, iconOf: (Reference) -> String?,
+                            folded: Set<String>, width: Float, available: Float, room: Float, across: Boolean, unit: Float): Shown {
     val levels = DiagramDetail.entries
     val expected = levels.firstOrNull { detail ->
         val area = builder.boxesArea(spec, nameOf, folded, width, detail, iconOf, across) * SPREAD
@@ -260,7 +281,7 @@ private fun tileShown(spec: DiagramSpec, builder: DiagramSceneBuilder, nameOf: (
         val scene = builder.build(spec, nameOf, folded, width, fit = detail == DiagramDetail.TEXT, iconOf = iconOf, across = across, detail = detail, aspect = available / room)
         val scale = tileScale(scene, available, room, unit)
         tried += "$detail at ${"%.2f".format(scale)}"
-        if (scale >= BOUNDS.getValue(detail)) return Shown(scene, "expected $expected, ${tried.joinToString()}")
+        if (scale >= BOUNDS.getValue(detail)) return Shown(scene, "expected $expected, ${tried.joinToString()}", detail, scale)
     }
     return Shown(null, "expected $expected, ${tried.joinToString()}, none holds")
 }
