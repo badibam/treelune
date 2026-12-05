@@ -463,12 +463,14 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
     }
 
     /**
-     * Puts rectangles in a grid in reading order, each line centered under the widest: of the
-     * column counts, the one whose whole, fitted to a room [aspect] wide for 1 high, is shown biggest.
+     * Puts rectangles in lines in reading order, each line centered under the widest: of the ways
+     * to cut the order into lines, the one whose whole, fitted to a room [aspect] wide for 1 high,
+     * is shown biggest; between two shown as big, the one leaving the least empty room in its
+     * bounds (a narrow part beside the next rather than alone on its line). Past [FREE_CUTS] parts,
+     * only the cuts into lines of one count are tried.
      */
     private fun gridParts(sizes: List<Pair<Float, Float>>, gap: Float, aspect: Float): Packed {
-        fun lay(columns: Int): Packed {
-            val lines = sizes.indices.chunked(columns)
+        fun lay(lines: List<List<Int>>): Packed {
             val lineWidth = lines.map { line -> line.sumOf { sizes[it].first.toDouble() }.toFloat() + gap * (line.size - 1) }
             val width = lineWidth.maxOrNull() ?: 0f
             val places = arrayOfNulls<PlacedPoint>(sizes.size)
@@ -484,7 +486,19 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
             }
             return Packed(width, max(0f, y - gap), places.map { it!! })
         }
-        return (1..max(1, sizes.size)).map { lay(it) }.maxBy { min(aspect / max(it.width, 1f), 1f / max(it.height, 1f)) }
+        val n = sizes.size
+        if (n == 0) return Packed(0f, 0f, emptyList())
+        // A cut is a set of the n - 1 places between two parts where a new line starts
+        val cuts: List<List<List<Int>>> = if (n <= FREE_CUTS) (0 until (1 shl (n - 1))).map { mask ->
+            val lines = mutableListOf(mutableListOf(0))
+            for (i in 1 until n) if (mask and (1 shl (i - 1)) != 0) lines += mutableListOf(i) else lines.last() += i
+            lines
+        } else (1..n).map { columns -> (0 until n).chunked(columns) }
+        val filled = sizes.sumOf { (it.first * it.second).toDouble() }.toFloat()
+        fun shown(p: Packed) = min(aspect / max(p.width, 1f), 1f / max(p.height, 1f))
+        val laid = cuts.map { lay(it) }
+        val biggest = laid.maxOf { shown(it) }
+        return laid.filter { shown(it) >= biggest * (1f - SAME_SIZE) }.maxBy { filled / max(it.width * it.height, 1f) }
     }
 
     /** Puts rectangles in lines no wider than [limit], each line centered under the widest. */
@@ -714,6 +728,10 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
         // Between two stacked parts, against two rows: wide enough to tell the next part from the next row (seen on the phone)
         const val PART_GAP = 1.5f
         const val ALIGNMENTS = 3
+        // The most parts whose every cut into lines is tried: 2^(n-1) cuts, 2 048 at 12, each only packed
+        const val FREE_CUTS = 12
+        // Two grids shown within this share of each other's size count as shown as big
+        const val SAME_SIZE = 0.01f
     }
 
     private fun simplify(points: List<PlacedPoint>): List<PlacedPoint> {

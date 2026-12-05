@@ -252,20 +252,25 @@ private data class Shown(val scene: DiagramScene?, val log: String = "", val det
  * a drawing wanting 0.61 shows at 0.33, and the next level, at 0.67, fills the tile better.
  *
  * [across] is what the tile's cells ask; [widthAt] gives the limit a placement keeps to, running
- * across or down. A top level in parts on a wide tile is placed both ways, the richer level kept,
- * then the bigger: its parts stand in a grid fitted to the tile's shape, so that the cells no
- * longer say which way its content reads best (a single part running down, too tall for a low
- * tile, held at no level).
+ * across or down. A top level in parts is placed both ways, the richer level kept, then the
+ * bigger, then the way the cells ask: its parts stand in a grid fitted to the tile's shape, so
+ * that the cells no longer say which way its content reads best (a single part running down, too
+ * tall for a low tile, held at no level; chains of boxes reading as even rows across a high one).
  */
 private fun tileShown(spec: DiagramSpec, builder: DiagramSceneBuilder, nameOf: (Reference) -> String?, iconOf: (Reference) -> String?,
                       folded: Set<String>, widthAt: (Boolean) -> Float, available: Float, room: Float, across: Boolean, unit: Float): Shown {
-    val ways = if (across && spec.parts) listOf(true, false) else listOf(across)
+    val ways = if (spec.parts) listOf(across, !across) else listOf(across)
     val levels = DiagramDetail.entries
     val shown = ways.map { sideways -> tileShownOneWay(spec, builder, nameOf, iconOf, folded, widthAt(sideways), available, room, sideways, unit) }
     if (shown.size == 1) return shown.single()
-    val best = shown.filter { it.scene != null }.minWithOrNull(compareBy<Shown> { levels.indexOf(it.detail) }.thenByDescending { it.scale })
-        ?: return Shown(null, shown.joinToString(" / ") { it.log })
-    return best.copy(log = "${if (best === shown.first()) "across" else "down"} kept; ${shown.joinToString(" / ") { it.log }}")
+    // The way the cells ask first: kept unless the other holds a richer level or shows clearly bigger
+    val held = shown.filter { it.scene != null }
+    val richest = held.minOfOrNull { levels.indexOf(it.detail) } ?: return Shown(null, shown.joinToString(" / ") { it.log })
+    val atRichest = held.filter { levels.indexOf(it.detail) == richest }
+    val biggest = atRichest.maxOf { it.scale }
+    val best = atRichest.first { it.scale >= biggest * (1f - SAME_SCALE) }
+    val way = if ((best === shown.first()) == across) "across" else "down"
+    return best.copy(log = "$way kept; ${shown.joinToString(" / ") { it.log }}")
 }
 
 /** [tileShown] for one way, [across] or down. */
@@ -311,6 +316,9 @@ private const val SPREAD = 8f
 
 /** Where a touched group stood: its left in the view, its top against the page's scroll. */
 private data class GroupAnchor(val id: String, val x: Float, val y: Float)
+
+/** Two drawings of a tile shown within this share of each other's scale count as shown as big. */
+private const val SAME_SCALE = 0.01f
 
 /** The width a schema is laid out at on a tile before being scaled down, in dp. */
 private const val READING_WIDTH = 340f

@@ -107,4 +107,18 @@ class GraphLayoutTest {
             assertTrue("$box in $group", kotlin.math.abs((box.left + box.right) / 2 - (group.left + group.right) / 2) < 1f)
         }
     }
+
+    @Test
+    fun `a narrow last part stands beside the one before rather than alone on its line`() {
+        // Two wide parts and a narrow one, in a room a little higher than wide: on two lines either
+        // way, as big, one line or three smaller; the narrow one beside the second leaves less
+        // empty room than alone under the first two
+        val placement = GraphLayout(LayoutOptions(maxWidth = 2000f, stackAspect = 0.9f)).place(LayoutGraph(
+            boxes = listOf(LayoutBox("A", 250f, 300f), LayoutBox("B", 250f, 300f), LayoutBox("C", 70f, 300f)),
+            stack = listOf("A", "B", "C")
+        ))
+        val (a, b, c) = listOf("A", "B", "C").map { placement.boxes.getValue(it) }
+        assertTrue("$a $b", a.bottom <= b.top)
+        assertTrue("$b $c", kotlin.math.abs(b.top - c.top) < 0.5f && b.right <= c.left)
+    }
 }
