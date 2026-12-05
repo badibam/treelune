@@ -163,8 +163,7 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
      * @param fit Whether a schema too wide is made to fit: tighter, then groups folded, then
      *   shown smaller down to [MIN_SCALE]; what still does not fit is left to scroll sideways
      * @param iconOf The icon of a thing, which a linked box without its own shows; null for none
-     * @param across Whether the drawing runs sideways (a wide tile): a box's icon then stands
-     *   beside its text, where height is short, and above it otherwise, where width is
+     * @param across Whether the drawing runs sideways (a wide tile)
      * @param detail How much each box says
      * @param aspect The width over height of the room the drawing is fitted to (a tile): a schema
      *   whose top level is in parts lays them as the grid that shows biggest there
@@ -693,7 +692,12 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
             DiagramDetail.TEXT, DiagramDetail.COMPACT -> Unit
             // The icon alone in its shape, a box without one its shape alone
             DiagramDetail.ICON -> if (icon != null) {
-                val size = iconSize() * ICON_ALONE
+                // At the size its kind or schema chooses: without text, the size alone says a box counts more
+                val size = iconSize() * when (node.iconSize) {
+                    DiagramIconSize.SMALL -> 1f
+                    DiagramIconSize.MEDIUM -> ICON_ALONE
+                    DiagramIconSize.LARGE -> ICON_ALONE * 1.5f
+                }
                 val side = size + 2 * dp(5f)
                 val (width, height) = when (shape) {
                     DiagramShape.RECT, DiagramShape.ROUNDED, DiagramShape.CIRCLE -> side to side
@@ -715,12 +719,11 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
         }
         // Compact, one short line: nothing on a tile opens the whole text
         val (lines, cut) = if (mode.detail == DiagramDetail.COMPACT) listOf(ellipsize(whole.trim(), dp(COMPACT_LINE))) to false else wrap(whole, limit)
-        // Beside the text on a drawing that runs sideways and when small, above it at its size
-        // otherwise; a compact line keeps it as tall as a line
-        val across = mode.across
-        val beside = icon != null && (across || node.iconSize == DiagramIconSize.SMALL)
+        // At the size its kind or schema chooses, whatever the way the drawing runs and the level
+        // of detail (docs/design/path-folding.md): beside the text when small, above it otherwise
+        val beside = icon != null && node.iconSize == DiagramIconSize.SMALL
         val above = icon != null && !beside
-        val size = if (across || mode.detail != DiagramDetail.TEXT) iconSize() else iconSize() * node.iconSize.lines
+        val size = iconSize() * node.iconSize.lines
         val room = size + dp(6f)
         // Its state's name and its readout's short form, each on a line of its own under the text
         val notes = noteLines(node, mode)

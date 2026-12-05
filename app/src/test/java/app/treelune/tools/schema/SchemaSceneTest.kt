@@ -55,7 +55,7 @@ class SchemaSceneTest {
     }
 
     @Test
-    fun `a box's icon stands above its text, the box no wider, beside it in a drawing running sideways`() {
+    fun `a box's icon stands above its text, the box no wider, in a drawing running sideways too, beside it when small`() {
         val plain = scene("""{"nodes": [{"id": "A", "label": "a long enough text"}]}""")
         val json = """{"nodes": [{"id": "A", "label": "a long enough text", "icon": "leaf"}]}"""
         val above = scene(json)
@@ -67,7 +67,14 @@ class SchemaSceneTest {
         assertTrue(above.drawing.height > plain.drawing.height)
         assertTrue(plain.drawing.shapes.none { it is DrawShape.Icon })
 
-        val beside = DiagramSceneBuilder(1f, 1f, text, own).build(spec(json), { null }, emptySet(), 340f, across = true)
+        val sideways = DiagramSceneBuilder(1f, 1f, text, own).build(spec(json), { null }, emptySet(), 340f, across = true)
+        val upIcon = sideways.drawing.shapes.filterIsInstance<DrawShape.Icon>().single()
+        val upLabel = sideways.drawing.shapes.filterIsInstance<DrawShape.Label>().single()
+        assertTrue(upIcon.center.y + upIcon.size / 2 <= upLabel.at.y)
+        assertEquals(icon.size, upIcon.size, 0.01f)
+
+        val small = """{"icon_size": "small", "nodes": [{"id": "A", "label": "a long enough text", "icon": "leaf"}]}"""
+        val beside = DiagramSceneBuilder(1f, 1f, text, own).build(spec(small), { null }, emptySet(), 340f, across = true)
         val sideIcon = beside.drawing.shapes.filterIsInstance<DrawShape.Icon>().single()
         val sideLabel = beside.drawing.shapes.filterIsInstance<DrawShape.Label>().single()
         assertTrue(sideIcon.center.x + sideIcon.size / 2 < sideLabel.at.x - text.width(sideLabel.text) / 2)
@@ -529,6 +536,14 @@ class SchemaSceneTest {
                 })
             }
         }
+    }
+
+    @Test
+    fun `with no text, a large icon stays larger than a small one`() {
+        fun alone(size: String) = DiagramSceneBuilder(1f, 1f, text, own)
+            .build(spec("""{"icon_size": "$size", "nodes": [{"id": "A", "label": "a", "icon": "leaf"}]}"""), { null }, emptySet(), 340f, detail = DiagramDetail.ICON)
+            .drawing.shapes.filterIsInstance<DrawShape.Icon>().single().size
+        assertTrue(alone("small") < alone("medium") && alone("medium") < alone("large"))
     }
 
     @Test

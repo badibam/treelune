@@ -38,9 +38,10 @@ enum class DiagramFold(val key: String) {
 }
 
 /**
- * The size of a box's icon where its text is written in full: [SMALL] before its text, as tall as
- * a line; [MEDIUM] and [LARGE] above it, as tall as two and three lines. A Path's kind and a
- * schema choose it (`icon_size`), medium by default.
+ * The size of a box's icon, whatever the way the drawing runs and its level of detail: [SMALL]
+ * before its text, as tall as a line; [MEDIUM] and [LARGE] above it, as tall as two and three
+ * lines; with no text, the icon alone keeps the same order of sizes. A Path's kind and a schema
+ * choose it (`icon_size`), medium by default.
  */
 enum class DiagramIconSize(val key: String, val lines: Int) {
     SMALL("small", 1), MEDIUM("medium", 2), LARGE("large", 3);
