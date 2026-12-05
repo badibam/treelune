@@ -4,12 +4,12 @@
 
 **Chaque app de suivi fait une chose, à sa façon. Treelune te donne les pièces, et tu construis celle qu'il te faut.**
 
-Un suivi, un carnet, une liste, des fiches, un objectif, un graphique, des flashcards, un agenda… Chaque pièce se règle à ton idée, et toutes s'emboîtent. Ce que tu notes une fois sert partout : ça se compte, se compare, se dessine, se révise.
+Un suivi, un carnet, une liste, des fiches, un parcours, un graphique, des flashcards, un agenda… Chaque pièce se règle à ton idée, et toutes s'emboîtent. Ce que tu notes une fois sert partout : ça se compte, se compare, se dessine, se révise.
 
 - La liste de vocabulaire devient un paquet de flashcards.
 - Les repas puisent dans les fiches d'aliments, et les calories du jour se comptent seules.
 - Les heures de travail se répartissent par client, prêtes pour la facture.
-- Chaque sortie de course fait avancer l'objectif de la semaine, et une courbe montre le chemin parcouru.
+- Chaque sortie de course fait avancer le programme d'entraînement, et une courbe montre le chemin parcouru.
 - L'humeur de chaque soir colore un calendrier, mois après mois.
 
 Une application Android libre, sans compte ni publicité. Les données restent sur le téléphone.
@@ -38,7 +38,6 @@ Chaque pan de ta vie devient une **zone** : le sport, un projet, un potager, une
 - **Messages** — Des rappels et des notifications qui reviennent selon un planning
 - **Liste** — Ce qui reste à faire, coché au fur et à mesure, avec des échéances si tu veux
 - **Fiches** — Les champs que tu choisis, chaque fiche retrouvée par son nom, pour des aliments, des livres, des plantes ou autre chose
-- **Objectif** — Un objectif jugé chaque jour, semaine ou mois sur les critères que tu fixes, lus dans tes entrées
 - **Questionnaire** — Des questions posées une par écran, quand tu veux ou à heures prévues
 - **Graphique** — Tes entrées et tes chiffres dessinés en courbes, barres, camemberts ou calendriers
 - **Séance** — Des étapes préparées à l'avance, suivies à l'écran avec un minuteur et un signal à chaque changement, comme un entraînement ou une recette
@@ -52,7 +51,7 @@ Chaque outil se règle : ses champs, ses unités, ses rappels, son affichage sur
 
 ### Ce qui les relie
 
-Une **variable** est un chiffre calculé à partir des entrées, comme les calories du jour ou les kilomètres de la semaine. Un Objectif la compare à sa cible, un Graphique la dessine, l'IA la lit. Un **repère** met des chiffres dans une courte phrase, en tête d'une zone ou de l'accueil, comme « encore 3 verres aujourd'hui », coloré quand quelque chose est à faire. Une entrée peut aussi **pointer** vers une autre, un repas vers la fiche de l'aliment, une récolte vers sa plante.
+Une **variable** est un chiffre calculé à partir des entrées, comme les calories du jour ou les kilomètres de la semaine. Un Parcours la compare à un seuil, un Graphique la dessine, l'IA la lit. Un **repère** met des chiffres dans une courte phrase, en tête d'une zone ou de l'accueil, comme « encore 3 verres aujourd'hui », coloré quand quelque chose est à faire. Une entrée peut aussi **pointer** vers une autre, un repas vers la fiche de l'aliment, une récolte vers sa plante.
 
 ### Ce qui part tout seul
 

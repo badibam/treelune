@@ -4,12 +4,12 @@
 
 **Every tracking app does one thing, its own way. Treelune gives you the pieces, and you build the one you need.**
 
-A tracker, a journal, a list, records, a goal, a chart, flashcards, a calendar… Each piece is set up your way, and they all fit together. What you note once is used everywhere: counted, compared, charted, reviewed.
+A tracker, a journal, a list, records, a path, a chart, flashcards, a calendar… Each piece is set up your way, and they all fit together. What you note once is used everywhere: counted, compared, charted, reviewed.
 
 - The vocabulary list becomes a flashcard deck.
 - Meals draw on food records, and the day's calories add up by themselves.
 - Work hours split by client, ready for the invoice.
-- Each run moves the week's goal forward, and a curve shows how far you've come.
+- Each run moves the training programme forward, and a curve shows how far you've come.
 - Each evening's mood colours a calendar, month after month.
 
 A free and open source Android app, with no account and no ads. The data stays on the phone.
@@ -38,7 +38,6 @@ Each part of your life becomes a **zone**: training, a project, a vegetable patc
 - **Messages** — Reminders and notifications that come back on a schedule
 - **List** — What is left to do, checked off as it is done, with due dates if you want
 - **Records** — The fields you choose, each record found by its name, for foods, books, plants or anything else
-- **Goal** — A goal judged each day, week or month by the criteria you set, read from your entries
 - **Questionnaire** — Questions asked one per screen, when you want or at planned times
 - **Chart** — Your entries and figures drawn as lines, bars, pies or calendars
 - **Session** — Steps prepared ahead, then followed on screen with a timer and a signal at each change, such as a workout or a recipe
@@ -52,7 +51,7 @@ Each tool can be set up: its fields, its units, its reminders, how it shows on t
 
 ### What links them
 
-A **variable** is a figure worked out from the entries, such as the day's calories or the week's kilometres. A Goal compares it to its target, a Chart draws it, the AI reads it. A **readout** puts figures in a short sentence, at the head of a zone or of the home screen, such as “3 glasses left today”, coloured when something needs doing. An entry can also **point** to another one, a meal to the food's sheet, a harvest to its plant.
+A **variable** is a figure worked out from the entries, such as the day's calories or the week's kilometres. A Path compares it to a threshold, a Chart draws it, the AI reads it. A **readout** puts figures in a short sentence, at the head of a zone or of the home screen, such as “3 glasses left today”, coloured when something needs doing. An entry can also **point** to another one, a meal to the food's sheet, a harvest to its plant.
 
 ### What happens by itself
 

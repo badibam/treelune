@@ -1,11 +1,11 @@
 Chaque app de suivi fait une chose, à sa façon. Treelune te donne les pièces, et tu construis celle qu'il te faut.
 
-Un suivi, un carnet, une liste, des fiches, un objectif, un graphique, des flashcards, un agenda… Chaque pièce se règle à ton idée, et toutes s'emboîtent. Ce que tu notes une fois sert partout : ça se compte, se compare, se dessine, se révise.
+Un suivi, un carnet, une liste, des fiches, un parcours, un graphique, des flashcards, un agenda… Chaque pièce se règle à ton idée, et toutes s'emboîtent. Ce que tu notes une fois sert partout : ça se compte, se compare, se dessine, se révise.
 
 - La liste de vocabulaire devient un paquet de flashcards.
 - Les repas puisent dans les fiches d'aliments, et les calories du jour se comptent seules.
 - Les heures de travail se répartissent par client, prêtes pour la facture.
-- Chaque sortie de course fait avancer l'objectif de la semaine, et une courbe montre le chemin parcouru.
+- Chaque sortie de course fait avancer le programme d'entraînement, et une courbe montre le chemin parcouru.
 - L'humeur de chaque soir colore un calendrier, mois après mois.
 
 Chaque pan de ta vie devient une zone, avec ses propres outils : le sport, un projet, un potager, une langue, et tout ce que tu voudras y ajouter.
@@ -27,7 +27,6 @@ Les outils :
 - Messages — Des rappels et des notifications qui reviennent selon un planning
 - Liste — Ce qui reste à faire, coché au fur et à mesure, avec des échéances si tu veux
 - Fiches — Les champs que tu choisis, chaque fiche retrouvée par son nom, pour des aliments, des livres, des plantes ou autre chose
-- Objectif — Un objectif jugé chaque jour, semaine ou mois sur les critères que tu fixes, lus dans tes entrées
 - Questionnaire — Des questions posées une par écran, quand tu veux ou à heures prévues
 - Graphique — Tes entrées et tes chiffres dessinés en courbes, barres, camemberts ou calendriers
 - Séance — Des étapes préparées à l'avance, suivies à l'écran avec un minuteur et un signal à chaque changement, comme un entraînement ou une recette

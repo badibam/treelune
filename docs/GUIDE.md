@@ -17,7 +17,7 @@ The AI that acts with the same gestures as the user, which sets the app apart, c
 - Plan, in the order of the questions of whoever discovers the app:
   1. Header: icon, name, the promise and its example.
   2. Three or four screenshots side by side: the home screen, a zone of the demo, a chart, a conversation with the AI.
-  3. What you can do, in four short blocks: Note (the tool types, one line each), Connect (variables, goals, charts), With an AI (it reads, fills in, sets, asks for your approval, runs on a schedule; your key; Claude connected from outside through the connector), To your taste (zones, layout, themes).
+  3. What you can do, in four short blocks: Note (the tool types, one line each), Connect (variables, paths, charts), With an AI (it reads, fills in, sets, asks for your approval, runs on a schedule; your key; Claude connected from outside through the connector), To your taste (zones, layout, themes).
   4. Start: install, then the demo and the Guide at the first launch.
   5. Your data: everything stays on the phone, nothing leaves except to the chosen AI provider when one talks to it or a routine runs, no telemetry, backup and export.
   6. Project state: version, active development, minimal Android, languages.
@@ -89,7 +89,7 @@ A step is written as data, not code. A check of `./run test` verifies that each 
 
 1. **First steps**, without an AI.
 2. **Connect an AI**: choose a provider, paste their key, ask for an overview without attaching anything, then point at their tool with a pointer in a simple mention, each gesture named (the target, the zone, the tool, Confirm).
-3. **Build with the AI**: have it create a tool, validate what it proposes, let it link two tools (a variable, a Goal).
+3. **Build with the AI**: have it create a tool, validate what it proposes, let it link two tools (a variable, a Path).
 4. **Routines**: its two uses, launch it (the AI alone) or discuss it (the bubble); create it, write its message (a step that waits for the editor's save, refused without a message), launch it, read its execution, then the bubble.
 5. **Tasks**, without an AI, on the demo's Tasks: what a Task is beside a routine; Heatwave (Balcony), its condition and its step; Morning weather run by hand (`tasks.run`, the run it starts kept), the text saying it sends the demo balcony's place to Open-Meteo; that run, the API's values then the entry of Weather; Busy week (Work), which watches a variable and emits the event the routine Lighten the week listens to.
 
@@ -99,7 +99,7 @@ The content of tutorials 2 to 4 is written at their building: it names screens t
 
 1. **Go**: open the Demo group, then the zone Running. The explanation presents Camille, their zone, their tools sorted by groups.
 2. **Do**: add a run in *Runs* (`tool_data.create` on `demo-course-runs`, of user origin).
-3. **Go, then read**: open *Km per week* — your run is there, and the goal *Training week* counted it. The tools feed each other.
+3. **Go, then read**: open *Km per week* — your run is there, and the variable *Distance this week* counted it. The tools feed each other.
 4. **Do**: create your own zone, outside the demo: the explanation sends to the + at the top of the home screen, the zone left without a group (the "Ungrouped" section, shown beside the groups once it holds one), the Demo group being Camille's.
 5. **Do**: add a tool to it; the explanation guides to a List, where an entry is only a name to tick, and says that only the name is to fill in (the Tracking and its shortcuts are seen at step 2, in the demo; without a shortcut, its entry intimidates).
 6. **Do**: add a first entry to it, in step 5's tool: an item of the List.
