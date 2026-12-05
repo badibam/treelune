@@ -229,6 +229,22 @@ class PathReplayTest {
     }
 
     @Test
+    fun `a vaccine soon to expire once now plus its alert delay reaches its last injection plus its validity`() {
+        // « last injection + validity − alert ≤ now », written with one offset on each side:
+        // « last injection + validity ≤ now + alert », each offset read on the stage
+        fun vaccine(id: String, years: Int, alertDays: Int) =
+            stage(id, "vaccine", "root", 0, listOf(Move(t0, "injected"))).copy(fields = mapOf("validity" to years, "alert" to alertDays))
+        val book = listOf(root(kind = "book"), vaccine("flu", 1, 30), vaccine("tetanus", 10, 60))
+        val year = 365 * day
+        assertEquals("injected", replay(VACCINES, book, t0 + year - 31 * day).states.of("flu"))
+        val soon = replay(VACCINES, book, t0 + year - 29 * day)
+        assertEquals("soon", soon.states.of("flu"))
+        assertEquals("injected", soon.states.of("tetanus"))
+        assertEquals("expired", replay(VACCINES, book, t0 + year + day).states.of("flu"))
+        assertEquals(emptyList<PathReplay.Problem>(), soon.problems)
+    }
+
+    @Test
     fun `a date of the stage judged becomes the instant a relative date starts from, and its id a filter's written value`() {
         val of = object : PathSelf.Of {
             override val stage = stage("p2", "step", "root", 1, listOf(Move(t0 + day, "current")))
@@ -416,14 +432,18 @@ class PathReplayTest {
                 {"key": "ongoing"}], "default_state": "ongoing"},
             {"key": "criterion", "states": [{"key": "done", "manual": true}, {"key": "todo"}], "default_state": "todo"}]}"""
 
-        /** Vaccines: expired when the last injection plus the vaccine's validity, in years, is past. */
+        /** Vaccines: expired when the last injection plus the vaccine's validity, in years, is past; soon when it is within its alert delay, in days. */
         val VACCINES = """{"root_kind": "book", "kinds": [
             {"key": "book", "contains": ["vaccine"], "states": [{"key": "ongoing"}], "default_state": "ongoing"},
-            {"key": "vaccine", "plan_fields": [{"name": "validity", "display_name": "Validity", "type": "NUMERIC"}], "states": [
+            {"key": "vaccine", "plan_fields": [{"name": "validity", "display_name": "Validity", "type": "NUMERIC"}, {"name": "alert", "display_name": "Alert", "type": "NUMERIC"}], "states": [
                 {"key": "expired", "when": {"all": [
                     {"left": {"self": "last_move"}, "op": "in", "right": {"constant": ["injected"]}},
                     {"left": {"constant": {"relative": {"unit": "YEAR", "offset": {"self": "validity"}, "edge": "SAME"}, "from": {"self": "last_move_at"}}},
                      "op": "<=", "right": {"constant": {"relative": "NOW"}}}]}},
+                {"key": "soon", "when": {"all": [
+                    {"left": {"self": "last_move"}, "op": "in", "right": {"constant": ["injected"]}},
+                    {"left": {"constant": {"relative": {"unit": "YEAR", "offset": {"self": "validity"}, "edge": "SAME"}, "from": {"self": "last_move_at"}}},
+                     "op": "<=", "right": {"constant": {"relative": {"unit": "DAY", "offset": {"self": "alert"}, "edge": "SAME"}}}}]}},
                 {"key": "injected", "manual": true},
                 {"key": "to_do"}], "default_state": "to_do"}]}"""
     }
