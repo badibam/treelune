@@ -66,6 +66,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 ## Dette de code
 
 - La démo n'a pas de Parcours
+- Les documents de conception du Parcours et du Schéma (`docs/design/progression.md`, `path-flow.md`, `schema.md`), codés et jamais élagués : écrire la doc durable du Parcours et du dessin partagé (états, règles, effets, passages, dessin, les décisions avec leur raison), vérifier que leurs garanties ont des tests, puis les supprimer.
 - Des écrans encore ouverts à l'intérieur d'un lieu, hors de la pile (`Place`, `docs/UI.md`) : la config d'un fournisseur d'IA, les pages d'un formulaire de config, les écrans internes d'un outil (fiche, historique), l'historique des conversations — à passer en lieux (une page d'outil par `Place.ToolPart`, comme la fiche d'une étape du Parcours), au plus tard quand un tutoriel, une notification ou un pointeur doit les viser.
 
 ## Sagesse
