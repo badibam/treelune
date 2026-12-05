@@ -23,12 +23,12 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 (titre à laisser en place, même une fois la section vidée : `/inbox` y ajoute les notes prises sur le téléphone)
 ## En provenance du tel
 - Des outils/variables créés via le connecteur montrent une description rouge dans leur config (trop longue) mais la config s'enregistre quand même.
-- Une variable qui en contient beaucoup fait une page supeeeer longue... à cause de la liste des varaibles, qui en plus est dupliquée pour chacune.
 
 ## Décidé, à coder
 
 - Une Séance : dans la liste de ses étapes (la capture : la fenêtre d'un programme), le titre devrait faire apparaître les groupes d'étapes ; on y lit une suite de « Tenir », « Relâcher » à plat, sans groupe ni répétition, on ne comprend rien. Aussi dans « Ensuite », par exemple. — images : `tmp/inbox/450197d5-b780-4fe3-bc89-1a3d15502e10.png`
 - Le sélecteur pour choisir un outil à dupliquer n'utilise pas les mêmes briques que partout ailleurs.
+- La page d'une variable à plusieurs valeurs, très longue : sous chaque formule, une rangée de boutons à insérer (`FormulaEditor`, `VariableScreen.kt`), ses lectures, chaque valeur de chaque autre variable de l'app, les opérateurs et les fonctions, répétée pour chaque valeur. La rangée sous la formule en cours seulement, les autres lues comme du texte ; les autres variables plus listées, un bouton « Variable… » qui ouvre le navigateur restreint aux variables puis choisit la valeur (`VariableValuePicker` de `TermPicker.kt`) et insère `nom.clé`.
 - Le Schéma ne se replie plus jamais pour tenir, comme le Parcours (`docs/design/path-folding.md`, « Jamais de repli pour tenir ») : sur la page, il se resserre, se réduit jusqu'à 75 %, puis défile de côté ; sa tuile descend de niveau de détail. Une boîte qui contient est repliée au départ ou non (`fold` : `folded`, `open`), `fit` disparaît, et avec lui le repli groupe par groupe de `DiagramScene.build` et la ligne « 1 groupe replié pour tenir dans l'écran ». Les `fit` déjà enregistrés passent à `open` par une migration. Écarté : un réglage global « Replier pour tenir », qui rendait le choix de chaque boîte tantôt actif, tantôt sans effet. Si le défilement gêne sur un schéma, l'auteur met ses groupes « repliés au départ ».
 
 
