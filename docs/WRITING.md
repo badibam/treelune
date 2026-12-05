@@ -1,6 +1,6 @@
 # Writing for the user
 
-Every text the user reads follows these rules: the app's texts (`shared`, tools, themes, Guide, notifications), the demo (`texts-*.json`), the READMEs, the release notes and the F-Droid listing. The reader is discovering the app and does not know its code: nothing of the register of the internal docs and the commits.
+Every text the user reads follows these rules: the app's texts (`shared`, tools, themes, Guide, notifications), the demo (`texts-*.json`), the READMEs, the release notes and the F-Droid listing, and the user's own setup: the texts written in their app (notes, descriptions, a Path's explanations) and the words of a setup session. The reader is discovering the app and does not know its code: nothing of the register of the internal docs and the commits.
 
 ## The sentence
 
@@ -18,4 +18,5 @@ Every text the user reads follows these rules: the app's texts (`shared`, tools,
 ## Who we talk to
 
 - In French, the user is addressed as tu everywhere: the app's texts (the `*-fr.xml`), the demo (`texts-fr.json`) and `README.fr.md`, which shows the presentation sentences of the tools and the themes among its own. `scripts/check_french_address.py` refuses vous, votre and vos in these texts at every `./run test`. English says you.
+- In the user's own setup, a text about themselves speaks in their voice, je: « Je l'atteins quand, sur les 7 derniers jours pris en compte, j'ai fait au moins 90 % de ce que j'attends. »
 - French is written first; English is its translation.
