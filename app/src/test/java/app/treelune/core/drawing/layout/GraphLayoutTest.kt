@@ -70,6 +70,22 @@ class GraphLayoutTest {
     }
 
     @Test
+    fun `arrows ending on one point of a group join on a single bar, at one height`() {
+        val placement = down.place(LayoutGraph(
+            boxes = listOf(LayoutBox("A", 70f, 30f), LayoutBox("B", 70f, 30f), LayoutBox("C", 70f, 30f), LayoutBox("D", 80f, 30f), LayoutBox("E", 80f, 30f)),
+            edges = listOf(LayoutEdge("A", "H"), LayoutEdge("B", "H"), LayoutEdge("C", "H"), LayoutEdge("D", "E")),
+            groups = listOf(LayoutGroup("H", 40f, 14f, boxes = listOf("D", "E")))
+        ))
+        val routes = (0..2).map { i -> placement.routes.first { i in it.edges }.points }
+        // Each bent line's horizontal stretch, at the height its two points share
+        val heights = routes.mapNotNull { points -> points.zipWithNext().firstOrNull { (p, q) -> kotlin.math.abs(p.y - q.y) < 0.5f && kotlin.math.abs(p.x - q.x) > 0.5f }?.first?.y }
+        assertTrue(heights.size >= 2)
+        assertTrue(heights.all { kotlin.math.abs(it - heights.first()) < 0.5f })
+        // One end for all three
+        assertTrue(routes.all { kotlin.math.abs(it.last().x - routes.first().last().x) < 0.5f })
+    }
+
+    @Test
     fun `an arrow from inside a group to another group crosses one border and stops at the other`() {
         val placement = down.place(LayoutGraph(
             boxes = listOf(LayoutBox("B", 80f, 30f), LayoutBox("C", 80f, 30f), LayoutBox("D", 80f, 30f)),

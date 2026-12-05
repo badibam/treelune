@@ -3,6 +3,7 @@ package app.treelune.core.drawing.layout
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /*
@@ -1293,42 +1294,53 @@ private class Layered(val nodes: List<Node>, val links: List<Link>, val limit: F
      * Stacks the bent stretches of a gap on tracks. Two stretches side by side must not share a
      * track, and the one whose top leg stands inside the other's span goes first, so that its leg
      * does not cut the other's horizontal part.
+     *
+     * The stretches that end on the same point of the same box or group are one bar: they share a
+     * track, so that they join at one height, from which one line goes down. Each on its own track,
+     * they met in steps, read as two joins where there is one.
      */
     private fun assignTracks(list: List<Segment>): Int {
         val bent = list.filter { abs(it.upX - it.downX) > 0.5f }
         if (bent.isEmpty()) return 0
-        fun low(s: Segment) = min(s.upX, s.downX) - options.trackGap / 2
-        fun high(s: Segment) = max(s.upX, s.downX) + options.trackGap / 2
-        fun overlap(a: Segment, b: Segment) = low(a) <= high(b) && low(b) <= high(a)
-        val before = bent.associateWith { mutableSetOf<Segment>() }
-        for (i in bent.indices) for (j in i + 1 until bent.size) {
-            val a = bent[i]
-            val b = bent[j]
+        val bars = bent.groupBy { it.down to (it.downX * 2).roundToInt() }.values.map { Bar(it) }
+        fun low(b: Bar) = min(b.ups.min(), b.downX) - options.trackGap / 2
+        fun high(b: Bar) = max(b.ups.max(), b.downX) + options.trackGap / 2
+        fun overlap(a: Bar, b: Bar) = low(a) <= high(b) && low(b) <= high(a)
+        val before = bars.associateWith { mutableSetOf<Bar>() }
+        for (i in bars.indices) for (j in i + 1 until bars.size) {
+            val a = bars[i]
+            val b = bars[j]
             if (!overlap(a, b)) continue
-            val aFirst = (if (a.upX in low(b)..high(b)) 1 else 0) + (if (b.downX in low(a)..high(a)) 1 else 0)
-            val bFirst = (if (b.upX in low(a)..high(a)) 1 else 0) + (if (a.downX in low(b)..high(b)) 1 else 0)
+            val aFirst = a.ups.count { it in low(b)..high(b) } + (if (b.downX in low(a)..high(a)) 1 else 0)
+            val bFirst = b.ups.count { it in low(a)..high(a) } + (if (a.downX in low(b)..high(b)) 1 else 0)
             if (aFirst >= bFirst) before.getValue(b) += a else before.getValue(a) += b
         }
         // Longest path over « goes before », a circle being cut where it closes
-        val track = mutableMapOf<Segment, Int>()
-        val open = mutableSetOf<Segment>()
-        fun depth(s: Segment): Int {
-            track[s]?.let { return it }
-            open += s
-            val value = before.getValue(s).filter { it !in open }.maxOfOrNull { depth(it) + 1 } ?: 0
-            open -= s
-            track[s] = value
+        val track = mutableMapOf<Bar, Int>()
+        val open = mutableSetOf<Bar>()
+        fun depth(b: Bar): Int {
+            track[b]?.let { return it }
+            open += b
+            val value = before.getValue(b).filter { it !in open }.maxOfOrNull { depth(it) + 1 } ?: 0
+            open -= b
+            track[b] = value
             return value
         }
-        bent.forEach { depth(it) }
-        // A circle cut may leave two overlapping stretches on one track: the later one moves down
-        bent.forEachIndexed { i, s ->
-            var value = track.getValue(s)
-            while (bent.take(i).any { overlap(it, s) && track[it] == value }) value++
-            track[s] = value
-            s.track = value
+        bars.forEach { depth(it) }
+        // A circle cut may leave two overlapping bars on one track: the later one moves down
+        bars.forEachIndexed { i, b ->
+            var value = track.getValue(b)
+            while (bars.take(i).any { overlap(it, b) && track[it] == value }) value++
+            track[b] = value
+            b.segments.forEach { it.track = value }
         }
-        return bent.maxOf { it.track } + 1
+        return bars.maxOf { track.getValue(it) } + 1
+    }
+
+    /** The bent stretches of a gap that end on one point, joined on one track. */
+    private class Bar(val segments: List<Segment>) {
+        val ups = segments.map { it.upX }
+        val downX = segments.first().downX
     }
 
     fun translate(dx: Float, dy: Float) {

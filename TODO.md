@@ -29,7 +29,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Une Séance : dans la liste de ses étapes (la capture : la fenêtre d'un programme), le titre devrait faire apparaître les groupes d'étapes ; on y lit une suite de « Tenir », « Relâcher » à plat, sans groupe ni répétition, on ne comprend rien. Aussi dans « Ensuite », par exemple. — images : `tmp/inbox/450197d5-b780-4fe3-bc89-1a3d15502e10.png`
 - Le sélecteur pour choisir un outil à dupliquer n'utilise pas les mêmes briques que partout ailleurs.
 - La page d'une variable à plusieurs valeurs, très longue : sous chaque formule, une rangée de boutons à insérer (`FormulaEditor`, `VariableScreen.kt`), ses lectures, chaque valeur de chaque autre variable de l'app, les opérateurs et les fonctions, répétée pour chaque valeur. La rangée sous la formule en cours seulement, les autres lues comme du texte ; les autres variables plus listées, un bouton « Variable… » qui ouvre le navigateur restreint aux variables puis choisit la valeur (`VariableValuePicker` de `TermPicker.kt`) et insère `nom.clé`.
-- Les flèches qui vont vers une même cible (le dessin partagé, Parcours et Schéma) réunies sur une seule barre, à une seule hauteur, d'où part une seule flèche : trois boîtes vers un même cadre se rejoignent aujourd'hui sur deux barres décalées en escalier, qu'on lit comme deux jonctions. — images : `tmp/inbox/bb871822-745f-47ae-97a7-2ee2d1636e52.png`
 
 
 ## À concevoir
