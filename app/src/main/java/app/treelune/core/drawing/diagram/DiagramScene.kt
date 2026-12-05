@@ -56,13 +56,11 @@ sealed interface DiagramTouch {
 /**
  * A schema laid out: the drawing the theme draws, and what a touch finds on it, the topmost last.
  *
- * @property autoFolded The groups the app folded for the schema to fit the width
- * @property scale What the drawing is shown at for the same reason, 1 for its full size
+ * @property scale What the drawing is shown at for it to fit the width, 1 for its full size
  */
 data class DiagramScene(
     val drawing: Drawing,
     val hits: List<Pair<DrawRect, DiagramTouch>>,
-    val autoFolded: Set<String> = emptySet(),
     val scale: Float = 1f
 ) {
     fun hitAt(x: Float, y: Float): DiagramTouch? = hits.lastOrNull { it.first.contains(x, y) }?.second
@@ -158,10 +156,8 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
     /**
      * @param nameOf The current name of a thing, null when it no longer exists
      * @param folded The groups folded for this visit
-     * @param keptOpen The groups the person opened: the app never folds them to make room, nor
-     *   those whose [DiagramNode.fold] is [DiagramFold.OPEN]
-     * @param fit Whether a schema too wide is made to fit: tighter, then groups folded, then
-     *   shown smaller down to [MIN_SCALE]; what still does not fit is left to scroll sideways
+     * @param fit Whether a schema too wide is made to fit: tighter, then shown smaller down to
+     *   [MIN_SCALE]; what still does not fit is left to scroll sideways, never a group folded
      * @param iconOf The icon of a thing, which a linked box without its own shows; null for none
      * @param across Whether the drawing runs sideways (a wide tile)
      * @param detail How much each box says
@@ -169,7 +165,7 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
      *   whose top level is in parts lays them as the grid that shows biggest there
      */
     fun build(spec: DiagramSpec, nameOf: (Reference) -> String?, folded: Set<String>, width: Float,
-              keptOpen: Set<String> = emptySet(), fit: Boolean = false, iconOf: (Reference) -> String? = { null }, across: Boolean = false, detail: DiagramDetail = DiagramDetail.TEXT, aspect: Float? = null): DiagramScene {
+              fit: Boolean = false, iconOf: (Reference) -> String? = { null }, across: Boolean = false, detail: DiagramDetail = DiagramDetail.TEXT, aspect: Float? = null): DiagramScene {
         val mode = Mode(across, detail, aspect)
         // Every state, folded or tightened, is placed against one drawing, the schema all open at
         // its usual spacing, so that its parts keep their sides from one state to the other
@@ -187,28 +183,10 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
         val tight = placed(folded, Spacing.TIGHT)
         if (tight.fits()) return draw(tight)
 
-        // Groups folded one at a time, the widest first; one whose folding gains nothing stays open.
-        // Each try is a whole placement, slow on a phone: never every group at every round
-        var best = tight
-        var auto = emptySet<String>()
-        val neverFolded = keptOpen + spec.nodes.filter { it.fold == DiagramFold.OPEN }.map { it.id }
-        val useless = mutableSetOf<String>()
-        while (!best.fits()) {
-            val widest = best.visible.frames.filter { it.id !in neverFolded && it.id !in useless }
-                .maxByOrNull { best.placement.groups[it.id]?.let { rect -> if (across) rect.height else rect.width } ?: 0f } ?: break
-            val next = placed(folded + auto + widest.id, Spacing.TIGHT)
-            if (next.extent() >= best.extent() - 0.5f) useless += widest.id
-            else {
-                auto = auto + widest.id
-                best = next
-            }
-        }
-        if (auto.isNotEmpty()) placed(folded + auto, Spacing.NORMAL).takeIf { it.fits() }?.let { best = it }
-
         // A theme drawing in whole pixels is never shown at a size between two of them
-        val wanted = width / best.extent()
-        val scale = if (!best.fits() && unit <= 1f && wanted >= MIN_SCALE) wanted else 1f
-        return draw(best, auto, scale)
+        val wanted = width / tight.extent()
+        val scale = if (unit <= 1f && wanted >= MIN_SCALE) wanted else 1f
+        return draw(tight, scale)
     }
 
     /** How much room the text and the gaps take: tighter before anything is hidden. */
@@ -343,7 +321,7 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
     }
 
     /** The shapes the theme draws, and what a touch finds on them. */
-    private fun draw(prepared: Prepared, autoFolded: Set<String> = emptySet(), scale: Float = 1f): DiagramScene {
+    private fun draw(prepared: Prepared, scale: Float = 1f): DiagramScene {
         val (visible, boxes, byId, lines, labels, titles, upward, mode, placement, told) = prepared
         val across = mode.across
         // Small shapes take their color whole, a faint fill vanishing at their size
@@ -461,7 +439,7 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
             hits += rect to (if (box.folded) DiagramTouch.Group(box.id, folded = true) else DiagramTouch.Box(box.node, box.whole, box.cut, box.open))
         }
         told.forEach { edge -> shapes += toldLine(edge, placement, solid, mode) }
-        return DiagramScene(Drawing(placement.width, placement.height, shapes), hits, autoFolded, scale)
+        return DiagramScene(Drawing(placement.width, placement.height, shapes), hits, scale)
     }
 
     /**

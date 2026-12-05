@@ -81,7 +81,7 @@ object SchemaConfig {
         val label = json.text(SchemaKeys.LABEL)
         if (label == null && thing == null) refuse(own("error_node_empty").format(id))
         val fill = json.text(SchemaKeys.FILL)?.let { DiagramFill.of(it) ?: refuse(own("error_fill").format(id, it)) } ?: DiagramFill.OUTLINE
-        val fold = json.text(SchemaKeys.FOLD)?.let { DiagramFold.of(it) ?: refuse(own("error_fold").format(id, it)) } ?: DiagramFold.FIT
+        val fold = json.text(SchemaKeys.FOLD)?.let { DiagramFold.of(it) ?: refuse(own("error_fold").format(id, it)) } ?: DiagramFold.OPEN
         return DiagramNode(id, label, shape, thing, color(json, id, own), json.text(SchemaKeys.ICON),
             json.text(SchemaKeys.PARENT), fold, json.optBoolean(SchemaKeys.PARTS, false),
             fill, json.optBoolean(SchemaKeys.FADED, false))

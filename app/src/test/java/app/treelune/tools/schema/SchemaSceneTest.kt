@@ -313,44 +313,28 @@ class SchemaSceneTest {
         "edges": [{"from": "P", "to": "A", "label": "a"}, {"from": "P", "to": "B", "label": "b"}, {"from": "P", "to": "C", "label": "c"}, {"from": "P", "to": "D", "label": "d"}]
     }"""
 
-    private fun fitted(width: Float, keptOpen: Set<String> = emptySet(), unit: Float = 1f) =
-        DiagramSceneBuilder(1f, unit, text, own).build(spec(wide), { null }, emptySet(), width, keptOpen, fit = true)
+    private fun fitted(width: Float, unit: Float = 1f) =
+        DiagramSceneBuilder(1f, unit, text, own).build(spec(wide), { null }, emptySet(), width, fit = true)
 
     @Test
-    fun `a schema too wide folds a group to fit, and says which`() {
+    fun `a schema too wide never folds a group to fit, shown smaller or left to scroll`() {
         // Narrower than a member inside its group's padding: no arrangement of the rows can hold it open
         val scene = fitted(110f)
-        assertEquals(setOf("G"), scene.autoFolded)
-        assertTrue(scene.drawing.width <= 110.5f)
-        assertEquals(DiagramTouch.Group("G", folded = true), scene.hits.last { it.second is DiagramTouch.Group }.second)
-    }
-
-    @Test
-    fun `a group opened by hand is never folded to make room`() {
-        val scene = fitted(110f, keptOpen = setOf("G"))
-        assertTrue(scene.autoFolded.isEmpty())
         assertTrue("member one" in scene.labels())
-    }
-
-    @Test
-    fun `a group set never folded stays open however narrow, shown smaller or left to scroll`() {
-        val never = spec(wide).let { spec -> spec.copy(nodes = spec.nodes.map { if (it.id == "G") it.copy(fold = app.treelune.core.drawing.diagram.DiagramFold.OPEN) else it }) }
-        val scene = DiagramSceneBuilder(1f, 1f, text, own).build(never, { null }, emptySet(), 110f, fit = true)
-        assertTrue(scene.autoFolded.isEmpty())
-        assertTrue("member one" in scene.labels())
+        assertEquals(DiagramTouch.Group("G", folded = false), scene.hits.last { it.second is DiagramTouch.Group }.second)
     }
 
     @Test
     fun `what is shown smaller stays readable, and fits, or is left to scroll`() {
         val open = DiagramSceneBuilder(1f, 1f, text, own).build(spec(wide), { null }, emptySet(), 10000f).drawing.width
-        val scene = fitted(open * 0.7f, keptOpen = setOf("G"))
+        val scene = fitted(open * 0.7f)
         assertTrue(scene.scale >= 0.75f)
         assertTrue(scene.scale == 1f || scene.drawing.width * scene.scale <= open * 0.7f + 1f)
     }
 
     @Test
     fun `a theme in whole pixels is never shown between two sizes`() {
-        assertEquals(1f, fitted(110f, keptOpen = setOf("G"), unit = 3f).scale)
+        assertEquals(1f, fitted(110f, unit = 3f).scale)
     }
 
     private val frames = """{

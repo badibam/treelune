@@ -118,7 +118,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 132
+        const val VERSION = 133
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2365,6 +2365,27 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** A Schema box folded only to fit becomes open, the app never folding one to fit: see SchemaFoldAtV133. */
+        private val MIGRATION_132_133 = object : ConnectionMigration(132, 133) {
+            override fun migrate(database: MigrationDatabase) {
+                val v = app.treelune.core.versioning.SchemaFoldAtV133
+                var rewritten = 0
+                database.query("SELECT id, tooltype, config_json FROM tool_instances WHERE tooltype = 'schema'").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0)
+                        // A config that cannot be read stays as it was and is logged: reading it then fails with the reason
+                        try {
+                            v.toolConfig(cursor.getString(1), cursor.getString(2))?.let { database.execSQL("UPDATE tool_instances SET config_json = ? WHERE id = ?", arrayOf<Any?>(it, id)); rewritten++ }
+                        } catch (e: org.json.JSONException) {
+                            LogManager.database("MIGRATION 132->133: tool $id left as it was: ${e.message}", "ERROR", e)
+                        }
+                    }
+                }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "tool_instances") { v.historyCopy(it) }
+                LogManager.database("MIGRATION 132->133: $rewritten schema(s) without boxes folded to fit", "INFO")
+            }
+        }
+
         /** The Goal tool type taken out, its tools, entries, files and history steps with it: see GoalRemovedAtV132. */
         internal val MIGRATION_131_132 = object : ConnectionMigration(131, 132) {
             override fun migrate(database: MigrationDatabase) {
@@ -3990,7 +4011,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_128_129,
                     MIGRATION_129_130,
                     MIGRATION_130_131,
-                    MIGRATION_131_132
+                    MIGRATION_131_132,
+                    MIGRATION_132_133
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the

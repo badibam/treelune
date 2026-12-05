@@ -1772,6 +1772,9 @@ class BackupService(private val context: Context) : ExecutableService {
             if (fromVersion < 132 && toVersion >= 132) {
                 app.treelune.core.versioning.GoalRemovedAtV132.backup(data)
             }
+            if (fromVersion < 133 && toVersion >= 133) {
+                app.treelune.core.versioning.SchemaFoldAtV133.backup(data)
+            }
 
             // Transform app settings
             data.optJSONArray("app_settings_categories")?.let { array ->

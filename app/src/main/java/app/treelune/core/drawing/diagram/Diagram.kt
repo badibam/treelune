@@ -26,11 +26,12 @@ enum class DiagramFill(val key: String) {
 }
 
 /**
- * Whether a box holding others is folded: [FOLDED] at first, a touch opening it; [OPEN], never folded
- * by the app; [FIT], folded by the app only for the drawing to fit its room, the widest first.
+ * Whether a box holding others is folded when the drawing opens: [FOLDED], a touch opening it;
+ * [OPEN], a touch folding it. The app never folds a box for the drawing to fit its room: too wide,
+ * the drawing shrinks, then scrolls sideways (docs/design/path-folding.md).
  */
 enum class DiagramFold(val key: String) {
-    FOLDED("folded"), OPEN("open"), FIT("fit");
+    FOLDED("folded"), OPEN("open");
 
     companion object {
         fun of(key: String): DiagramFold? = entries.firstOrNull { it.key == key }
@@ -96,7 +97,7 @@ data class DiagramNode(
     val color: TagColor?,
     val icon: String? = null,
     val parent: String? = null,
-    val fold: DiagramFold = DiagramFold.FIT,
+    val fold: DiagramFold = DiagramFold.OPEN,
     val parts: Boolean = false,
     val fill: DiagramFill = DiagramFill.OUTLINE,
     val faded: Boolean = false,

@@ -100,7 +100,7 @@ suspend fun thingsShown(things: List<Reference>, context: Context): Map<Referenc
  * the edges allow: the drawing shifts sideways and [pageScroll], the page's scroll, follows.
  */
 @Composable
-fun DiagramView(read: DiagramReading.Drawn, folded: Set<String>, onTouch: ((DiagramTouch) -> Unit)?, modifier: Modifier = Modifier, reduced: Boolean = false, pageScroll: ScrollState? = null, keptOpen: Set<String> = emptySet(), across: Boolean = false,
+fun DiagramView(read: DiagramReading.Drawn, folded: Set<String>, onTouch: ((DiagramTouch) -> Unit)?, modifier: Modifier = Modifier, reduced: Boolean = false, pageScroll: ScrollState? = null, across: Boolean = false,
                 none: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
@@ -131,17 +131,17 @@ fun DiagramView(read: DiagramReading.Drawn, folded: Set<String>, onTouch: ((Diag
         // Placing takes a good part of a second on a phone: done aside, the last drawing staying on
         // screen meanwhile, and kept, so that going back to a folding already seen is immediate
         val room = constraints.maxHeight.toFloat()
-        val scenes = remember(read, width, text, density, unit, reduced, across, available, room) { HashMap<Pair<Set<String>, Set<String>>, Shown>() }
+        val scenes = remember(read, width, text, density, unit, reduced, across, available, room) { HashMap<Set<String>, Shown>() }
         var lastShown by remember { mutableStateOf<Shown?>(null) }
-        LaunchedEffect(scenes, folded, keptOpen) {
-            val key = folded to keptOpen
+        LaunchedEffect(scenes, folded) {
+            val key = folded
             lastShown = scenes[key] ?: withContext(Dispatchers.Default) {
                 val start = System.currentTimeMillis()
                 val builder = DiagramSceneBuilder(density, unit, text) { s.shared("diagram_$it") }
                 val nameOf = { thing: Reference -> read.things[thing]?.name }
                 val iconOf = { thing: Reference -> read.things[thing]?.icon }
-                if (!reduced) Shown(builder.build(read.spec, nameOf, folded, width, keptOpen, fit = true, iconOf = iconOf)
-                    .also { app.treelune.core.utils.LogManager.ui("Schema laid out in ${System.currentTimeMillis() - start} ms (${it.autoFolded.size} folded to fit, scale ${it.scale})", "INFO") })
+                if (!reduced) Shown(builder.build(read.spec, nameOf, folded, width, fit = true, iconOf = iconOf)
+                    .also { app.treelune.core.utils.LogManager.ui("Schema laid out in ${System.currentTimeMillis() - start} ms (scale ${it.scale})", "INFO") })
                 else tileShown(read.spec, builder, nameOf, iconOf, folded, { sideways -> if (sideways) room * reading else available * reading }, available, room, across, unit)
                     .also { app.treelune.core.utils.LogManager.ui("Schema tile laid out in ${System.currentTimeMillis() - start} ms: ${it.log}", "INFO") }
             }.also { scenes[key] = it }
@@ -190,10 +190,6 @@ fun DiagramView(read: DiagramReading.Drawn, folded: Set<String>, onTouch: ((Diag
             else Box(modifier = Modifier.fillMaxWidth()) {
                 UI.Drawing(scene.drawing, Modifier.offset { IntOffset(left.toInt(), 0) }.then(shown))
             }
-            if (onTouch != null && scene.autoFolded.isNotEmpty()) UI.Text(
-                if (scene.autoFolded.size == 1) s.shared("diagram_auto_folded_one") else s.shared("diagram_auto_folded").format(scene.autoFolded.size),
-                TextType.CAPTION
-            )
         }
     }
 }
@@ -219,7 +215,7 @@ fun DiagramBox(node: DiagramNode, modifier: Modifier = Modifier) {
                 override val height = measurer.measure("Ag", style).size.height.toFloat()
             }
             DiagramSceneBuilder(density, unit, text) { s.shared("diagram_$it") }
-                .build(DiagramSpec(DiagramDirection.TOP_DOWN, listOf(node), emptyList()), { null }, emptySet(), width, emptySet(), fit = true, iconOf = { null })
+                .build(DiagramSpec(DiagramDirection.TOP_DOWN, listOf(node), emptyList()), { null }, emptySet(), width, fit = true, iconOf = { null })
         }
         UI.Drawing(scene.drawing, Modifier.shownAt(scene.scale))
     }

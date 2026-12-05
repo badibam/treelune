@@ -54,8 +54,6 @@ fun SchemaScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigure
     var version by remember { mutableIntStateOf(0) }
     // Groups folded for this visit, starting from what the config says; a config changed starts over
     var folded by remember { mutableStateOf<Set<String>?>(null) }
-    // The groups the person opened, which the app never folds to make room
-    var keptOpen by remember { mutableStateOf<Set<String>>(emptySet()) }
     // The box whose whole text is open in a window
     var opened by remember { mutableStateOf<DiagramTouch.Box?>(null) }
     val pageScrollState = rememberScrollState()
@@ -74,7 +72,6 @@ fun SchemaScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigure
         reading = read
         if (changed || folded == null) {
             folded = (read as? DiagramReading.Drawn)?.spec?.let { spec -> spec.nodes.filter { it.fold == app.treelune.core.drawing.diagram.DiagramFold.FOLDED && it.id in spec.holders }.map { it.id }.toSet() }.orEmpty()
-            keptOpen = emptySet()
             opened = null
         }
     }
@@ -104,13 +101,7 @@ fun SchemaScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigure
                 val shownFolded = folded.orEmpty()
                 DiagramView(read, shownFolded, onTouch = { touch ->
                     when (touch) {
-                        is DiagramTouch.Group -> if (touch.folded) {
-                            folded = shownFolded - touch.id
-                            keptOpen = keptOpen + touch.id
-                        } else {
-                            folded = shownFolded + touch.id
-                            keptOpen = keptOpen - touch.id
-                        }
+                        is DiagramTouch.Group -> folded = if (touch.folded) shownFolded - touch.id else shownFolded + touch.id
                         // The view scrolls to the other end itself
                         is DiagramTouch.Ref -> Unit
                         is DiagramTouch.Box -> {
@@ -121,7 +112,7 @@ fun SchemaScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigure
                             }
                         }
                     }
-                }, pageScroll = pageScrollState, keptOpen = keptOpen)
+                }, pageScroll = pageScrollState)
             }
         }
     }

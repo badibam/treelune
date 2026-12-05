@@ -51,7 +51,7 @@ class SchemaSpecTest {
         assertEquals(setOf("out", "in"), spec.holders)
         assertEquals(listOf("in", "out"), spec.ancestors("A").toList())
         assertEquals(app.treelune.core.drawing.diagram.DiagramFold.FOLDED, spec.nodes[2].fold)
-        assertEquals(app.treelune.core.drawing.diagram.DiagramFold.FIT, spec.nodes[3].fold)
+        assertEquals(app.treelune.core.drawing.diagram.DiagramFold.OPEN, spec.nodes[3].fold)
     }
 
     @Test

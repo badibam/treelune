@@ -99,7 +99,7 @@ object SchemaToolType : ToolTypeContract {
                 ) + look(context) + listOf(
                     SettingNode.Field(field(SchemaKeys.PARENT, s.tool("field_parent"), FieldType.TEXT, s.tool("schema_parent"), short()), rowField = true),
                     SettingNode.Field(field(SchemaKeys.FOLD, s.tool("field_fold"), FieldType.CHOICE, s.tool("schema_fold"),
-                        choice(DiagramFold.entries.map { it.key }) { s.tool("fold_$it") }), default = DiagramFold.FIT.key),
+                        choice(DiagramFold.entries.map { it.key }) { s.tool("fold_$it") }), default = DiagramFold.OPEN.key),
                     SettingNode.Field(field(SchemaKeys.PARTS, s.tool("field_parts"), FieldType.BOOLEAN, s.tool("schema_parts")))
                 ), description = s.tool("schema_node")), summary = listOf(SchemaKeys.LABEL, SchemaKeys.THING), description = s.tool("schema_nodes")),
                 SettingNode.ListOf(SchemaKeys.EDGES, s.tool("field_edges"), SettingNode.Item.Of(listOf(
