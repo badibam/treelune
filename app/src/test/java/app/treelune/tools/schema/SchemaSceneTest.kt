@@ -2,6 +2,7 @@ package app.treelune.tools.schema
 
 import app.treelune.core.drawing.diagram.*
 import app.treelune.core.drawing.DrawPoint
+import app.treelune.core.drawing.DrawRect
 import app.treelune.core.drawing.DrawShape
 import app.treelune.core.drawing.PathStep
 import app.treelune.core.selection.Reference
@@ -489,6 +490,45 @@ class SchemaSceneTest {
         val grid = builder.build(spec(house), { null }, emptySet(), 340f, aspect = 2f)
         assertTrue(grid.drawing.height < column.drawing.height)
         assertTrue(grid.drawing.width > column.drawing.width)
+    }
+
+    @Test
+    fun `at the icon level the two ends of a cut arrow keep their letter`() {
+        val scene = DiagramSceneBuilder(1f, 1f, text, own).build(spec(house), { null }, emptySet(), 340f, detail = DiagramDetail.ICON)
+        assertEquals(listOf("A", "A", "B", "B"), scene.labels().filter { it.length == 1 }.sorted())
+    }
+
+    /**
+     * The arrows to the next part, in a tile's grid running down and running across: each line
+     * leaves its part's border and ends at the next part's border, never inside either.
+     */
+    @Test
+    fun `in a grid the arrow to the next part runs from one part to the other`() {
+        val builder = DiagramSceneBuilder(1f, 1f, text, own)
+        listOf(false, true).forEach { across ->
+            val scene = builder.build(spec(house), { null }, emptySet(), 340f, across = across, aspect = 4f)
+            fun DrawShape.Path.box(): DrawRect {
+                val points = steps.mapNotNull { (it as? PathStep.MoveTo)?.to ?: (it as? PathStep.LineTo)?.to ?: (it as? PathStep.CubicTo)?.to }
+                return DrawRect(points.minOf { it.x }, points.minOf { it.y }, points.maxOf { it.x }, points.maxOf { it.y })
+            }
+            // A group's whole frame, the filled outline its title's band starts in
+            fun area(id: String): DrawRect = scene.groupArea(id)?.let { band ->
+                scene.drawing.shapes.filterIsInstance<DrawShape.Path>().filter { it.filled }.map { it.box() }
+                    .first { kotlin.math.abs(it.left - band.left) < 1f && kotlin.math.abs(it.top - band.top) < 1f }
+            } ?: scene.hits.first { (it.second as? DiagramTouch.Box)?.node?.id == id }.first
+            fun gap(x: Float, y: Float, r: DrawRect) = maxOf(r.left - x, x - r.right, r.top - y, y - r.bottom)
+            val lines = scene.drawing.shapes.filterIsInstance<DrawShape.Path>().filter { !it.filled }.map { path ->
+                path.steps.mapNotNull { (it as? PathStep.MoveTo)?.to ?: (it as? PathStep.LineTo)?.to }
+            }
+            listOf("shell" to "pause", "pause" to "second", "second" to "finish", "finish" to "end").forEach { (from, to) ->
+                val source = area(from)
+                val target = area(to)
+                assertTrue("$from to $to, across $across", lines.any { line ->
+                    line.size >= 2 && kotlin.math.abs(gap(line.first().x, line.first().y, source)) < 1f &&
+                        gap(line.last().x, line.last().y, target) in 0f..10f && gap(line.last().x, line.last().y, source) > 0f
+                })
+            }
+        }
     }
 
     @Test

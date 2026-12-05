@@ -474,12 +474,17 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
      * An arrow from a part to the next, which the order says: a short straight line from the one's
      * bottom to the other's top, its head at its target, its look and its text kept. It stands on
      * the parts' common axis, or beside it when a letter hangs there, never reading as leading on
-     * from that letter.
+     * from that letter. Parts side by side (a tile's grid, a drawing running across) are joined
+     * from one's side to the other's; the next part starting a new line of the grid, by a line
+     * bending in the gap between the lines.
      */
     private fun toldLine(edge: DiagramEdge, placement: Placement, solid: Boolean, mode: Mode): List<DrawShape> {
         fun rectOf(id: String) = placement.boxes[id] ?: placement.groups[id]
         val source = rectOf(edge.from) ?: return emptyList()
         val target = rectOf(edge.to) ?: return emptyList()
+        val stacked = source.bottom <= target.top || target.bottom <= source.top
+        val overlapping = min(source.right, target.right) - max(source.left, target.left) > 2 * dp(10f)
+        if (!stacked || !overlapping) return sideLine(edge, source, target, stacked, solid, mode)
         val (upper, lower) = if (source.top <= target.top) Pair(source, target) else Pair(target, source)
         val top = upper.bottom
         val bottom = lower.top
@@ -513,6 +518,38 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
         }
     }
 
+    /**
+     * A told arrow between parts that do not stand one above the other: beside each other, a straight
+     * line from side to side at the middle of the height they share; on two lines of a grid
+     * ([stacked]), from the one's bottom down to the middle of the gap, across, then down to the other's top.
+     */
+    private fun sideLine(edge: DiagramEdge, source: PlacedRect, target: PlacedRect, stacked: Boolean, solid: Boolean, mode: Mode): List<DrawShape> {
+        val points = if (!stacked) {
+            val top = max(source.top, target.top)
+            val bottom = min(source.bottom, target.bottom)
+            val y = if (bottom > top) (top + bottom) / 2 else (source.top + source.bottom + target.top + target.bottom) / 4
+            val rightward = source.right <= target.left
+            listOf(PlacedPoint(if (rightward) source.right else source.left, y), PlacedPoint(if (rightward) target.left else target.right, y))
+        } else {
+            val downward = source.bottom <= target.top
+            val from = PlacedPoint((source.left + source.right) / 2, if (downward) source.bottom else source.top)
+            val to = PlacedPoint((target.left + target.right) / 2, if (downward) target.top else target.bottom)
+            val middle = (from.y + to.y) / 2
+            listOf(from, PlacedPoint(from.x, middle), PlacedPoint(to.x, middle), to)
+        }
+        val (strokeWidth, dash, ink) = edgeStyle(edge, solid)
+        val headSize = if (solid) dp(5f) else dp(8f)
+        val line = if (edge.head) shortened(points, headSize * 0.7f) else points
+        return buildList {
+            add(DrawShape.Path(steps(line, null), ink, 1f, strokeWidth, dash, false))
+            if (edge.head) add(head(points[points.size - 2], points.last(), headSize, ink))
+            edge.label?.takeIf { mode.written }?.let { ellipsize(it, dp(120f)) }?.let { label ->
+                val (a, b) = points[points.size - 2] to points.last()
+                add(DrawShape.Label(label, DrawPoint((a.x + b.x) / 2, min(a.y, b.y) - text.height - dp(2f)), TextAnchor.MIDDLE, TextBaseline.TOP, ink))
+            }
+        }
+    }
+
     /** How [edge] is stroked: its width (thick, or thinner at the solid levels), its dashes (dotted, dashed), its colour (its own, or the theme's ink). */
     private fun edgeStyle(edge: DiagramEdge, solid: Boolean): Triple<Float, List<Float>?, DrawColor> {
         val width = (if (edge.line == DiagramLine.THICK) max(unit * 2, dp(3f)) else thin()).let { if (solid) max(unit, it * 0.7f) else it }
@@ -524,14 +561,15 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
         return Triple(width, dash, edge.color?.let { DrawColor.Palette(it) } ?: DrawColor.Ink(InkLevel.MEDIUM))
     }
 
-    /** One end of a cut arrow: a small circle with its letter, from the compact level up. */
+    /**
+     * One end of a cut arrow: a small circle with its letter, from the icon level up, where the
+     * boxes still say what they are; without it, nothing tells which two circles answer each other.
+     * Below, a plain circle among shapes that say nothing either.
+     */
     private fun measureRef(id: String, letter: String, pair: String, mode: Mode): Measured {
-        val side = when (mode.detail) {
-            DiagramDetail.TEXT, DiagramDetail.COMPACT -> max(text.width(letter), text.height) + dp(6f)
-            DiagramDetail.ICON -> dp(12f)
-            DiagramDetail.SHAPE, DiagramDetail.DOT -> dp(8f)
-        }
-        val lines = if (mode.titled) listOf(letter) else emptyList()
+        val lettered = mode.detail == DiagramDetail.TEXT || mode.detail == DiagramDetail.COMPACT || mode.detail == DiagramDetail.ICON
+        val side = if (lettered) max(text.width(letter), text.height) + dp(6f) else dp(8f)
+        val lines = if (lettered) listOf(letter) else emptyList()
         val node = DiagramNode(id, letter, DiagramShape.CIRCLE, null, null)
         return Measured(id, lines, letter, false, DiagramShape.CIRCLE, null, node, false, null, null, false, 0f, side, side, pair)
     }
