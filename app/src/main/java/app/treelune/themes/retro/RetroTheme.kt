@@ -436,7 +436,8 @@ object RetroTheme : ThemeContract {
     }
 
     @Composable
-    override fun drawingTextStyle(): TextStyle = retroGrid().thin.copy(color = retroSurface.dim.srgb)
+    // The regular weight, two pixels of stroke: in the thin one, a text on a box's screen of dots could not be read
+    override fun drawingTextStyle(): TextStyle = retroGrid().text.copy(color = retroSurface.dim.srgb)
 
     /** The grid's factor: a drawing's pixel is the theme's own. */
     @Composable
