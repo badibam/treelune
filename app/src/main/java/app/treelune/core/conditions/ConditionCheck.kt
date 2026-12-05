@@ -96,7 +96,7 @@ class ConditionCheck(private val sources: ConfigConditions.Sources, private val 
         val label = found.label
         return when (found.kind) {
             ConfigConditions.Kind.ONCE -> when {
-                // The value entered stands on the left, whatever is stored there
+                // The field a streak or a group's keep compares stands on the left, whatever is stored there
                 index == 0 && found.entered != null -> found.entered
                 side is Condition.Side.Field -> throw IllegalArgumentException(text("condition_error_field_side").format(label, side.path))
                 else -> termField((side as Condition.Side.Of).term, found)

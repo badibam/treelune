@@ -1,9 +1,7 @@
 package app.treelune.core.conditions
 
 import app.treelune.core.fields.FieldDefinition
-import app.treelune.core.fields.FieldType
 import app.treelune.core.fields.settings.SettingNode
-import app.treelune.core.fields.toFieldConfig
 import app.treelune.core.reading.FieldReading
 import app.treelune.core.reading.ReadingGroup
 import app.treelune.core.reading.Reduction
@@ -83,7 +81,8 @@ class ConfigConditions(private val sources: Sources, private val text: (String) 
      * @property label Where it stands, for an error to name it as the screen does
      * @property condition Its stored form
      * @property fields The fields a side may name, by path or name: the entries' for [Kind.ON_ENTRY], the row's for [Kind.ON_ROW]
-     * @property entered For [Kind.ONCE], the value entered in each attempt that stands on its left whatever is stored there
+     * @property entered For [Kind.ONCE], the value that stands on its left whatever is stored there: the field a
+     *   streak or a group's keep compares
      * @property tool For [Kind.ON_ENTRY], the tool instance whose entries it is put on; null when its selection names none
      * @property root The config it stands in, and [path] the place of the object holding it, for
      *   what a side reads of the element there (Sources.selfKeys)
@@ -142,13 +141,12 @@ class ConfigConditions(private val sources: Sources, private val text: (String) 
                 val condition = obj.optJSONObject(node.name) ?: continue
                 val here = under(label, node.label)
                 Conditions.combinationProblem(condition, here, text)?.let { throw IllegalArgumentException(it) }
-                if (!node.combines && Conditions.isCombined(condition)) throw IllegalArgumentException(text("condition_error_not_combined").format(here))
                 if (node.onRow) {
                     val fields = sources.rowFields(root, path) ?: error("The condition '${node.name}' is put on each row, and its config's owner gives no RowFields")
                     obj.put(node.name, Conditions.mapComparisons(condition) { visit(Found(here, it, Kind.ON_ROW, fields, root = root, path = path)) })
                 } else {
                     val turned = Conditions.mapComparisons(condition) { comparison ->
-                        visit(Found(here, comparison, Kind.ONCE, entered = entered(node, obj), root = root, path = path)).also { turned ->
+                        visit(Found(here, comparison, Kind.ONCE, root = root, path = path)).also { turned ->
                             sidesOf(turned).forEach { side -> reading(side, here, root, path, visit) }
                         }
                     }
@@ -158,13 +156,6 @@ class ConfigConditions(private val sources: Sources, private val text: (String) 
             is SettingNode.Term -> obj.optJSONObject(node.name)?.let { reading(it, under(label, node.label), root, path, visit) }
             is SettingNode.Selection -> obj.optJSONObject(node.name)?.let { selection(it, under(label, node.label), root, path, visit) }
         }
-    }
-
-    /** The value declared beside [node] (SettingNode.Condition.enteredField), as a field; null when none is. */
-    private fun entered(node: SettingNode.Condition, obj: JSONObject): FieldDefinition? {
-        val declared = node.enteredField?.let { obj.optJSONObject(it) } ?: return null
-        val type = FieldType.entries.firstOrNull { it.name == declared.optString("type") } ?: return null
-        return FieldDefinition(node.name, node.label, null, type, false, declared.optJSONObject("config")?.toFieldConfig())
     }
 
     /** The sides of a condition as stored: its left, then its right, a pair for `between`. */

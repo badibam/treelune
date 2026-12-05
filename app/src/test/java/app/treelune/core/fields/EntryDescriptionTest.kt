@@ -72,9 +72,9 @@ class EntryDescriptionTest {
     fun `how an entry starts is said under its state`() {
         val messages = level1("messages")!!
         assertTrue(messages, messages.lines().single { it.startsWith("- `state`") }.contains("pending"))
-        val goal = level1("goal")!!
-        val refusal = app.treelune.core.strings.Strings.`for`(tool = "goal", context = context).tool("start_refused")
-        assertTrue(goal, goal.lines().single { it.startsWith("- `state`") }.endsWith(refusal))
+        val sequence = level1("sequence")!!
+        val refusal = app.treelune.core.strings.Strings.`for`(tool = "sequence", context = context).tool("start_refused")
+        assertTrue(sequence, sequence.lines().single { it.startsWith("- `state`") }.endsWith(refusal))
     }
 
     @Test

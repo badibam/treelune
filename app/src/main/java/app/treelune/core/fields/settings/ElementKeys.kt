@@ -6,7 +6,7 @@ import java.text.Normalizer
 /**
  * The key the app gives each element of a config's list that has none (ToolTypeContract.completeConfig):
  * made from its name, apart from the keys already taken, then fixed — a key given, by the AI or an
- * import, is kept, so renaming an element keeps what points at it. A goal's criteria, a deck's
+ * import, is kept, so renaming an element keeps what points at it. A deck's
  * directions, an agenda's series, a schema's boxes, a session's programs.
  */
 object ElementKeys {

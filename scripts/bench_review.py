@@ -27,7 +27,7 @@ EFFORT = "xhigh"
 HOSTS = ["streamlake"]
 
 # What the reviewer must know of the app to read a play, in place of the AI's whole prompt
-CONTEXT = """Tu relis une conversation jouée par un banc de test. L'app est un assistant personnel Android : l'utilisateur range ses données dans des zones, qui contiennent des outils (suivi, liste, notes, journal, données structurées, objectif, graphique…), dont chaque entrée suit un schéma. Une IA, le modèle testé, lit et écrit ces données par des commandes écrites dans une réponse JSON.
+CONTEXT = """Tu relis une conversation jouée par un banc de test. L'app est un assistant personnel Android : l'utilisateur range ses données dans des zones, qui contiennent des outils (suivi, liste, notes, journal, données structurées, parcours, graphique…), dont chaque entrée suit un schéma. Une IA, le modèle testé, lit et écrit ces données par des commandes écrites dans une réponse JSON.
 
 La réponse de l'IA est un objet JSON :
 - pre_text : ce qu'elle dit avant d'agir ;

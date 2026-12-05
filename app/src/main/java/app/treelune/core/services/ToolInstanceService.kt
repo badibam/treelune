@@ -326,9 +326,9 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
                 }?.let { return OperationResult.error(it) }
             }
             refuseFieldValues(existingTool.tooltype, JSONObject(configJson), JSONObject(existingTool.config_json))?.let { return OperationResult.error(it) }
-            // What is closed to the AI and left out of a config written whole by anyone else is
-            // kept, as the data protection is; only a setting sent open is refused below
-            if (!app.treelune.core.coordinator.Protections.byAPerson()) configJson = keepClosedToAi(existingTool, JSONObject(configJson)).toString()
+            // A field's mark closing it to the AI, left out of a config written whole by anyone
+            // else, is kept, as the data protection is; only a mark sent off is refused below
+            if (!app.treelune.core.coordinator.Protections.byAPerson()) configJson = keepAiMarks(existingTool, JSONObject(configJson)).toString()
             closedToAiRefusal(existingTool, JSONObject(configJson))?.let { return OperationResult.error(it) }
             // A config sent without its tile size keeps the one the tool had
             configJson = withTileSize(configJson, JSONObject(existingTool.config_json).getString("tile_size"))
@@ -467,28 +467,24 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
     }
 
     /**
-     * The refusal of [newConfig] for [tool] when it opens to the AI what [tool] closes to it, and
-     * the caller is not a person: a field the AI only reads unmarked (AiReadOnly), kept under the
-     * same name, or what the tool type closes (refuseConfigChange). Closing is anyone's.
+     * The refusal of [newConfig] for [tool] when it unmarks a field the AI only reads (AiReadOnly),
+     * kept under the same name, and the caller is not a person. Marking is anyone's.
      */
     private suspend fun closedToAiRefusal(tool: ToolInstance, newConfig: JSONObject): String? {
-        // Expects a config whose left-out settings were kept (keepClosedToAi)
-        val byAPerson = app.treelune.core.coordinator.Protections.byAPerson()
+        // Expects a config whose left-out marks were kept (keepAiMarks)
+        if (app.treelune.core.coordinator.Protections.byAPerson()) return null
         val toolType = ToolTypeManager.getToolType(tool.tooltype) ?: return null
         val oldConfig = JSONObject(tool.config_json)
-        if (!byAPerson) {
-            fun data(config: JSONObject) = toolType.getEntryFields(config, context).data.map { it.definition }
-            fun extra(config: JSONObject) = config.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()
-            val unmarked = AiReadOnly.unmarked(data(oldConfig), data(newConfig)) + AiReadOnly.unmarked(extra(oldConfig), extra(newConfig))
-            if (unmarked.isNotEmpty()) return s.shared("service_error_ai_read_only_unmarked").format(AiReadOnly.named(unmarked) { s.shared(it) })
-        }
-        return toolType.refuseConfigChange(oldConfig, newConfig, byAPerson, context)
+        fun data(config: JSONObject) = toolType.getEntryFields(config, context).data.map { it.definition }
+        fun extra(config: JSONObject) = config.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()
+        val unmarked = AiReadOnly.unmarked(data(oldConfig), data(newConfig)) + AiReadOnly.unmarked(extra(oldConfig), extra(newConfig))
+        return if (unmarked.isEmpty()) null else s.shared("service_error_ai_read_only_unmarked").format(AiReadOnly.named(unmarked) { s.shared(it) })
     }
 
-    /** [newConfig] with the marks of [tool]'s fields and its tool type's closed settings it leaves out, kept (AiReadOnly.keepMarks). */
-    private fun keepClosedToAi(tool: ToolInstance, newConfig: JSONObject): JSONObject {
+    /** [newConfig] with the marks of [tool]'s fields it leaves out, kept (AiReadOnly.keepMarks). */
+    private fun keepAiMarks(tool: ToolInstance, newConfig: JSONObject): JSONObject {
         val oldConfig = JSONObject(tool.config_json)
-        val kept = ToolTypeManager.getToolType(tool.tooltype)?.keepClosedToAi(oldConfig, newConfig) ?: JSONObject(newConfig.toString())
+        val kept = JSONObject(newConfig.toString())
         AiReadOnly.keepMarks(AiReadOnly.objects(kept.optJSONArray("extra_fields")), AiReadOnly.markedIds(AiReadOnly.objects(oldConfig.optJSONArray("extra_fields"))))
         return kept
     }
@@ -580,7 +576,7 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
             ?: throw IllegalStateException("Unknown tooltype ${tool.tooltype}")
         fun fieldsOf(config: JSONObject) = entryFields(toolType, config)
         val old = fieldsOf(JSONObject(tool.config_json))
-        // An entry that keeps its past (a goal's closed attempt) is left as it is
+        // An entry that keeps its past (a Path's run done) is left as it is
         val entries = database.toolDataDao().getByToolInstance(tool.id).filterNot { toolType.keepsItsPast(it, context) }
         // The tool instance of each entry the entries' references designate, for a field that
         // narrows the tools it takes

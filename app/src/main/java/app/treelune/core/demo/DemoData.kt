@@ -7,8 +7,6 @@ import app.treelune.core.selection.ReferenceKind
 import app.treelune.core.selection.TimePoint
 import app.treelune.core.selection.TimeResolver
 import app.treelune.core.selection.PeriodType
-import app.treelune.core.utils.ScheduleCalculator
-import app.treelune.core.utils.StoredSchedule
 import app.treelune.tools.flashcards.FlashcardsDeck
 import app.treelune.tools.flashcards.FlashcardsDue
 import app.treelune.tools.flashcards.FlashcardsSession
@@ -61,12 +59,6 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
     private val today: LocalDate = time.dateOf(now)
     private val weekStart: LocalDate = time.dateOf(time.instant(TimePoint.Relative(PeriodType.WEEK, 0, Edge.START)))
 
-    /**
-     * A goal attempt to open: its period, the values entered in its criteria, its user fields
-     * ([extra], texts as "@key"), and whether it is validated.
-     */
-    data class Attempt(val toolId: String, val start: Long, val end: Long, val entered: JSONObject, val extra: JSONObject, val status: String, val validate: Boolean)
-
     // ------------------------------------------------------------------ time
 
     /** The day [weekday] (1 = Monday) of the week [weeksBack] weeks before the current one. */
@@ -78,12 +70,6 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
     fun at(date: LocalDate, hour: Int, minute: Int): Long = date.atTime(LocalTime.of(hour, minute)).atZone(zone).toInstant().toEpochMilli()
 
     private fun at(date: LocalDate, time: String): Long = time.split(":").let { at(date, it[0].toInt(), it[1].toInt()) }
-
-    /**
-     * The half-marathon's attempt, launched once by hand: from the Monday the training started,
-     * eleven weeks back, to the race, a Sunday at 9:00 six weeks ahead; open, nothing entered yet.
-     */
-    private fun race() = Attempt("demo-course-race", at(day(11, 1), 0, 0), at(day(-6, 7), 9, 0), JSONObject(), JSONObject(), "active", validate = false)
 
     /** A place `[weeks back, weekday, "HH:MM"]` as an instant. */
     fun place(place: JSONArray): Long = at(day(place.getInt(0), place.getInt(1)), place.getString(2))
@@ -158,7 +144,7 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
         entry(card.getString("id"), card.getString("name"), extra = extra)
     }
 
-    /** What happened in each week, the numbers the reviews and the goals read back. */
+    /** What happened in each week, the numbers the reviews read back. */
     private val runsByWeek = mutableMapOf<Int, MutableList<Double>>()
     private val sleepByDay = mutableMapOf<LocalDate, Long>()
 
@@ -567,40 +553,5 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
             json("content" to text(if (runs.size == 1) "course_review_one" else "course_review", runs.size, text("decimal", km / 10, km % 10),
                 "${average / HOUR} h ${"%02d".format(average % HOUR / MINUTE)}", text(verdict))),
             json("tags" to tags))
-    }
-
-    /**
-     * The goals' attempts, one a week: those before last validated, last week's left to validate,
-     * the current one open. Running's "No pain" is ticked but in the rush week, and how its week
-     * felt is noted on each past one, the current one waiting for it.
-     *
-     * They follow each goal's own schedule, read from its config [goals] (by tool id) as the goals'
-     * scheduler reads it (GoalScheduler): its occurrences up to now, the last the current one,
-     * each lasting the goal's duration or up to the next. The scheduler opens the next ones from
-     * there, and an attempt off the schedule would not be recognised as the one it is.
-     */
-    fun attempts(goals: Map<String, JSONObject>): List<Attempt> = listOf(race()) + listOf("demo-course-goal", "demo-italian-goal").flatMap { tool ->
-        val config = goals.getValue(tool)
-        val pattern = (StoredSchedule.of(config) as StoredSchedule.Readable).schedule.pattern
-        val duration = (config.opt("duration") as? Number)?.toLong()
-        fun next(after: Long) = ScheduleCalculator.calculateNextExecution(pattern, after, zone)
-        val from = time.startOf(weekFirst(WEEKS))
-        val starts = generateSequence(next(from)) { next(it) }.takeWhile { it <= now }.toList().takeLast(WEEKS)
-        starts.mapIndexed { i, start ->
-            val back = starts.lastIndex - i
-            val end = duration?.let { time.after(start, it) } ?: (next(start)!! - 1)
-            val entered = if (tool == "demo-course-goal") json("c_no_pain" to (back != RUSH)) else JSONObject()
-            val feeling = when {
-                tool != "demo-course-goal" || back == 0 -> null
-                back == RUSH -> "@course_goal_feeling_rush"
-                else -> "@course_goal_feeling_${back % 3 + 1}"
-            }
-            val extra = json("feeling" to feeling)
-            when (back) {
-                0 -> Attempt(tool, start, end, entered, extra, "active", validate = false)
-                1 -> Attempt(tool, start, end, entered, extra, "to_validate", validate = false)
-                else -> Attempt(tool, start, end, entered, extra, "to_validate", validate = true)
-            }
-        }
     }
 }

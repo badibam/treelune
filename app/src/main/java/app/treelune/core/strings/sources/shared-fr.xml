@@ -223,7 +223,6 @@
     <string name="condition_error_side">La condition de %1$s a un côté illisible : %2$s. Un côté est {\"field\": …}, {\"constant\": …}, {\"variable\": …} ou {\"reading\": …}.</string>
     <string name="condition_error_op">La condition de %1$s a un opérateur inconnu : %2$s.</string>
     <string name="condition_error_combination">La condition de %1$s se combine mal : {"all": […]} ou {"any": […]} seul, avec au moins une partie, chacune une comparaison ou une combinaison.</string>
-    <string name="condition_error_not_combined">La condition de %1$s compare une seule valeur : elle n\'en combine aucune (all, any).</string>
     <string name="condition_join">Vraie quand</string>
     <string name="condition_join_all">Toutes sont vraies</string>
     <string name="condition_join_any">Au moins une est vraie</string>
@@ -243,7 +242,6 @@
     <string name="condition_error_row_written">La condition de %1$s compare des colonnes de la ligne ou des valeurs écrites : une variable se lit comme une colonne d\'une grille.</string>
     <string name="condition_error_per_entry">La condition de %1$s lit une formule par entrée, que seule une variable lit.</string>
     <string name="condition_schema_description">Une condition jugée une fois : {\"left\": côté, \"op\": ..., \"right\": côté}, chaque côté un terme, {\"constant\": ...}, {\"variable\": \"id\"} ou {\"reading\": {\"selection\", \"field\"?, \"reduction\", \"group\"?}} ; right est une paire de côtés pour between, absent pour absent et present. Une constante est une valeur du type de l\'autre côté, une date ou une durée comme partout (partie E), jamais en millisecondes. Plusieurs se combinent : {\"all\": [conditions]} est vraie quand chacune l\'est, {\"any\": [conditions]} quand l\'une l\'est, imbricables.</string>
-    <string name="condition_schema_entered_description">Une condition sur la valeur saisie dans chaque tentative : {\"op\": ..., \"right\": côté} ; l\'app écrit left, le champ saisi. Un côté est {\"constant\": ...}, {\"variable\": \"id\"} ou {\"reading\": ...} ; right est une paire pour between, absent pour absent et present. Une constante est une valeur du type du champ saisi, une date ou une durée comme partout (partie E), jamais en millisecondes.</string>
     <string name="condition_schema_row_description">Une condition sur chaque ligne dessinée : {\"left\": côté, \"op\": ..., \"right\": côté}, chaque côté une colonne de la ligne, {\"field\": \"kcal\"}, ou une valeur écrite, {\"constant\": ...}, du type de la colonne d\'en face, une date ou une durée comme partout (partie E), jamais en millisecondes ; right est une paire de côtés pour between, absent pour absent et present. Plusieurs se combinent : {\"all\": [conditions]} est vraie quand chacune l\'est, {\"any\": [conditions]} quand l\'une l\'est, imbricables.</string>
     <string name="term_schema_description">Un terme, une clé parmi : %1$s.</string>
     <string name="term_schema_constant">{\"constant\": ...}, une valeur écrite, une date ou une durée comme partout (partie E)</string>
@@ -1889,7 +1887,7 @@
     <string name="variable_value_now_of">%1$s maintenant : %2$s</string>
     <string name="variable_series">Une valeur par</string>
     <string name="variable_series_none">— (seulement sa valeur du moment)</string>
-    <string name="variable_series_hint">Se lit comme un outil qui aurait une entrée par %1$s, calculée à sa fin : un objectif, un graphique, une condition peuvent les compter ou en faire la moyenne. Ses termes doivent se placer par rapport à l\'instant lu (« du début du jour à maintenant »), sinon les jours passés sont faux.</string>
+    <string name="variable_series_hint">Se lit comme un outil qui aurait une entrée par %1$s, calculée à sa fin : un parcours, un graphique, une condition peuvent les compter ou en faire la moyenne. Ses termes doivent se placer par rapport à l\'instant lu (« du début du jour à maintenant »), sinon les jours passés sont faux.</string>
     <string name="variable_value">Valeur</string>
     <string name="variable_kind">Sorte</string>
     <string name="variable_kind_formula">Formule</string>
@@ -2250,7 +2248,7 @@
     <string name="about_site_url">https://treelune.app/fr/</string>
     <string name="about_source">Le code source</string>
     <string name="background_restricted_title">L\'app peut être arrêtée en arrière-plan</string>
-    <string name="background_restricted_text">Android peut arrêter Treelune quand elle est fermée. Ce qui est planifié peut alors ne pas partir : routines planifiées, messages, échéances des listes, invitations des questionnaires et des séances, fins de période des objectifs. Autorise-la en arrière-plan pour en être sûr.</string>
+    <string name="background_restricted_text">Android peut arrêter Treelune quand elle est fermée. Ce qui est planifié peut alors ne pas partir : routines planifiées, messages, échéances des listes, invitations des questionnaires et des séances, passages planifiés des parcours. Autorise-la en arrière-plan pour en être sûr.</string>
     <string name="background_restricted_open">Autoriser en arrière-plan</string>
     <string name="background_restricted_later">Plus tard</string>
     <string name="routine_message_empty">Écris le message que l\'IA recevra à chaque exécution</string>
@@ -2555,7 +2553,6 @@
     <string name="demo_phase_zones">Zones</string>
     <string name="demo_phase_tools">Outils : %1$s / %2$s</string>
     <string name="demo_phase_entries">Entrées : %1$s / %2$s</string>
-    <string name="demo_phase_goals">Objectifs</string>
     <string name="demo_phase_routines">Routines</string>
     <string name="demo_error_refused">La démo n\'a pas pu être construite : %1$s</string>
     <string name="service_error_id_not_given">Un identifiant est attribué par l\'app, il ne peut pas être donné : %1$s</string>
@@ -3408,7 +3405,7 @@
     <string name="piece_task_usage">Des étapes écrites à l\'avance que l\'app fait seule, sans IA, toujours les mêmes et gratuites : appeler une API, créer ou modifier une entrée, faire une opération d\'un outil, lancer une routine. Elle part à la main, selon un planning ou sur un déclencheur (une entrée écrite, un événement émis, une condition devenue vraie), et peut émettre un événement à la fin.</string>
     <string name="piece_task_screen">- {play} La lance maintenant\n- {eye} Sa page : ses exécutions, ce qu\'a donné chaque étape, et si ses conditions sont vraies\n- Une notification à la fin, si sa config le demande</string>
     <string name="piece_variable_name">Variable</string>
-    <string name="piece_variable_usage">Une valeur nommée, fixe ou calculée par une formule à partir de lectures d\'entrées et d\'autres variables, lue partout : un graphique, un objectif, une condition, une autre variable, l\'IA.</string>
+    <string name="piece_variable_usage">Une valeur nommée, fixe ou calculée par une formule à partir de lectures d\'entrées et d\'autres variables, lue partout : un graphique, un parcours, une condition, une autre variable, l\'IA.</string>
     <string name="piece_variable_screen">- Sa tuile dans la section de sa zone montre sa valeur, à côté de son libellé ou dessous\n- Un toucher l\'ouvre : sa valeur maintenant et sa définition</string>
     <string name="piece_alert_name">Alerte sur une condition</string>
     <string name="piece_alert_usage">Une condition sur une valeur (« la dernière pesée > 75 », « les heures de la semaine > 45 ») qui fait partir quelque chose quand elle devient vraie. L\'alerte la plus simple est une Tâche sans étape, déclenchée par la condition, qui prévient à la fin : rien de plus à construire.</string>

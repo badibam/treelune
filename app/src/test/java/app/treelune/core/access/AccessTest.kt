@@ -36,7 +36,7 @@ class AccessTest {
         override suspend fun fileHolder(fileId: String) = mapOf("scan" to FileHolder.Tool("weight"), "plot" to FileHolder.Tool("seeds"), "joined" to FileHolder.Conversation)[fileId]
         override suspend fun zoneName(zoneId: String) = zoneId
         override suspend fun toolName(toolId: String) = toolId
-        override fun isToolType(resource: String) = resource == "goal"
+        override fun isToolType(resource: String) = resource == "sequence"
     }
 
     /** The texts a refusal is made of, each with the arguments its format takes. */
@@ -77,7 +77,7 @@ class AccessTest {
         assertNotNull(refusal(mask, "tool_data", "batch_create", mapOf("tool_instance_id" to "weight")))
         assertNotNull(refusal(mask, "tool_data", "get", mapOf("id" to "meals")))
         // A tool type's own operation writes the tool's entries
-        assertNotNull(refusal(mask, "goal", "validate", mapOf("tool_instance_id" to "weight")))
+        assertNotNull(refusal(mask, "sequence", "plan", mapOf("tool_instance_id" to "weight")))
     }
 
     @Test

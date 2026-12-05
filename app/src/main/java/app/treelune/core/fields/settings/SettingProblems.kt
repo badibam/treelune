@@ -22,10 +22,7 @@ object SettingProblems {
             is SettingNode.Variant -> field(node.selector, config)
             is SettingNode.Group -> config.optJSONObject(node.name)?.let { any(node.nodes, it) } ?: node.required
             is SettingNode.ListOf -> list(node, config.optJSONArray(node.name) ?: JSONArray())
-            // Put on the entry while its entered field is declared: whoever owns the key writes its left
-            is SettingNode.Condition -> config.optJSONObject(node.name)?.let {
-                condition(it, leftGiven = node.enteredField?.let { name -> config.optJSONObject(name) != null } == true)
-            } ?: node.required
+            is SettingNode.Condition -> config.optJSONObject(node.name)?.let { condition(it) } ?: node.required
             is SettingNode.Term -> config.optJSONObject(node.name)?.let { !termWritten(it) } ?: node.required
             is SettingNode.Selection -> node.required && config.optJSONObject(node.name) == null
             // Empty is the tool's default order
@@ -58,13 +55,10 @@ object SettingProblems {
         return (0 until values.length()).any { i -> values.optJSONObject(i)?.let { any(shape.nodes, it) } ?: true }
     }
 
-    /**
-     * A condition without its operator, or a side it needs left unwritten. [leftGiven]: its left is
-     * the entry's field or the row's, which the form does not write on this side.
-     */
-    private fun condition(condition: JSONObject, leftGiven: Boolean): Boolean {
+    /** A condition without its operator, or a side it needs left unwritten. */
+    private fun condition(condition: JSONObject): Boolean {
         val op = FilterOperator.of(condition.optString(Conditions.OP)) ?: return true
-        if (!leftGiven && condition.optJSONObject(Conditions.LEFT)?.let { side(it) } != true) return true
+        if (condition.optJSONObject(Conditions.LEFT)?.let { side(it) } != true) return true
         if (op == FilterOperator.ABSENT || op == FilterOperator.PRESENT) return false
         return when (val right = condition.opt(Conditions.RIGHT)) {
             is JSONObject -> !side(right)

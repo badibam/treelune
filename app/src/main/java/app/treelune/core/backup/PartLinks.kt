@@ -29,7 +29,7 @@ data class PartLink(val from: PartElement, val to: PartElement) {
 /**
  * The links of a [PartSelection], found without reading their form: an element depends on
  * another as soon as the other's id stands as a whole word anywhere in its text (its rows of the
- * backup, a JSON kept in a string included: IdWords). A chart, a goal, a formula, a REFERENCE field, an
+ * backup, a JSON kept in a string included: IdWords). A chart, a Path, a formula, a REFERENCE field, an
  * entry designating another, a routine's access or the pointers of its message are all found
  * alike, and a new way to link is found without being declared.
  */

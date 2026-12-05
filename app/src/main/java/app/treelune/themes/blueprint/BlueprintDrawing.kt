@@ -33,7 +33,7 @@ import app.treelune.core.drawing.rememberDrawingIcons
 /**
  * The blueprint theme's drawings (docs/themes/blueprint.md, line 10): a box (a bar) is an
  * outline hatched at 45 degrees, as a section through a wall; a curve a fine line; a round point
- * a small cross; a dashed line (a goal) the dash and dot of an axis; labels in Plex Mono. The
+ * a small cross; a dashed line (a target) the dash and dot of an axis; labels in Plex Mono. The
  * colours the user gives a chart's series are kept, in the palette's pencils. The strong ink is
  * the tile's pencil inside a tile ([crayon]), the ink elsewhere; the medium ink the secondary
  * ink, the faint one the ink at the grid's large squares; what is missing is hatched sparsely,

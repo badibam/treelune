@@ -10,8 +10,8 @@ import org.json.JSONObject
 
 /**
  * Whether the demo's notifications are shown (Settings › Demo): on by default, off they are not
- * shown, and what sends them goes on as usual (a message still arrives in Messages, a goal still
- * changes state).
+ * shown, and what sends them goes on as usual (a message still arrives in Messages, a
+ * questionnaire's invitation still waits).
  */
 object DemoNotifications {
 

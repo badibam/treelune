@@ -31,22 +31,17 @@ object AiReadOnly {
         return before.filter { it.aiReadOnly && now[it.name]?.aiReadOnly == false }
     }
 
-    /**
-     * The ids of the definitions among [definitions] that are marked. [id] is the key that names a
-     * definition; [locate] finds the object that holds its mark: the definition itself, or a goal's
-     * criterion's entered field.
-     */
-    fun markedIds(definitions: List<JSONObject>, id: String = "name", locate: (JSONObject) -> JSONObject? = { it }): Set<String> =
-        definitions.filter { locate(it)?.optBoolean(AI_READ_ONLY, false) == true }.map { it.optString(id) }.toSet()
+    /** The names of the definitions among [definitions] that are marked. */
+    fun markedIds(definitions: List<JSONObject>): Set<String> =
+        definitions.filter { it.optBoolean(AI_READ_ONLY, false) }.map { it.optString("name") }.toSet()
 
     /**
      * Marks again, in place, each of [definitions] whose id is in [marked] and that was sent without
      * the key: a config the AI rewrites whole to change something else keeps what it left out. A
      * mark sent false stays false, for unmarked to refuse.
      */
-    fun keepMarks(definitions: List<JSONObject>, marked: Set<String>, id: String = "name", locate: (JSONObject) -> JSONObject? = { it }) {
-        definitions.filter { it.optString(id) in marked }
-            .forEach { definition -> locate(definition)?.takeIf { !it.has(AI_READ_ONLY) }?.put(AI_READ_ONLY, true) }
+    fun keepMarks(definitions: List<JSONObject>, marked: Set<String>) {
+        definitions.filter { it.optString("name") in marked && !it.has(AI_READ_ONLY) }.forEach { it.put(AI_READ_ONLY, true) }
     }
 
     /** The objects of [array], the ones it holds and not copies. */

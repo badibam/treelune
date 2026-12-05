@@ -157,7 +157,7 @@ sealed class DataChangeEvent {
     data class AISessionsChanged(val routineId: String?) : DataChangeEvent()
 
     /**
-     * Whether this may change what a reader of other tools shows: a chart, a goal, flashcards.
+     * Whether this may change what a reader of other tools shows: a chart, a Path, flashcards.
      * Such a reader reads again at any of these rather than sorting by what it reads, so that a
      * source it forgot cannot leave it stale.
      */

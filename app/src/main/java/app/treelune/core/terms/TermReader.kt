@@ -5,7 +5,6 @@ import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.toFieldDefinition
-import app.treelune.core.selection.EntryPeriod
 import app.treelune.core.utils.JsonUtils
 import org.json.JSONObject
 
@@ -30,12 +29,10 @@ class TermReader(private val context: Context) {
     /**
      * [term] read at [at].
      *
-     * @param period The period a reading without one of its own reads (a goal's attempt); null
-     *   for its whole history
      * @throws IllegalStateException when a read cannot run: an unknown tool or variable, a field
      *   the tool has no more, a formula per entry (read in a variable only)
      */
-    suspend fun read(term: Term, at: Long, period: EntryPeriod?): Read = when (term) {
+    suspend fun read(term: Term, at: Long): Read = when (term) {
         is Term.Constant -> Read.Value(term.value, null)
         // Read by the thing judged alone, which puts its value in its place first
         is Term.Self -> throw IllegalStateException(app.treelune.core.strings.Strings.`for`(context = context).shared("term_error_self").format(term.key))
@@ -52,8 +49,7 @@ class TermReader(private val context: Context) {
         }
         is Term.Reading -> {
             if (term.perEntry != null) throw IllegalStateException("a formula per entry is read in a variable")
-            val selection = if (term.selection.period.isEmpty && period != null) term.selection.copy(period = period) else term.selection
-            val result = Coordinator(context).processUserAction("readings.read", term.copy(selection = selection).params() + ("reference" to at))
+            val result = Coordinator(context).processUserAction("readings.read", term.params() + ("reference" to at))
             if (!result.isSuccess) throw IllegalStateException(result.error ?: "")
             (result.data?.get("failure") as? Map<*, *>)?.let { Read.Failed(it["message"] as? String ?: "", it["reason"]?.toString().let { reason -> reason != null && reason !in DATA_REASONS }) }
                 // A count has no field: it is a number

@@ -78,14 +78,14 @@ class BackupAtV82Test {
         assertEquals("no error logged by the import", emptyList<String>(), errors)
 
         val database = AppDatabase.getDatabase(context)
-        // Each zone in its group at its place, each tool at its place in its zone
+        // Each zone in its group at its place, each tool at its place in its zone, the Goals gone at v132
         val zones = database.zoneDao().getAllZones().associateBy { it.id }
         rows(data, "zones").forEach { zone ->
             val now = zones.getValue(zone.getString("id"))
             assertEquals(zone.getString("name"), Triple(zone.optString("group").ifEmpty { null }, zone.getInt("grid_x"), zone.getInt("grid_y")), Triple(now.group, now.grid_x, now.grid_y))
         }
         val tools = database.toolInstanceDao().getAllToolInstances().associateBy { it.id }
-        rows(data, "tool_instances").forEach { tool ->
+        rows(data, "tool_instances").filter { it.getString("tooltype") != "goal" }.forEach { tool ->
             val now = tools.getValue(tool.getString("id"))
             assertEquals(tool.getString("id"), Triple(tool.getString("zone_id"), tool.getInt("grid_x"), tool.getInt("grid_y")), Triple(now.zone_id, now.grid_x, now.grid_y))
         }

@@ -169,19 +169,14 @@ object SettingsSchemaGenerator {
         .put("title", node.label)
         .put("description", text(when {
             node.onRow -> "condition_schema_row_description"
-            node.enteredField != null -> "condition_schema_entered_description"
             else -> "condition_schema_description"
         }) + (if (node.onRow) "" else " " + text("reading_group_schema")))
         .put("properties", JSONObject()
             .put("left", JSONObject().put("type", "object"))
             .put("op", JSONObject().put("type", "string").put("enum", JSONArray(app.treelune.core.fields.FilterOperator.entries.map { it.key })))
             .put("right", JSONObject().put("type", JSONArray().put("object").put("array")))
-            .apply {
-                if (node.combines) {
-                    put(app.treelune.core.conditions.Conditions.ALL, JSONObject().put("type", "array").put("items", JSONObject().put("type", "object")))
-                    put(app.treelune.core.conditions.Conditions.ANY, JSONObject().put("type", "array").put("items", JSONObject().put("type", "object")))
-                }
-            })
+            .put(app.treelune.core.conditions.Conditions.ALL, JSONObject().put("type", "array").put("items", JSONObject().put("type", "object")))
+            .put(app.treelune.core.conditions.Conditions.ANY, JSONObject().put("type", "array").put("items", JSONObject().put("type", "object"))))
         .put("additionalProperties", false)
 
     /**

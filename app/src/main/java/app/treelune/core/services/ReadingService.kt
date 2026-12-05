@@ -26,15 +26,15 @@ import org.json.JSONObject
 
 /**
  * The core's reading: one value from the entries of one tool instance, or from one entry
- * (docs/DATA.md, « Reading of the core »), the door every reader goes through -- a goal's
- * criterion, a variable's term, a step's file.
+ * (docs/DATA.md, « Reading of the core »), the door every reader goes through -- a Path's
+ * rule, a variable's term, a step's file.
  *
  * - read, a variable: `variable` (its name) and `at`, the instants to read it at (milliseconds);
  *   a value or a failure per instant, in the same order (the variables service computes it).
  * - read, a field: `selection` (a tool instance, one entry, or a view — a tool's own rows, a
  *   variable's series, one row per step, its period needing a start: core/views —, its period
  *   and filters, relative dates resolved against
- *   `reference`, milliseconds, which the reader gives: a goal's attempt end, the instant a
+ *   `reference`, milliseconds, which the reader gives: the instant a
  *   variable is read at), `field` (a path, absent to count) and `reduction`. It gives `value` with
  *   `field`, the type and settings of the result, or `failure` with its causes as data: a reading
  *   without a value is an answer, which each reader decides what to do with.
@@ -169,7 +169,7 @@ class ReadingService(private val context: Context) : ExecutableService {
             val calendar = TimeResolver.at(at)
             // The values a condition compares with, read once at the instant
             suspend fun rightOf(condition: Condition?): List<Any?>? = condition?.right?.map { side ->
-                when (val read = TermReader(context).read((side as Condition.Side.Of).term, at, null)) {
+                when (val read = TermReader(context).read((side as Condition.Side.Of).term, at)) {
                     is TermReader.Read.Value -> read.value
                     is TermReader.Read.Failed -> throw IllegalStateException(s.shared("reading_error_group_keep").format(read.message))
                 }

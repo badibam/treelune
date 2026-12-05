@@ -15,8 +15,8 @@ import org.json.JSONObject
  *
  * Comparisons combine (docs/BRICKS.md, « Condition »): `{"all": […]}` holds when each of its
  * parts holds, `{"any": […]}` when one does, each part a comparison or a combination in turn. A
- * combination is judged once (a readout's colour, a trigger, a Task's « Only if », a goal's
- * criterion); a selection's filters stay a list of comparisons, all of them holding.
+ * combination is judged once (a readout's colour, a trigger, a Task's « Only if », a Path's
+ * rule); a selection's filters stay a list of comparisons, all of them holding.
  */
 object Conditions {
 

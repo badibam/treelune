@@ -751,7 +751,7 @@ object TaskRunner {
             is TaskSteps.Input.Of -> when (val term = input.term) {
                 is Term.Constant -> term.value
                 else -> try {
-                    when (val read = TermReader(context).read(term, at, null)) {
+                    when (val read = TermReader(context).read(term, at)) {
                         is TermReader.Read.Value -> read.value
                         is TermReader.Read.Failed -> throw StepFailed(read.message)
                     }

@@ -4,7 +4,7 @@ import kotlinx.serialization.json.Json
 import org.json.JSONObject
 
 /**
- * The recurrence a config holds under "schedule" (a Messages tool, a goal): none, readable, or unreadable.
+ * The recurrence a config holds under "schedule" (a Messages tool, a Path): none, readable, or unreadable.
  *
  * Unreadable is kept apart from none because the two call for opposite handling. No recurrence
  * means nothing is expected, and the scheduler sheds what an earlier recurrence generated. A

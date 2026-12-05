@@ -33,12 +33,11 @@ class ConditionCheckTest {
         override suspend fun rowFields(root: JSONObject, path: List<Any>) = mapOf("kcal" to field("kcal", FieldType.NUMERIC), "planned" to field("planned", FieldType.NUMERIC), "day" to field("day", FieldType.DATE))
     }
 
-    /** A goal's criteria (a condition judged once, its left the value entered when one is declared), a chart's selection, a row's condition. */
+    /** A list of conditions judged once, a chart's selection, a row's condition. */
     private val nodes = listOf(
         SettingNode.ListOf("criteria", "Criteria", SettingNode.Item.Of(listOf(
             SettingNode.Field(field("name", FieldType.TEXT)),
-            SettingNode.Group("field", "Field", emptyList()),
-            SettingNode.Condition("condition", "Condition", reference = "", emptyPeriod = null, enteredField = "field")
+            SettingNode.Condition("condition", "Condition", reference = "", emptyPeriod = null)
         )), summary = listOf("name")),
         SettingNode.Selection("selection", "Selection", reference = ""),
         SettingNode.Group("row", "Row", listOf(SettingNode.Condition("test", "Test", reference = "", emptyPeriod = null, onRow = true)))
@@ -54,7 +53,7 @@ class ConditionCheckTest {
             else -> put("right", JSONArray(right.map { side(it) }))
         }
     }
-    private fun criterion(condition: JSONObject, entered: JSONObject? = null) = JSONObject().put("name", "c").put("condition", condition).apply { entered?.let { put("field", it) } }
+    private fun criterion(condition: JSONObject) = JSONObject().put("name", "c").put("condition", condition)
     private fun criteria(vararg criteria: JSONObject) = JSONObject().put("criteria", JSONArray(criteria.toList()))
     private fun filters(vararg filters: JSONObject) = JSONObject().put("selection", JSONObject()
         .put("target", JSONObject().put("kind", "TOOL_INSTANCE").put("id", "meals"))
@@ -97,11 +96,7 @@ class ConditionCheckTest {
     }
 
     @Test
-    fun anEnteredValue_standsOnTheLeft_whateverIsStoredThere() {
-        val duration = JSONObject().put("type", "DURATION")
-        assertNull(refuse(criteria(criterion(condition("""{"field": "data.c_sleep"}""", ">=", """{"constant": 25200000}"""), duration))))
-        assertEquals("condition_error_value", refuse(criteria(criterion(condition("""{"field": "data.c_sleep"}""", ">=", """{"constant": "seven"}"""), duration))))
-        // Without one, a field has no entry to be read in
+    fun aFieldJudgedOnce_hasNoEntryToBeReadIn() {
         assertEquals("condition_error_field_side", refuse(criteria(criterion(condition("""{"field": "data.c_sleep"}""", ">=", """{"constant": 1}""")))))
     }
 

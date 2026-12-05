@@ -423,293 +423,6 @@
       "grid_y": 0
     },
     {
-      "id": "demo-course-race",
-      "zone_id": "demo-course",
-      "tooltype": "goal",
-      "config": {
-        "name": "@race_name",
-        "description": "@race_description",
-        "icon_name": "medal",
-        "icon_color": "ORANGE",
-        "tile_size": "4x1",
-        "group": "@course_group_analysis",
-        "criteria": [
-          {
-            "key": "c_longest",
-            "name": "@race_longest",
-            "essential": true,
-            "condition": {
-              "left": {
-                "reading": {
-                  "selection": {
-                    "target": {
-                      "kind": "TOOL_INSTANCE",
-                      "id": "demo-course-runs"
-                    }
-                  },
-                  "reduction": "MAX",
-                  "field": "data.value"
-                }
-              },
-              "op": ">=",
-              "right": {
-                "constant": 18
-              }
-            }
-          },
-          {
-            "key": "c_total",
-            "name": "@race_total",
-            "condition": {
-              "left": {
-                "reading": {
-                  "selection": {
-                    "target": {
-                      "kind": "TOOL_INSTANCE",
-                      "id": "demo-course-runs"
-                    }
-                  },
-                  "reduction": "SUM",
-                  "field": "data.value"
-                }
-              },
-              "op": ">=",
-              "right": {
-                "constant": 300
-              }
-            }
-          },
-          {
-            "key": "c_bib",
-            "name": "@race_bib",
-            "essential": true,
-            "field": {
-              "type": "BOOLEAN",
-              "ai_read_only": true,
-              "config": {
-                "true_label": "@race_bib_true",
-                "false_label": "@race_bib_false"
-              }
-            },
-            "instructions": "@race_bib_instructions",
-            "condition": {
-              "left": {
-                "field": "data.c_bib"
-              },
-              "op": "=",
-              "right": {
-                "constant": true
-              }
-            }
-          }
-        ],
-        "sub_goals": [
-          {
-            "name": "@race_body",
-            "at_least": 2,
-            "criteria": [
-              {
-                "key": "c_strength",
-                "name": "@race_strength",
-                "condition": {
-                  "left": {
-                    "reading": {
-                      "selection": {
-                        "target": {
-                          "kind": "TOOL_INSTANCE",
-                          "id": "demo-course-strength"
-                        }
-                      },
-                      "reduction": "COUNT"
-                    }
-                  },
-                  "op": ">=",
-                  "right": {
-                    "constant": 15
-                  }
-                }
-              },
-              {
-                "key": "c_stretching",
-                "name": "@race_stretching",
-                "condition": {
-                  "left": {
-                    "reading": {
-                      "selection": {
-                        "target": {
-                          "kind": "TOOL_INSTANCE",
-                          "id": "demo-course-stretching"
-                        }
-                      },
-                      "reduction": "COUNT"
-                    }
-                  },
-                  "op": ">=",
-                  "right": {
-                    "constant": 60
-                  }
-                }
-              },
-              {
-                "key": "c_weight",
-                "name": "@race_weight",
-                "condition": {
-                  "left": {
-                    "reading": {
-                      "selection": {
-                        "target": {
-                          "kind": "TOOL_INSTANCE",
-                          "id": "demo-course-weight"
-                        }
-                      },
-                      "reduction": "FIRST",
-                      "field": "data.value"
-                    }
-                  },
-                  "op": "<=",
-                  "right": {
-                    "constant": 70.5
-                  }
-                }
-              }
-            ]
-          }
-        ],
-        "enabled": true,
-        "notify": true,
-        "ai_no_validation": true
-      },
-      "grid_x": 0,
-      "grid_y": 0
-    },
-    {
-      "id": "demo-course-goal",
-      "zone_id": "demo-course",
-      "tooltype": "goal",
-      "config": {
-        "name": "@course_goal_name",
-        "description": "@course_goal_description",
-        "icon_name": "target",
-        "tile_size": "4x3",
-        "group": "@course_group_analysis",
-        "enabled": true,
-        "notify": true,
-        "duration": 604800000,
-        "schedule": {
-          "pattern": {
-            "type": "WeeklySimple",
-            "days_of_week": [
-              1
-            ],
-            "time": "00:00"
-          }
-        },
-        "extra_fields": [
-          {
-            "name": "feeling",
-            "display_name": "@course_goal_field_feeling",
-            "type": "TEXT",
-            "always_visible": true,
-            "config": {
-              "length": "MEDIUM"
-            }
-          }
-        ],
-        "criteria": [
-          {
-            "key": "c_runs",
-            "name": "@course_goal_runs",
-            "condition": {
-              "left": {
-                "reading": {
-                  "selection": {
-                    "target": {
-                      "kind": "TOOL_INSTANCE",
-                      "id": "demo-course-runs"
-                    }
-                  },
-                  "reduction": "COUNT"
-                }
-              },
-              "op": ">=",
-              "right": {
-                "constant": 3
-              }
-            }
-          },
-          {
-            "key": "c_km",
-            "name": "@course_goal_km",
-            "condition": {
-              "left": {
-                "reading": {
-                  "selection": {
-                    "target": {
-                      "kind": "TOOL_INSTANCE",
-                      "id": "demo-course-runs"
-                    }
-                  },
-                  "reduction": "SUM",
-                  "field": "data.value"
-                }
-              },
-              "op": ">=",
-              "right": {
-                "variable": "demo-var-km-target",
-                "value": "value"
-              }
-            }
-          },
-          {
-            "key": "c_sleep",
-            "name": "@course_goal_sleep",
-            "condition": {
-              "left": {
-                "reading": {
-                  "selection": {
-                    "target": {
-                      "kind": "TOOL_INSTANCE",
-                      "id": "demo-course-sleep"
-                    }
-                  },
-                  "reduction": "AVERAGE",
-                  "field": "data.value"
-                }
-              },
-              "op": ">=",
-              "right": {
-                "constant": 25200000
-              }
-            }
-          },
-          {
-            "key": "c_no_pain",
-            "name": "@course_goal_no_pain",
-            "field": {
-              "type": "BOOLEAN",
-              "config": {
-                "true_label": "@course_goal_no_pain_true",
-                "false_label": "@course_goal_no_pain_false"
-              },
-              "ai_read_only": true
-            },
-            "instructions": "@course_goal_no_pain_instructions",
-            "condition": {
-              "left": {
-                "field": "data.c_no_pain"
-              },
-              "op": "=",
-              "right": {
-                "constant": true
-              }
-            }
-          }
-        ]
-      },
-      "grid_x": 0,
-      "grid_y": 1
-    },
-    {
       "id": "demo-course-chart-km",
       "zone_id": "demo-course",
       "tooltype": "chart",
@@ -771,7 +484,7 @@
         ]
       },
       "grid_x": 0,
-      "grid_y": 4
+      "grid_y": 0
     },
     {
       "id": "demo-course-chart-weight",
@@ -862,7 +575,7 @@
         ]
       },
       "grid_x": 0,
-      "grid_y": 5
+      "grid_y": 1
     },
     {
       "id": "demo-course-chart-sleep-mood",
@@ -955,7 +668,7 @@
         ]
       },
       "grid_x": 0,
-      "grid_y": 7
+      "grid_y": 3
     },
     {
       "id": "demo-course-chart-mood-calendar",
@@ -1029,7 +742,7 @@
         ]
       },
       "grid_x": 0,
-      "grid_y": 8
+      "grid_y": 4
     },
     {
       "id": "demo-course-notebook",
@@ -1074,7 +787,7 @@
         ]
       },
       "grid_x": 2,
-      "grid_y": 8
+      "grid_y": 4
     },
     {
       "id": "demo-kitchen-foods",
@@ -2007,7 +1720,7 @@
         ]
       },
       "grid_x": 0,
-      "grid_y": 10
+      "grid_y": 6
     },
     {
       "id": "demo-balcony-plants",
@@ -2598,90 +2311,6 @@
       "grid_y": 0
     },
     {
-      "id": "demo-italian-goal",
-      "zone_id": "demo-italian",
-      "tooltype": "goal",
-      "config": {
-        "name": "@italian_goal_name",
-        "description": "@italian_goal_description",
-        "icon_name": "trophy",
-        "icon_color": "YELLOW",
-        "tile_size": "2x2",
-        "enabled": true,
-        "notify": true,
-        "duration": 604800000,
-        "schedule": {
-          "pattern": {
-            "type": "WeeklySimple",
-            "days_of_week": [
-              1
-            ],
-            "time": "00:00"
-          }
-        },
-        "criteria": [
-          {
-            "key": "c_evenings",
-            "name": "@italian_goal_evenings",
-            "condition": {
-              "left": {
-                "reading": {
-                  "selection": {
-                    "target": {
-                      "kind": "TOOL_INSTANCE",
-                      "id": "demo-italian-evening"
-                    },
-                    "filters": [
-                      {
-                        "left": {
-                          "field": "state.status"
-                        },
-                        "op": "in",
-                        "right": {
-                          "constant": [
-                            "filled"
-                          ]
-                        }
-                      }
-                    ]
-                  },
-                  "reduction": "COUNT"
-                }
-              },
-              "op": ">=",
-              "right": {
-                "constant": 5
-              }
-            }
-          },
-          {
-            "key": "c_words",
-            "name": "@italian_goal_words",
-            "condition": {
-              "left": {
-                "reading": {
-                  "selection": {
-                    "target": {
-                      "kind": "TOOL_INSTANCE",
-                      "id": "demo-italian-evening"
-                    }
-                  },
-                  "reduction": "SUM",
-                  "field": "extra.words"
-                }
-              },
-              "op": ">=",
-              "right": {
-                "constant": 40
-              }
-            }
-          }
-        ]
-      },
-      "grid_x": 0,
-      "grid_y": 1
-    },
-    {
       "id": "demo-italian-phrases",
       "zone_id": "demo-italian",
       "tooltype": "notes",
@@ -2691,7 +2320,7 @@
         "icon_name": "message-square-quote",
         "tile_size": "2x2"
       },
-      "grid_x": 2,
+      "grid_x": 0,
       "grid_y": 1
     },
     {
@@ -2908,7 +2537,7 @@
       "icon_name": "target",
       "tile_size": "4x1",
       "grid_x": 0,
-      "grid_y": 11,
+      "grid_y": 7,
       "definition": {
         "values": [
           {
@@ -2934,7 +2563,7 @@
       "icon_name": "footprints",
       "tile_size": "4x1",
       "grid_x": 0,
-      "grid_y": 12,
+      "grid_y": 8,
       "definition": {
         "terms": {
           "km": {

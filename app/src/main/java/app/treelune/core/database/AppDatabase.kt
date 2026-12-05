@@ -118,7 +118,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 131
+        const val VERSION = 132
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2365,6 +2365,14 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** The Goal tool type taken out, its tools, entries, files and history steps with it: see GoalRemovedAtV132. */
+        internal val MIGRATION_131_132 = object : ConnectionMigration(131, 132) {
+            override fun migrate(database: MigrationDatabase) {
+                val removed = app.treelune.core.versioning.GoalRemovedAtV132.migrate(database)
+                LogManager.database("MIGRATION 131->132: ${removed.tools} Goal(s) and ${removed.entries} attempt(s) removed, ${removed.steps} history step(s) with them", "INFO")
+            }
+        }
+
         /** A Path's kind names its default state, the last without a rule until then: see PathDefaultStateAtV131. The history's copies of a config follow. */
         private val MIGRATION_130_131 = object : ConnectionMigration(130, 131) {
             override fun migrate(database: MigrationDatabase) {
@@ -3981,7 +3989,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_127_128,
                     MIGRATION_128_129,
                     MIGRATION_129_130,
-                    MIGRATION_130_131
+                    MIGRATION_130_131,
+                    MIGRATION_131_132
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the

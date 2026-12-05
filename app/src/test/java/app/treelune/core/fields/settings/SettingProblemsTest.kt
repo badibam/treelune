@@ -69,23 +69,12 @@ class SettingProblemsTest {
     fun aConditionHalfWritten_isAProblem() {
         val condition = SettingNode.Condition("condition", "condition", "end", null, required = true)
         assertTrue(problem(listOf(condition), "{}"))
-        // Its operator left empty (a goal's criterion refused for it on saving)
+        // Its operator left empty
         assertTrue(problem(listOf(condition), """{"condition": {"left": {"constant": 3}}}"""))
         assertTrue(problem(listOf(condition), """{"condition": {"left": {"variable": "x", "value": "value"}, "op": ">", "right": {"constant": null}}}"""))
         assertFalse(problem(listOf(condition), """{"condition": {"left": {"variable": "x", "value": "value"}, "op": ">", "right": {"constant": 2100}}}"""))
         assertFalse(problem(listOf(condition), """{"condition": {"left": {"variable": "x", "value": "value"}, "op": "absent"}}"""))
         assertTrue(problem(listOf(condition), """{"condition": {"left": {"variable": "x", "value": "value"}, "op": "between", "right": [{"constant": 1}]}}"""))
-    }
-
-    @Test
-    fun aConditionPutOnTheEntry_needsNoLeftOfItsOwn() {
-        val nodes = listOf(
-            SettingNode.Group("entered", "entered", listOf(field("type", required = true))),
-            SettingNode.Condition("condition", "condition", "end", null, required = true, enteredField = "entered")
-        )
-        assertFalse(problem(nodes, """{"entered": {"type": "NUMERIC"}, "condition": {"op": ">", "right": {"constant": 5}}}"""))
-        // Without the entered value declared, its left is a term to write
-        assertTrue(problem(nodes, """{"condition": {"op": ">", "right": {"constant": 5}}}"""))
     }
 
     @Test

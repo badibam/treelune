@@ -111,8 +111,8 @@ data class EntryMeanings(
  * the tool type sets the whole state from it with [state]. What the app writes itself keeps the
  * state it gives.
  *
- * With no status at all, the tool type's entries are made by the tool alone (a goal's attempts,
- * a sequence's runs) and every other creation is refused, [refusal] saying what to do instead.
+ * With no status at all, the tool type's entries are made by the tool alone (a sequence's
+ * sessions) and every other creation is refused, [refusal] saying what to do instead.
  * Entries the tool alone makes may also have no status ([withStatus] false: a deck's reviews).
  *
  * @property statuses The statuses an entry may be created with, from outside the app's own work

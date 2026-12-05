@@ -6,7 +6,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * A goal's attempt lasts its duration as a delay on the calendar: a week from Monday 8:00 ends on
+ * A duration lasts as a delay on the calendar: a week from Monday 8:00 ends on
  * Monday 8:00, across a change of hour too, its days counted on the calendar and the rest in hours.
  */
 class CalendarDelayTest {

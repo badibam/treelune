@@ -22,8 +22,6 @@ class DemoDataTest {
     private val zone = ZoneId.of("Europe/Paris")
     private fun asset(name: String) = JSONObject(File("src/main/assets/demo/$name").readText(Charsets.UTF_8))
     private val hand = asset("entries.json")
-    private val goals = asset("structure.json").getJSONArray("tools").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
-        .associate { it.getString("id") to it.getJSONObject("config") }
 
     /** A Wednesday afternoon, a Monday at dawn and a Sunday night: the week's edges. */
     private val moments = listOf("2026-10-01T15:30", "2026-10-05T06:10", "2026-10-04T23:50")
@@ -70,7 +68,7 @@ class DemoDataTest {
         }
         collect(asset("structure.json"))
         collect(hand)
-        moments.forEach { now -> all(now).forEach(::collect); data(now).attempts(goals).forEach { collect(it.extra) } }
+        moments.forEach { now -> all(now).forEach(::collect) }
         for (language in listOf("texts-en.json", "texts-fr.json")) {
             val texts = asset(language)
             assertEquals(language, emptySet<String>(), used - texts.keys().asSequence().toSet())
@@ -121,19 +119,6 @@ class DemoDataTest {
     }
 
     @Test
-    fun `each goal has a week's attempt for twelve weeks, the current one open, last week's to validate`() {
-        // The weekly goals; the race's, launched once, is the demo's content test's
-        val attempts = data(moments[0]).attempts(goals).filter { it.toolId != "demo-course-race" }.groupBy { it.toolId }
-        assertEquals(setOf("demo-course-goal", "demo-italian-goal"), attempts.keys)
-        attempts.values.forEach { list ->
-            assertEquals(DemoData.WEEKS, list.size)
-            assertEquals("active", list.last().status)
-            assertEquals("to_validate", list[list.size - 2].status)
-            assertTrue(list.dropLast(2).all { it.validate })
-        }
-    }
-
-    @Test
     fun `the calendar has appointments past and to come, a whole-day one, its series' past with one cancelled and one removed`() {
         for (now in moments) {
             val events = data(now).entries().getValue("demo-work-agenda")
@@ -171,19 +156,10 @@ class DemoDataTest {
     }
 
     @Test
-    fun `with weeks starting on Sunday, the goals' attempts keep their Monday, the current one begun, nothing else ahead`() {
+    fun `with weeks starting on Sunday, nothing but due dates and appointments is dated ahead`() {
         // A Sunday afternoon, the week's first day; a Monday just past midnight, still Sunday for the app
         for (now in listOf(at("2026-10-04T15:30"), at("2026-10-05T00:30"))) {
-            val data = data(now, weekStart = "sunday")
-            val attempts = data.attempts(goals).filter { it.toolId != "demo-course-race" }
-            attempts.forEach { attempt ->
-                val start = java.time.Instant.ofEpochMilli(attempt.start).atZone(zone)
-                assertEquals(DayOfWeek.MONDAY, start.dayOfWeek)
-                assertEquals(0, start.hour)
-                assertTrue(attempt.start <= now)
-            }
-            attempts.filter { it.status == "active" }.forEach { assertTrue(now - it.start < 7 * 24 * 3_600_000L) }
-            data.entries().filterKeys { it != "demo-work-agenda" }.values.flatten()
+            data(now, weekStart = "sunday").entries().filterKeys { it != "demo-work-agenda" }.values.flatten()
                 .forEach { e -> if (e.has("timestamp")) assertTrue(e.toString(), e.getLong("timestamp") <= now) }
         }
     }

@@ -160,7 +160,7 @@ object ConditionTriggers {
             val reader = TermReader(context)
             val sides = (listOf(read.left) + read.right).map { side ->
                 when (side) {
-                    is Condition.Side.Of -> reader.read(side.term, at, null)
+                    is Condition.Side.Of -> reader.read(side.term, at)
                     is Condition.Side.Field -> throw IllegalArgumentException(s.shared("trigger_error_condition_field"))
                 }
             }

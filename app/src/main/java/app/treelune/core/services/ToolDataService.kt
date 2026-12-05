@@ -372,7 +372,7 @@ class ToolDataService(private val context: Context) : ExecutableService {
         val existingEntity = dao.getById(entryId)
             ?: return OperationResult.error(s.shared("service_error_entry_not_found").format(entryId))
         ToolTypeManager.getToolType(existingEntity.tooltype)?.let { type ->
-            (type.refuseChange(existingEntity, context) ?: type.refuseUpdate(existingEntity, context))?.let { return OperationResult.error(it) }
+            type.refuseUpdate(existingEntity, context)?.let { return OperationResult.error(it) }
         }
 
         val target = when (val loaded = batch?.targetOf(existingEntity.toolInstanceId) ?: loadWriteTarget(existingEntity.toolInstanceId)) {
@@ -490,7 +490,7 @@ class ToolDataService(private val context: Context) : ExecutableService {
         val entity = dao.getById(entryId)
             ?: return OperationResult.error(s.shared("service_error_entry_not_found").format(entryId))
         ToolTypeManager.getToolType(entity.tooltype)?.let { type ->
-            (type.refuseChange(entity, context) ?: type.refuseDelete(entity, { dao.getByToolInstance(entity.toolInstanceId) }, context))?.let { return OperationResult.error(it) }
+            type.refuseDelete(entity, { dao.getByToolInstance(entity.toolInstanceId) }, context)?.let { return OperationResult.error(it) }
         }
         // What designates it named before it goes, to anyone but a person (Dependents)
         Dependents.refusal(entity.name ?: entryId, params.optBoolean(Dependents.CONFIRM, false), s) { Dependents.of(context, Dependents.Target.Entry(entryId)) }
@@ -1085,7 +1085,7 @@ class ToolDataService(private val context: Context) : ExecutableService {
     ): OperationResult {
         getToolDataDao().getById(updated.id)?.let { before ->
             ToolTypeManager.getToolType(before.tooltype)?.let { type ->
-                (type.refuseChange(before, context) ?: type.refuseUpdate(before, context))?.let { return OperationResult.error(it) }
+                type.refuseUpdate(before, context)?.let { return OperationResult.error(it) }
             }
         }
         validateEntry(target, updated.name, updated.timestamp, updated.data, updated.extra, updated.state)

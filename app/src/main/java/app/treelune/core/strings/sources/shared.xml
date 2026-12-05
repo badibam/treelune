@@ -223,7 +223,6 @@
     <string name="condition_error_side">The condition of %1$s has a side that does not read: %2$s. A side is {\"field\": …}, {\"constant\": …}, {\"variable\": …} or {\"reading\": …}.</string>
     <string name="condition_error_op">The condition of %1$s has an unknown operator: %2$s.</string>
     <string name="condition_error_combination">The condition of %1$s combines badly: {"all": […]} or {"any": […]} alone, with at least one part, each a comparison or a combination.</string>
-    <string name="condition_error_not_combined">The condition of %1$s compares one value: it combines none (all, any).</string>
     <string name="condition_join">Holds when</string>
     <string name="condition_join_all">All are true</string>
     <string name="condition_join_any">At least one is true</string>
@@ -243,7 +242,6 @@
     <string name="condition_error_row_written">The condition of %1$s compares columns of the row or written values: a variable is read as a column of a grid.</string>
     <string name="condition_error_per_entry">The condition of %1$s reads a formula per entry, which only a variable reads.</string>
     <string name="condition_schema_description">A condition judged once: {\"left\": side, \"op\": ..., \"right\": side}, each side a term, {\"constant\": ...}, {\"variable\": \"id\"} or {\"reading\": {\"selection\", \"field\"?, \"reduction\", \"group\"?}}; right is a pair of sides for between, absent for absent and present. A constant is a value of the other side\'s type, a date or a duration as everywhere (Part E), never in milliseconds. Several combine: {\"all\": [conditions]} holds when each does, {\"any\": [conditions]} when one does, nestable.</string>
-    <string name="condition_schema_entered_description">A condition on the value entered in each attempt: {\"op\": ..., \"right\": side}; the app writes left, the entered field. A side is {\"constant\": ...}, {\"variable\": \"id\"} or {\"reading\": ...}; right is a pair for between, absent for absent and present. A constant is a value of the entered field\'s type, a date or a duration as everywhere (Part E), never in milliseconds.</string>
     <string name="condition_schema_row_description">A condition on each row drawn: {\"left\": side, \"op\": ..., \"right\": side}, each side a column of the row, {\"field\": \"kcal\"}, or a written value, {\"constant\": ...}, of the type of the column on the other side, a date or a duration as everywhere (Part E), never in milliseconds; right is a pair of sides for between, absent for absent and present. Several combine: {\"all\": [conditions]} holds when each does, {\"any\": [conditions]} when one does, nestable.</string>
     <string name="term_schema_description">A term, one key among: %1$s.</string>
     <string name="term_schema_constant">{\"constant\": ...}, a written value, a date or a duration as everywhere (Part E)</string>
@@ -1889,7 +1887,7 @@
     <string name="variable_value_now_of">%1$s now: %2$s</string>
     <string name="variable_series">One value per</string>
     <string name="variable_series_none">— (its value now only)</string>
-    <string name="variable_series_hint">Read as a tool with one entry per %1$s, computed at its end: a goal, a chart, a condition can count or average them. Its terms must be placed relative to the instant read (“from the start of the day to now”), or the past days are wrong.</string>
+    <string name="variable_series_hint">Read as a tool with one entry per %1$s, computed at its end: a path, a chart, a condition can count or average them. Its terms must be placed relative to the instant read (“from the start of the day to now”), or the past days are wrong.</string>
     <string name="variable_value">Value</string>
     <string name="variable_kind">Kind</string>
     <string name="variable_kind_formula">Formula</string>
@@ -2250,7 +2248,7 @@
     <string name="about_site_url">https://treelune.app/</string>
     <string name="about_source">The source code</string>
     <string name="background_restricted_title">The app may be stopped in the background</string>
-    <string name="background_restricted_text">Android may stop Treelune while it is closed. Then what is planned may not go: scheduled routines, messages, lists\' due dates, questionnaires\' and sessions\' invitations, goals\' ends of period. Allow it to run in the background to be sure.</string>
+    <string name="background_restricted_text">Android may stop Treelune while it is closed. Then what is planned may not go: scheduled routines, messages, lists\' due dates, questionnaires\' and sessions\' invitations, paths\' scheduled runs. Allow it to run in the background to be sure.</string>
     <string name="background_restricted_open">Allow in the background</string>
     <string name="background_restricted_later">Later</string>
     <string name="routine_message_empty">Write the message the AI receives at each run</string>
@@ -2555,7 +2553,6 @@
     <string name="demo_phase_zones">Zones</string>
     <string name="demo_phase_tools">Tools: %1$s / %2$s</string>
     <string name="demo_phase_entries">Entries: %1$s / %2$s</string>
-    <string name="demo_phase_goals">Goals</string>
     <string name="demo_phase_routines">Routines</string>
     <string name="demo_error_refused">The demo could not be built: %1$s</string>
     <string name="service_error_id_not_given">An id is made by the app, it cannot be given: %1$s</string>
@@ -3408,7 +3405,7 @@
     <string name="piece_task_usage">Steps written in advance that the app carries out alone, without an AI, always the same and free: call an API, create or change an entry, carry out a tool\'s operation, run a routine. It starts by hand, on a schedule, or on a trigger (an entry written, an event emitted, a condition become true), and may emit an event when it ends.</string>
     <string name="piece_task_screen">- {play} Runs it now\n- {eye} Its page: its runs, what each step gave, and whether its conditions are true\n- A notification when it ends, if its config asks for it</string>
     <string name="piece_variable_name">Variable</string>
-    <string name="piece_variable_usage">A named value, fixed or computed by a formula from readings of entries and other variables, read anywhere: a chart, a goal, a condition, another variable, the AI.</string>
+    <string name="piece_variable_usage">A named value, fixed or computed by a formula from readings of entries and other variables, read anywhere: a chart, a path, a condition, another variable, the AI.</string>
     <string name="piece_variable_screen">- Its tile in its zone\'s section shows its current value, beside its label or under it\n- A touch opens it: its value now and its definition</string>
     <string name="piece_alert_name">Alert on a condition</string>
     <string name="piece_alert_usage">A condition on a value (“the last weight > 75”, “the week\'s hours > 45”) that starts something when it becomes true. The simplest alert is a Task without steps whose trigger is the condition and which notifies when it ends: nothing more to build.</string>

@@ -276,7 +276,7 @@ interface ToolTypeContract {
 
     /**
      * [config] completed with what only this tool type writes, on every create and update of an
-     * instance, before it is checked: a goal gives each new criterion its key, fixed from then on.
+     * instance, before it is checked: a Session gives each new program its id, fixed from then on.
      *
      * @param previous The config as stored, null on a create
      */
@@ -302,16 +302,9 @@ interface ToolTypeContract {
     suspend fun countWaiting(tool: app.treelune.core.database.entities.ToolInstance, context: Context): Int? = null
 
     /**
-     * Why [entry] may not be changed or deleted by an ordinary write, or null when it may: a
-     * goal's validated attempt changes only by its own operation, reopening it. ToolDataService
-     * asks it before every update and delete, whoever the caller.
-     */
-    fun refuseChange(entry: ToolDataEntity, context: Context): String? = null
-
-    /**
      * Why [entry] may not be changed by an ordinary write, though it may be deleted, or null when
      * it may: a deck's review, written once, whose deletion undoes it. ToolDataService asks it
-     * before every update, after refuseChange.
+     * before every update.
      */
     fun refuseUpdate(entry: ToolDataEntity, context: Context): String? = null
 
@@ -326,7 +319,7 @@ interface ToolTypeContract {
      * Why [entry] may not be deleted by an ordinary write, though it may change, or null when it
      * may: a calendar's occurrence of a series is removed by its own operation, a deletion making
      * the series give it again; a review of a deck goes only while it is its card's last. ToolDataService
-     * asks it before every delete, after refuseChange.
+     * asks it before every delete.
      *
      * @param entries Every entry of the tool instance, [entry] included, read only when called
      */
@@ -334,10 +327,10 @@ interface ToolTypeContract {
 
     /**
      * Whether [entry] keeps the values it was judged or made with when the config changes
-     * (docs/DATA.md, « Config change »): a change of config leaves it as it is. By default, an entry
-     * no ordinary write may change; a goal's reopened attempt too, which keeps its copy.
+     * (docs/DATA.md, « Config change »): a change of config leaves it as it is. A Path's run done, which
+     * keeps its copy of the config. None by default.
      */
-    fun keepsItsPast(entry: ToolDataEntity, context: Context): Boolean = refuseChange(entry, context) != null
+    fun keepsItsPast(entry: ToolDataEntity, context: Context): Boolean = false
 
     /**
      * Whether a tool of this type keeps entries of its own. One that shows others' (a chart) has
@@ -399,22 +392,6 @@ interface ToolTypeContract {
      * it on every update, with the effect on the entries.
      */
     suspend fun configConsequences(toolId: String, before: JSONObject, after: JSONObject, context: Context): List<String> = emptyList()
-
-    /**
-     * Why [after] may not replace [before], or null when it may, for a change [byAPerson] or not:
-     * a setting that closes something to the AI, which only a person opens again (a goal's
-     * validation closed to the AI). ToolInstanceService asks it on every update, once the config
-     * is complete.
-     */
-    fun refuseConfigChange(before: JSONObject, after: JSONObject, byAPerson: Boolean, context: Context): String? = null
-
-    /**
-     * [after] with what [before] closes to the AI and [after] leaves out kept as it was: a config
-     * written whole by a caller that is not a person, which left the setting out without meaning
-     * to open it (a goal's validation, its entered criteria). ToolInstanceService asks it on every
-     * update that is not a person's, before refuseConfigChange.
-     */
-    fun keepClosedToAi(before: JSONObject, after: JSONObject): JSONObject = after
 
     /**
      * Get scheduler instance for this tool type.

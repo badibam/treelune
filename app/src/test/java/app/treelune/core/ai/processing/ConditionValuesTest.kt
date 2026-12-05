@@ -33,8 +33,7 @@ class ConditionValuesTest {
     private val nodes = listOf(
         SettingNode.ListOf("criteria", "Criteria", SettingNode.Item.Of(listOf(
             SettingNode.Field(field("name", FieldType.TEXT)),
-            SettingNode.Group("field", "Field", emptyList()),
-            SettingNode.Condition("condition", "Condition", reference = "", emptyPeriod = null, enteredField = "field")
+            SettingNode.Condition("condition", "Condition", reference = "", emptyPeriod = null)
         )), summary = listOf("name")),
         SettingNode.Selection("selection", "Selection", reference = "")
     )
@@ -42,10 +41,9 @@ class ConditionValuesTest {
     private fun stored(config: JSONObject) = runBlocking { ConditionValues(sources, ZoneId.of("Europe/Paris")) { it }.toStored(nodes, config) }
 
     private val sleepAverage = JSONObject("""{"reading": {"selection": {"target": {"kind": "TOOL_INSTANCE", "id": "sleep"}}, "field": "data.duration", "reduction": "AVERAGE"}}""")
-    private fun criterion(left: JSONObject, right: Any, entered: JSONObject? = null) = JSONObject().put("criteria", JSONArray().put(JSONObject()
+    private fun criterion(left: JSONObject, right: Any) = JSONObject().put("criteria", JSONArray().put(JSONObject()
         .put("name", "Sleep")
-        .put("condition", JSONObject().put("left", left).put("op", ">=").put("right", JSONObject().put("constant", right)))
-        .apply { entered?.let { put("field", it) } }))
+        .put("condition", JSONObject().put("left", left).put("op", ">=").put("right", JSONObject().put("constant", right)))))
     private fun rightOf(config: JSONObject) = config.getJSONArray("criteria").getJSONObject(0).getJSONObject("condition").getJSONObject("right").get("constant")
     private fun filter(tool: String, path: String, op: String, right: Any) = JSONObject().put("selection", JSONObject()
         .put("target", JSONObject().put("kind", "TOOL_INSTANCE").put("id", tool))
@@ -55,8 +53,6 @@ class ConditionValuesTest {
     @Test
     fun aDurationFromTheAi_isStoredInMilliseconds_byTheTypeItFaces() {
         assertEquals(25_200_000L, (rightOf(stored(criterion(sleepAverage, "PT7H"))) as Number).toLong())
-        // The value entered in each attempt stands on the left
-        assertEquals(28_800_000L, (rightOf(stored(criterion(JSONObject().put("field", "data.c_sleep"), "PT8H", JSONObject().put("type", "DURATION")))) as Number).toLong())
     }
 
     @Test

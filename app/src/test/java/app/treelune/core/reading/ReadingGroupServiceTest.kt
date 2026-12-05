@@ -22,8 +22,7 @@ import java.time.LocalDateTime
 
 /**
  * A grouped reading as the app reads it (readings.read, TermReader): grouped by day, it needs
- * the start of its period, which one without a period of its own takes from its context (a
- * goal's attempt); the right side of its keep, a variable, is read and compared with each group.
+ * the start of its period; the right side of its keep, a variable, is read and compared with each group.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -55,7 +54,9 @@ class ReadingGroupServiceTest {
         .put("field", "data.value").put("reduction", "SUM")
         .put("group", JSONObject().put("field", "timestamp").put("unit", "DAY").put("reduction", "COUNT").apply { keep?.let { put("keep", it) } })), "t") { it }
 
-    private suspend fun read(term: Term, period: EntryPeriod?) = TermReader(context).read(term, noon(16) + 3_600_000, period)
+    /** [term] read on the 16th, over [period] when one is given. */
+    private suspend fun read(term: Term, period: EntryPeriod?) = TermReader(context).read(
+        if (period == null) term else (term as Term.Reading).let { it.copy(selection = it.selection.copy(period = period)) }, noon(16) + 3_600_000)
 
     @Test
     fun `grouped by day, a reading without the start of its period is refused, saying so`() = runBlocking {
@@ -67,12 +68,12 @@ class ReadingGroupServiceTest {
     }
 
     @Test
-    fun `a reading without a period of its own reads its context's, a goal's attempt, grouped by day`() = runBlocking {
+    fun `a reading over three days, grouped by day, counts the days, an empty one included`() = runBlocking {
         val (_, tool) = cups()
         // From the 14th at noon to the 16th: three days, the 15th empty
-        val attempt = EntryPeriod(TimePoint.Fixed(noon(14)), TimePoint.Fixed(noon(16) + 3_600_000))
-        assertEquals(3, ((read(perDay(tool, null), attempt) as TermReader.Read.Value).value as Number).toInt())
-        assertEquals(2, ((read(perDay(tool, JSONObject().put("op", ">=").put("right", JSONObject().put("constant", 1))), attempt) as TermReader.Read.Value).value as Number).toInt())
+        val days = EntryPeriod(TimePoint.Fixed(noon(14)), TimePoint.Fixed(noon(16) + 3_600_000))
+        assertEquals(3, ((read(perDay(tool, null), days) as TermReader.Read.Value).value as Number).toInt())
+        assertEquals(2, ((read(perDay(tool, JSONObject().put("op", ">=").put("right", JSONObject().put("constant", 1))), days) as TermReader.Read.Value).value as Number).toInt())
     }
 
     @Test
@@ -83,10 +84,10 @@ class ReadingGroupServiceTest {
             "definition" to mapOf("values" to listOf(mapOf("key" to "value", "constant" to 2, "field" to mapOf("type" to "NUMERIC"))))
         ))
         assertTrue(variable.error, variable.isSuccess)
-        val attempt = EntryPeriod(TimePoint.Fixed(noon(14)), TimePoint.Fixed(noon(16) + 3_600_000))
+        val days = EntryPeriod(TimePoint.Fixed(noon(14)), TimePoint.Fixed(noon(16) + 3_600_000))
         // The days at most 2 cups: the 15th (none) and the 16th (one), not the 14th (three)
         val keep = JSONObject().put("op", "<=").put("right", JSONObject().put("variable", variable.data!!["variable_id"]).put("value", "value"))
-        assertEquals(2, ((read(perDay(tool, keep), attempt) as TermReader.Read.Value).value as Number).toInt())
+        assertEquals(2, ((read(perDay(tool, keep), days) as TermReader.Read.Value).value as Number).toInt())
     }
 
     @Test

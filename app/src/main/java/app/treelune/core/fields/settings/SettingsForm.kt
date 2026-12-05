@@ -519,12 +519,8 @@ private fun brickPhrases(nodes: List<SettingNode>, config: JSONObject, context: 
         when (node) {
             is SettingNode.Term -> config.optJSONObject(node.name)?.let { node.label to it }
             is SettingNode.Selection -> config.optJSONObject(node.name)?.let { node.label to JSONObject().put("selection", it) }
-            // Put on the entry, its left is the value entered there, named by the setting declaring
-            // it; one judged once is its phrase (ConditionPhraseLine)
-            is SettingNode.Condition -> if (!node.onRow) null else config.optJSONObject(node.name)?.let { condition ->
-                node.label to JSONObject().put("condition", condition)
-                    .put("entered", node.enteredField?.takeIf { config.optJSONObject(it) != null }?.let { nodes.labelOf(it) } ?: "")
-            }
+            // Put on each row; one judged once is its phrase (ConditionPhraseLine)
+            is SettingNode.Condition -> if (!node.onRow) null else config.optJSONObject(node.name)?.let { node.label to JSONObject().put("condition", it) }
             else -> null
         }
     }
@@ -829,7 +825,7 @@ private fun NodeForm(
         is SettingNode.Condition -> if (node.onRow) {
             val fields = rowFields()
             if (fields == null) UI.LoadingIndicator()
-            else app.treelune.core.ui.selectors.CombinedConditionSetting(node.label, config.optJSONObject(node.name), node.combines, { set(node.name, it) },
+            else app.treelune.core.ui.selectors.CombinedConditionSetting(node.label, config.optJSONObject(node.name), { set(node.name, it) },
                 Strings.`for`(context = context)) { label, part, onPart ->
                 app.treelune.core.ui.selectors.RowConditionSetting(
                     label = label,
@@ -840,19 +836,13 @@ private fun NodeForm(
                 )
             }
         } else WithSelf {
-            // Its left side is the value entered beside it once that value has a type
-            val entered = node.enteredField?.let { config.optJSONObject(it) }?.let { declared ->
-                app.treelune.core.fields.FieldType.entries.firstOrNull { it.name == declared.optString("type") }?.let { type ->
-                    app.treelune.core.fields.FieldDefinition(node.name, node.label, null, type, false, declared.optJSONObject("config")?.toFieldConfig())
-                }
-            }
             val self = rememberSelfKeys()
-            app.treelune.core.ui.selectors.CombinedConditionSetting(node.label, config.optJSONObject(node.name), node.combines, { set(node.name, it) },
+            app.treelune.core.ui.selectors.CombinedConditionSetting(node.label, config.optJSONObject(node.name), { set(node.name, it) },
                 Strings.`for`(context = context)) { label, part, onPart ->
                 app.treelune.core.ui.selectors.ConditionSetting(
                     label = label,
                     condition = part,
-                    entered = entered,
+                    entered = null,
                     onChange = onPart,
                     s = Strings.`for`(context = context),
                     where = app.treelune.core.ui.selectors.ReadingContext(node.reference, node.emptyPeriod, perEntry = false, self = self)

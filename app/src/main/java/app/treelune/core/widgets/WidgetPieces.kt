@@ -86,7 +86,7 @@ object WidgetPieces {
                 counted -> Second.Count(waiting[tile.id] ?: 0)
                 tile is SectionTile.Readout -> app.treelune.core.readouts.ui.readoutShown(tile.id, context).let { Second.Value(it.core, it.color) }
                 tile is SectionTile.Variable -> Second.Value(app.treelune.core.ui.variables.variableValues(tile.variable, context).firstOrNull()?.text.orEmpty(), null)
-                // A state (a Goal's verdict) is computed by its tile alone: the icon shows alone
+                // Anything else: the icon shows alone
                 else -> null
             }
         }

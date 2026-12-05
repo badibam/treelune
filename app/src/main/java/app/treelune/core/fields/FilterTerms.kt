@@ -54,7 +54,7 @@ object FilterTerms {
                 } catch (e: IllegalArgumentException) {
                     throw IllegalStateException(e.message)
                 }
-                when (val read = reader.read(term, at, null)) {
+                when (val read = reader.read(term, at)) {
                     is TermReader.Read.Value -> put(JSONObject(filter.toString()).put(Conditions.RIGHT, JSONObject().put(Conditions.CONSTANT,
                         read.value?.let { JSONObject.wrap(it) } ?: throw IllegalStateException(text("filter_term_no_value").format(path)))))
                     is TermReader.Read.Failed -> throw IllegalStateException(text("filter_term_unread").format(path, read.message))

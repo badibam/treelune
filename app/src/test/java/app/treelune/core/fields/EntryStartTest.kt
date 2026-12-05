@@ -17,7 +17,7 @@ import org.junit.Test
 class EntryStartTest {
 
     private val now = 1_791_455_460_000L
-    private val goal = EntryStart(emptyList(), refusal = "opened by the goal")
+    private val byTheTool = EntryStart(emptyList(), refusal = "opened by the tool")
 
     private fun state(json: String) = JSONObject(json)
 
@@ -92,10 +92,10 @@ class EntryStartTest {
 
     @Test
     fun aToolThatMakesItsEntriesItself_refusesEveryOtherCreation_butItsOwn() {
-        val refused = EntryStart.decide(goal, state("""{ "status": "active" }"""), byTheApp = false, now)
+        val refused = EntryStart.decide(byTheTool, state("""{ "status": "active" }"""), byTheApp = false, now)
 
-        assertEquals("opened by the goal", (refused as EntryStart.Decision.NoStatus).start.refusal)
-        assertEquals("active", written(EntryStart.decide(goal, state("""{ "status": "active" }"""), byTheApp = true, now))?.getString("status"))
+        assertEquals("opened by the tool", (refused as EntryStart.Decision.NoStatus).start.refusal)
+        assertEquals("active", written(EntryStart.decide(byTheTool, state("""{ "status": "active" }"""), byTheApp = true, now))?.getString("status"))
     }
 
     /** A message marked sent by hand would say something happened that did not. */
@@ -128,7 +128,7 @@ class EntryStartTest {
         assertFalse(messages.getJSONObject("properties").getJSONObject("status").optBoolean("system_managed"))
         assertTrue(messages.getJSONObject("properties").getJSONObject("triggered_by").optBoolean("system_managed"))
 
-        assertTrue(stateSchema(goal).optBoolean("system_managed"))
+        assertTrue(stateSchema(byTheTool).optBoolean("system_managed"))
         assertTrue(stateSchema(null).optBoolean("system_managed"))
     }
 }

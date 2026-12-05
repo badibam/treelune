@@ -239,24 +239,22 @@ private fun RowSide(side: JSONObject, field: FieldDefinition, others: Map<String
  * nested deeper (the AI's, or the JSON's) is said, not drawn: the screen joins one list one way
  * (TODO, « Une Condition imbriquée à l'écran »).
  *
- * @param combines Whether it may combine: one comparison alone otherwise (SettingNode.Condition.combines)
  * @param comparison Draws one comparison, its stored form null while none is set
  */
 @Composable
 fun CombinedConditionSetting(
     label: String,
     condition: JSONObject?,
-    combines: Boolean,
     onChange: (JSONObject) -> Unit,
     s: StringsContext,
     comparison: @Composable (label: String, part: JSONObject?, onPart: (JSONObject) -> Unit) -> Unit
 ) {
     val current = condition ?: JSONObject()
     val parts = Conditions.parts(current)
-    if (!combines || parts == null && !Conditions.isCombined(current)) {
+    if (parts == null && !Conditions.isCombined(current)) {
         Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
             comparison(label, condition, onChange)
-            if (combines && condition != null) UI.Button(type = app.treelune.core.ui.ButtonType.DEFAULT, onClick = {
+            if (condition != null) UI.Button(type = app.treelune.core.ui.ButtonType.DEFAULT, onClick = {
                 onChange(JSONObject().put(Conditions.ALL, JSONArray().put(JSONObject(current.toString())).put(JSONObject())))
             }) { UI.Text(text = s.shared("condition_add"), type = TextType.BODY) }
         }

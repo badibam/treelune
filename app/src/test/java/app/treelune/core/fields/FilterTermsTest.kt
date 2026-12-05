@@ -68,7 +68,7 @@ class FilterTermsTest {
                 JSONObject().put("selection", JSONObject().put("target", JSONObject().put("kind", "TOOL_INSTANCE").put("id", meals.tool))
                     .put("filters", JsonUtils.toJSONArray(overGoal(meals)))).put("reduction", "COUNT")))))))
         assertTrue(over.error, over.isSuccess)
-        val read = TermReader(context).read(Term.Variable(over.data!!["variable_id"] as String, "value"), System.currentTimeMillis(), null)
+        val read = TermReader(context).read(Term.Variable(over.data!!["variable_id"] as String, "value"), System.currentTimeMillis())
         assertEquals(2, ((read as TermReader.Read.Value).value as Number).toInt())
     }
 

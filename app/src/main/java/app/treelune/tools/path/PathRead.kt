@@ -98,7 +98,7 @@ class PathRead private constructor(
     suspend fun rules(): PathRules {
         val reader = TermReader(context)
         val read = kotlin.coroutines.coroutineContext[ReadingScope]?.terms ?: mutableMapOf()
-        return PathRules(toolId, { term, at -> read.getOrPut(term.toJson().toString() to at) { reader.read(term, at, null) } }, { TimeResolver.at(it) }, { s.shared(it) }, { s.tool(it) })
+        return PathRules(toolId, { term, at -> read.getOrPut(term.toJson().toString() to at) { reader.read(term, at) } }, { TimeResolver.at(it) }, { s.shared(it) }, { s.tool(it) })
     }
 
     /**

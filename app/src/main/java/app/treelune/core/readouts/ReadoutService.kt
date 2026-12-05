@@ -318,7 +318,7 @@ class ReadoutService(private val context: Context) : ExecutableService {
         val reader = TermReader(context)
         val shown = ReadoutComputed.of(JSONObject(readout.settingsJson), at, readout.name, context) { json, name ->
             val term = Term.fromJson(json, name) { s.shared(it) }
-            when (val got = reader.read(term, at, null)) {
+            when (val got = reader.read(term, at)) {
                 is TermReader.Read.Value -> TermReader.Read.Value(got.value, got.field ?: ReadoutRows.constantField(term, name))
                 is TermReader.Read.Failed -> got
             }

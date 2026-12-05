@@ -4,7 +4,6 @@ import android.content.Context
 import app.treelune.core.coordinator.CancellationToken
 import app.treelune.core.coordinator.LongOperation
 import app.treelune.core.coordinator.Coordinator
-import app.treelune.core.coordinator.Origin
 import app.treelune.core.coordinator.Source
 import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.database.AppDatabase
@@ -17,9 +16,6 @@ import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.JsonUtils
 import app.treelune.core.utils.LogManager
 import androidx.room.useWriterConnection
-import app.treelune.tools.goal.GoalDefinition
-import app.treelune.tools.goal.GoalToolType
-import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -78,7 +74,7 @@ class DemoService(private val context: Context) : ExecutableService {
             app.treelune.core.grid.HomeGroups(::run).add(listOf(content.group))
             build(content, data)
             wire(content)
-            fill(texts, data, content)
+            fill(texts, data)
             tasks(content)
             automate(content)
             LogManager.service("Demo installed: ${content.identities.size} identities, ${content.zones.size} zones, ${content.tools.size} tools, ${content.variables.size} variables", "INFO")
@@ -93,7 +89,7 @@ class DemoService(private val context: Context) : ExecutableService {
 
     /**
      * The identities, which the zones and the routines name, each created then written; the zones, placed; the tools that read no variable; the variables, which read those tools;
-     * the tools that read a variable (a goal, a chart); then every tool and variable placed, section by section.
+     * the tools that read a variable (a chart); then every tool and variable placed, section by section.
      * A tool's moments are put in [data]'s weeks.
      */
     private suspend fun build(content: DemoContent, data: DemoData) {
@@ -170,12 +166,8 @@ class DemoService(private val context: Context) : ExecutableService {
         }
     }
 
-    /**
-     * The entries, afloat now: each tool's written in one batch, as the app; then the goals'
-     * attempts, opened with their copy of the goal as the scheduler opens them, and those before
-     * last week validated as the user validates them, judged on the demo's own entries.
-     */
-    private suspend fun fill(texts: JSONObject, data: DemoData, content: DemoContent) {
+    /** The entries, afloat now: each tool's written in one batch, as the app. */
+    private suspend fun fill(texts: JSONObject, data: DemoData) {
         val all = data.entries()
         val total = all.values.sumOf { it.size }
         var written = 0
@@ -188,27 +180,6 @@ class DemoService(private val context: Context) : ExecutableService {
                 .put("entries", JSONArray(entries.map { kept(DemoContent.pictured(DemoContent.resolve(it, texts), ::prepareImage) as JSONObject) })))
             val failed = (batch["failed_count"] as? Number)?.toInt() ?: 0
             if (failed > 0) throw Refused("tool_data.batch_create $tool: $failed refused, ${batch["refusals"]}")
-        }
-        LongOperation.at(s.shared("demo_phase_goals"))
-        for (attempt in data.attempts(content.tools.associate { it.getString("id") to it.getJSONObject("config") })) {
-            @Suppress("UNCHECKED_CAST")
-            val tool = run("tools.get", JSONObject().put("tool_instance_id", attempt.toolId))["tool_instance"] as Map<String, Any?>
-            @Suppress("UNCHECKED_CAST")
-            val config = JsonUtils.toJSONObject(tool["config"] as Map<String, Any?>)
-            val id = "demo-e-attempt-${attempt.toolId}-${attempt.start}"
-            run("tool_data.create", JSONObject()
-                .put("id", id)
-                .put("tool_instance_id", attempt.toolId)
-                .put("name", config.getString("name"))
-                .put("timestamp", attempt.start)
-                .put("data", JSONObject(attempt.entered.toString()).put(GoalToolType.DEFINITION, GoalDefinition.copyOf(config).toString()))
-                .apply { if (attempt.extra.length() > 0) put("extra", DemoContent.resolve(attempt.extra, texts)) }
-                .put("state", JSONObject().put(GoalToolType.STATUS, attempt.status).put(GoalToolType.PERIOD_END, attempt.end)))
-            // Validated by the user, as Camille would: a goal's validation is a person's or the AI's
-            if (attempt.validate) withContext(Origin(Source.USER, byTheApp = true)) {
-                val validated = coordinator.processUserAction("goal.validate", mapOf("id" to id))
-                if (!validated.isSuccess) throw Refused("goal.validate $id: ${validated.error}")
-            }
         }
     }
 

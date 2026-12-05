@@ -206,14 +206,9 @@ sealed class SettingNode {
      *
      * @property reference The name of the instant it is judged at, which its relative dates resolve against
      * @property emptyPeriod What a reading without a period of its own reads there
-     * @property enteredField The name of the setting beside it that declares a value entered in
-     *   each entry (FieldTypeSettings.valueNodes): when it is set, the condition is put on that
-     *   entry, its left side the entry's field, which whoever owns the key writes
      * @property onRow Put on each row the config describes where it stands, not judged once: its
      *   sides are fields of the row (RowFields) or written values, `{"field": "kcal"}` and
      *   `{"constant": 2100}`; [reference] and [emptyPeriod] then say nothing
-     * @property combines Whether it may combine comparisons (`all`, `any`, Conditions): not where
-     *   what judges it shows the one comparison (a goal's criterion, its value against its threshold)
      */
     data class Condition(
         val name: String,
@@ -221,9 +216,7 @@ sealed class SettingNode {
         val reference: String,
         val emptyPeriod: String?,
         val required: Boolean = false,
-        val enteredField: String? = null,
-        val onRow: Boolean = false,
-        val combines: Boolean = true
+        val onRow: Boolean = false
     ) : SettingNode()
 
     /**

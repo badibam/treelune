@@ -23,7 +23,7 @@ enum class DurationUnit(val millis: Long) {
  * The units a DURATION field is written in, from its largest to its smallest, stored under
  * [KEY] in its config: « jours heures » writes 2 j 2 h and offers a box for each.
  *
- * Days are for a delay on the calendar (a goal's attempt, an event); hours for time spent (sleep,
+ * Days are for a delay on the calendar (a Path's window, an event); hours for time spent (sleep,
  * work), whose total reads wrong in days: 42 h of work in a week are not « 1 j 18 h ».
  */
 enum class DurationUnits(val largest: DurationUnit, val smallest: DurationUnit) {

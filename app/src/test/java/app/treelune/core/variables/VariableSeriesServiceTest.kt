@@ -18,7 +18,7 @@ import java.time.LocalDateTime
 /**
  * A variable's series read as a tool's entries (docs/design/variable-series.md): the night's
  * fast, the first meal of a day less the last of the day before, a value per day; the days it
- * reaches 16 hours counted by a filter, as a goal's criterion counts; a meal added afterwards
+ * reaches 16 hours counted by a filter, as a Path's rule counts them; a meal added afterwards
  * for a past day corrects its value, nothing being stored; a period without a start, a variable
  * without a series, a selection of one outside a reading are refused, saying so.
  */
@@ -151,29 +151,6 @@ class VariableSeriesServiceTest {
             "series" to mapOf("unit" to "DAY")
         )))
         assertFalse(changed.isSuccess)
-    }
-
-    @Test
-    fun `a goal's criterion counting the days of a series, filtered on its value, is saved`() = runBlocking {
-        val (meals, variable) = fast()
-        val zone = ok("tools.get", mapOf("tool_instance_id" to meals)).let { ((it["tool_instance"] as Map<*, *>)["zone_id"]) as String }
-        val goal = coordinator.processUserAction("tools.create", mapOf("zone_id" to zone, "tooltype" to "goal", "config" to mapOf(
-            "name" to "Week",
-            "criteria" to listOf(mapOf(
-                "key" to "c_fast", "name" to "Fast of 16 h",
-                "condition" to mapOf(
-                    "left" to mapOf("reading" to mapOf(
-                        "selection" to mapOf(
-                            "target" to mapOf("kind" to "VARIABLE", "id" to variable), "view" to "series",
-                            "filters" to listOf(mapOf("left" to mapOf("field" to "data.value"), "op" to ">=", "right" to mapOf("constant" to 16 * hour)))
-                        ),
-                        "reduction" to "COUNT"
-                    )),
-                    "op" to ">=", "right" to mapOf("constant" to 7)
-                )
-            ))
-        )))
-        assertTrue(goal.error, goal.isSuccess)
     }
 
     @Test

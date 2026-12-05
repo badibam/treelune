@@ -114,15 +114,6 @@ class AiReadOnlyTest {
         assertFalse(AI_READ_ONLY in names(question.nodes))
     }
 
-    /** A value declared apart, a goal's entered criterion, offers the box once its type is chosen. */
-    @Test
-    fun aValueDeclaredApartOffersTheBoxPerType() {
-        val variant = FieldTypeSettings.valueNodes(text, listOf(FieldType.BOOLEAN, FieldType.DURATION)).single() as SettingNode.Variant
-        variant.cases.forEach { (type, nodes) ->
-            assertTrue(type, nodes.any { (it as? SettingNode.Field)?.definition?.name == AI_READ_ONLY })
-        }
-    }
-
     /** What the AI reads of an entry marks the field, and an entry holding it is still a valid entry. */
     @Test
     fun theAiReadsTheMark() {

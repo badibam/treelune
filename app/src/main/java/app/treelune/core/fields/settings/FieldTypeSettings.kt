@@ -75,21 +75,6 @@ object FieldTypeSettings {
     private fun aiReadOnly(text: (String) -> String) = field(AI_READ_ONLY, "field_ai_read_only", FieldType.BOOLEAN, text,
         default = false, description = "field_ai_read_only_description")
 
-    /**
-     * A value declared apart from a tool's fields, `{"type", "config"}`: its type among [types],
-     * that type's settings, and whether the AI only reads it, once a type is chosen. A goal's
-     * entered criterion is one.
-     */
-    fun valueNodes(text: (String) -> String, types: List<FieldType>): List<SettingNode> = listOf(
-        SettingNode.Variant(
-            selector = field("type", "custom_fields_type", FieldType.CHOICE, text, required = true,
-                description = "field_type_schema_type_description",
-                config = choice(types.map { it.name }, types.associate { it.name to text("field_type_${it.name.lowercase()}_display_name") })),
-            cases = types.associate { type -> type.name to listOfNotNull(configGroup(type, text), aiReadOnly(text)) },
-            descriptions = typeMeanings(types, text)
-        )
-    )
-
     /** What a value of each of [types] is, by type: the options of a field's type. */
     private fun typeMeanings(types: List<FieldType>, text: (String) -> String): Map<String, String> =
         types.associate { it.name to text("field_type_${it.name.lowercase()}_description") }

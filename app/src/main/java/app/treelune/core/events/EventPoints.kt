@@ -15,7 +15,7 @@ import org.json.JSONObject
 
 /**
  * The places where the app tells the user something (docs/CORE.md, « Events »): an Agenda's
- * reminder, a List's due date passed, a Goal's attempt to validate, a Questionnaire's
+ * reminder, a List's due date passed, a Path's brick entering a state, a Questionnaire's
  * invitation, a Sequence's planned session, a Message sent. Each may also emit an event, chosen in
  * its config under `emit_event` (`{"kind": "EVENT", "id"}`), which carries nothing or the entry
  * concerned: one value, an entry of that very tool. The budget's alert threshold may too, an event

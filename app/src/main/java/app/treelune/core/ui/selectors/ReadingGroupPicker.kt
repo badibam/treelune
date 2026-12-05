@@ -114,7 +114,7 @@ fun ReadingGroupPicker(
 
 /**
  * The units of [period] read now: « 7 days, 4 to come », « 8 days, 2 cut short ». Nothing without
- * a start, which the context gives (a goal's attempt) or the reading is refused for.
+ * a start, which the reading is refused for.
  */
 @Composable
 private fun Span(period: EntryPeriod, unit: PeriodType, s: StringsContext) {
