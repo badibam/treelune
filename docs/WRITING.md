@@ -4,8 +4,9 @@ Every text the user reads follows these rules: the app's texts (`shared`, tools,
 
 ## The sentence
 
-- One sentence, one idea, with a real verb. Never a thing acting in someone's place: not "the routine keeps a message", nor "the message opens a conversation", but "a message is prepared once", "touch the bubble to start a conversation".
-- Say what is measured, over what, and from which threshold, in a whole sentence. No elliptic formula that leaves the reader to guess ("A practice that starts"), and no abstraction acting ("the sap holds the pale green"). « Premier niveau. Il est atteint quand, sur les 7 derniers jours, au moins 90 % de l'attendu a été fait. »
+- One sentence, one idea, with a real verb.
+- The subject of a verb is whoever really does the action: the user (touch, note, choose) or a program that really runs ("a Task creates an entry", "a notification arrives"). Never a notion, a measure or a piece of the setup made to act ("the sap holds the pale green", "the practice counts the breaks"), nor a thing doing what the user does ("the message opens a conversation", rather "touch the bubble to start a conversation"). Verbs of saying are the usual slip: say what the reader sees and what they learn from it, "when the sap is green, the week is held", not "the colour says the gap". A passive that hides an abstraction is the same slip: « j'ai fait au moins 90 % de ce que j'attends », not « 90 % de l'attendu a été fait ». Test each sentence: who does that, really?
+- Say what is measured, over what, and from which threshold, in a whole sentence. No elliptic formula that leaves the reader to guess ("A practice that starts"). « Premier niveau. Tu l'atteins quand, sur les 7 derniers jours, tu as fait au moins 90 % de ce que tu attends. »
 - No avalanche of you and your (in French tu, ton, ta, tes, or vous, votre, vos): an article is enough when it is clear who is meant ("a first zone", "the list"), and "one" or a passive turn lightens the sentence.
 - The why before the how: what it is for, then where to touch. A button is named in a sentence that says why to touch it.
 - A colon announces a list or an example, never half a sentence; no semicolon.
