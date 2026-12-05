@@ -121,4 +121,23 @@ class GraphLayoutTest {
         assertTrue("$a $b", a.bottom <= b.top)
         assertTrue("$b $c", kotlin.math.abs(b.top - c.top) < 0.5f && b.right <= c.left)
     }
+
+    @Test
+    fun `in a column, each part is as wide as the widest, a group's content centered, a circle kept at its size`() {
+        val placement = GraphLayout(LayoutOptions(maxWidth = 2000f)).place(LayoutGraph(
+            boxes = listOf(LayoutBox("a1", 100f, 30f), LayoutBox("a2", 100f, 30f), LayoutBox("a3", 100f, 30f),
+                LayoutBox("b1", 60f, 30f), LayoutBox("pause", 50f, 30f), LayoutBox("dot", 30f, 30f, stretches = false)),
+            groups = listOf(LayoutGroup("wide", 40f, 12f, listOf("a1", "a2", "a3")), LayoutGroup("narrow", 40f, 12f, listOf("b1"))),
+            stack = listOf("wide", "pause", "narrow", "dot")
+        ))
+        val wide = placement.groups.getValue("wide")
+        val narrow = placement.groups.getValue("narrow")
+        val pause = placement.boxes.getValue("pause")
+        val dot = placement.boxes.getValue("dot")
+        assertTrue("$wide $narrow", kotlin.math.abs(narrow.width - wide.width) < 0.5f && kotlin.math.abs(narrow.left - wide.left) < 0.5f)
+        assertTrue("$pause", kotlin.math.abs(pause.width - wide.width) < 0.5f)
+        val b1 = placement.boxes.getValue("b1")
+        assertTrue("$b1 in $narrow", kotlin.math.abs((b1.left + b1.right) / 2 - (narrow.left + narrow.right) / 2) < 1f)
+        assertTrue("$dot", kotlin.math.abs(dot.width - 30f) < 0.5f && kotlin.math.abs((dot.left + dot.right) / 2 - (wide.left + wide.right) / 2) < 1f)
+    }
 }

@@ -31,8 +31,10 @@ const val USUAL_PORT_SPAN = 0.7f
 /**
  * A box to place, measured by whoever draws it. [portSpan] is the share of its width, around its
  * middle, where lines may touch it: narrow for a shape whose top and bottom come to a point.
+ * [stretches] says whether it may be drawn wider than measured, as a part of a stack is (a
+ * rectangle may, a circle or a diamond would come out flattened).
  */
-data class LayoutBox(val id: String, val width: Float, val height: Float, val portSpan: Float = USUAL_PORT_SPAN)
+data class LayoutBox(val id: String, val width: Float, val height: Float, val portSpan: Float = USUAL_PORT_SPAN, val stretches: Boolean = true)
 
 /**
  * An arrow, from and to a box or a group, never between a group and what it holds. [look] says
@@ -257,6 +259,8 @@ private class Node(val id: String, val kind: Kind, var width: Float = 0f, var he
     val center get() = x + width / 2
     /** For a box, the share of its width around its middle where lines may touch it. */
     var portSpan = 1f
+    /** For a box, whether it may be drawn wider than measured (LayoutBox.stretches). */
+    var stretches = true
 
     /** The leftmost and rightmost places a line may touch it, off its corners. */
     fun portLow(corner: Float) = max(x + min(corner, width / 2), center - width * portSpan / 2)
@@ -363,7 +367,7 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
         fun fill(scope: Scope, boxIds: List<String>, groupIds: List<String>) {
             boxIds.forEach { id ->
                 val box = boxes.getValue(id)
-                val node = Node(id, Kind.BOX, box.width, box.height).also { it.portSpan = box.portSpan }
+                val node = Node(id, Kind.BOX, box.width, box.height).also { it.portSpan = box.portSpan; it.stretches = box.stretches }
                 boxNodes[id] = node
                 scopeOfBox[id] = scope
                 scope.nodes += node
@@ -453,6 +457,27 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
     }
 
     private class Packed(val width: Float, val height: Float, val places: List<PlacedPoint>)
+
+    /**
+     * Widens each part of a column made of one box or one group to the widest part's width
+     * (docs/design/path-folding.md): a group's content stays centered in it; a box that does not
+     * stretch, or a part of several nodes, keeps its width, centered.
+     */
+    private fun stretchToWidest(parts: List<Layered>) {
+        val widest = parts.maxOfOrNull { it.width } ?: return
+        parts.forEach { part ->
+            val node = part.nodes.singleOrNull() ?: return@forEach
+            if (node.kind != Kind.GROUP && !(node.kind == Kind.BOX && node.stretches)) return@forEach
+            val extra = widest - part.width
+            if (extra <= 0f) return@forEach
+            node.width += extra
+            node.inner?.let { inner ->
+                inner.parts.forEach { it.translate(extra / 2, 0f) }
+                inner.width += extra
+            }
+            part.width += extra
+        }
+    }
 
     /** Puts rectangles one under the other, each centered under the widest. */
     private fun stackParts(sizes: List<Pair<Float, Float>>, gap: Float): Packed {
@@ -640,6 +665,8 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
         val stack = scope.stack
         val ordered = if (stack == null) scope.parts.sortedBy { part -> part.nodes.minOf { writtenIndex[it.id] ?: Int.MAX_VALUE } }.sortedByDescending { it.nodes.size > 1 }
             else scope.parts.sortedBy { part -> part.nodes.minOf { node -> stack.indexOf(node.id).takeIf { it >= 0 } ?: Int.MAX_VALUE } }
+        // Stacked in one column, each part as wide as the widest: a suite of even bands
+        if (stack != null && (options.stackAspect == null || scope !== root)) stretchToWidest(ordered)
         val packed = if (stack == null) packLines(ordered.map { it.width to it.height }, scope.limit - 2 * pad, options.boxGap)
             else options.stackAspect?.takeIf { scope === root }?.let { gridParts(ordered.map { it.width to it.height }, options.rowGap * PART_GAP, it) }
                 ?: stackParts(ordered.map { it.width to it.height }, options.rowGap * PART_GAP)

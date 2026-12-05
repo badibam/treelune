@@ -313,7 +313,11 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
             across = across, stackAspect = mode.aspect, maxWidth = width - 2 * borderRoom(), boxGap = dp(16f) * spacing.gap * mode.gap, rowGap = dp(24f) * mode.gap, trackGap = dp(7f) * mode.gap, portGap = dp(9f) * spacing.gap * mode.gap,
             groupPadding = GROUP_PADDING * density, blockPadding = dp(6f), blockGap = dp(6f), loopSize = dp(12f)
         )).place(LayoutGraph(
-            boxes = boxes.map { box -> portSpan(box.shape)?.let { LayoutBox(box.id, box.width, box.height, it) } ?: LayoutBox(box.id, box.width, box.height) },
+            boxes = boxes.map { box ->
+                // A circle or a diamond drawn wider would come out flattened: it keeps its size in a stack
+                val stretches = box.shape != DiagramShape.CIRCLE && box.shape != DiagramShape.DIAMOND
+                portSpan(box.shape)?.let { LayoutBox(box.id, box.width, box.height, it, stretches) } ?: LayoutBox(box.id, box.width, box.height, stretches = stretches)
+            },
             edges = lines.mapIndexed { i, edge ->
                 val label = labels[i]
                 LayoutEdge(
