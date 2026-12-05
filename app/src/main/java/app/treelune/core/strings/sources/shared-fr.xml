@@ -1895,6 +1895,7 @@
     <string name="variable_formula">Formule</string>
     <string name="variable_unknown_names">Inconnu : %1$s. Ajoute un terme, ou nomme une variable existante.</string>
     <string name="variable_terms">Termes</string>
+    <string name="variable_insert_variable">Variable…</string>
     <string name="variable_add_term">Ajouter un terme</string>
     <string name="variable_values">Valeurs</string>
     <string name="variable_add_value">Ajouter une valeur</string>

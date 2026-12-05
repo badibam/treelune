@@ -109,7 +109,7 @@ private fun FollowedField(reading: JSONObject, value: FieldDefinition, s: String
  * several values, which of them; a variable of one value names its only one as soon as it is chosen.
  */
 @Composable
-private fun VariableValuePicker(term: JSONObject, s: StringsContext, onChange: (JSONObject) -> Unit) {
+internal fun VariableValuePicker(term: JSONObject, s: StringsContext, onChange: (JSONObject) -> Unit) {
     val context = LocalContext.current
     val id = term.optString(VARIABLE).takeIf { it.isNotEmpty() }
     // The values of the variable chosen, key to label, in their order

@@ -1,5 +1,6 @@
 package app.treelune.core.ui.variables
 
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -42,6 +43,9 @@ import app.treelune.core.variables.Formula
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
+/** The key naming the variable in a term (`{"variable": id, "value": key}`). */
+private const val VARIABLE_TERM = "variable"
+
 /** The keys of a variable's stored definition. */
 private typealias Def = app.treelune.core.variables.VariableDefinition.Companion
 
@@ -50,7 +54,9 @@ private typealias Def = app.treelune.core.variables.VariableDefinition.Companion
  * description, icon, colour, texture and the mode of its tile, the colour and the texture each on
  * a page of the form, which then fills the screen), the terms its values share, each with its
  * period relative to the instant it is read at, then its values, each a constant or a formula
- * written in text with buttons inserting the names and a check at each keystroke, its type, and
+ * written in text and checked at each keystroke, under the one being written the buttons that insert
+ * its terms, the operators and the functions, and « Variable… », which chooses another variable's
+ * value through the browser; its type, and
  * with several its key, its label and whether its tile shows it; and its values now.
  * The service checks it again when it is saved, as it checks the AI's.
  *
@@ -139,10 +145,9 @@ fun VariableScreen(zoneId: String, variableId: String?, onDone: () -> Unit) {
     val values = json.optJSONArray(Def.VALUES) ?: org.json.JSONArray()
     // What a formula may name besides its terms: each other variable, by its name alone for one of
     // one value, by `name.key` for each value of one of several
-    val variableTokens = others.flatMap { other ->
-        val keys = (other.definition[Def.VALUES] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.get(Def.KEY) as? String }
-        if (keys.size == 1) listOf(other.name) else keys.map { "${other.name}.$it" }
-    }
+    val variableTokens = others.flatMap { other -> variableNames(other) }
+    // The value whose formula is being written, the only one showing the buttons that insert names
+    var writing by rememberSaveable { mutableStateOf<Int?>(null) }
 
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = UI.Space.L),
@@ -232,7 +237,7 @@ fun VariableScreen(zoneId: String, variableId: String?, onDone: () -> Unit) {
                             FieldInput(field.copy(displayName = s.shared("variable_value")), value.opt(Def.CONSTANT), { v -> editValue { put(Def.CONSTANT, v ?: 0) } }, context, required = true)
                         }
                     } else {
-                        FormulaEditor(value.optString(Def.FORMULA), terms.keys().asSequence().toList(), variableTokens, s) { text -> editValue { put(Def.FORMULA, text) } }
+                        FormulaEditor(value.optString(Def.FORMULA), terms.keys().asSequence().toList(), variableTokens, others, writing == index, { writing = index }, s) { text -> editValue { put(Def.FORMULA, text) } }
                     }
                     ValueTypeEditor(value.optJSONObject(Def.FIELD), isFormula, s) { field -> editValue { if (field == null) remove(Def.FIELD) else put(Def.FIELD, field) } }
                     if (several) UI.BooleanField(label = s.shared("variable_value_on_tile"), value = value.optBoolean(Def.ON_TILE, true),
@@ -325,14 +330,23 @@ private fun SeriesEditor(unit: String?, s: StringsContext, onChange: (String?) -
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FormulaEditor(formula: String, terms: List<String>, variables: List<String>, s: StringsContext, onChange: (String) -> Unit) {
+private fun FormulaEditor(formula: String, terms: List<String>, variables: List<String>, others: List<VariableRow>, writing: Boolean, onWriting: () -> Unit,
+                          s: StringsContext, onChange: (String) -> Unit) {
     // The cursor is kept here; a formula changed elsewhere puts it at the end
     var field by remember { mutableStateOf(TextFieldValue(formula, TextRange(formula.length))) }
     val shown = if (field.text == formula) field else TextFieldValue(formula, TextRange(formula.length))
-    UI.FormField(label = s.shared("variable_formula"), value = shown, onChange = { next ->
-        field = next
-        if (next.text != formula) onChange(next.text)
-    }, required = true, fieldType = app.treelune.core.ui.FieldType.TEXT_MEDIUM)
+    var choosing by remember { mutableStateOf(false) }
+    fun insert(token: String) {
+        val (text, cursor) = insertToken(shown.text, shown.selection.min, shown.selection.max, token)
+        field = TextFieldValue(text, TextRange(cursor))
+        onChange(text)
+    }
+    androidx.compose.foundation.layout.Box(modifier = Modifier.onFocusChanged { if (it.hasFocus) onWriting() }) {
+        UI.FormField(label = s.shared("variable_formula"), value = shown, onChange = { next ->
+            field = next
+            if (next.text != formula) onChange(next.text)
+        }, required = true, fieldType = app.treelune.core.ui.FieldType.TEXT_MEDIUM)
+    }
     val problem = when (val parsed = Formula.parse(formula, Formula.Function.localized { s.shared(it) })) {
         is Formula.Parsed.Unreadable -> if (formula.isBlank()) null
             else s.shared("variable_error_formula").format(parsed.position + 1, s.shared("formula_problem_${parsed.problem.name.lowercase()}"), parsed.detail)
@@ -340,16 +354,42 @@ private fun FormulaEditor(formula: String, terms: List<String>, variables: List<
             .takeIf { it.isNotEmpty() }?.let { s.shared("variable_unknown_names").format(it.joinToString(", ")) }
     }
     problem?.let { UI.Text(text = it, type = TextType.ERROR) }
+    if (!writing) return
     FlowRow(horizontalArrangement = Arrangement.spacedBy(UI.Space.XS), verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
-        (terms + variables + listOf("+", "-", "×", "÷", "(", ")", ",") + Formula.Function.entries.map { s.shared("formula_function_${it.canonical}") + if (it == Formula.Function.NOW) "()" else "(" }).forEach { token ->
-            UI.Button(type = ButtonType.SECONDARY, onClick = {
-                val (text, cursor) = insertToken(shown.text, shown.selection.min, shown.selection.max, token)
-                field = TextFieldValue(text, TextRange(cursor))
-                onChange(text)
-            }) {
+        (terms + listOf("+", "-", "×", "÷", "(", ")", ",") + Formula.Function.entries.map { s.shared("formula_function_${it.canonical}") + if (it == Formula.Function.NOW) "()" else "(" }).forEach { token ->
+            UI.Button(type = ButtonType.SECONDARY, onClick = { insert(token) }) {
                 UI.Text(text = token, type = TextType.LABEL)
             }
         }
+        if (others.isNotEmpty()) UI.Button(type = ButtonType.SECONDARY, onClick = { choosing = true }) {
+            UI.Text(text = s.shared("variable_insert_variable"), type = TextType.LABEL)
+        }
+    }
+    if (choosing) VariableNameDialog(others, s, onDismiss = { choosing = false }) { token ->
+        choosing = false
+        insert(token)
+    }
+}
+
+/** The names a formula gives [variable]'s values: its name alone for one value, `name.key` for each of several. */
+private fun variableNames(variable: VariableRow): List<String> {
+    val keys = (variable.definition[Def.VALUES] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.get(Def.KEY) as? String }
+    return if (keys.size == 1) listOf(variable.name) else keys.map { "${variable.name}.$it" }
+}
+
+/**
+ * Chooses a value of one of [others] through the browser, as a term names one (VariableValuePicker),
+ * and gives the name a formula writes for it. The variable being written is not among them.
+ */
+@Composable
+private fun VariableNameDialog(others: List<VariableRow>, s: StringsContext, onDismiss: () -> Unit, onChosen: (String) -> Unit) {
+    var term by remember { mutableStateOf(JSONObject()) }
+    val token = others.firstOrNull { it.id == term.optString(VARIABLE_TERM) }?.let { other ->
+        val key = term.optString(app.treelune.core.terms.Term.VARIABLE_VALUE).takeIf { it.isNotEmpty() } ?: return@let null
+        variableNames(other).let { names -> if (names.size == 1) names.single() else "${other.name}.$key".takeIf { it in names } }
+    }
+    UI.Dialog(type = app.treelune.core.ui.DialogType.CONFIRM, confirmEnabled = token != null, onConfirm = { token?.let(onChosen) }, onCancel = onDismiss) {
+        app.treelune.core.ui.selectors.VariableValuePicker(term, s) { term = it }
     }
 }
 
