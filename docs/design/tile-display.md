@@ -20,7 +20,7 @@ Chaque partie est un bloc entier, qu'on ne coupe pas :
 - **la paire** : l'icône et son geste, dans son propre cadre, sur deux cases en rangée ou en colonne ; proposée si la chose a un geste ;
 - **l'en-tête** : la petite icône et le nom côte à côte, sur une bande ; l'icône et le nom ne se séparent pas en deux parties, l'icône prendrait sinon une case entière ;
 - **le nom** seul ;
-- **le résumé** : celui d'un outil, la valeur d'une variable, le cœur d'un repère, la description d'une zone ; un repère dont la tuile n'a ni en-tête ni nom montre sa phrase entière au lieu de son cœur, elle dit déjà de quoi elle parle ;
+- **le résumé** : celui d'un outil, la valeur d'une variable, le cœur d'un repère ; pour une zone, ce qu'elle montre aujourd'hui où son en-tête laisse de la place, les cœurs de ses repères ou sa description ; un repère dont la tuile n'a ni en-tête ni nom montre sa phrase entière au lieu de son cœur, elle dit déjà de quoi elle parle ;
 - **le corps**, pour les types qui en ont un (Graphique, Schéma, Parcours, Liste…).
 
 Une zone a l'icône, l'en-tête, le nom et le résumé. Ses propres parties se dessinent à la taille pleine, celles empruntées à ses choses aux deux tiers, comme l'icône d'une pièce aujourd'hui : on distingue la zone de ce qu'elle contient. Une pièce est une partie d'une de ses choses : dans la config de la zone, « Ajouter » demande la chose, puis ses parties à cocher, le même geste que sur la tuile de la chose.
@@ -102,5 +102,4 @@ Chaque type déclare sa valeur courte, ou n'en a pas, et « la valeur » n'est a
 - Les noms exacts des parties et des dispositions toutes faites, à l'écran et dans la forme stockée.
 - Une variable à plusieurs valeurs sous son icône : la première seule, ou rien.
 - Le Graphique en petit (2×2 dans une zone) : ce qu'il garde à cette taille (une ligne sans axes ?) ; et le coût de plusieurs graphiques à l'accueil, un seul mesuré à 0,75 à 1,2 s en debug (2026-10-01), plusieurs jamais.
-- Les repères montrés aujourd'hui en tête d'une zone (`ReadoutSettings.Place`) : des pièces de la zone comme les autres ? (le TODO, « Les repères en tête », et la note du téléphone sur une tête de zone qui contient ce qu'on veut).
 - Le geste d'un Suivi : une option qui ouvre un sélecteur listant ses raccourcis, avec leurs boutons ?
