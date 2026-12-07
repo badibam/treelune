@@ -683,9 +683,6 @@
     <string name="duplicate_success_tool">Tool duplicated successfully</string>
     <string name="duplicate_success_routine">Routine copied, off until you switch it on</string>
     <string name="duplicate_success_task">Task copied, off until you switch it on</string>
-    <string name="duplicate_no_tools">No tool available to duplicate</string>
-    <string name="duplicate_no_routines">No routine available to duplicate</string>
-    <string name="duplicate_no_tasks">No Task available to duplicate</string>
     <string name="duplicate_error">Error while duplicating: %1$s</string>
 
     <!-- Confirmation messages -->
@@ -1011,8 +1008,6 @@
     <string name="duplicate_selector_title_tool">Select the tool to duplicate</string>
     <string name="duplicate_selector_title_routine">Select the routine to duplicate</string>
     <string name="duplicate_selector_title_task">Select the Task to duplicate</string>
-    <string name="duplicate_select_zone">Select the zone</string>
-    <string name="duplicate_select_instance">Select the instance</string>
 
     <!-- SCOPE SELECTOR - Date range labels -->
 

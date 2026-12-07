@@ -332,7 +332,7 @@ private fun ZoneScreenBody(zone: Zone) {
         app.treelune.core.ui.selectors.DuplicateSelector(
             type = type,
             onDismiss = { duplicating = null },
-            onConfirm = { _, sourceId ->
+            onConfirm = { sourceId ->
                 // The operation, the source's parameter, and what is said once it is done
                 val (operation, idKey, done) = when (type) {
                     app.treelune.core.ui.selectors.DuplicateType.TOOL -> Triple("tools.duplicate", "tool_instance_id", s.shared("duplicate_success_tool"))
