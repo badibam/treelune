@@ -71,6 +71,14 @@ Une tuile d'une zone à la hauteur du contenu descend jusqu'à sa partie la plus
 
 Le geste d'un Suivi se choisit : la saisie libre, un raccourci donné, ou « Choisir », qui ouvre une fenêtre listant ses raccourcis, chacun avec ses boutons (son « + », son crayon pour la saisie préremplie, les réponses d'un choix). Le bouton reste un « + » dans les trois cas, son sens dit par la config. Une tuile n'a qu'un bouton de geste : plusieurs « + » côte à côte ne se distingueraient pas.
 
+## Les noms
+
+Les parties : Icône (`icon`), Paire (`pair`), En-tête (`header`), Nom (`name`), Résumé (`summary`), Corps (`body`). Les options de l'icône : « Dessous » (`below` : `none`, `name`, `value`), « Geste » (`gesture` : `none`, `on_icon`).
+
+Les dispositions toutes faites, des boutons de la config de la tuile d'une chose, jamais stockées : « Icône », « Paire », « En-tête et résumé », « Corps seul ».
+
+Stocké : la taille toujours en largeur×hauteur (`1x1` … `4x10`, `4xcontent`), le préfixe `icons_` disparu ; les parties dans `tile_parts`, chacune son nom (`part`), sa place et sa taille (`x`, `y`, `width`, `height`), ses options, et pour une pièce la chose dont elle vient (son type et son identifiant). `tile_pieces` et `tile_pieces_icons` d'une zone y passent, puis disparaissent.
+
 ## La migration
 
 Rien ne change à l'écran, sauf la tuile d'une zone en texte avec des pièces, dont les bandes égales deviennent des cases entières (une pièce qui ne tient plus passe hors du cadre ; ajusté à la main, sans avertissement).
@@ -103,5 +111,4 @@ Une variable à plusieurs valeurs : « la valeur » sous son icône demande laqu
 
 ## Ouvert
 
-- Les noms exacts des parties et des dispositions toutes faites, à l'écran et dans la forme stockée.
 - Le Graphique en petit (2×2 dans une zone) : ce qu'il garde à cette taille (une ligne sans axes ?) ; et le coût de plusieurs graphiques à l'accueil, un seul mesuré à 0,75 à 1,2 s en debug (2026-10-01), plusieurs jamais.
