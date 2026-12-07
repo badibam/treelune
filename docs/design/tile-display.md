@@ -69,6 +69,8 @@ Une tuile d'une zone à la hauteur du contenu descend jusqu'à sa partie la plus
 - Une pièce ajoutée à une zone : l'icône, 1×1, rien dessous, sans geste, à la première place libre du cadre, sinon sous le cadre.
 - Le geste, quand on l'active : le geste par défaut du type, comme aujourd'hui.
 
+Le geste d'un Suivi se choisit : la saisie libre, un raccourci donné, ou « Choisir », qui ouvre une fenêtre listant ses raccourcis, chacun avec ses boutons (son « + », son crayon pour la saisie préremplie, les réponses d'un choix). Le bouton reste un « + » dans les trois cas, son sens dit par la config. Une tuile n'a qu'un bouton de geste : plusieurs « + » côte à côte ne se distingueraient pas.
+
 ## La migration
 
 Rien ne change à l'écran, sauf la tuile d'une zone en texte avec des pièces, dont les bandes égales deviennent des cases entières (une pièce qui ne tient plus passe hors du cadre ; ajusté à la main, sans avertissement).
@@ -102,4 +104,3 @@ Chaque type déclare sa valeur courte, ou n'en a pas, et « la valeur » n'est a
 - Les noms exacts des parties et des dispositions toutes faites, à l'écran et dans la forme stockée.
 - Une variable à plusieurs valeurs sous son icône : la première seule, ou rien.
 - Le Graphique en petit (2×2 dans une zone) : ce qu'il garde à cette taille (une ligne sans axes ?) ; et le coût de plusieurs graphiques à l'accueil, un seul mesuré à 0,75 à 1,2 s en debug (2026-10-01), plusieurs jamais.
-- Le geste d'un Suivi : une option qui ouvre un sélecteur listant ses raccourcis, avec leurs boutons ?
