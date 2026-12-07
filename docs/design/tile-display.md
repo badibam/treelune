@@ -99,8 +99,9 @@ Chaque type déclare sa valeur courte, ou n'en a pas, et « la valeur » n'est a
 | Parcours | l'état de la course, peut-être mieux |
 | Notes, Journal, Fiches, Graphique, Schéma | aucune |
 
+Une variable à plusieurs valeurs : « la valeur » sous son icône demande laquelle, la première par défaut.
+
 ## Ouvert
 
 - Les noms exacts des parties et des dispositions toutes faites, à l'écran et dans la forme stockée.
-- Une variable à plusieurs valeurs sous son icône : la première seule, ou rien.
 - Le Graphique en petit (2×2 dans une zone) : ce qu'il garde à cette taille (une ligne sans axes ?) ; et le coût de plusieurs graphiques à l'accueil, un seul mesuré à 0,75 à 1,2 s en debug (2026-10-01), plusieurs jamais.
