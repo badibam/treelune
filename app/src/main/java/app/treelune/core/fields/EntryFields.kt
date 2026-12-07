@@ -125,7 +125,7 @@ class EntryStart(
     val statuses: List<String>,
     val refusal: String? = null,
     val withStatus: Boolean = true,
-    val state: (status: String, now: Long) -> org.json.JSONObject = { status, _ -> org.json.JSONObject().put(STATUS, status) }
+    val state: (status: String, now: Long, timestamp: Long?) -> org.json.JSONObject = { status, _, _ -> org.json.JSONObject().put(STATUS, status) }
 ) {
     init {
         require(withStatus || (statuses.isEmpty() && refusal != null)) { "entries without a status are the tool's alone, refused to others with a reason" }
@@ -154,7 +154,7 @@ class EntryStart(
          * client of the MCP server, gives the status alone, among the declared ones, and the tool
          * type sets the rest.
          */
-        fun decide(start: EntryStart?, sent: org.json.JSONObject?, byTheApp: Boolean, now: Long): Decision {
+        fun decide(start: EntryStart?, sent: org.json.JSONObject?, byTheApp: Boolean, now: Long, timestamp: Long?): Decision {
             val given = sent?.takeIf { it.length() > 0 }
             if (start == null) return Decision.Write(given)
             if (!start.withStatus) return if (byTheApp) Decision.Write(given) else Decision.NoStatus(start, null)
@@ -164,7 +164,7 @@ class EntryStart(
             if (status !in start.statuses) return Decision.NoStatus(start, status)
             val others = given.keys().asSequence().filter { it != STATUS }.toList()
             if (others.isNotEmpty()) return Decision.OtherFields(others)
-            return Decision.Write(start.state(status, now))
+            return Decision.Write(start.state(status, now, timestamp))
         }
 
         /**

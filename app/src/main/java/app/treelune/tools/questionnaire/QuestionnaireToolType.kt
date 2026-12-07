@@ -101,10 +101,17 @@ object QuestionnaireToolType : ToolTypeContract {
     /**
      * A questionnaire written by someone is either passed, its answers in it (blank ones
      * included, a question left unanswered is still answered so), or put to fill later. Ignoring
-     * is a gap chosen on one the app planned (QuestionnaireService), never a start.
+     * is a gap chosen on one the app planned (QuestionnaireService), never a start. One passed
+     * without an invitation is planned for its own date, so that `planned_at` always says the
+     * moment the answers are about, invited or not (a Task filing them reads that field alone).
      */
-    val START = app.treelune.core.fields.EntryStart(listOf(Status.TO_FILL, Status.FILLED)) { status, now ->
-        JSONObject().put(STATUS, status).apply { if (status == Status.FILLED) put(FILLED_AT, now) }
+    val START = app.treelune.core.fields.EntryStart(listOf(Status.TO_FILL, Status.FILLED)) { status, now, timestamp ->
+        JSONObject().put(STATUS, status).apply {
+            if (status == Status.FILLED) {
+                put(FILLED_AT, now)
+                timestamp?.let { put(app.treelune.core.tools.PlannedTime.KEY, it) }
+            }
+        }
     }
 
     /** Filling and ignoring an entry, for the screen and the AI alike. */

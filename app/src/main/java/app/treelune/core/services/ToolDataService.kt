@@ -123,13 +123,6 @@ class ToolDataService(private val context: Context) : ExecutableService {
         val sent = params.optJSONObject("data")?.let { JsonNulls.withoutNullKeys(it) } ?: JSONObject()
         val dataJson = (if (app.treelune.core.coordinator.calledByTheApp()) sent else SystemManagedFields.dropFromData(sent, target.schema.content)).toString()
         val extraJson = params.optJSONObject("extra")?.let { JsonNulls.withoutNullKeys(it) }?.takeIf { it.length() > 0 }?.toString()
-        // State is written by the app and the entry's actions (a note's position, a message's
-        // status), never entered in a form; a status-driven tool type sets it from the status given
-        val stateJson = when (val started = startState(target, params.optJSONObject("state")?.let { JsonNulls.withoutNullKeys(it) })) {
-            is Started.Refused -> return OperationResult.error(started.error)
-            is Started.State -> started.json
-        }
-
         // Milliseconds are the contract. An absent timestamp means now, which is a default
         // written into the contract; any number is taken as milliseconds, Int and Double
         // included, since JSON decides the width on its own. Anything else is refused.
@@ -141,6 +134,13 @@ class ToolDataService(private val context: Context) : ExecutableService {
             !params.has("timestamp") -> System.currentTimeMillis()
             params.opt("timestamp") is Number -> (params.opt("timestamp") as Number).toLong()
             else -> return OperationResult.error(s.shared("service_error_invalid_timestamp_format").format(params.opt("timestamp").toString()))
+        }
+
+        // State is written by the app and the entry's actions (a note's position, a message's
+        // status), never entered in a form; a status-driven tool type sets it from the status given
+        val stateJson = when (val started = startState(target, timestamp, params.optJSONObject("state")?.let { JsonNulls.withoutNullKeys(it) })) {
+            is Started.Refused -> return OperationResult.error(started.error)
+            is Started.State -> started.json
         }
 
         // A NUMERIC value holds the decimals its field says: rounded, not refused
@@ -214,9 +214,9 @@ class ToolDataService(private val context: Context) : ExecutableService {
         data class Refused(val error: String) : Started
     }
 
-    /** The state a new entry of [target] is written with, [sent] as its creator gave it (EntryStart.decide). */
-    private suspend fun startState(target: WriteTarget.Ready, sent: JSONObject?): Started =
-        when (val decided = EntryStart.decide(target.entryFields?.start, sent, app.treelune.core.coordinator.calledByTheApp(), System.currentTimeMillis())) {
+    /** The state a new entry of [target] dated [timestamp] is written with, [sent] as its creator gave it (EntryStart.decide). */
+    private suspend fun startState(target: WriteTarget.Ready, timestamp: Long?, sent: JSONObject?): Started =
+        when (val decided = EntryStart.decide(target.entryFields?.start, sent, app.treelune.core.coordinator.calledByTheApp(), System.currentTimeMillis(), timestamp)) {
             is EntryStart.Decision.Write -> Started.State(decided.state?.toString())
             is EntryStart.Decision.NoStatus -> Started.Refused(decided.start.refusal
                 ?: s.shared("service_error_start_status").format(decided.given ?: "", decided.start.statuses.joinToString(", ")))

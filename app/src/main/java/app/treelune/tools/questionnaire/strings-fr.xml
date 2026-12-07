@@ -21,7 +21,7 @@
     <string name="field_filled_at">Rempli le</string>
     <string name="field_planned_at">Prévu pour</string>
     <string name="schema_filled_at">Quand l\'entrée a été remplie, qui peut être plus tard que le moment choisi pour une entrée remplie sans invitation</string>
-    <string name="schema_planned_at">L\'heure à laquelle l\'invitation était prévue : une invitation remplie est datée du moment où elle l\'a été, son heure prévue gardée ici</string>
+    <string name="schema_planned_at">Le moment dont parlent les réponses, invitation ou non : une invitation remplie est datée du moment où elle l\'a été, son heure prévue gardée ici ; une entrée remplie sans invitation y a sa propre date</string>
     <string name="field_entry">Entrée</string>
     <string name="operation_complete">Marque une entrée remplie, une fois ses réponses écrites (UPDATE_DATA) ; les trous sont permis</string>
     <string name="operation_ignore">Marque une entrée ignorée : un trou assumé, gardé dans l\'historique</string>

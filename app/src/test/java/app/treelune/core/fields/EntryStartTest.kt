@@ -28,30 +28,30 @@ class EntryStartTest {
     @Test
     fun entriesWithoutStatus_areTheTools_andRefusedToOthersWithTheirReason() {
         val reviews = EntryStart(emptyList(), refusal = "rated by the deck", withStatus = false)
-        assertEquals("""{"stability":3.2}""", written(EntryStart.decide(reviews, state("""{ "stability": 3.2 }"""), byTheApp = true, now))?.toString())
-        val refused = EntryStart.decide(reviews, state("""{ "stability": 3.2 }"""), byTheApp = false, now)
+        assertEquals("""{"stability":3.2}""", written(EntryStart.decide(reviews, state("""{ "stability": 3.2 }"""), byTheApp = true, now, now))?.toString())
+        val refused = EntryStart.decide(reviews, state("""{ "stability": 3.2 }"""), byTheApp = false, now, now)
         assertEquals("rated by the deck", (refused as EntryStart.Decision.NoStatus).start.refusal)
         assertFalse(EntryStart.changesStatus(reviews, """{"stability":3.2}""", state("""{ "status": "x" }"""), byTheApp = false))
     }
 
     @Test
     fun withoutDeclaration_theStateGoesAsItCame() {
-        assertEquals("""{"position":2}""", written(EntryStart.decide(null, state("""{ "position": 2 }"""), byTheApp = false, now))?.toString())
-        assertNull(written(EntryStart.decide(null, null, byTheApp = false, now)))
+        assertEquals("""{"position":2}""", written(EntryStart.decide(null, state("""{ "position": 2 }"""), byTheApp = false, now, now))?.toString())
+        assertNull(written(EntryStart.decide(null, null, byTheApp = false, now, now)))
     }
 
     /** The message the AI wrote on 2026-10-08 with no state, which the scheduler never saw. */
     @Test
     fun aMessageWithoutStatus_isRefused_whoeverWritesIt() {
-        assertTrue(EntryStart.decide(MessageToolType.START, null, byTheApp = false, now) is EntryStart.Decision.NoStatus)
-        assertTrue(EntryStart.decide(MessageToolType.START, state("{}"), byTheApp = false, now) is EntryStart.Decision.NoStatus)
+        assertTrue(EntryStart.decide(MessageToolType.START, null, byTheApp = false, now, now) is EntryStart.Decision.NoStatus)
+        assertTrue(EntryStart.decide(MessageToolType.START, state("{}"), byTheApp = false, now, now) is EntryStart.Decision.NoStatus)
         // An import runs inside its operation, as the app: a line with no status is refused all the same
-        assertTrue(EntryStart.decide(MessageToolType.START, null, byTheApp = true, now) is EntryStart.Decision.NoStatus)
+        assertTrue(EntryStart.decide(MessageToolType.START, null, byTheApp = true, now, now) is EntryStart.Decision.NoStatus)
     }
 
     @Test
     fun aMessageGivenPending_isOneToSend_placedByHand() {
-        val set = written(EntryStart.decide(MessageToolType.START, state("""{ "status": "pending" }"""), byTheApp = false, now))!!
+        val set = written(EntryStart.decide(MessageToolType.START, state("""{ "status": "pending" }"""), byTheApp = false, now, now))!!
 
         assertEquals("pending", set.getString("status"))
         assertEquals("MANUAL", set.getString("triggered_by"))
@@ -59,14 +59,14 @@ class EntryStartTest {
 
     @Test
     fun aStatusTheToolDoesNotStartWith_isRefused_namingWhatWasGiven() {
-        val refused = EntryStart.decide(MessageToolType.START, state("""{ "status": "sent" }"""), byTheApp = false, now)
+        val refused = EntryStart.decide(MessageToolType.START, state("""{ "status": "sent" }"""), byTheApp = false, now, now)
 
         assertEquals("sent", (refused as EntryStart.Decision.NoStatus).given)
     }
 
     @Test
     fun theRestOfTheState_isTheApps() {
-        val refused = EntryStart.decide(MessageToolType.START, state("""{ "status": "pending", "triggered_by": "SCHEDULE" }"""), byTheApp = false, now)
+        val refused = EntryStart.decide(MessageToolType.START, state("""{ "status": "pending", "triggered_by": "SCHEDULE" }"""), byTheApp = false, now, now)
 
         assertEquals(listOf("triggered_by"), (refused as EntryStart.Decision.OtherFields).fields)
     }
@@ -76,26 +76,30 @@ class EntryStartTest {
     fun whatTheAppWritesItself_keepsItsState() {
         val scheduled = state("""{ "status": "pending", "triggered_by": "SCHEDULE" }""")
 
-        assertEquals(scheduled.toString(), written(EntryStart.decide(MessageToolType.START, scheduled, byTheApp = true, now)).toString())
+        assertEquals(scheduled.toString(), written(EntryStart.decide(MessageToolType.START, scheduled, byTheApp = true, now, now)).toString())
     }
 
     @Test
     fun aQuestionnairePassed_isFilledNow_oneToFillLater_isNot() {
-        val filled = written(EntryStart.decide(QuestionnaireToolType.START, state("""{ "status": "filled" }"""), byTheApp = false, now))!!
-        val toFill = written(EntryStart.decide(QuestionnaireToolType.START, state("""{ "status": "to_fill" }"""), byTheApp = false, now))!!
+        val yesterday = now - 86_400_000L
+        val filled = written(EntryStart.decide(QuestionnaireToolType.START, state("""{ "status": "filled" }"""), byTheApp = false, now, yesterday))!!
+        val toFill = written(EntryStart.decide(QuestionnaireToolType.START, state("""{ "status": "to_fill" }"""), byTheApp = false, now, now))!!
 
         assertEquals(now, filled.getLong("filled_at"))
+        // Passed without an invitation, it is planned for its own date, the moment it is about
+        assertEquals(yesterday, filled.getLong("planned_at"))
         assertFalse(toFill.has("filled_at"))
+        assertFalse(toFill.has("planned_at"))
         // Ignoring is a gap chosen on one the app planned, never a start
-        assertTrue(EntryStart.decide(QuestionnaireToolType.START, state("""{ "status": "ignored" }"""), byTheApp = false, now) is EntryStart.Decision.NoStatus)
+        assertTrue(EntryStart.decide(QuestionnaireToolType.START, state("""{ "status": "ignored" }"""), byTheApp = false, now, now) is EntryStart.Decision.NoStatus)
     }
 
     @Test
     fun aToolThatMakesItsEntriesItself_refusesEveryOtherCreation_butItsOwn() {
-        val refused = EntryStart.decide(byTheTool, state("""{ "status": "active" }"""), byTheApp = false, now)
+        val refused = EntryStart.decide(byTheTool, state("""{ "status": "active" }"""), byTheApp = false, now, now)
 
         assertEquals("opened by the tool", (refused as EntryStart.Decision.NoStatus).start.refusal)
-        assertEquals("active", written(EntryStart.decide(byTheTool, state("""{ "status": "active" }"""), byTheApp = true, now))?.getString("status"))
+        assertEquals("active", written(EntryStart.decide(byTheTool, state("""{ "status": "active" }"""), byTheApp = true, now, now))?.getString("status"))
     }
 
     /** A message marked sent by hand would say something happened that did not. */

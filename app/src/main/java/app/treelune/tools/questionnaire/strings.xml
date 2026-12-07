@@ -21,7 +21,7 @@
     <string name="field_filled_at">Filled on</string>
     <string name="field_planned_at">Planned for</string>
     <string name="schema_filled_at">When the entry was filled, which can be later than the moment chosen for one filled in without an invitation</string>
-    <string name="schema_planned_at">The time the invitation was planned for: an invitation filled is dated when it was filled, its planned time kept here</string>
+    <string name="schema_planned_at">The moment the answers are about, the same whether invited or not: an invitation filled is dated when it was filled, its planned time kept here; one filled without an invitation has its own date here</string>
     <string name="field_entry">Entry</string>
     <string name="operation_complete">Marks an entry filled, once its answers are written (UPDATE_DATA); gaps are allowed</string>
     <string name="operation_ignore">Marks an entry ignored: a gap chosen, kept in the history</string>

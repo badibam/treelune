@@ -26,7 +26,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Décidé, à coder
 
-- Questionnaire : une entrée remplie sans invitation (« Remplir maintenant ») reçoit aussi `state.planned_at`, égal au moment où on la remplit. Une Tâche qui range les réponses peut alors toujours dater par `planned_at`, le jour dont parle le questionnaire. Aujourd'hui, un questionnaire du soir rempli le lendemain matin range ses réponses au lendemain, et une Tâche ne sait pas lire « `planned_at`, sinon `timestamp` ».
 - Une Séance : dans la liste de ses étapes (la capture : la fenêtre d'un programme), le titre devrait faire apparaître les groupes d'étapes ; on y lit une suite de « Tenir », « Relâcher » à plat, sans groupe ni répétition, on ne comprend rien. Aussi dans « Ensuite », par exemple. — images : `tmp/inbox/450197d5-b780-4fe3-bc89-1a3d15502e10.png`
 - Le sélecteur pour choisir un outil à dupliquer n'utilise pas les mêmes briques que partout ailleurs.
 - Variable : un terme instant, relatif à l'instant lu, comme une borne de période (`{"instant": {"relative": {"unit": "DAY", "offset": 0, "edge": {"at": "22:00"}}}}`), utilisable dans une formule comme un instant lu (soustrait d'un autre, comparé par `min`/`max`). Aujourd'hui, le seul instant de référence est `now()`, qui vaut la fin du pas dans une série mais l'heure actuelle pour le pas en cours : « heure notée − heure prévue » ne s'écrit pas, et un degré continu d'une heure non plus. Mieux : l'heure lue dans une valeur TIME d'une variable, pour qu'aucune formule ne l'écrive en dur.

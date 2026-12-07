@@ -227,7 +227,7 @@ object MessageToolType : ToolTypeContract {
      * A message written by someone, the AI or a screen, is one to send at its time, the same as
      * one the recurrence creates but placed by hand: the scheduler sends it when it is due.
      */
-    val START = app.treelune.core.fields.EntryStart(listOf("pending")) { status, _ ->
+    val START = app.treelune.core.fields.EntryStart(listOf("pending")) { status, _, _ ->
         JSONObject().put(app.treelune.core.fields.EntryStart.STATUS, status).put("triggered_by", "MANUAL")
     }
 
