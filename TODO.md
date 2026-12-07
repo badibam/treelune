@@ -24,6 +24,8 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 ## En provenance du tel
 - Des outils/variables créés via le connecteur montrent une description rouge dans leur config (trop longue) mais la config s'enregistre quand même.
 
+
+
 ## Décidé, à coder
 
 - Variable : le jour de la semaine dans une lecture, par exemple un filtre sur le jour de `timestamp` (lundi à dimanche, selon le début de semaine de l'utilisateur), pour juger une pratique dont un jour est exempté. Aujourd'hui, une formule ne sait pas quel jour on est : une pratique exemptée un jour par semaine se juge en volume, 6 attendues sur 7 jours, et le jour exempté peut racheter un jour manqué.
@@ -34,7 +36,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 ## À concevoir
 
 - Variable : une valeur Heure calculée, la réponse Heure d'un questionnaire (`FIRST` d'un champ Heure), quand il existera ; aujourd'hui une valeur Heure est une constante, et une formule refuse la lecture d'un champ Heure.
-- Ce qu'une tuile montre, conçu le 2026-12-07 : `docs/design/tile-display.md` (une taille et un affichage, Icône, Ligne ou Corps seul ; la tuile d'une zone posée à la main dans un aperçu). Ses points ouverts d'abord, puis le code.
+- Ce qu'une tuile montre, conçu le 2026-12-07 : `docs/design/tile-display.md` (une tuile, de chose ou de zone, est un cadre où l'on pose des parties à la main : icône, paire, en-tête, nom, résumé, corps ; une zone emprunte des parties de ses choses). Ses points ouverts d'abord, puis le code.
 - L'affichage d'un champ en lecture, indépendant des tuiles :
   - Pour le champ Fichier au moins (d'autres types à envisager) : un paramètre qui permet de choisir, en lecture, entre un affichage minimal ou plus déployé. Aujourd'hui, les images d'une note s'affichent en miniature, et une seule : c'est bien ou pas, selon les cas. Dans la mesure où ce serait une manière de définir l'importance de l'image en question, le même paramètre pourrait-il influer sur ce qui s'affiche sur la tuile de l'outil parmi les éléments ? Je ne vois pas de moyen simple. — images : `tmp/inbox/68c0ef23-3ac6-45d9-bd48-36b7be979709.png`
   - Longueur réglable des textes dans les listes ?

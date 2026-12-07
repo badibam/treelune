@@ -2,69 +2,80 @@
 
 Conception du 2026-12-07, à coder. Aujourd'hui la taille d'une tuile décide seule de ce qu'elle montre (`TileSize`, `docs/TOOLS.md`, « Tile sizes ») : une icône ne peut être que 1×1, un Graphique ne peut pas montrer son corps sans son en-tête, un repère ne montre que son cœur sur sa tuile, une pièce de zone ne montre jamais de corps. Les retours (le TODO, « Les modes d'affichage d'une tuile ») demandaient tous de choisir *quoi montrer* sans passer par la taille.
 
+Trois sortes de tuiles :
+- **la tuile d'une chose** : un outil, une variable, un repère, une routine ou une Tâche, sur la grille de la page de sa zone ;
+- **la tuile d'une zone** : la zone sur la grille de l'accueil ou d'un groupe ;
+- **une pièce** : ce qu'on pose dans la tuile d'une zone, sur les cases de cette tuile.
+
 ## Le principe
 
-Une tuile a deux réglages, dans une même section « Tuile » de la config d'une zone, d'un outil, d'une variable, d'une routine, d'une Tâche et d'un repère :
+Une tuile est un cadre de cases où l'on pose des parties à la main. La tuile d'une chose et celle d'une zone se règlent de la même façon, dans une section « Tuile » de leur config : une taille, puis les parties cochées, chacune avec sa taille, placées dans le cadre.
 
-1. **Taille** : les cases prises, la même liste pour tous.
-2. **Affichage** : ce qu'elle montre dans ces cases, un parmi trois, avec ses options.
+La tuile d'une chose montre ses propres parties. La tuile d'une zone montre les siennes, et emprunte des parties de ses choses : ce sont ses pièces. Une zone ne montre jamais la tuile d'une chose, seulement quelques-unes de ses parties, sans la disposition de sa tuile.
 
-Une pièce de la tuile d'une zone est une petite tuile : les mêmes réglages.
+## Les parties
 
-## Les trois affichages
+Chaque partie est un bloc entier, qu'on ne coupe pas :
+- **l'icône**, grande, sur ses cases ; *dessous* : rien · le nom · la valeur (en petit, coupée par « … », comme les apps du lanceur) ; *geste* : aucun · sur l'icône (elle joue le geste et porte la marque d'action), proposé si la chose a un geste ;
+- **la paire** : l'icône et son geste, dans son propre cadre, sur deux cases en rangée ou en colonne ; proposée si la chose a un geste ;
+- **l'en-tête** : la petite icône et le nom côte à côte, sur une bande ; l'icône et le nom ne se séparent pas en deux parties, l'icône prendrait sinon une case entière ;
+- **le nom** seul ;
+- **le résumé** : celui d'un outil, la valeur d'une variable, le cœur d'un repère, la description d'une zone ; un repère dont la tuile n'a ni en-tête ni nom montre sa phrase entière au lieu de son cœur, elle dit déjà de quoi elle parle ;
+- **le corps**, pour les types qui en ont un (Graphique, Schéma, Parcours, Liste…).
 
-**Icône**, à n'importe quelle taille :
-- *Sous l'icône* : rien · le nom · la valeur (le cœur d'un repère, la valeur d'une variable, le résumé d'un outil quand il tient en un mot), en petit, coupé par « … », comme les apps du lanceur ;
-- *Geste* : aucun · sur l'icône (elle joue le geste et porte la marque d'action ; le reste de la tuile ouvre la chose) · sur la case d'à côté (la paire d'aujourd'hui). Proposé seulement si la chose a un geste.
+Une zone a l'icône, l'en-tête, le nom et le résumé. Une pièce est une partie d'une de ses choses : dans la config de la zone, « Ajouter » demande la chose, puis ses parties à cocher, le même geste que sur la tuile de la chose.
 
-**Ligne**, les tuiles en texte d'aujourd'hui :
-- *Icône* et *Nom*, à cocher, au moins l'un des deux ;
-- puis le contenu, à droite ou dessous selon la taille : le résumé d'un outil, la valeur d'une variable, le cœur d'un repère ; le corps quand la hauteur le permet, aux règles d'aujourd'hui (le corps prend les cases que l'en-tête et le résumé lui laissent) ;
-- un repère sans nom montre sa phrase entière au lieu de son cœur : elle dit déjà de quoi elle parle.
+Des dispositions toutes faites remplissent le cadre d'une chose en un toucher, puis se modifient : l'icône seule, la paire, l'en-tête et le résumé (le corps dessous s'il reste de la hauteur), le corps seul.
 
-**Corps seul**, pour les types qui en ont un (Graphique, Schéma, Parcours, Liste…) : le corps sur toute la tuile, sans en-tête. En pièce de zone aussi : un Graphique réduit dans la tuile d'une zone, à l'accueil.
+## Les tailles
 
-Un seul geste par tuile : deux « + » côte à côte ne se distinguent pas, et un raccourci de Suivi n'a pas d'icône à lui (le TODO, « Idée sans besoin »).
+- Tuile d'une chose et tuile d'une zone : de 1 à 4 cases de large, de 1 à 10 de haut, plus « 4 de large, à la hauteur du contenu ».
+- Une partie : la même liste, sans « à la hauteur du contenu », réduite à ce où elle tient : l'icône à toutes ; la paire à 2×1 et 1×2 ; l'en-tête, le nom et le résumé à 2 de large au moins ; le corps à tout sauf 1×1. La config ne propose que celles-là : il n'y a rien à dire d'une partie qui ne tient pas.
 
-## La tuile d'une zone
+## Le cadre dans la config
 
-Sa section « Tuile » :
-- la taille de la tuile ;
-- la liste de son contenu, l'en-tête puis chaque pièce : une ligne chacune, son nom, sa taille et son affichage dits en mots (« Icône · valeur dessous »), qui ouvre une fenêtre de ses réglages avec un aperçu de la pièce ; « Appliquer à toutes les pièces » étend l'affichage d'une pièce aux autres ;
-- un aperçu de la tuile à sa taille réelle, où l'on déplace seulement, comme en mode Organiser (toucher, flèches de la barre) : la taille et l'affichage se règlent sur la ligne, jamais dans l'aperçu.
+La config montre une grille de 4 colonnes, sans fin vers le bas, où le cadre de la tuile est mis en évidence en haut à gauche. On y déplace les parties comme en mode Organiser (toucher, flèches de la barre) ; la taille d'une partie se règle sur sa ligne, dans la liste des parties, jamais dans la grille.
 
-Les places sont posées à la main et gardées ; l'app ne les recalcule plus (les bandes égales d'aujourd'hui, `ZoneTileBody`). Une pièce nouvelle prend la première place libre. Ce qui ne tient pas, la tuile réduite ou une pièce agrandie : « +N » dans la dernière case de la vraie tuile, une réserve sous l'aperçu, d'où on la ramène en libérant de la place.
+- Une partie est entièrement dans le cadre ou entièrement dehors. Enregistrer refuse une partie à cheval sur le bord, en la nommant.
+- Une partie hors du cadre n'est montrée nulle part, sans « +N » : la tuile montre exactement le cadre. Le dehors sert de réserve, pour essayer plusieurs dispositions.
+- Réduire la tuile est toujours permis : les parties gardent leur taille et leur place, et celles qui passent à cheval sont à déplacer avant d'enregistrer. L'app ne réduit ni ne déplace jamais une partie d'elle-même.
+- L'IA et le connecteur suivent la même règle : un changement de taille ou de place qui laisse une partie à cheval est refusé, la raison dite.
 
-La place de l'en-tête, des paires en colonne, le nom sous les icônes ne sont plus des réglages à part : des places et des affichages.
+Une tuile d'une zone à la hauteur du contenu descend jusqu'à sa partie la plus basse.
+
+## Toucher
+
+- Appui long n'importe où sur une tuile : la config de cette tuile, celle de la zone pour une tuile de zone. La config d'une pièce s'atteint en ouvrant sa chose.
+- Toucher : chaque partie fait ce qu'elle fait. L'icône, l'en-tête, le nom et le résumé ouvrent leur chose, la zone pour les parties de la zone ; la paire ouvre par son icône et joue le geste par sa seconde case ; un corps à boutons (Liste, Suivi) agit, un corps sans boutons (Graphique, Schéma) ouvre.
+- Une tuile dont aucune partie n'ouvre sa chose est permise : la config reste au bout de l'appui long.
 
 ## Ce que ça touche
 
-- Les données : `tile_size` de chaque chose qui a une tuile, coupé en taille et affichage par une migration, rien ne changeant à l'écran le jour de la mise à jour ; les pièces d'une zone (`tile_pieces`, leur forme), gagnant leur taille, leur affichage et leur place.
-- Chaque type d'outil, qui dit ce qu'il sait montrer : un geste, un résumé, une valeur en un mot, un corps.
-- Le dessin des tuiles (`UI.LookCard`, `TilePieces`, `ZoneTileBody`), qui part de l'affichage au lieu de la taille.
-- L'éditeur des pièces (`PiecesEditor`) et les widgets, qui reprennent les pièces.
+- Les données : `tile_size` reste la taille de la tuile, dans sa nouvelle liste ; les parties de chaque tuile, une liste nouvelle (la partie, sa chose pour une pièce, ses options, sa taille, sa place) ; `tile_pieces` et `tile_pieces_icons` d'une zone y passent par la migration.
+- Chaque type d'outil, qui dit ce qu'il sait montrer : un geste, un résumé, une valeur courte, un corps.
+- Le dessin des tuiles (`UI.LookCard`, `UI.ZoneCard`, `TilePieces`, `ZoneTileBody`, `IconTiles`), qui dessine des parties posées au lieu de déduire la disposition de la taille ; chaque partie se dessine seule dans ses cases, à essayer d'abord sur le Graphique et le Suivi.
+- L'éditeur des pièces (`TilePiecesEditor`), remplacé par l'éditeur du cadre, le même pour une chose et pour une zone ; les widgets, qui reprennent les pièces.
+- Tout endroit où la taille d'une zone se change, à relever au code (le mode Organiser de l'accueil ?), qui refuse comme la config.
 - Les commandes de l'IA et du connecteur (`tile_size`, ARRANGE_PAGE, `tile_pieces`) et leur doc.
 
 ## Les défauts
 
-- Une tuile neuve (outil, variable, repère, routine, Tâche, zone) : la taille d'aujourd'hui (celle de son type pour un outil, 4×1 sinon), en Ligne, icône et nom cochés ; ce qu'on voit aujourd'hui.
-- Une pièce ajoutée à une zone : Icône, 1×1, rien dessous, sans geste, à la première place libre, sinon dans la réserve ; la plus petite, pour qu'elle ne déborde jamais d'elle-même.
+- Une tuile neuve d'une chose : la taille d'aujourd'hui (celle de son type pour un outil, 4×1 sinon), avec l'en-tête et le résumé posés comme aujourd'hui ; ce qu'on voit aujourd'hui.
+- Une tuile neuve d'une zone : 4×1, l'en-tête.
+- Une pièce ajoutée à une zone : l'icône, 1×1, rien dessous, sans geste, à la première place libre du cadre, sinon sous le cadre.
 - Le geste, quand on l'active : le geste par défaut du type, comme aujourd'hui.
 
 ## La migration
 
-Rien ne change à l'écran, sauf la tuile d'une zone en texte avec des pièces, dont les bandes égales deviennent des cases entières (« +N » quand elles ne tiennent plus ; ajusté à la main, sans avertissement).
+Rien ne change à l'écran, sauf la tuile d'une zone en texte avec des pièces, dont les bandes égales deviennent des cases entières (une pièce qui ne tient plus passe hors du cadre ; ajusté à la main, sans avertissement).
 
 | Aujourd'hui | Demain |
 |---|---|
-| `icon` | 1×1, Icône, rien dessous, sans geste |
-| `icons_2x1`, `icons_1x2` d'un outil | 2×1 ou 1×2, Icône, geste à côté ; un type sans geste, sans geste |
-| `2x1` … `4x10`, `4xcontent` | même taille, Ligne, icône et nom |
-| Pièce `icon` | 1×1, Icône |
-| Pièce `pair` | 2×1, Icône, geste à côté |
-| Pièce `acts` | 1×1, Icône, geste sur l'icône |
-| Zone en icônes (`icons_1x3`, `icons_4x1`…) | même taille, l'en-tête Icône sur la première case, les pièces à la suite dans leur ordre |
-| Zone en texte avec pièces | même taille, l'en-tête sur la première rangée, chaque pièce sur sa rangée en Ligne (4×1, ou 2×1 condensée), dans leur ordre |
+| `icon` | 1×1, l'icône seule |
+| `icons_2x1`, `icons_1x2` d'une chose | même taille, la paire ; pour un type sans geste, ce que la seconde case montre aujourd'hui, à relever au code |
+| `2x1` … `4x10`, `4xcontent` d'une chose | même taille, l'en-tête sur la première rangée, le résumé à côté (4 de large) ou dessous (2 de large), le corps sur les rangées restantes |
+| Zone en icônes (`icons_1x3`, `icons_4x1`…) | même taille, l'icône de la zone sur la première case, les pièces à la suite dans leur ordre : `icon` l'icône, `pair` la paire, `acts` l'icône avec le geste sur l'icône |
+| Zone en texte | même taille, l'en-tête de la zone sur la première rangée, son résumé comme aujourd'hui ; chaque pièce sur sa rangée dans leur ordre, en-tête et résumé côte à côte (2×1 chacun) pour une pièce de 4 de large, l'un sous l'autre pour une pièce de 2 |
 
 ## La valeur sous l'icône d'un outil
 
@@ -84,8 +95,10 @@ Chaque type déclare sa valeur courte, ou n'en a pas, et « la valeur » n'est a
 
 ## Ouvert
 
-- Les noms exacts des réglages et des affichages, à l'écran et dans la forme stockée.
+- Les noms exacts des parties et des dispositions toutes faites, à l'écran et dans la forme stockée.
 - Une variable à plusieurs valeurs sous son icône : la première seule, ou rien.
 - Le Graphique en petit (2×2 dans une zone) : ce qu'il garde à cette taille (une ligne sans axes ?) ; et le coût de plusieurs graphiques à l'accueil, un seul mesuré à 0,75 à 1,2 s en debug (2026-10-01), plusieurs jamais.
-- « Une colonne » (Réglages › Interface, `TileSize.inOneColumn`) : ce que devient chaque affichage.
-- Ce que la config dit quand un affichage ne tient pas dans la taille choisie (le corps en 1×1).
+- « Une colonne » (Réglages › Interface, `TileSize.inOneColumn`) : ce que deviennent le cadre et ses parties quand la largeur change à l'écran.
+- La tuile d'une chose à la hauteur du contenu : comment son corps grandit au milieu de parties posées.
+- Les repères montrés aujourd'hui en tête d'une zone (`ReadoutSettings.Place`) : des pièces de la zone comme les autres ? (le TODO, « Les repères en tête », et la note du téléphone sur une tête de zone qui contient ce qu'on veut).
+- Le geste d'un Suivi : une option qui ouvre un sélecteur listant ses raccourcis, avec leurs boutons ?
