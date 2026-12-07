@@ -26,12 +26,12 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Décidé, à coder
 
+- Variable : une valeur Heure, pour qu'une heure attendue vive dans une variable et qu'aucune formule ne l'écrive en dur. Une valeur constante de type Heure (TIME), saisie au cadran, stockée comme un champ Heure (`"22:00"`). Une formule la lit par une fonction seulement, `today_at(heure)`, à l'écran `jour_a` : l'heure placée dans le jour de l'app lu, la règle de `{"time"}` (`TimePoint.DayTime`), comme `now()` vaut l'instant lu ; `heure - today_at(attendu.heure)`. Pas de décalage de jour (un second argument facultatif plus tard, sur un besoin). Montrée sur la tuile, la page, le texte d'un repère, à l'IA comme un champ Heure. Refusée en mots partout ailleurs : un calcul sur elle, une formule qui rend une heure, une condition, une colonne de graphique, une série ; une heure seule ne dit pas son jour, chacun de ces lecteurs aurait à le trancher. Une valeur calculée qui rend une heure (la réponse Heure d'un questionnaire, `FIRST`) se fera avec ce questionnaire : les formules qui lisent `attendu.heure` n'en changeront pas.
 - Une Séance : dans la liste de ses étapes (la capture : la fenêtre d'un programme), le titre devrait faire apparaître les groupes d'étapes ; on y lit une suite de « Tenir », « Relâcher » à plat, sans groupe ni répétition, on ne comprend rien. Aussi dans « Ensuite », par exemple. — images : `tmp/inbox/450197d5-b780-4fe3-bc89-1a3d15502e10.png`
 
 
 ## À concevoir
 
-- Variable : l'heure d'une formule (22:00 dans `"edge": {"time": "22:00"}`) lue dans une variable, pour qu'aucune formule ne l'écrive en dur. Une valeur de variable n'est jamais une heure aujourd'hui (Nombre, Échelle, Durée : `VariableDefinition.VALUE_TYPES`).
 - Les modes d'affichage d'une tuile, à refondre : plusieurs retours qui touchent au même endroit, ce qu'une tuile montre, à concevoir ensemble pour que leurs réglages ne se contredisent pas.
   - Pouvoir avoir n'importe quelle taille en mode icône, par exemple.
   - Pour les outils visuels (Graphique, Schéma, Parcours), une autre manière d'apparaître sur une tuile de zone : par leur corps, en taille de 2 cases horizontales pour le moment.
