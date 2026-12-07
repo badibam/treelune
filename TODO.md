@@ -81,6 +81,7 @@ Ce qui doit monter dans un module de sagesse (`/update push`).
 
 ## À surveiller
 
+- « Une colonne » (Réglages › Interface) : sa logique et son utilité, à revoir peut-être, une alternative à envisager. Avec les tuiles en parties posées à la main (`docs/design/tile-display.md`), il empile les parties d'une tuile dans leur ordre, la disposition de la config perdue.
 - Le fournisseur de repli (0.9.14, `docs/AI.md`, « Who calls what ») jamais essayé avec un vrai fournisseur : il ne part que sur un échec du premier choix (`REFUSED`, `CONFIG`, un second `EMPTY`), ce que l'usage ne montre pas.
 - Le temps de lecture d'un Parcours de 365 passages, chacun gardant sa config, jamais mesuré ; trop lourd, une copie partagée.
 - La saisie d'une Fiche à champ Fichier d'images sous Android 10, plantage signalé le 2026-11-22 et corrigé, jamais vu sur un tel téléphone : un nouveau signalement le dira.
