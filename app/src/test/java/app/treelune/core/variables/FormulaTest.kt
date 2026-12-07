@@ -15,7 +15,7 @@ class FormulaTest {
 
     /** The French names of the functions, as the screen gives them in French. */
     private val french = mapOf("heures" to Formula.Function.HOURS, "minutes" to Formula.Function.MINUTES, "secondes" to Formula.Function.SECONDS,
-        "maintenant" to Formula.Function.NOW)
+        "maintenant" to Formula.Function.NOW, "jour_a" to Formula.Function.TODAY_AT)
 
     private fun read(text: String): Formula = (Formula.parse(text, french) as Formula.Parsed.Read).formula
 
@@ -108,9 +108,30 @@ class FormulaTest {
 
     private val instant = FieldDefinition("repas", "repas", null, FieldType.DATETIME, false, null)
     private val day = FieldDefinition("jour", "jour", null, FieldType.DATE, false, null)
+    private val time = FieldDefinition("prevu", "prevu", null, FieldType.TIME, false, null)
 
     private fun problem(text: String) = FormulaType.problem(read(text)) { leaf ->
-        mapOf("repas" to instant, "coucher" to instant, "jour" to day, "temps" to duration)[(leaf as Formula.Name).name]
+        mapOf("repas" to instant, "coucher" to instant, "jour" to day, "temps" to duration, "prevu" to time)[(leaf as Formula.Name).name]
+    }
+
+    @Test
+    fun `a time of day is read placed in the day alone, which gives an instant, written back under its English name`() {
+        assertEquals("coucher - today_at(prevu)", read("coucher - jour_a(prevu)").text({ Formula.stored(it) }))
+        assertEquals(null, problem("coucher - jour_a(prevu)"))
+        assertEquals(FormulaType.Deduced(FieldType.DURATION, null), deduce("coucher - today_at(prevu)", mapOf("coucher" to instant, "prevu" to time)))
+        assertEquals(FormulaType.Problem.InstantResult, problem("today_at(prevu)"))
+        assertTrue(read("min(1, -today_at(prevu))").calls(Formula.Function.TODAY_AT))
+    }
+
+    @Test
+    fun `a time of day anywhere else is refused, and today_at() takes nothing but one`() {
+        listOf("prevu", "prevu + 1", "coucher - prevu", "heures(prevu)", "-prevu", "min(prevu, prevu)").forEach { text ->
+            assertTrue(text, problem(text) is FormulaType.Problem.TimeMisused)
+        }
+        listOf("today_at(coucher)", "today_at(3)", "today_at(temps)").forEach { text ->
+            assertTrue(text, problem(text) is FormulaType.Problem.TimeExpected)
+        }
+        assertEquals(Formula.Problem.ARGUMENTS, unreadable("today_at(prevu, -1)").problem)
     }
 
     @Test

@@ -57,7 +57,7 @@ def operations():
 def functions():
     text = FORMULA.read_text(encoding="utf-8")
     block = text[text.index("enum class Function"):]
-    return {f"{name}()" for name in re.findall(r'[A-Z]+\("([a-z]+)"', block[:block.index(";")])}
+    return {f"{name}()" for name in re.findall(r'[A-Z_]+\("([a-z_]+)"', block[:block.index(";")])}
 
 
 def literals():

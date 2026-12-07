@@ -15,6 +15,10 @@ import app.treelune.core.fields.FieldType
  * or a `max` of instants alone, which gives the earliest or the latest of them. Anything else
  * done with one has no meaning and is refused ([problem]): an instant is milliseconds since 1970,
  * a number that added, multiplied or turned into hours would give a value nobody meant.
+ *
+ * A time of day (a variable's TIME value, « 22:00 ») enters only as the argument of
+ * `today_at()`, which places it in the day read and gives an instant: a time alone says no day,
+ * and anything else done with it would have to choose one.
  */
 object FormulaType {
 
@@ -30,8 +34,12 @@ object FormulaType {
         data class InstantMisused(val part: Formula) : Problem
         /** The whole is an instant, which no variable holds. */
         data object InstantResult : Problem
-        /** A day or a time of day read, which is no instant and no number. */
+        /** A day read, which is no instant and no number. */
         data class NotAnInstant(val part: Formula) : Problem
+        /** A time of day anywhere but as the argument of `today_at()`, the whole included. */
+        data class TimeMisused(val part: Formula) : Problem
+        /** `today_at()` given anything but a time of day. */
+        data class TimeExpected(val part: Formula) : Problem
     }
 
     /**
@@ -40,7 +48,11 @@ object FormulaType {
      * @param leaf The field of a name or a variable the formula reads; null when unknown
      */
     fun problem(formula: Formula, leaf: (Formula) -> FieldDefinition?): Problem? = try {
-        if (shape(formula, leaf)?.type == FieldType.DATETIME) Problem.InstantResult else null
+        when (shape(formula, leaf)?.type) {
+            FieldType.DATETIME -> Problem.InstantResult
+            FieldType.TIME -> Problem.TimeMisused(formula)
+            else -> null
+        }
     } catch (stop: Stop) {
         stop.problem
     }
@@ -57,19 +69,28 @@ object FormulaType {
 
     private fun instant(shape: Deduced?) = shape?.type == FieldType.DATETIME
 
+    private fun time(shape: Deduced?) = shape?.type == FieldType.TIME
+
+    /** [shape], refused as a time of day standing in [node]. */
+    private fun noTime(shape: Deduced?, node: Formula): Deduced? = shape.also { if (time(it)) throw Stop(Problem.TimeMisused(node)) }
+
     /** Null for a number written in the formula, which takes the type of what it meets. */
     private fun shape(node: Formula, leaf: (Formula) -> FieldDefinition?): Deduced? = when (node) {
         is Formula.Number -> null
         is Formula.Now -> Deduced(FieldType.DATETIME, null)
         is Formula.Name, is Formula.VariableRef -> leaf(node)?.let { field ->
-            if (field.type == FieldType.DATE || field.type == FieldType.TIME) throw Stop(Problem.NotAnInstant(node))
+            if (field.type == FieldType.DATE) throw Stop(Problem.NotAnInstant(node))
             Deduced(field.type, field.config)
         } ?: BARE
-        is Formula.Negate -> shape(node.operand, leaf).also { if (instant(it)) throw Stop(Problem.InstantMisused(node)) }
-        is Formula.Call -> if (!node.function.several) BARE.also { if (instant(shape(node.arguments.single(), leaf))) throw Stop(Problem.InstantMisused(node)) } else {
+        is Formula.Negate -> noTime(shape(node.operand, leaf), node).also { if (instant(it)) throw Stop(Problem.InstantMisused(node)) }
+        // A time of day placed in the day read: an instant
+        is Formula.Call -> if (node.function == Formula.Function.TODAY_AT) {
+            if (!time(shape(node.arguments.single(), leaf))) throw Stop(Problem.TimeExpected(node))
+            Deduced(FieldType.DATETIME, null)
+        } else if (!node.function.several) BARE.also { if (instant(noTime(shape(node.arguments.single(), leaf), node))) throw Stop(Problem.InstantMisused(node)) } else {
             // The smallest or the largest keeps what its arguments share, as a sum does; of
             // instants, the earliest or the latest, an instant itself
-            val shapes = node.arguments.map { shape(it, leaf) }
+            val shapes = node.arguments.map { noTime(shape(it, leaf), node) }
             when {
                 shapes.all { instant(it) } -> Deduced(FieldType.DATETIME, null)
                 shapes.any { instant(it) } -> throw Stop(Problem.InstantMisused(node))
@@ -77,8 +98,8 @@ object FormulaType {
             }
         }
         is Formula.Binary -> {
-            val left = shape(node.left, leaf)
-            val right = shape(node.right, leaf)
+            val left = noTime(shape(node.left, leaf), node)
+            val right = noTime(shape(node.right, leaf), node)
             when {
                 // The time between two instants
                 instant(left) && instant(right) && node.op == Formula.Operator.MINUS -> Deduced(FieldType.DURATION, null)

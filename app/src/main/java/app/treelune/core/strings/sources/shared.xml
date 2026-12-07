@@ -1632,7 +1632,15 @@
     <string name="variable_constant_number">Number</string>
     <string name="variable_constant_instant">Date</string>
     <string name="variable_error_instant_misused">In “%1$s”, an instant is only subtracted from another instant, which gives the time between them: now() - last_meal.</string>
-    <string name="variable_error_not_an_instant">“%1$s” reads a day or a time of day, which a formula does not compute on: read a date and time instead.</string>
+    <string name="variable_error_not_an_instant">“%1$s” reads a day, which a formula does not compute on: read a date and time instead.</string>
+    <string name="variable_error_constant_time">The constant %1$s is no time of day: a time is written “22:00”.</string>
+    <string name="variable_error_time_formula">The value %1$s is a time of day, which a formula does not give: write it as a constant, “22:00”.</string>
+    <string name="variable_error_time_series">The value %1$s is a time of day, which a series does not hold: take the series off, or make the value a number.</string>
+    <string name="variable_error_time_reading">The term %1$s reads a time of day from entries, which a formula does not read: write the time as a variable’s Time value, placed in the day by today_at().</string>
+    <string name="variable_error_time_misused">In “%1$s”, a time of day stands alone, which says no day: a formula reads it only placed in the day read, %2$s(time), which gives an instant.</string>
+    <string name="variable_error_time_expected">“%1$s” places a time of day in the day read: give it a variable’s Time value.</string>
+    <string name="variable_error_today_at_per_entry">The term %1$s computes in each entry with %2$s(), which only a variable’s formula takes.</string>
+    <string name="variable_error_time_elsewhere">“%1$s” reads a variable’s time of day, which only a variable’s formula reads, through today_at(): compare a duration instead, such as bedtime - today_at(expected.bedtime).</string>
     <string name="variable_error_instant_result">This formula gives an instant, and a variable holds a number or a duration: subtract another instant from it.</string>
     <string name="variable_error_field">The variable %1$s needs its "field": its type (NUMERIC, SCALE, DURATION) and settings.</string>
     <string name="variable_error_values">A variable needs its "values": a list of at least one, each {"key", "formula" or "constant", "field"?}.</string>
@@ -1658,6 +1666,7 @@
     <string name="formula_function_now">now</string>
     <string name="formula_function_min">min</string>
     <string name="formula_function_max">max</string>
+    <string name="formula_function_today_at">today_at</string>
     <string name="diagram_icon_size">Icon size</string>
     <string name="diagram_icon_size_small">Small, before the text</string>
     <string name="diagram_icon_size_medium">Medium, above the text</string>
@@ -3476,6 +3485,7 @@
     <string name="readout_error_gauge">The gauge does not read at character %1$d: %2$s %3$s</string>
     <string name="readout_error_gauge_names">The gauge reads %1$s, which is none of its values (%2$s)</string>
     <string name="readout_error_gauge_instant">In the gauge, “%1$s” computes with a date or a time, which gives a number only as the time between two instants: now() - last_meal</string>
+    <string name="readout_error_gauge_today_at">In the gauge, %1$s() places nothing: a time placed in the day is a variable’s formula’s. Compute the gap in a variable, and read it here.</string>
     <string name="readout_error_gauge_failed">The gauge computes nothing: %1$s</string>
     <string name="readout_error_core_or_gauge">A readout shows a core, a gauge or both: give one</string>
     <string name="readout_error_text_without_core">A sentence places the core with {}: give a core, or no sentence</string>

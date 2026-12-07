@@ -30,12 +30,14 @@ sealed interface Formula {
      * A function, added for a real case only: the first ones turn a duration into a number of
      * units, of one argument; [NOW] takes no argument and gives the instant computed at (the time
      * since a meal); [MIN] and [MAX] the smallest and the largest of two arguments or more (a day
-     * counted at most at what was expected: `min(fait, attendu)`). [canonical] is its name as
-     * stored and as the AI writes it.
+     * counted at most at what was expected: `min(fait, attendu)`); [TODAY_AT] a time of day placed
+     * in the app's day the formula is computed at, an instant (`coucher - today_at(attendus.coucher)`,
+     * how late past the bedtime expected), as `now()` is the instant computed at. [canonical] is
+     * its name as stored and as the AI writes it.
      */
     enum class Function(val canonical: String, val millis: Double?) {
         HOURS("hours", 3_600_000.0), MINUTES("minutes", 60_000.0), SECONDS("seconds", 1_000.0),
-        NOW("now", null), MIN("min", null), MAX("max", null);
+        NOW("now", null), MIN("min", null), MAX("max", null), TODAY_AT("today_at", null);
 
         /** Whether it takes two arguments or more, rather than one. */
         val several: Boolean get() = this == MIN || this == MAX
@@ -55,7 +57,8 @@ sealed interface Formula {
         is Number -> Outcome.Value(value)
         is Name, is VariableRef, is Now -> leaf(this)
         is Negate -> when (val o = operand.evaluate(leaf)) { is Outcome.Value -> Outcome.Value(-o.number); is Outcome.Failed -> o }
-        is Call -> {
+        // A time placed in a day needs the calendar, which the evaluator holds: a leaf of its own
+        is Call -> if (function == Function.TODAY_AT) leaf(this) else {
             val values = arguments.map { it.evaluate(leaf) }
             val failed = values.filterIsInstance<Outcome.Failed>()
             when {
@@ -83,6 +86,15 @@ sealed interface Formula {
                 }
             }
         }
+    }
+
+    /** Whether the formula calls [function] somewhere. */
+    fun calls(function: Function): Boolean = when (this) {
+        is Number, is Name, is VariableRef -> false
+        is Now -> function == Function.NOW
+        is Negate -> operand.calls(function)
+        is Binary -> left.calls(function) || right.calls(function)
+        is Call -> this.function == function || arguments.any { it.calls(function) }
     }
 
     /** Every name the formula reads, in order of appearance. */

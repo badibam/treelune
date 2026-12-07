@@ -239,7 +239,16 @@ fun VariableScreen(zoneId: String, variableId: String?, onDone: () -> Unit) {
                     } else {
                         FormulaEditor(value.optString(Def.FORMULA), terms.keys().asSequence().toList(), variableTokens, others, writing == index, { writing = index }, s) { text -> editValue { put(Def.FORMULA, text) } }
                     }
-                    ValueTypeEditor(value.optJSONObject(Def.FIELD), isFormula, s) { field -> editValue { if (field == null) remove(Def.FIELD) else put(Def.FIELD, field) } }
+                    ValueTypeEditor(value.optJSONObject(Def.FIELD), isFormula, s) { field ->
+                        editValue {
+                            if (field == null) remove(Def.FIELD) else put(Def.FIELD, field)
+                            // A constant follows its type: a time written « 22:00 », a number otherwise
+                            if (has(Def.CONSTANT)) {
+                                val time = field?.optString("type") == FieldType.TIME.name
+                                if (time != (opt(Def.CONSTANT) is String)) put(Def.CONSTANT, if (time) DEFAULT_TIME else 0)
+                            }
+                        }
+                    }
                     if (several) UI.BooleanField(label = s.shared("variable_value_on_tile"), value = value.optBoolean(Def.ON_TILE, true),
                         onValueChange = { on -> editValue { if (on == false) put(Def.ON_TILE, false) else remove(Def.ON_TILE) } }, required = true)
                 }
@@ -440,7 +449,8 @@ private fun TermEditor(
 @Composable
 private fun ValueTypeEditor(field: JSONObject?, deducible: Boolean, s: StringsContext, onChange: (JSONObject?) -> Unit) {
     val deduced = s.shared("variable_type_deduced")
-    val types = listOf(FieldType.NUMERIC, FieldType.SCALE, FieldType.DURATION)
+    // A time of day is written, never computed: offered to a constant alone
+    val types = listOf(FieldType.NUMERIC, FieldType.SCALE, FieldType.DURATION) + listOfNotNull(FieldType.TIME.takeIf { !deducible })
     val options = (if (deducible) listOf(deduced) else emptyList()) + types.map { s.shared("field_type_${it.name.lowercase()}_display_name") }
     val type = field?.optString("type")?.let { t -> types.firstOrNull { it.name == t } }
     UI.FormSelection(
@@ -453,6 +463,7 @@ private fun ValueTypeEditor(field: JSONObject?, deducible: Boolean, s: StringsCo
                 null -> null
                 FieldType.NUMERIC -> JSONObject().put("type", "NUMERIC").put("config", JSONObject().put("decimals", 0))
                 FieldType.SCALE -> JSONObject().put("type", "SCALE").put("config", JSONObject().put("min", 1).put("max", 10))
+                FieldType.TIME -> JSONObject().put("type", "TIME")
                 else -> JSONObject().put("type", "DURATION")
             })
         },
@@ -481,3 +492,6 @@ private fun ValueTypeEditor(field: JSONObject?, deducible: Boolean, s: StringsCo
         else -> {}
     }
 }
+
+/** The time a constant newly made a time of day starts at, before it is picked on the clock. */
+private const val DEFAULT_TIME = "22:00"

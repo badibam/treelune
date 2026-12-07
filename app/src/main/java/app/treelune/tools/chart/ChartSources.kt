@@ -81,7 +81,8 @@ class ChartSources(private val context: Context) {
                 // The field of the value the column reads
                 val declared = (((result.data?.get("variable") as? Map<*, *>)?.get("definition") as? Map<*, *>)?.get("values") as? List<*>).orEmpty()
                     .filterIsInstance<Map<*, *>>().firstOrNull { it["key"] == term.value }?.get("field") as? Map<*, *>
-                // A formula whose type is deduced computes numbers
+                // A formula whose type is deduced computes numbers; a time of day is no value on an axis
+                if (declared?.get("type") == FieldType.TIME.name) throw IllegalStateException(s.shared("variable_error_time_elsewhere").format(column.name))
                 FieldDefinition(column.name, column.name, null,
                     FieldType.entries.firstOrNull { it.name == declared?.get("type") } ?: FieldType.NUMERIC, false,
                     (declared?.get("config") as? Map<*, *>)?.entries?.mapNotNull { (k, v) -> v?.let { k.toString() to it } }?.toMap())

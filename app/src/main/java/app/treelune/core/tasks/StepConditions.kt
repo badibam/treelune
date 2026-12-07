@@ -98,6 +98,7 @@ object StepConditions {
                 if (term is Term.Reading && term.perEntry != null) throw IllegalArgumentException(s.shared("condition_error_per_entry").format(label))
                 val sources = AppConditionSources(context, null)
                 TermFields.of(term, label, s::shared, sources::targetFields, sources::variableField)
+                    .let { if (term is Term.Variable) TermFields.notATime(it, label, s::shared) else it }
             }
         }
         is TaskSteps.Input.Received -> when {

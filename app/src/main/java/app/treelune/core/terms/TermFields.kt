@@ -46,6 +46,16 @@ object TermFields {
         is Term.Reading -> reading(term, name, text, targetFields)
     }
 
+    /**
+     * [field], refused when it is a variable's time of day: only a variable's formula reads one,
+     * placed in the day by today_at(), and the screen shows it; a condition, a chart, a step
+     * comparing it would have to choose its day (docs/DATA.md, « Variables »).
+     *
+     * @throws IllegalArgumentException naming [name]
+     */
+    fun notATime(field: FieldDefinition?, name: String, text: (String) -> String): FieldDefinition? =
+        field.also { if (it?.type == app.treelune.core.fields.FieldType.TIME) throw IllegalArgumentException(text("variable_error_time_elsewhere").format(name)) }
+
     private suspend fun reading(term: Term.Reading, name: String, text: (String) -> String, targetFields: suspend (app.treelune.core.selection.Reference, String?) -> Map<String, FieldDefinition>): FieldDefinition? {
         // A view reads as a tool's entries (core/views), its fields given by targetFields
         term.selection.problem(views = true, text = text)?.let { throw IllegalArgumentException(text("variable_error_term").format(name) + " " + it) }

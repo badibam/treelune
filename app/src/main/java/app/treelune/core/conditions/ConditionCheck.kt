@@ -129,7 +129,8 @@ class ConditionCheck(private val sources: ConfigConditions.Sources, private val 
         val label = found.label
         if (term is Term.Reading && term.perEntry != null) throw IllegalArgumentException(text("condition_error_per_entry").format(label))
         if (term is Term.Self) return app.treelune.core.terms.SelfTerms.field(sources.selfKeys(found.root, found.path), term, label, text)
-        return TermFields.of(term, label, text, sources::targetFields, sources::variableField)
+        val field = TermFields.of(term, label, text, sources::targetFields, sources::variableField)
+        return if (term is Term.Variable) TermFields.notATime(field, label, text) else field
     }
 
     /** Two sides compare when they are of one type, a number and a scale both being numbers. */

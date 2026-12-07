@@ -287,6 +287,9 @@ class VariableService(private val context: Context) : ExecutableService {
 
             // Its instants held to a difference between two, whatever field is given
             val leaves = leafFields(stored, definition.terms, others)
+            // A time comes from a variable's value, written; a reading of a time is not read yet
+            written.names().firstOrNull { (definition.terms[it] as? Term.Reading) != null && leaves[Formula.Name(it)]?.type == FieldType.TIME }
+                ?.let { throw Refused(s.shared("variable_error_time_reading").format(it)) }
             val leaf = { node: Formula -> leaves[node]?.takeIf { f -> f.type in FORMULA_LEAF_TYPES } }
             FormulaType.problem(stored, leaf)?.let { throw Refused(problemText(it, stored)) }
             val given = json.optJSONArray(VariableDefinition.VALUES)?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
@@ -335,7 +338,11 @@ class VariableService(private val context: Context) : ExecutableService {
             is Term.Self -> throw Refused(s.shared("term_error_self").format(name))
             is Term.Reading -> {
                 fieldOf(term, name)
-                if (term.perEntry != null && Formula.parse(term.perEntry, aliases) is Formula.Parsed.Unreadable) throw Refused(s.shared("variable_error_term").format(name))
+                if (term.perEntry != null) when (val parsed = Formula.parse(term.perEntry, aliases)) {
+                    is Formula.Parsed.Unreadable -> throw Refused(s.shared("variable_error_term").format(name))
+                    // An entry's fields hold no time a day places: today_at() is the variable's formula's
+                    is Formula.Parsed.Read -> if (parsed.formula.calls(Formula.Function.TODAY_AT)) throw Refused(s.shared("variable_error_today_at_per_entry").format(name, s.shared("formula_function_today_at")))
+                }
                 // Its filters held to the operators and values their fields take, as the filters
                 // of any config are (ConditionCheck): the term stands as a config's term would
                 val node = app.treelune.core.fields.settings.SettingNode.Term(name, name, setOf(Term.Kind.READING), reference = "", emptyPeriod = null)
@@ -410,6 +417,8 @@ class VariableService(private val context: Context) : ExecutableService {
         return when (problem) {
             is FormulaType.Problem.InstantMisused -> s.shared("variable_error_instant_misused").format(written(problem.part))
             is FormulaType.Problem.NotAnInstant -> s.shared("variable_error_not_an_instant").format(written(problem.part))
+            is FormulaType.Problem.TimeMisused -> s.shared("variable_error_time_misused").format(written(problem.part), s.shared("formula_function_today_at"))
+            is FormulaType.Problem.TimeExpected -> s.shared("variable_error_time_expected").format(written(problem.part))
             FormulaType.Problem.InstantResult -> s.shared("variable_error_instant_result")
         }
     }

@@ -70,6 +70,23 @@ class VariableEvaluatorTest {
         assertEquals(90 * 60_000L, value(late, at = paris(16, 3, 59)))
     }
 
+    /**
+     * The bedtime expected kept among the season's expectations, « 22:00 », placed in the day
+     * read: after midnight and at the day's last millisecond, Tuesday 22:00 all the same.
+     */
+    @Test
+    fun `a time of day is a written value, shown as stored, and today_at() places it in the day read`() {
+        val time = FieldDefinition("v", "v", null, FieldType.TIME, false, null)
+        val expected = StoredVariable("expected", "expected", "z", VariableDefinition(emptyMap(),
+            listOf(VariableDefinition.Value("bedtime", null, time, VariableDefinition.Expression.Constant(22 * 3_600_000.0)))))
+        variables["expected"] = expected
+        assertEquals("22:00", value(expected, key = "bedtime"))
+        readings["meals"] = Outcome.Value(paris(15, 23, 30).toDouble())
+        val late = formula("late", "bedtime - today_at({var:expected.bedtime})", mapOf("bedtime" to Term.Reading(meals, "timestamp", Reduction.MAX)), FieldType.DURATION)
+        assertEquals(90 * 60_000L, value(late, at = paris(16, 0, 30)))
+        assertEquals(90 * 60_000L, value(late, at = paris(16, 3, 59)))
+    }
+
     @Test
     fun `a variable of several values reads the terms they share once per instant, each value by its key`() {
         readings["meals"] = Outcome.Value(2000.0)

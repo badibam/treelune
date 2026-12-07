@@ -25,11 +25,17 @@ data class VariableDefinition(val terms: Map<String, Term>, val values: List<Val
      * One value: its [key], unique in its variable and never shown, by which everything that reads
      * it names it (`{var:ID.protein}`, `{"variable": ID, "value": "protein"}`); its [label], shown
      * when the variable has several (« Apports › Protéines »); its [field], NUMERIC, SCALE or
-     * DURATION, a formula reading numbers; what it is; and whether its tile shows it ([onTile]).
+     * DURATION, a formula reading numbers, or TIME, a time of day written as a constant only (the
+     * bedtime expected, « 22:00 »), which a formula reads through `today_at()` alone; what it is;
+     * and whether its tile shows it ([onTile]).
      */
     data class Value(val key: String, val label: String?, val field: FieldDefinition, val expression: Expression, val onTile: Boolean = true)
 
-    /** What a value is: a [Constant] in the stored form of its field (milliseconds for a DURATION), or a formula on the variable's terms, another variable's value written `{var:ID.key}`. */
+    /**
+     * What a value is: a [Constant], a number as the evaluator computes it (milliseconds for a
+     * DURATION, milliseconds since midnight for a TIME, stored as its field stores it, « 22:00 »),
+     * or a formula on the variable's terms, another variable's value written `{var:ID.key}`.
+     */
     sealed interface Expression {
         data class Constant(val value: Double) : Expression
         data class Computed(val formula: String) : Expression
@@ -45,7 +51,7 @@ data class VariableDefinition(val terms: Map<String, Term>, val values: List<Val
                 value.label?.let { put(LABEL, it) }
                 put(FIELD, fieldJson(value.field))
                 when (val e = value.expression) {
-                    is Expression.Constant -> put(CONSTANT, e.value)
+                    is Expression.Constant -> put(CONSTANT, if (value.field.type == FieldType.TIME) timeText(e.value) else e.value)
                     is Expression.Computed -> put(FORMULA, e.formula)
                 }
                 if (!value.onTile) put(ON_TILE, false)
@@ -69,8 +75,20 @@ data class VariableDefinition(val terms: Map<String, Term>, val values: List<Val
         /** The key of a variable's value until another is given: the one each variable got when values came (v124). */
         const val FIRST_KEY = "value"
 
-        /** The types a variable's value takes. */
-        val VALUE_TYPES = setOf(FieldType.NUMERIC, FieldType.SCALE, FieldType.DURATION)
+        /** The types a variable's value takes; a TIME as a constant only. */
+        val VALUE_TYPES = setOf(FieldType.NUMERIC, FieldType.SCALE, FieldType.DURATION, FieldType.TIME)
+
+        private val CLOCK = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+
+        /** A time of day as its field stores it, « 22:00 », from milliseconds since midnight. */
+        fun timeText(millis: Double): String = java.time.LocalTime.ofSecondOfDay((millis / 1000).toLong()).format(CLOCK)
+
+        /** Milliseconds since midnight of a time as its field stores it; null when [text] is no « HH:mm ». */
+        fun timeMillis(text: String): Double? = try {
+            java.time.LocalTime.parse(text, CLOCK).toSecondOfDay() * 1000.0
+        } catch (e: java.time.format.DateTimeParseException) {
+            null
+        }
 
         /** A value's key: lower-case ASCII letters, digits and `_`, a letter first. */
         val VALUE_KEY = Regex("^[a-z][a-z0-9_]*$")
@@ -88,7 +106,13 @@ data class VariableDefinition(val terms: Map<String, Term>, val values: List<Val
                 val value = array.optJSONObject(i) ?: throw IllegalArgumentException(text("variable_error_values"))
                 val key = value.optString(KEY).takeIf { VALUE_KEY.matches(it) } ?: throw IllegalArgumentException(text("variable_error_value_key").format(value.optString(KEY)))
                 val field = value.optJSONObject(FIELD)?.let { fieldOf(it, name, text) }
+                val time = field?.type == FieldType.TIME
                 val expression = when {
+                    // A time is written as its field stores it, « 22:00 »
+                    value.has(CONSTANT) && time -> Expression.Constant((value.opt(CONSTANT) as? String)?.let { timeMillis(it) }
+                        ?: throw IllegalArgumentException(text("variable_error_constant_time").format(value.opt(CONSTANT).toString())))
+                    // A formula computes numbers and durations; a time only comes written
+                    time -> throw IllegalArgumentException(text("variable_error_time_formula").format(key))
                     value.has(CONSTANT) -> Expression.Constant((value.opt(CONSTANT) as? Number)?.toDouble() ?: throw IllegalArgumentException(text("variable_error_constant_value")))
                     value.has(FORMULA) -> Expression.Computed(value.optString(FORMULA).takeIf { it.isNotBlank() } ?: throw IllegalArgumentException(text("variable_error_formula_missing")))
                     else -> throw IllegalArgumentException(text("variable_error_value_kind").format(key))
@@ -105,7 +129,10 @@ data class VariableDefinition(val terms: Map<String, Term>, val values: List<Val
             values.groupBy { it.key }.entries.firstOrNull { it.value.size > 1 }?.let { throw IllegalArgumentException(text("variable_error_value_key_twice").format(it.key)) }
             // Each value named apart once there are several
             if (values.size > 1) values.firstOrNull { it.label == null }?.let { throw IllegalArgumentException(text("variable_error_value_label").format(it.key)) }
-            return VariableDefinition(terms, values, seriesOf(json, text))
+            val series = seriesOf(json, text)
+            // A step's value is drawn and compared, which a time of day is not yet
+            if (series != null) values.firstOrNull { it.field.type == FieldType.TIME }?.let { throw IllegalArgumentException(text("variable_error_time_series").format(it.key)) }
+            return VariableDefinition(terms, values, series)
         }
 
         /** The unit of [json]'s series, null without one; any unit of the calendar. */

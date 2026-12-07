@@ -1632,7 +1632,15 @@
     <string name="variable_constant_number">Nombre</string>
     <string name="variable_constant_instant">Date</string>
     <string name="variable_error_instant_misused">Dans « %1$s », un instant ne se soustrait qu\'à un autre instant, ce qui donne le temps entre les deux : maintenant() - dernier_repas.</string>
-    <string name="variable_error_not_an_instant">« %1$s » lit un jour ou une heure, sur lesquels une formule ne calcule pas : lis plutôt une date et heure.</string>
+    <string name="variable_error_not_an_instant">« %1$s » lit un jour, sur lequel une formule ne calcule pas : lis plutôt une date et heure.</string>
+    <string name="variable_error_constant_time">La constante %1$s n\'est pas une heure : une heure s\'écrit « 22:00 ».</string>
+    <string name="variable_error_time_formula">La valeur %1$s est une heure, qu\'une formule ne donne pas : écris-la comme une constante, « 22:00 ».</string>
+    <string name="variable_error_time_series">La valeur %1$s est une heure, qu\'une série ne garde pas : retire la série, ou fais de la valeur un nombre.</string>
+    <string name="variable_error_time_reading">Le terme %1$s lit une heure dans des entrées, ce qu\'une formule ne lit pas : écris l\'heure comme une valeur Heure d\'une variable, placée dans le jour par jour_a().</string>
+    <string name="variable_error_time_misused">Dans « %1$s », une heure est seule, sans jour : une formule ne la lit que placée dans le jour lu, %2$s(heure), qui donne un instant.</string>
+    <string name="variable_error_time_expected">« %1$s » place une heure dans le jour lu : donne-lui une valeur Heure d\'une variable.</string>
+    <string name="variable_error_today_at_per_entry">Le terme %1$s calcule dans chaque entrée avec %2$s(), que seule la formule d\'une variable prend.</string>
+    <string name="variable_error_time_elsewhere">« %1$s » lit l\'heure d\'une variable, que seule la formule d\'une variable lit, par jour_a() : compare plutôt une durée, comme coucher - jour_a(attendus.coucher).</string>
     <string name="variable_error_instant_result">Cette formule donne un instant, et une variable vaut un nombre ou une durée : soustrais-lui un autre instant.</string>
     <string name="variable_error_field">La variable %1$s demande son "field" : son type (NUMERIC, SCALE, DURATION) et ses réglages.</string>
     <string name="variable_error_values">Une variable demande ses "values" : une liste d\'au moins une, chacune {"key", "formula" ou "constant", "field"?}.</string>
@@ -1658,6 +1666,7 @@
     <string name="formula_function_now">maintenant</string>
     <string name="formula_function_min">min</string>
     <string name="formula_function_max">max</string>
+    <string name="formula_function_today_at">jour_a</string>
     <string name="diagram_icon_size">Taille des icônes</string>
     <string name="diagram_icon_size_small">Petite, devant le texte</string>
     <string name="diagram_icon_size_medium">Moyenne, au-dessus du texte</string>
@@ -3476,6 +3485,7 @@
     <string name="readout_error_gauge">La jauge ne se lit pas au caractère %1$d : %2$s %3$s</string>
     <string name="readout_error_gauge_names">La jauge lit %1$s, qui n\'est aucune de ses valeurs (%2$s)</string>
     <string name="readout_error_gauge_instant">Dans la jauge, « %1$s » calcule avec une date ou une heure, qui ne donne un nombre que comme le temps entre deux instants : maintenant() - dernier_repas</string>
+    <string name="readout_error_gauge_today_at">Dans la jauge, %1$s() ne place rien : une heure placée dans le jour est l\'affaire de la formule d\'une variable. Calcule l\'écart dans une variable, et lis-le ici.</string>
     <string name="readout_error_gauge_failed">La jauge ne calcule rien : %1$s</string>
     <string name="readout_error_core_or_gauge">Un Repère montre un cœur, une jauge ou les deux : donne l\'un des deux</string>
     <string name="readout_error_text_without_core">Une phrase place le cœur avec {} : donne un cœur, ou pas de phrase</string>
