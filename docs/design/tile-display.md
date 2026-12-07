@@ -30,7 +30,7 @@ Des dispositions toutes faites remplissent le cadre d'une chose en un toucher, p
 ## Les tailles
 
 - Tuile d'une chose et tuile d'une zone : de 1 à 4 cases de large, de 1 à 10 de haut, plus « 4 de large, à la hauteur du contenu ».
-- Une partie : la même liste, sans « à la hauteur du contenu », réduite à ce où elle tient : l'icône à toutes ; la paire à 2×1 et 1×2 ; l'en-tête, le nom et le résumé à 2 de large au moins ; le corps à tout sauf 1×1. La config ne propose que celles-là : il n'y a rien à dire d'une partie qui ne tient pas.
+- Une partie : la même liste, sans « à la hauteur du contenu » sauf pour le corps d'une tuile qui suit son contenu, réduite à ce où elle tient : l'icône à toutes ; la paire à 2×1 et 1×2 ; l'en-tête, le nom et le résumé à 2 de large au moins ; le corps à tout sauf 1×1. La config ne propose que celles-là : il n'y a rien à dire d'une partie qui ne tient pas.
 
 ## Le cadre dans la config
 
@@ -41,7 +41,9 @@ La config montre une grille de 4 colonnes, sans fin vers le bas, où le cadre de
 - Réduire la tuile est toujours permis : les parties gardent leur taille et leur place, et celles qui passent à cheval sont à déplacer avant d'enregistrer. L'app ne réduit ni ne déplace jamais une partie d'elle-même.
 - L'IA et le connecteur suivent la même règle : un changement de taille ou de place qui laisse une partie à cheval est refusé, la raison dite.
 
-Une tuile d'une zone à la hauteur du contenu descend jusqu'à sa partie la plus basse.
+Dans la grille, le corps est un faux bloc : on dispose les parties, on ne les lit pas. Un corps à la hauteur du contenu y a une hauteur fixe et la marque « s'allonge » ; il se pose où l'on veut. Sur la vraie tuile, il s'allonge, et tout ce qui est posé plus bas que lui descend d'autant ; une partie à côté de lui reste en place, un vide s'ouvrant sous elle.
+
+Une tuile d'une zone à la hauteur du contenu descend jusqu'à sa partie la plus basse : une pièce ne s'allonge jamais.
 
 « Une colonne » (Réglages › Interface) range les parties d'une tuile comme il range les tuiles d'une page (`Grid.oneColumn`) : dans leur ordre de lecture, une partie de 2 de large ou plus sur toute la largeur, une de 1 sur la moitié, empilées. Une partie qui enjambe le milieu ne pose pas de problème ; la tuile montre alors les parties de sa config dans leur ordre, plus sa disposition.
 
@@ -75,7 +77,7 @@ Rien ne change à l'écran, sauf la tuile d'une zone en texte avec des pièces, 
 |---|---|
 | `icon` | 1×1, l'icône seule |
 | `icons_2x1`, `icons_1x2` d'une chose | même taille, la paire ; pour un type sans geste, ce que la seconde case montre aujourd'hui, à relever au code |
-| `2x1` … `4x10`, `4xcontent` d'une chose | même taille, l'en-tête sur la première rangée, le résumé à côté (4 de large) ou dessous (2 de large), le corps sur les rangées restantes |
+| `2x1` … `4x10`, `4xcontent` d'une chose | même taille, l'en-tête sur la première rangée, le résumé à côté (4 de large) ou dessous (2 de large), le corps sur les rangées restantes ; à la hauteur du contenu pour `4xcontent` |
 | Zone en icônes (`icons_1x3`, `icons_4x1`…) | même taille, l'icône de la zone sur la première case, les pièces à la suite dans leur ordre : `icon` l'icône, `pair` la paire, `acts` l'icône avec le geste sur l'icône |
 | Zone en texte | même taille, l'en-tête de la zone sur la première rangée, son résumé comme aujourd'hui ; chaque pièce sur sa rangée dans leur ordre, en-tête et résumé côte à côte (2×1 chacun) pour une pièce de 4 de large, l'un sous l'autre pour une pièce de 2 |
 
@@ -100,6 +102,5 @@ Chaque type déclare sa valeur courte, ou n'en a pas, et « la valeur » n'est a
 - Les noms exacts des parties et des dispositions toutes faites, à l'écran et dans la forme stockée.
 - Une variable à plusieurs valeurs sous son icône : la première seule, ou rien.
 - Le Graphique en petit (2×2 dans une zone) : ce qu'il garde à cette taille (une ligne sans axes ?) ; et le coût de plusieurs graphiques à l'accueil, un seul mesuré à 0,75 à 1,2 s en debug (2026-10-01), plusieurs jamais.
-- La tuile d'une chose à la hauteur du contenu : comment son corps grandit au milieu de parties posées.
 - Les repères montrés aujourd'hui en tête d'une zone (`ReadoutSettings.Place`) : des pièces de la zone comme les autres ? (le TODO, « Les repères en tête », et la note du téléphone sur une tête de zone qui contient ce qu'on veut).
 - Le geste d'un Suivi : une option qui ouvre un sélecteur listant ses raccourcis, avec leurs boutons ?
