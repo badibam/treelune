@@ -26,6 +26,8 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Décidé, à coder
 
+- Variable : le jour de la semaine dans une lecture, par exemple un filtre sur le jour de `timestamp` (lundi à dimanche, selon le début de semaine de l'utilisateur), pour juger une pratique dont un jour est exempté. Aujourd'hui, une formule ne sait pas quel jour on est : une pratique exemptée un jour par semaine se juge en volume, 6 attendues sur 7 jours, et le jour exempté peut racheter un jour manqué.
+- Connecteur : le début de la journée, le début de la semaine et le fuseau (Réglages › Format et dates) donnés à l'IA, en lecture, par exemple dans `app_context` ou une catégorie de `app_config`. Aujourd'hui, seule `main_screen` est lisible, et l'IA doit deviner où tombent les bornes d'un jour, ce qui compte pour juger une heure après minuit.
 - Une Séance : dans la liste de ses étapes (la capture : la fenêtre d'un programme), le titre devrait faire apparaître les groupes d'étapes ; on y lit une suite de « Tenir », « Relâcher » à plat, sans groupe ni répétition, on ne comprend rien. Aussi dans « Ensuite », par exemple. — images : `tmp/inbox/450197d5-b780-4fe3-bc89-1a3d15502e10.png`
 
 
