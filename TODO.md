@@ -27,11 +27,11 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 ## Décidé, à coder
 
 - Une Séance : dans la liste de ses étapes (la capture : la fenêtre d'un programme), le titre devrait faire apparaître les groupes d'étapes ; on y lit une suite de « Tenir », « Relâcher » à plat, sans groupe ni répétition, on ne comprend rien. Aussi dans « Ensuite », par exemple. — images : `tmp/inbox/450197d5-b780-4fe3-bc89-1a3d15502e10.png`
-- Variable : un terme instant, relatif à l'instant lu, comme une borne de période (`{"instant": {"relative": {"unit": "DAY", "offset": 0, "edge": {"at": "22:00"}}}}`), utilisable dans une formule comme un instant lu (soustrait d'un autre, comparé par `min`/`max`). Aujourd'hui, le seul instant de référence est `now()`, qui vaut la fin du pas dans une série mais l'heure actuelle pour le pas en cours : « heure notée − heure prévue » ne s'écrit pas, et un degré continu d'une heure non plus. Mieux : l'heure lue dans une valeur TIME d'une variable, pour qu'aucune formule ne l'écrive en dur.
 
 
 ## À concevoir
 
+- Variable : l'heure d'une formule (22:00 dans `"edge": {"time": "22:00"}`) lue dans une variable, pour qu'aucune formule ne l'écrive en dur. Une valeur de variable n'est jamais une heure aujourd'hui (Nombre, Échelle, Durée : `VariableDefinition.VALUE_TYPES`).
 - Les modes d'affichage d'une tuile, à refondre : plusieurs retours qui touchent au même endroit, ce qu'une tuile montre, à concevoir ensemble pour que leurs réglages ne se contredisent pas.
   - Pouvoir avoir n'importe quelle taille en mode icône, par exemple.
   - Pour les outils visuels (Graphique, Schéma, Parcours), une autre manière d'apparaître sur une tuile de zone : par leur corps, en taille de 2 cases horizontales pour le moment.

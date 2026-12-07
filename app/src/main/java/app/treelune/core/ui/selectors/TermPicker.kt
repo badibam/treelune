@@ -27,10 +27,13 @@ import org.json.JSONObject
  *
  * @param kinds The kinds the context takes (a chart's grid reads, and has no constant); a term
  *   of none yet starts as the first of them
+ * @param instants Whether a constant may also be a relative date, placed against the context's
+ *   reference ([where]'s): a variable's formula, which subtracts instants (« bedtime − 22:00 of
+ *   the day read »)
  */
 @Composable
 fun TermPicker(term: JSONObject, constantField: FieldDefinition, onChange: (JSONObject) -> Unit, s: StringsContext, where: ReadingContext,
-               kinds: Set<Term.Kind> = Term.Kind.entries.toSet()) {
+               kinds: Set<Term.Kind> = Term.Kind.entries.toSet(), instants: Boolean = false) {
     val context = LocalContext.current
     val file = constantField.type == FieldType.FILE
     val self = where.self?.takeIf { Term.Kind.SELF in kinds && !file }
@@ -43,7 +46,7 @@ fun TermPicker(term: JSONObject, constantField: FieldDefinition, onChange: (JSON
     // A term of none of the kinds offered yet shows as the one it starts as, written once chosen
     val shown = if (term.has(kind)) term else fresh(kind)
     when (kind) {
-        CONSTANT -> FieldInput(
+        CONSTANT -> if (instants) NumberOrInstant(shown, constantField, s, where, onChange) else FieldInput(
             constantField.copy(displayName = s.shared("variable_value")),
             JsonUtils.toValue(shown.opt(CONSTANT)?.takeIf { it != JSONObject.NULL }),
             { value -> onChange(if (value == null) JSONObject().put(CONSTANT, JSONObject.NULL) else Term.Constant(value).toJson()) },
@@ -54,6 +57,36 @@ fun TermPicker(term: JSONObject, constantField: FieldDefinition, onChange: (JSON
         else -> if (file) FollowedField(shown.getJSONObject(READING), constantField, s) { onChange(JSONObject().put(READING, it)) }
             else ReadingPicker(shown.getJSONObject(READING), s, where) { onChange(JSONObject().put(READING, it)) }
     }
+}
+
+/**
+ * A constant of a formula, a number or a relative date (TimePoint), [term] in its stored form:
+ * the date placed against [where]'s reference, its kinds those of a bound, a time of the app's
+ * day included (« the same day at 22:00 »).
+ */
+@Composable
+private fun NumberOrInstant(term: JSONObject, number: FieldDefinition, s: StringsContext, where: ReadingContext, onChange: (JSONObject) -> Unit) {
+    val context = LocalContext.current
+    val value = JsonUtils.toValue(term.opt(CONSTANT)?.takeIf { it != JSONObject.NULL })
+    val instant = app.treelune.core.selection.TimePoint.isRelative(value)
+    val kinds = listOf(false to s.shared("variable_constant_number"), true to s.shared("variable_constant_instant"))
+    UI.FormSelection(label = s.shared("variable_constant_kind"), options = kinds.map { it.second }, selected = kinds.first { it.first == instant }.second, onSelect = { label ->
+        val chosen = kinds.first { it.second == label }.first
+        if (chosen != instant) onChange(Term.Constant(if (chosen) JsonUtils.toValue(app.treelune.core.selection.TimePoint.Relative(
+            app.treelune.core.selection.PeriodType.DAY, 0, app.treelune.core.selection.Edge.START).toJson())!! else 0).toJson())
+    }, required = true)
+    if (instant) {
+        UI.Text(text = s.shared("instant_reference").format(where.reference), type = app.treelune.core.ui.TextType.CAPTION)
+        app.treelune.core.ui.components.InstantPicker(
+            label = "",
+            value = app.treelune.core.selection.TimePoint.read(value!!) { s.shared(it) },
+            onChange = { point -> point?.let { onChange(Term.Constant(JsonUtils.toValue(it.toJson())!!).toJson()) } },
+            precision = FieldType.DATETIME,
+            hasReference = true,
+            required = true,
+            relativeOnly = true
+        )
+    } else FieldInput(number.copy(displayName = s.shared("variable_value")), value, { v -> onChange(Term.Constant(v ?: 0).toJson()) }, context, required = true)
 }
 
 /**

@@ -329,8 +329,8 @@ class VariableService(private val context: Context) : ExecutableService {
      */
     private suspend fun checkTerm(name: String, term: Term, others: List<VariableEntity>) {
         when (term) {
-            // A formula computes on numbers
-            is Term.Constant -> if (term.value !is Number) throw Refused(s.shared("variable_error_constant_not_number").format(name, term.value.toString()))
+            // A formula computes on numbers, and on instants placed against the instant read
+            is Term.Constant -> if (term.value !is Number) relativeOf(term, name)
             is Term.Variable -> if (others.none { it.id == term.id && term.value in keysOf(it) }) throw Refused(s.shared("variable_error_not_found").format("${term.id}.${term.value}"))
             is Term.Self -> throw Refused(s.shared("term_error_self").format(name))
             is Term.Reading -> {
@@ -343,6 +343,23 @@ class VariableService(private val context: Context) : ExecutableService {
                     .refuse(listOf(node), JSONObject().put(name, term.toJson()))?.let { throw Refused(it) }
             }
         }
+    }
+
+    /**
+     * [term]'s relative date, refused when it is not one or does not read. An hour of the
+     * calendar's day (`{"at"}`) is refused too: read at a day's last millisecond, past midnight
+     * for the app's day, it would fall on the next day; a time of the app's day is `{"time"}`.
+     */
+    private fun relativeOf(term: Term.Constant, name: String): app.treelune.core.selection.TimePoint {
+        val value = term.value
+        if (!app.treelune.core.selection.TimePoint.isRelative(value)) throw Refused(s.shared("variable_error_constant_not_number").format(name, value.toString()))
+        val point = try {
+            app.treelune.core.selection.TimePoint.read(value) { s.shared(it) }
+        } catch (e: IllegalArgumentException) {
+            throw Refused(e.message ?: "")
+        }
+        if (point is app.treelune.core.selection.TimePoint.Shift && point.at != null) throw Refused(s.shared("variable_error_constant_at").format(name))
+        return point
     }
 
     /** The field [term] gives values of (TermFields), refused when it does not read; null for a formula per entry. */
@@ -412,6 +429,8 @@ class VariableService(private val context: Context) : ExecutableService {
             is Formula.Name -> when (val term = terms[leaf.name]) {
                 is Term.Reading -> fieldOf(term, leaf.name)
                 is Term.Variable -> valueField(term.id, term.value)
+                // A relative date is an instant, which the formula's type follows (FormulaType)
+                is Term.Constant -> if (app.treelune.core.selection.TimePoint.isRelative(term.value)) FieldDefinition(leaf.name, leaf.name, null, FieldType.DATETIME, false, null) else null
                 else -> null
             }
             else -> null
@@ -576,6 +595,8 @@ class VariableService(private val context: Context) : ExecutableService {
         private val readingsRead = mutableMapOf<String, Map<Long, Outcome>>()
 
         override suspend fun variable(id: String): StoredVariable? = dao.getById(id)?.let { stored(it) }
+
+        override fun instant(point: app.treelune.core.selection.TimePoint, at: Long): Long = app.treelune.core.selection.TimeResolver.at(at).instant(point)
 
         override suspend fun read(term: Term.Reading, at: Long): Outcome {
             // An instant of the evaluation: the term read at them all once; another (a series'

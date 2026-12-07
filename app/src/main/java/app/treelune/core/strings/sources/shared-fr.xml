@@ -1626,7 +1626,11 @@
     <string name="term_error_variable_value">Le terme %1$s lit une variable sans nommer sa valeur : {"variable": "&lt;id&gt;", "value": "&lt;clé&gt;"}.</string>
     <string name="rows_reading_term">Le filtre sur %1$s compare à une valeur à lire : lu ici, sa valeur doit être écrite.</string>
     <string name="variable_error_constant_value">Une constante demande une "value" numérique.</string>
-    <string name="variable_error_constant_not_number">La constante %1$s n\'est pas un nombre (%2$s) : une formule calcule sur des nombres.</string>
+    <string name="variable_error_constant_not_number">La constante %1$s n\'est ni un nombre ni une date relative (%2$s) : une formule calcule sur des nombres, et sur des instants placés par rapport à l\'instant lu.</string>
+    <string name="variable_error_constant_at">La constante %1$s prend une heure du jour du calendrier ({"at"}), qu\'un pas d\'un jour, calculé à la dernière milliseconde du jour, placerait le lendemain : écris une heure du jour de l\'app, "edge": {"time": "22:00"}.</string>
+    <string name="variable_constant_kind">Constante</string>
+    <string name="variable_constant_number">Nombre</string>
+    <string name="variable_constant_instant">Date</string>
     <string name="variable_error_instant_misused">Dans « %1$s », un instant ne se soustrait qu\'à un autre instant, ce qui donne le temps entre les deux : maintenant() - dernier_repas.</string>
     <string name="variable_error_not_an_instant">« %1$s » lit un jour ou une heure, sur lesquels une formule ne calcule pas : lis plutôt une date et heure.</string>
     <string name="variable_error_instant_result">Cette formule donne un instant, et une variable vaut un nombre ou une durée : soustrais-lui un autre instant.</string>

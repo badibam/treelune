@@ -428,7 +428,7 @@ private fun TermEditor(
                 }
                 UI.ActionButton(action = ButtonAction.DELETE, display = app.treelune.core.ui.ButtonDisplay.ICON, onClick = onRemove)
             }
-            TermPicker(term, remember { FieldDefinition(name, name, null, FieldType.NUMERIC, false, null) }, onChange, s, ReadingContext(s.shared("instant_reference_reading")))
+            TermPicker(term, remember { FieldDefinition(name, name, null, FieldType.NUMERIC, false, null) }, onChange, s, ReadingContext(s.shared("instant_reference_reading")), instants = true)
         }
     }
 }

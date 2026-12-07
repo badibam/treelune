@@ -38,6 +38,8 @@ class VariableEvaluatorTest {
         }
         override suspend fun entries(selection: EntrySelection, at: Long) = entries[selection.target.id!!]
         override suspend fun entry(id: String) = sheets[id]
+        override fun instant(point: app.treelune.core.selection.TimePoint, at: Long) =
+            app.treelune.core.selection.TimeResolver(at, paris, dayStartHour = 4, weekStartDay = "MONDAY").instant(point)
     })
 
     private fun formula(name: String, text: String, terms: Map<String, Term>, type: FieldType = FieldType.NUMERIC) =
@@ -51,6 +53,22 @@ class VariableEvaluatorTest {
 
     private fun causes(variable: StoredVariable): List<Cause> =
         (runBlocking { evaluator.evaluate(variable, "value", 1000L) } as VariableValue.Failed).causes
+
+    private val paris = java.time.ZoneId.of("Europe/Paris")
+    private fun paris(day: Int, hour: Int, minute: Int) = java.time.LocalDateTime.of(2026, 9, day, hour, minute).atZone(paris).toInstant().toEpochMilli()
+
+    /**
+     * « Bedtime − 22:00 of the day read », read after midnight (still Tuesday for the app, days
+     * starting at 4:00) and at Tuesday's last millisecond, a series' step: both against Tuesday 22:00.
+     */
+    @Test
+    fun `a relative date in a formula is placed against the instant read, a time of the app's day included`() {
+        readings["meals"] = Outcome.Value(paris(15, 23, 30).toDouble())
+        val evening = Term.Constant(mapOf("relative" to mapOf("unit" to "DAY", "offset" to 0, "edge" to mapOf("time" to "22:00"))))
+        val late = formula("late", "bedtime - evening", mapOf("bedtime" to Term.Reading(meals, "timestamp", Reduction.MAX), "evening" to evening), FieldType.DURATION)
+        assertEquals(90 * 60_000L, value(late, at = paris(16, 0, 30)))
+        assertEquals(90 * 60_000L, value(late, at = paris(16, 3, 59)))
+    }
 
     @Test
     fun `a variable of several values reads the terms they share once per instant, each value by its key`() {

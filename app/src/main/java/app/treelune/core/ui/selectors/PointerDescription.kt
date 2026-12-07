@@ -108,6 +108,7 @@ object PointerDescription {
         TimePoint.Now -> s.shared("instant_mode_reference").lowercase()
         is TimePoint.Relative -> side(generateRelativePeriodLabel(RelativePeriod(point.offset, point.unit), s), point.edge == Edge.END, s)
         is TimePoint.Shift -> app.treelune.core.ui.components.shiftLabel(point, s).replaceFirstChar { it.lowercase() }
+        is TimePoint.DayTime -> app.treelune.core.ui.components.dayTimeLabel(point, s).replaceFirstChar { it.lowercase() }
         is TimePoint.Fixed -> (point.value as? Number)?.let { DateUtils.formatFullDateTime(it.toLong()) } ?: point.value.toString()
     }
 

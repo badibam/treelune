@@ -30,6 +30,18 @@ data class TimeResolver(
             if (point.edge == Edge.START) start.timestamp else getPeriodEndTimestamp(start, dayStartHour, weekStartDay, zone)
         }
         is TimePoint.Shift -> shifted(point)
+        is TimePoint.DayTime -> dayTime(point)
+    }
+
+    /**
+     * [point]'s time within its day of the app: on that day's date, or on the next date when the
+     * time comes before the hour days start (with days starting at 4:00, 2:00 of Tuesday is
+     * Wednesday 2:00 on the calendar), the clock's time kept across a change of hour.
+     */
+    private fun dayTime(point: TimePoint.DayTime): Long {
+        val day = dateOf(point.from ?: reference).plusDays(point.offset.toLong())
+        val date = if (point.time.hour < dayStartHour) day.plusDays(1) else day
+        return date.atTime(point.time).atZone(zone).toInstant().toEpochMilli()
     }
 
     /**
@@ -77,6 +89,7 @@ data class TimeResolver(
             }
         }
         is TimePoint.Shift -> dateOf(shifted(point)).toString()
+        is TimePoint.DayTime -> dateOf(point.from ?: reference).plusDays(point.offset.toLong()).toString()
     }
 
     /** The day [millis] belongs to, as the user set days: with days starting at 4:00, 2:00 belongs to the day before. */

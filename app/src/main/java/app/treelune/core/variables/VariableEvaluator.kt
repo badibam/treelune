@@ -31,6 +31,9 @@ interface VariableSources {
 
     /** One entry, for a reference read through; null when it no longer exists. */
     suspend fun entry(id: String): Map<String, Any?>?
+
+    /** [point], a relative date, placed against [at] on the user's calendar (TimeResolver), in milliseconds. */
+    fun instant(point: app.treelune.core.selection.TimePoint, at: Long): Long
 }
 
 /**
@@ -97,8 +100,13 @@ class VariableEvaluator(
 
     /** One term of a variable read at [at]. */
     private suspend fun readTerm(term: Term, name: String, at: Long, visiting: Set<String>): Outcome = when (term) {
-        // The service refuses any other constant in a formula: one here was written around it
-        is Term.Constant -> Outcome.Value((term.value as? Number)?.toDouble() ?: error("the constant '$name' is not a number"))
+        // A number, or a relative date placed against the instant read (« 22:00 of the day read »);
+        // the service refuses any other constant in a formula: one here was written around it
+        is Term.Constant -> when (val value = term.value) {
+            is Number -> Outcome.Value(value.toDouble())
+            else -> if (app.treelune.core.selection.TimePoint.isRelative(value)) Outcome.Value(sources.instant(app.treelune.core.selection.TimePoint.read(value) { it }, at).toDouble())
+                else error("the constant '$name' is neither a number nor a relative date")
+        }
         is Term.Variable -> other(term.id, term.value, at, visiting, name)
         is Term.Reading -> if (term.perEntry != null) perEntry(term, name, at) else named(sources.read(term, at), name)
         // The service refuses it: a variable judges nothing

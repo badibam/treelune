@@ -31,10 +31,11 @@ import java.time.format.DateTimeParseException
 private enum class InstantMode { CUSTOM, RELATIVE, NOW, NONE }
 
 /**
- * Where a relative date stands in its unit: an edge of the period (TimePoint.Relative), or its
- * place kept, the same moment or an hour of the day (TimePoint.Shift).
+ * Where a relative date stands in its unit: an edge of the period (TimePoint.Relative), a time
+ * within the app's day (TimePoint.DayTime), or its place kept, the same moment or an hour of the
+ * calendar's day (TimePoint.Shift).
  */
-private enum class Moment { START, END, SAME, AT }
+private enum class Moment { START, END, TIME, SAME, AT }
 
 /** A time of day as a shift stores it. */
 private val STORED_TIME = DateTimeFormatter.ofPattern("HH:mm")
@@ -61,7 +62,9 @@ private val STORED_TIME = DateTimeFormatter.ofPattern("HH:mm")
  * @param allowNone Whether "no limit" is offered, for a bound
  * @param required Whether the value must be answered; an optional one chosen can be emptied
  * @param shifts Whether a relative date may keep its place in its unit (the same moment, the
- *        minute, an hour of the day: TimePoint.Shift), for an instant against a moment of its own (a reminder)
+ *        minute, an hour of the day: TimePoint.Shift), for an instant against a moment of its own (a reminder);
+ *        without it, an instant by the day may stand at a time of the app's day (TimePoint.DayTime), so
+ *        that a picker offers a single kind of « At a time »
  * @param relativeOnly Whether a relative date is the only choice: no custom date, no now
  */
 @Composable
@@ -90,7 +93,7 @@ fun InstantPicker(
     // is a fixed date, which no longer says how it was chosen
     var mode by rememberSaveable {
         mutableStateOf(when (value) {
-            is TimePoint.Relative, is TimePoint.Shift -> InstantMode.RELATIVE
+            is TimePoint.Relative, is TimePoint.Shift, is TimePoint.DayTime -> InstantMode.RELATIVE
             TimePoint.Now -> if (relativeOnly) InstantMode.RELATIVE else InstantMode.NOW
             null -> if (relativeOnly) InstantMode.RELATIVE else if (allowNone) InstantMode.NONE else InstantMode.CUSTOM
             is TimePoint.Fixed -> if (relativeOnly) InstantMode.RELATIVE else InstantMode.CUSTOM
@@ -98,16 +101,18 @@ fun InstantPicker(
     }
     val relative = value as? TimePoint.Relative
     val shift = value as? TimePoint.Shift
+    val dayTime = value as? TimePoint.DayTime
     var unit by rememberSaveable { mutableStateOf(relative?.unit?.name ?: shift?.unit?.name ?: PeriodType.DAY.name) }
-    var offset by rememberSaveable { mutableStateOf(relative?.offset ?: shift?.offset ?: 0) }
+    var offset by rememberSaveable { mutableStateOf(relative?.offset ?: shift?.offset ?: dayTime?.offset ?: 0) }
     var moment by rememberSaveable {
         mutableStateOf(when {
             relative != null -> if (relative.edge == Edge.START) Moment.START else Moment.END
             shift != null -> if (shift.at != null) Moment.AT else Moment.SAME
+            dayTime != null -> Moment.TIME
             else -> if (edge == Edge.START) Moment.START else Moment.END
         })
     }
-    var atTime by rememberSaveable { mutableStateOf(shift?.at?.format(STORED_TIME) ?: "09:00") }
+    var atTime by rememberSaveable { mutableStateOf((shift?.at ?: dayTime?.time)?.format(STORED_TIME) ?: "09:00") }
 
     /** [point] as stored: as it is with a reference, resolved against the clock without one. */
     fun emit(point: TimePoint?) = onChange(
@@ -118,6 +123,7 @@ fun InstantPicker(
         Moment.END -> TimePoint.Relative(PeriodType.valueOf(unit), offset, Edge.END)
         Moment.SAME -> TimePoint.Shift(ShiftUnit.valueOf(unit), offset)
         Moment.AT -> TimePoint.Shift(ShiftUnit.DAY, offset, LocalTime.parse(atTime, STORED_TIME))
+        Moment.TIME -> TimePoint.DayTime(offset, LocalTime.parse(atTime, STORED_TIME))
     })
 
     val modes = buildList {
@@ -149,13 +155,14 @@ fun InstantPicker(
         when (mode) {
             InstantMode.CUSTOM -> CustomDate(value as? TimePoint.Fixed, precision, clearable = !required && !allowNone, onChange = onChange)
             InstantMode.RELATIVE -> {
-                RelativeDate(unit, offset, moment, atTime, units, shifts, s,
+                RelativeDate(unit, offset, moment, atTime, units, shifts, precision == FieldType.DATETIME, s,
                     onUnit = {
                         unit = it
                         offset = 0
                         // The minute has no edge, an hour of the day goes with the day alone
                         if (it == ShiftUnit.MINUTE.name) moment = Moment.SAME
                         else if (moment == Moment.AT && it != ShiftUnit.DAY.name) moment = Moment.SAME
+                        else if (moment == Moment.TIME && it != PeriodType.DAY.name) moment = Moment.START
                         emitRelative()
                     },
                     onOffset = { offset = it; emitRelative() },
@@ -228,7 +235,8 @@ private fun Resolved(value: TimePoint?, precision: FieldType, s: StringsContext)
 
 /**
  * A unit, an offset stepped by arrows ("the day before"), and where it stands in that unit: the
- * start or the end of the period, or, with [shifts], the same moment or an hour of the day.
+ * start or the end of the period, or, with [shifts], the same moment or an hour of the calendar's
+ * day; without, for an instant ([timed]) by the day, a time of the app's day.
  */
 @Composable
 private fun RelativeDate(
@@ -238,6 +246,7 @@ private fun RelativeDate(
     atTime: String,
     units: List<String>,
     shifts: Boolean,
+    timed: Boolean,
     s: StringsContext,
     onUnit: (String) -> Unit,
     onOffset: (Int) -> Unit,
@@ -265,14 +274,14 @@ private fun RelativeDate(
             if (shifts) {
                 add(Moment.SAME to s.shared("instant_edge_same"))
                 if (unit == ShiftUnit.DAY.name) add(Moment.AT to s.shared("instant_edge_at"))
-            }
+            } else if (timed && unit == PeriodType.DAY.name) add(Moment.TIME to s.shared("instant_edge_at"))
         }
         Box(modifier = Modifier.weight(1f)) {
             UI.FormSelection(label = s.shared("instant_edge"), options = moments.map { it.second }, selected = moments.first { it.first == moment }.second,
                 onSelect = { l -> onMoment(moments.first { it.second == l }.first) }, required = true)
         }
     }
-    if (moment == Moment.AT) TimeOfDay(atTime, s, onTime)
+    if (moment == Moment.AT || moment == Moment.TIME) TimeOfDay(atTime, s, onTime)
 }
 
 /** The hour of the day a shift by the day stands at, picked on the clock. */
@@ -306,6 +315,10 @@ private fun offsetLabel(unit: String, offset: Int, s: StringsContext): String {
         else -> s.shared("period_relative_minutes_after").format(offset)
     }
 }
+
+/** A time of the app's day in words, against its reference: "the same day at 22:00", "the day before at 22:00". */
+fun dayTimeLabel(point: TimePoint.DayTime, s: StringsContext): String =
+    s.shared("instant_shift_at").format(offsetLabel(PeriodType.DAY.name, point.offset, s), DateUtils.formatTimeOfDay(point.time))
 
 /**
  * A shift in words, against its reference: "15 minutes before", "1 hour before" (the minute and

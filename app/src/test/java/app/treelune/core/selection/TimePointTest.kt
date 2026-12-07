@@ -127,6 +127,38 @@ class TimePointTest {
     }
 
     @Test
+    fun `a time of the app's day reads from its object, by the day alone, and writes back the same`() {
+        val time = """{"relative":{"unit":"DAY","offset":-1,"edge":{"time":"22:00"}}}"""
+        assertEquals(TimePoint.DayTime(-1, LocalTime.of(22, 0)), read(time))
+        assertEquals(JSONObject(time).toString(), TimePoint.DayTime(-1, LocalTime.of(22, 0)).toJson().toString())
+        assertThrows(IllegalArgumentException::class.java) { read("""{"relative":{"unit":"WEEK","offset":0,"edge":{"time":"22:00"}}}""") }
+        assertThrows(IllegalArgumentException::class.java) { read("""{"relative":{"unit":"DAY","offset":0,"edge":{"time":"10pm"}}}""") }
+        // Never an hour of the calendar's day and one of the app's at once
+        assertThrows(IllegalArgumentException::class.java) { read("""{"relative":{"unit":"DAY","offset":0,"edge":{"time":"22:00","at":"22:00"}}}""") }
+    }
+
+    /**
+     * Bedtime against 22:00: read after midnight, still Tuesday for the app, or at the last
+     * millisecond of Tuesday, as a series' step is computed, it is Tuesday's 22:00 -- where an
+     * hour of the calendar's day would give Wednesday's.
+     */
+    @Test
+    fun `a time of the app's day stands in the day the instant read belongs to`() {
+        val afterMidnight = TimeResolver(at(2026, 9, 16, 0, 30), zone, 4, "MONDAY")
+        val tuesdayEnd = TimeResolver(at(2026, 9, 16, 3, 59), zone, 4, "MONDAY")
+        val tenPm = TimePoint.DayTime(0, LocalTime.of(22, 0))
+        assertEquals(at(2026, 9, 15, 22, 0), afterMidnight.instant(tenPm))
+        assertEquals(at(2026, 9, 15, 22, 0), tuesdayEnd.instant(tenPm))
+        assertEquals(at(2026, 9, 16, 22, 0), tuesdayEnd.instant(TimePoint.Shift(ShiftUnit.DAY, 0, LocalTime.of(22, 0))))
+        // Before the hour days start, the end of that day, on the calendar's next date
+        assertEquals(at(2026, 9, 16, 2, 0), afterMidnight.instant(TimePoint.DayTime(0, LocalTime.of(2, 0))))
+        assertEquals(at(2026, 9, 14, 22, 0), afterMidnight.instant(TimePoint.DayTime(-1, LocalTime.of(22, 0))))
+        assertEquals("2026-09-15", afterMidnight.day(tenPm))
+        // The clock's time kept across a change of hour (Sunday 2026-10-25)
+        assertEquals(at(2026, 10, 25, 22, 0), TimeResolver(at(2026, 10, 25, 23, 0), zone, 4, "MONDAY").instant(tenPm))
+    }
+
+    @Test
     fun `the day before keeps its time across a change of hour, and a month too short its last day`() {
         // Sunday 2026-10-25 the clocks go back: the day before at 14:30 is 25 hours earlier
         val afterChange = TimeResolver(at(2026, 10, 25, 14, 30), zone, 4, "MONDAY")
