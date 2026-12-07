@@ -32,14 +32,10 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 ## À concevoir
 
 - Variable : une valeur Heure calculée, la réponse Heure d'un questionnaire (`FIRST` d'un champ Heure), quand il existera ; aujourd'hui une valeur Heure est une constante, et une formule refuse la lecture d'un champ Heure.
-- Les modes d'affichage d'une tuile, à refondre : plusieurs retours qui touchent au même endroit, ce qu'une tuile montre, à concevoir ensemble pour que leurs réglages ne se contredisent pas.
-  - Pouvoir avoir n'importe quelle taille en mode icône, par exemple.
-  - Pour les outils visuels (Graphique, Schéma, Parcours), une autre manière d'apparaître sur une tuile de zone : par leur corps, en taille de 2 cases horizontales pour le moment.
-  - L'option de n'afficher que le corps devrait aussi être possible pour les repères, par exemple : dans ce cas, ça afficherait la phrase entière, pas juste le cœur… ?
+- Ce qu'une tuile montre, conçu le 2026-12-07 : `docs/design/tile-display.md` (une taille et un affichage, Icône, Ligne ou Corps seul ; la tuile d'une zone posée à la main dans un aperçu). Ses points ouverts d'abord, puis le code.
+- L'affichage d'un champ en lecture, indépendant des tuiles :
   - Pour le champ Fichier au moins (d'autres types à envisager) : un paramètre qui permet de choisir, en lecture, entre un affichage minimal ou plus déployé. Aujourd'hui, les images d'une note s'affichent en miniature, et une seule : c'est bien ou pas, selon les cas. Dans la mesure où ce serait une manière de définir l'importance de l'image en question, le même paramètre pourrait-il influer sur ce qui s'affiche sur la tuile de l'outil parmi les éléments ? Je ne vois pas de moyen simple. — images : `tmp/inbox/68c0ef23-3ac6-45d9-bd48-36b7be979709.png`
   - Longueur réglable des textes dans les listes ?
-  - Créer un peu + de flexibilité dans les dispositions de tuiles de zone. Par exemple pour la zone dev, j'aurais bien mis titre zone sur 1 ligne puis 4 notes (une pour chaque projet) en mode icônes, avec la 'paire' pour ajouter une note de chaque, mais paires disposées verticalement. Options : A) 1) choisir taille prise par header 2) choisir disposition des paires= v ou h... Au niveau de chaque piece ou en reglage commun ? Et valable aussi pour les pièces en texte ? . B) Alternativement autres choix de sets de paramètres si tu vois des possibilités intéressantes — UI — Idée
-  - Le nom de chaque pièce sous son icône, sur la tuile d'une zone en icônes, en petit sur une ligne coupée par « … », comme les icônes d'apps du lanceur : un réglage de la zone, comme « Noms sous les icônes » d'un widget ; une paire de repère ou de variable, sa valeur déjà sous l'icône.
 - Les Séances à programmes multiples, un inconvénient non anticipé : les champs à remplir sont communs à tous les programmes. Voir si on peut, ou doit, changer ça. (Les champs de programme de la config, `program_fields`, décrivent et trient les programmes, pas ce qu'on remplit.)
 - L'ordre dans les Notes et les Listes : manuel, ou par une liste de champs (la même brique que pour les Séances ; d'ailleurs, symétriser, et permettre l'ordre manuel comme option du même composant, donc aussi pour les Séances et d'autres ?). Trié par un seul champ : le champ est écrit une fois, en section, et les éléments se déplacent au sein de la section. Par plusieurs champs : le premier fait les sections, sans déplacement manuel dans une section, le tri y étant fait par les autres champs. C'est un brouillon : mieux ?
 - Le menu d'ajout d'outil, ses catégories à revoir : les Flashcards dans « Apprendre » (il y aura d'autres outils d'apprentissage) ; Schéma, Graphique, Parcours dans « Montrer » ? Meilleure idée ?
@@ -117,6 +113,7 @@ Ce qui doit monter dans un module de sagesse (`/update push`).
 - Retenir un fichier sans le posséder (un historique qui le nomme, le fichier gardé tant qu'il le nomme) : une table `file_retentions` (`file_id`, `reason`, ce qui retient), le propriétaire d'un fichier qui ne l'emporte plus en partant (`ON DELETE SET NULL`), ce qui n'est plus que retenu listé par raison avec sa taille et libéré ; premier usage, une séance passée qui rejoue le média de chaque étape. Aujourd'hui un fichier n'a qu'un propriétaire, et une séance note d'où venait chaque média en texte.
 - Un pointeur touché dans un message ouvre sa cible.
 - Le moment où une brique d'un Parcours entre dans un état : un réglage « À l'entrée » par état, un son (aucun, réussite, alerte, neutre, chaque thème fournissant le sien) et un battement de la boîte dans sa couleur, le ton choisi par l'auteur, l'outil ignorant toujours le sens d'un état (`docs/design/progression.md`).
+- Plusieurs gestes sur une tuile (le « + » de chaque raccourci d'un Suivi) : deux « + » côte à côte ne se distinguent pas, et un raccourci n'a pas d'icône à lui ; à rouvrir si un raccourci en gagne une (2026-12-07).
 
 ## Écarté
 
