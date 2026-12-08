@@ -30,17 +30,26 @@ sealed interface Formula {
      * A function, added for a real case only: the first ones turn a duration into a number of
      * units, of one argument; [NOW] takes no argument and gives the instant computed at (the time
      * since a meal); [MIN] and [MAX] the smallest and the largest of two arguments or more (a day
-     * counted at most at what was expected: `min(fait, attendu)`); [TODAY_AT] a time of day placed
-     * in the app's day the formula is computed at, an instant (`coucher - today_at(attendus.coucher)`,
-     * how late past the bedtime expected), as `now()` is the instant computed at. [canonical] is
-     * its name as stored and as the AI writes it.
+     * counted at most at what was expected: `min(fait, attendu)`); [DAY_AT] a time of day placed
+     * in the app's day of an instant, an instant (`coucher - day_at(attendus.coucher, now())`, how
+     * late past the bedtime expected), by the rule of TimePoint.DayTime: its first argument the
+     * time, its second the instant whose day it is placed in, its third, optional, a whole number
+     * of days away from that day, written in the formula (`day_at(attendus.coucher, now(), -1)`,
+     * the day before's), 0 when absent. [canonical] is its name as stored and as the AI writes it.
      */
     enum class Function(val canonical: String, val millis: Double?) {
         HOURS("hours", 3_600_000.0), MINUTES("minutes", 60_000.0), SECONDS("seconds", 1_000.0),
-        NOW("now", null), MIN("min", null), MAX("max", null), TODAY_AT("today_at", null);
+        NOW("now", null), MIN("min", null), MAX("max", null), DAY_AT("day_at", null);
 
         /** Whether it takes two arguments or more, rather than one. */
         val several: Boolean get() = this == MIN || this == MAX
+
+        /** Whether [count] arguments are what it takes. */
+        fun takes(count: Int): Boolean = when (this) {
+            MIN, MAX -> count > 1
+            DAY_AT -> count == 2 || count == 3
+            else -> count == 1
+        }
 
         companion object {
             /** Each function under its name in the app's language ([text], the shared strings), for the screen. */
@@ -58,7 +67,7 @@ sealed interface Formula {
         is Name, is VariableRef, is Now -> leaf(this)
         is Negate -> when (val o = operand.evaluate(leaf)) { is Outcome.Value -> Outcome.Value(-o.number); is Outcome.Failed -> o }
         // A time placed in a day needs the calendar, which the evaluator holds: a leaf of its own
-        is Call -> if (function == Function.TODAY_AT) leaf(this) else {
+        is Call -> if (function == Function.DAY_AT) leaf(this) else {
             val values = arguments.map { it.evaluate(leaf) }
             val failed = values.filterIsInstance<Outcome.Failed>()
             when {
@@ -139,6 +148,13 @@ sealed interface Formula {
     companion object {
         /** Reads [text], or says where it does not read; a function by its English name, or by one of [aliases]. */
         fun parse(text: String, aliases: Map<String, Function> = emptyMap()): Parsed = Parser(text, aliases).parse()
+
+        /** The whole number of days [node] writes as day_at's third argument (`-1`, `2`); null for anything else. */
+        fun dayOffset(node: Formula): Int? = when (node) {
+            is Number -> node.value.takeIf { it % 1.0 == 0.0 && kotlin.math.abs(it) <= 36_500 }?.toInt()
+            is Negate -> (node.operand as? Number)?.let { dayOffset(it) }?.let { -it }
+            else -> null
+        }
 
         /** A variable's value as a stored formula writes it. */
         fun stored(ref: VariableRef): String = "{var:${ref.id}.${ref.key}}"
@@ -255,8 +271,10 @@ private class Parser(private val text: String, private val aliases: Map<String, 
         while (peek() == ',') { at++; arguments.add(sum()) }
         if (peek() != ')') throw Stop(open, Formula.Problem.MISSING_CLOSING)
         at++
-        // min and max compare two values or more; a unit converts one
-        if (function.several != (arguments.size > 1)) throw Stop(start, Formula.Problem.ARGUMENTS, name)
+        // min and max compare two values or more; a unit converts one; day_at places a time in
+        // the day of an instant, so many days away, a whole number written there
+        if (!function.takes(arguments.size)) throw Stop(start, Formula.Problem.ARGUMENTS, name)
+        if (function == Formula.Function.DAY_AT && arguments.size == 3 && Formula.dayOffset(arguments[2]) == null) throw Stop(start, Formula.Problem.ARGUMENTS, name)
         return Formula.Call(function, arguments)
     }
 

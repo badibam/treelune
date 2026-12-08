@@ -341,8 +341,8 @@ class VariableService(private val context: Context) : ExecutableService {
                 fieldOf(term, name)
                 if (term.perEntry != null) when (val parsed = Formula.parse(term.perEntry, aliases)) {
                     is Formula.Parsed.Unreadable -> throw Refused(s.shared("variable_error_term").format(name))
-                    // An entry's fields hold no time a day places: today_at() is the variable's formula's
-                    is Formula.Parsed.Read -> if (parsed.formula.calls(Formula.Function.TODAY_AT)) throw Refused(s.shared("variable_error_today_at_per_entry").format(name, s.shared("formula_function_today_at")))
+                    // An entry's fields hold no time a day places: day_at() is the variable's formula's
+                    is Formula.Parsed.Read -> if (parsed.formula.calls(Formula.Function.DAY_AT)) throw Refused(s.shared("variable_error_day_at_per_entry").format(name, s.shared("formula_function_day_at")))
                 }
                 // Its filters held to the operators and values their fields take, as the filters
                 // of any config are (ConditionCheck): the term stands as a config's term would
@@ -418,8 +418,9 @@ class VariableService(private val context: Context) : ExecutableService {
         return when (problem) {
             is FormulaType.Problem.InstantMisused -> s.shared("variable_error_instant_misused").format(written(problem.part))
             is FormulaType.Problem.NotAnInstant -> s.shared("variable_error_not_an_instant").format(written(problem.part))
-            is FormulaType.Problem.TimeMisused -> s.shared("variable_error_time_misused").format(written(problem.part), s.shared("formula_function_today_at"))
+            is FormulaType.Problem.TimeMisused -> s.shared("variable_error_time_misused").format(written(problem.part), s.shared("formula_function_day_at"), s.shared("formula_function_now"))
             is FormulaType.Problem.TimeExpected -> s.shared("variable_error_time_expected").format(written(problem.part))
+            is FormulaType.Problem.DayExpected -> s.shared("variable_error_day_expected").format(written(problem.part), s.shared("formula_function_now"))
             FormulaType.Problem.InstantResult -> s.shared("variable_error_instant_result")
         }
     }

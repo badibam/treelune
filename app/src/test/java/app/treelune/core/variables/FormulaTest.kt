@@ -15,7 +15,7 @@ class FormulaTest {
 
     /** The French names of the functions, as the screen gives them in French. */
     private val french = mapOf("heures" to Formula.Function.HOURS, "minutes" to Formula.Function.MINUTES, "secondes" to Formula.Function.SECONDS,
-        "maintenant" to Formula.Function.NOW, "jour_a" to Formula.Function.TODAY_AT)
+        "maintenant" to Formula.Function.NOW, "jour_a" to Formula.Function.DAY_AT)
 
     private fun read(text: String): Formula = (Formula.parse(text, french) as Formula.Parsed.Read).formula
 
@@ -115,23 +115,30 @@ class FormulaTest {
     }
 
     @Test
-    fun `a time of day is read placed in the day alone, which gives an instant, written back under its English name`() {
-        assertEquals("coucher - today_at(prevu)", read("coucher - jour_a(prevu)").text({ Formula.stored(it) }))
-        assertEquals(null, problem("coucher - jour_a(prevu)"))
-        assertEquals(FormulaType.Deduced(FieldType.DURATION, null), deduce("coucher - today_at(prevu)", mapOf("coucher" to instant, "prevu" to time)))
-        assertEquals(FormulaType.Problem.InstantResult, problem("today_at(prevu)"))
-        assertTrue(read("min(1, -today_at(prevu))").calls(Formula.Function.TODAY_AT))
+    fun `a time of day is read placed in the day of an instant alone, which gives an instant, written back under its English name`() {
+        assertEquals("coucher - day_at(prevu, now())", read("coucher - jour_a(prevu, maintenant())").text({ Formula.stored(it) }))
+        assertEquals(null, problem("coucher - jour_a(prevu, maintenant())"))
+        assertEquals(null, problem("coucher - day_at(prevu, repas, -1)"))
+        assertEquals(FormulaType.Deduced(FieldType.DURATION, null), deduce("coucher - day_at(prevu, now())", mapOf("coucher" to instant, "prevu" to time)))
+        assertEquals(FormulaType.Problem.InstantResult, problem("day_at(prevu, now())"))
+        assertTrue(read("min(1, -day_at(prevu, now()))").calls(Formula.Function.DAY_AT))
     }
 
     @Test
-    fun `a time of day anywhere else is refused, and today_at() takes nothing but one`() {
+    fun `a time of day anywhere else is refused, and day_at() takes a time, then an instant, then a whole number of days written`() {
         listOf("prevu", "prevu + 1", "coucher - prevu", "heures(prevu)", "-prevu", "min(prevu, prevu)").forEach { text ->
             assertTrue(text, problem(text) is FormulaType.Problem.TimeMisused)
         }
-        listOf("today_at(coucher)", "today_at(3)", "today_at(temps)").forEach { text ->
+        listOf("day_at(coucher, now())", "day_at(3, now())", "day_at(temps, now())").forEach { text ->
             assertTrue(text, problem(text) is FormulaType.Problem.TimeExpected)
         }
-        assertEquals(Formula.Problem.ARGUMENTS, unreadable("today_at(prevu, -1)").problem)
+        listOf("day_at(prevu, 3)", "day_at(prevu, temps)", "day_at(prevu, prevu)", "day_at(prevu, now() - repas)").forEach { text ->
+            assertTrue(text, problem(text) is FormulaType.Problem.DayExpected)
+        }
+        listOf("day_at(prevu)", "day_at(prevu, now(), 1.5)", "day_at(prevu, now(), temps)", "day_at(prevu, now(), 1 + 1)", "day_at(prevu, now(), 1, 2)").forEach { text ->
+            assertEquals(text, Formula.Problem.ARGUMENTS, unreadable(text).problem)
+        }
+        assertEquals(-1, Formula.dayOffset(read("-1")))
     }
 
     @Test

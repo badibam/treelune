@@ -75,16 +75,37 @@ class VariableEvaluatorTest {
      * read: after midnight and at the day's last millisecond, Tuesday 22:00 all the same.
      */
     @Test
-    fun `a time of day is a written value, shown as stored, and today_at() places it in the day read`() {
+    fun `a time of day is a written value, shown as stored, and day_at() with now() places it in the day read`() {
+        val expected = bedtime()
+        assertEquals("22:00", value(expected, key = "bedtime"))
+        readings["meals"] = Outcome.Value(paris(15, 23, 30).toDouble())
+        val late = formula("late", "bedtime - day_at({var:expected.bedtime}, now())", mapOf("bedtime" to Term.Reading(meals, "timestamp", Reduction.MAX)), FieldType.DURATION)
+        assertEquals(90 * 60_000L, value(late, at = paris(16, 0, 30)))
+        assertEquals(90 * 60_000L, value(late, at = paris(16, 3, 59)))
+    }
+
+    /**
+     * The same time placed in the day of an instant read rather than the day read: a bedtime noted
+     * Wednesday at 0:30, still Tuesday for the app, read on Thursday, is against Tuesday 22:00; the
+     * day before's, Monday 22:00.
+     */
+    @Test
+    fun `day_at() places a time in the app's day of the instant it is given, so many days away`() {
+        bedtime()
+        readings["meals"] = Outcome.Value(paris(16, 0, 30).toDouble())
+        val terms = mapOf("bedtime" to Term.Reading(meals, "timestamp", Reduction.MAX))
+        val sameDay = formula("same", "bedtime - day_at({var:expected.bedtime}, bedtime)", terms, FieldType.DURATION)
+        assertEquals(150 * 60_000L, value(sameDay, at = paris(17, 12, 0)))
+        val dayBefore = formula("before", "bedtime - day_at({var:expected.bedtime}, bedtime, -1)", terms, FieldType.DURATION)
+        assertEquals((24 * 60 + 150) * 60_000L, value(dayBefore, at = paris(17, 12, 0)))
+    }
+
+    private fun bedtime(): StoredVariable {
         val time = FieldDefinition("v", "v", null, FieldType.TIME, false, null)
         val expected = StoredVariable("expected", "expected", "z", VariableDefinition(emptyMap(),
             listOf(VariableDefinition.Value("bedtime", null, time, VariableDefinition.Expression.Constant(22 * 3_600_000.0)))))
         variables["expected"] = expected
-        assertEquals("22:00", value(expected, key = "bedtime"))
-        readings["meals"] = Outcome.Value(paris(15, 23, 30).toDouble())
-        val late = formula("late", "bedtime - today_at({var:expected.bedtime})", mapOf("bedtime" to Term.Reading(meals, "timestamp", Reduction.MAX)), FieldType.DURATION)
-        assertEquals(90 * 60_000L, value(late, at = paris(16, 0, 30)))
-        assertEquals(90 * 60_000L, value(late, at = paris(16, 3, 59)))
+        return expected
     }
 
     @Test

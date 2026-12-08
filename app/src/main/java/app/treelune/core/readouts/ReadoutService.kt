@@ -264,7 +264,7 @@ class ReadoutService(private val context: Context) : ExecutableService {
         val unknown = formula.names().filter { it !in fields }.distinct() + formula.variableRefs().map { Formula.stored(it) }
         if (unknown.isNotEmpty()) throw Refused(s.shared("readout_error_gauge_names").format(unknown.joinToString(", "), fields.keys.joinToString(", ")))
         // A time placed in the day is a variable's formula's: the gauge reads the gap it computes
-        if (formula.calls(Formula.Function.TODAY_AT)) throw Refused(s.shared("readout_error_gauge_today_at").format(s.shared("formula_function_today_at")))
+        if (formula.calls(Formula.Function.DAY_AT)) throw Refused(s.shared("readout_error_gauge_day_at").format(s.shared("formula_function_day_at")))
         val leaf = { node: Formula -> (node as? Formula.Name)?.let { fields[it.name] }?.takeIf { it.type in VariableService.FORMULA_LEAF_TYPES } }
         FormulaType.problem(formula, leaf)?.let { problem ->
             val part = when (problem) {
@@ -272,6 +272,7 @@ class ReadoutService(private val context: Context) : ExecutableService {
                 is FormulaType.Problem.NotAnInstant -> problem.part
                 is FormulaType.Problem.TimeMisused -> problem.part
                 is FormulaType.Problem.TimeExpected -> problem.part
+                is FormulaType.Problem.DayExpected -> problem.part
                 FormulaType.Problem.InstantResult -> formula
             }
             throw Refused(s.shared("readout_error_gauge_instant").format(part.text({ Formula.stored(it) }, { f -> s.shared("formula_function_${f.canonical}") })))

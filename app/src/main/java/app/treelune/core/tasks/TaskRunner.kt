@@ -727,6 +727,15 @@ object TaskRunner {
             // A field of the element, by a path into it for a list no declaration describes (TaskSteps.ValuePath)
             is TaskSteps.Input.Item -> TaskSteps.ValuePath.at(item ?: throw StepFailed(s.shared("task_error_item_unrepeated").format("")), input.field)
             is TaskSteps.Input.Selection -> listed(context, input.selection, at)
+            // A time of day placed in the app's day of an instant: each part read as any input, a
+            // part missing or of another kind failing the step, named
+            is TaskSteps.Input.DayAt -> {
+                val time = resolve(context, input.time, results, at, received, item)
+                val placedTime = TaskSteps.dayTime(time) ?: throw StepFailed(s.shared("task_error_day_at_no_time").format(time?.toString() ?: "-"))
+                val from = (resolve(context, input.from, results, at, received, item) as? Number)?.toLong()
+                    ?: throw StepFailed(s.shared("task_error_day_at_no_from"))
+                app.treelune.core.selection.TimeResolver.at(at).instant(app.treelune.core.selection.TimePoint.DayTime(input.offset, placedTime, from = from))
+            }
             is TaskSteps.Input.Received -> when {
                 input.value != null -> when (received) {
                     is TaskRun.Received.Event -> received.values[input.value]

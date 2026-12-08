@@ -108,6 +108,8 @@ object StepConditions {
         }
         is TaskSteps.Input.Result -> if (input.value == null) entryField(s)
             else given.getOrNull(input.step)?.firstOrNull { it.value == input.value }?.let { outputField(it, s) }
+        // A time placed in a day is an instant
+        is TaskSteps.Input.DayAt -> FieldDefinition(TaskSteps.DAY_AT, s.shared("task_input_day_at"), null, FieldType.DATETIME, false, null)
     }
 
     /**

@@ -26,7 +26,7 @@ data class VariableDefinition(val terms: Map<String, Term>, val values: List<Val
      * it names it (`{var:ID.protein}`, `{"variable": ID, "value": "protein"}`); its [label], shown
      * when the variable has several (« Apports › Protéines »); its [field], NUMERIC, SCALE or
      * DURATION, a formula reading numbers, or TIME, a time of day written as a constant only (the
-     * bedtime expected, « 22:00 »), which a formula reads through `today_at()` alone; what it is;
+     * bedtime expected, « 22:00 »), which a formula reads through `day_at()` alone; what it is;
      * and whether its tile shows it ([onTile]).
      */
     data class Value(val key: String, val label: String?, val field: FieldDefinition, val expression: Expression, val onTile: Boolean = true)

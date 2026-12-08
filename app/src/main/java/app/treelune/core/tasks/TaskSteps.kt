@@ -49,7 +49,12 @@ import org.json.JSONObject
  * (Triggers): `{"received": {}}` for the entry written, `{"received": {"field": "data.x"}}` for
  * one of its fields, read as the entry is when the step runs, `{"received": {"value": "fiche"}}`
  * for a value the event emitted carried. An entry given as a constant is a
- * Reference (`{"kind": "ENTRY", "id"}`).
+ * Reference (`{"kind": "ENTRY", "id"}`). An instant may also be a time of day placed in the app's
+ * day of another, by the rule of TimePoint.DayTime, as a formula's `day_at()` places it:
+ * `{"day_at": {"time": <input>, "from": <input>, "offset": -1}}`, the time any input giving a time
+ * of day (a questionnaire's answer, a variable's Time value, `{"constant": "18:00"}`), `from` any
+ * input giving an instant (`{"received": {"field": "state.planned_at"}}`), `offset` a whole number
+ * of days away from its day, 0 when absent.
  */
 object TaskSteps {
 
@@ -88,6 +93,10 @@ object TaskSteps {
     const val STOP = "stop"
     const val APPEND = "append"
     const val SELECTION = "selection"
+    const val DAY_AT = "day_at"
+    const val TIME = "time"
+    const val FROM = "from"
+    const val OFFSET = "offset"
 
     /** The id of an entry, a field a selection read as a list keeps beside the tool's. */
     const val ENTRY_ID = "id"
@@ -224,6 +233,11 @@ object TaskSteps {
         data class Item(val field: String) : Input
         /** Entries, read as a list for an API's input that takes one */
         data class Selection(val selection: app.treelune.core.selection.EntrySelection) : Input
+        /**
+         * The time of day [time] gives placed in the app's day [offset] days away from the one the
+         * instant [from] gives falls in (TimePoint.DayTime): an instant
+         */
+        data class DayAt(val time: Input, val from: Input, val offset: Int) : Input
     }
 
     /**
@@ -233,6 +247,19 @@ object TaskSteps {
      */
     fun input(json: JSONObject, name: String, text: (String) -> String): Input {
         json.optJSONObject(RECEIVED)?.let { return Input.Received(it.optString(FIELD).ifEmpty { null }, it.optString(VALUE).ifEmpty { null }) }
+        json.optJSONObject(DAY_AT)?.let { placed ->
+            val time = placed.optJSONObject(TIME) ?: throw IllegalArgumentException(text("task_error_day_at_part").format(name, TIME))
+            val from = placed.optJSONObject(FROM) ?: throw IllegalArgumentException(text("task_error_day_at_part").format(name, FROM))
+            // A whole number written there, never read from the data
+            val offset = when (val raw = placed.opt(OFFSET)) {
+                null -> 0
+                is Int -> raw
+                is Long -> raw.toInt().takeIf { it.toLong() == raw && kotlin.math.abs(raw) <= 36_500 }
+                is Double -> raw.takeIf { it % 1.0 == 0.0 && kotlin.math.abs(it) <= 36_500 }?.toInt()
+                else -> null
+            } ?: throw IllegalArgumentException(text("task_error_day_at_offset").format(name, placed.opt(OFFSET).toString()))
+            return Input.DayAt(input(time, "$name › $TIME", text), input(from, "$name › $FROM", text), offset)
+        }
         json.optJSONObject(SELECTION)?.let { return Input.Selection(app.treelune.core.selection.EntrySelection.fromJson(it, text)) }
         json.optJSONObject(ITEM)?.let { item ->
             return Input.Item(item.optString(FIELD).ifEmpty { throw IllegalArgumentException(text("task_error_input").format(name)) })
@@ -531,6 +558,34 @@ object TaskSteps {
             }
             // Whether a repeated step's elements are read by fields no declaration names (a list found by a path)
             val anyItem = repeats(step) && items == null
+            // One input as it may stand in this step; a time placed in a day, each of its parts
+            fun checked(input: Input, key: String): String? {
+                if (input is Input.DayAt) return checked(input.time, "$key › $TIME") ?: checked(input.from, "$key › $FROM")
+                if (input is Input.Received && input.value != null) {
+                    values ?: return s.shared("task_error_received_untriggered").format(number)
+                    if (input.value !in values) return s.shared("task_error_received_value").format(number, input.value, values.keys.joinToString(", ").ifEmpty { "-" })
+                } else if (input is Input.Received) {
+                    received ?: return s.shared("task_error_received_untriggered").format(number)
+                    if (input.field != null && input.field !in received) return s.shared("task_error_received_field").format(number, input.field, received.keys.joinToString(", "))
+                }
+                if (input is Input.Selection && step.optString(KIND) != CALL_API) return s.shared("task_error_list_input").format(number, key)
+                if (input is Input.Item && !anyItem) {
+                    items ?: return s.shared("task_error_item_unrepeated").format(number)
+                    if (input.field !in items) return s.shared("task_error_item_field").format(number, input.field, items.keys.joinToString(", "))
+                }
+                // What a repeated step gave is many things: none is read
+                if (input is Input.Result && input.step < index && repeats(steps.optJSONObject(input.step))) {
+                    return s.shared("task_error_result_repeated").format(number, input.step + 1)
+                }
+                if (input is Input.Result) {
+                    val earlier = given.getOrNull(input.step) ?: return s.shared("task_error_result_step").format(number, input.step + 1)
+                    val head = input.value?.let { ValuePath.head(it) }
+                    if (earlier.none { it.value == head }) return s.shared("task_error_result_value").format(number, input.step + 1, head ?: s.shared("task_output_entry"))
+                    // A path goes into an object or a list alone; what it names is checked when read
+                    if (input.value != null && !pathInto(input, given)) return s.shared("task_error_result_path").format(number, input.value)
+                }
+                return null
+            }
             fun inputs(holder: JSONObject?, allowed: Set<String>?): String? {
                 holder ?: return null
                 for (key in holder.keys()) {
@@ -541,29 +596,7 @@ object TaskSteps {
                     } catch (e: IllegalArgumentException) {
                         return e.message
                     }
-                    if (input is Input.Received && input.value != null) {
-                        values ?: return s.shared("task_error_received_untriggered").format(number)
-                        if (input.value !in values) return s.shared("task_error_received_value").format(number, input.value, values.keys.joinToString(", ").ifEmpty { "-" })
-                    } else if (input is Input.Received) {
-                        received ?: return s.shared("task_error_received_untriggered").format(number)
-                        if (input.field != null && input.field !in received) return s.shared("task_error_received_field").format(number, input.field, received.keys.joinToString(", "))
-                    }
-                    if (input is Input.Selection && step.optString(KIND) != CALL_API) return s.shared("task_error_list_input").format(number, key)
-                    if (input is Input.Item && !anyItem) {
-                        items ?: return s.shared("task_error_item_unrepeated").format(number)
-                        if (input.field !in items) return s.shared("task_error_item_field").format(number, input.field, items.keys.joinToString(", "))
-                    }
-                    // What a repeated step gave is many things: none is read
-                    if (input is Input.Result && input.step < index && repeats(steps.optJSONObject(input.step))) {
-                        return s.shared("task_error_result_repeated").format(number, input.step + 1)
-                    }
-                    if (input is Input.Result) {
-                        val earlier = given.getOrNull(input.step) ?: return s.shared("task_error_result_step").format(number, input.step + 1)
-                        val head = input.value?.let { ValuePath.head(it) }
-                        if (earlier.none { it.value == head }) return s.shared("task_error_result_value").format(number, input.step + 1, head ?: s.shared("task_output_entry"))
-                        // A path goes into an object or a list alone; what it names is checked when read
-                        if (input.value != null && !pathInto(input, given)) return s.shared("task_error_result_path").format(number, input.value)
-                    }
+                    checked(input, key)?.let { return it }
                 }
                 return null
             }
@@ -674,9 +707,60 @@ object TaskSteps {
                 else -> return s.shared("task_error_kind").format(number, step.optString(KIND), KINDS.joinToString(", "))
             }
             StepConditions.refusal(step, number, given, received, values, items, context, s, ::inputs)?.let { return it }
+            dayAtRefusal(step, number, given, received, values, items, context, s)?.let { return it }
             given += if (repeats(step)) emptyList() else outputs(step, given, context)
         }
         return null
+    }
+
+    /**
+     * Why a time placed in a day somewhere in [step], number [number], cannot be stored; null when
+     * it can: its time a time of day, its `from` an instant, as far as their types are known
+     * without running (StepConditions.fieldOf); a constant time written as a Time field stores it,
+     * « 18:00 ». A type unknown until the run (a path into an API's answer) is checked when read.
+     */
+    private suspend fun dayAtRefusal(step: JSONObject, number: Int, given: List<List<Output>>, received: Map<String, FieldDefinition>?, values: Map<String, FieldDefinition>?,
+                                     items: Map<String, FieldDefinition>?, context: Context, s: StringsContext): String? {
+        for (json in dayAts(step)) {
+            val label = "$number › $DAY_AT"
+            val placed = try {
+                input(json, label) { s.shared(it) } as Input.DayAt
+            } catch (e: IllegalArgumentException) {
+                return e.message
+            }
+            val time = placed.time
+            if (time is Input.Of && time.term is Term.Constant) {
+                if (dayTime(time.term.value) == null) return s.shared("task_error_day_at_time").format(label, time.term.value.toString())
+            } else {
+                // A variable's Time value, refused alone (TermFields.notATime), is what goes here
+                val field = try {
+                    if (time is Input.Of && time.term is Term.Variable) app.treelune.core.conditions.AppConditionSources(context, null).let { sources ->
+                        app.treelune.core.terms.TermFields.of(time.term, label, s::shared, sources::targetFields, sources::variableField)
+                    } else StepConditions.fieldOf(time, given, received, values, items, context, s, label)
+                } catch (e: IllegalArgumentException) {
+                    return e.message
+                }
+                if (field != null && field.type != app.treelune.core.fields.FieldType.TIME) return s.shared("task_error_day_at_time").format(label, field.displayName)
+            }
+            val from = placed.from
+            if (from is Input.Of && from.term is Term.Constant) return s.shared("task_error_day_at_from").format(label, from.term.value.toString())
+            val field = try { StepConditions.fieldOf(from, given, received, values, items, context, s, label) } catch (e: IllegalArgumentException) { return e.message }
+            if (field != null && field.type != app.treelune.core.fields.FieldType.DATETIME) return s.shared("task_error_day_at_from").format(label, field.displayName)
+        }
+        return null
+    }
+
+    /** Every `{"day_at"}` input [json] holds, at any depth, outermost first. */
+    fun dayAts(json: Any?): List<JSONObject> = when (json) {
+        is JSONObject -> (if (json.optJSONObject(DAY_AT) != null) listOf(json) else emptyList()) +
+            json.keys().asSequence().toList().flatMap { dayAts(json.opt(it)) }
+        is JSONArray -> (0 until json.length()).flatMap { dayAts(json.opt(it)) }
+        else -> emptyList()
+    }
+
+    /** A time of day as a Time field stores it, « 18:00 »; null when [value] is not one. */
+    fun dayTime(value: Any?): java.time.LocalTime? = (value as? String)?.let {
+        try { java.time.LocalTime.parse(it, java.time.format.DateTimeFormatter.ofPattern("HH:mm")) } catch (e: java.time.format.DateTimeParseException) { null }
     }
 
     /**

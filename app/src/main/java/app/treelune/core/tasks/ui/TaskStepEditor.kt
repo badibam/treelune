@@ -459,11 +459,14 @@ private fun Inputs(inputs: JSONObject, fields: List<FieldDefinition>, earlier: E
 
 /**
  * One input of a step (TaskSteps.Input): nothing when [optional], a term — a value of [field]'s
- * type, a reading, a variable (TermPicker) —, or what an earlier step gave. A file is never a
- * value written here: it is followed in an entry, or comes from an API.
+ * type, a reading, a variable (TermPicker), among [termKinds] —, or what an earlier step gave. A
+ * file is never a value written here: it is followed in an entry, or comes from an API. An instant
+ * may also be a time placed in the day of another (DayAtInput), unless [placing] says this input
+ * is already the instant such a time is placed by.
  */
 @Composable
-internal fun StepInput(input: JSONObject?, field: FieldDefinition, earlier: Earlier, s: StringsContext, optional: Boolean, onChange: (JSONObject?) -> Unit) {
+internal fun StepInput(input: JSONObject?, field: FieldDefinition, earlier: Earlier, s: StringsContext, optional: Boolean,
+                       termKinds: Set<Term.Kind>? = null, placing: Boolean = false, onChange: (JSONObject?) -> Unit) {
     val results = earlier.flatMap { (index, outputs) ->
         // A list is what a step repeats over, never a value
         outputs.filter { (it.value == null) == (field.type == FieldType.REFERENCE) && it.type != ApiSettings.LIST }.map { output ->
@@ -493,13 +496,15 @@ internal fun StepInput(input: JSONObject?, field: FieldDefinition, earlier: Earl
         (ITEM to s.shared("task_input_item")).takeIf { items.isNotEmpty() },
         TERM to s.shared(if (field.type == FieldType.REFERENCE) "task_input_entry" else "task_input_term"),
         (RESULT to s.shared("task_input_from_step")).takeIf { results.isNotEmpty() },
-        (RECEIVED to s.shared("task_input_received")).takeIf { receivable.isNotEmpty() }
+        (RECEIVED to s.shared("task_input_received")).takeIf { receivable.isNotEmpty() },
+        (DAY_AT to s.shared("task_input_day_at")).takeIf { field.type == FieldType.DATETIME && !placing }
     )
     val source = when {
         input == null -> if (optional) NONE else TERM
         input.has(TaskSteps.RESULT) -> RESULT
         input.has(TaskSteps.RECEIVED) -> RECEIVED
         input.has(TaskSteps.ITEM) -> ITEM
+        input.has(TaskSteps.DAY_AT) -> DAY_AT
         else -> TERM
     }
     UI.Text(field.displayName, TextType.LABEL)
@@ -509,6 +514,9 @@ internal fun StepInput(input: JSONObject?, field: FieldDefinition, earlier: Earl
             RESULT -> results.first().first
             RECEIVED -> receivable.first().first
             ITEM -> items.first().first
+            // Placed by default in the day of the first instant the run gives, the trigger's first
+            DAY_AT -> JSONObject().put(TaskSteps.DAY_AT, JSONObject().put(TaskSteps.TIME, JSONObject())
+                .put(TaskSteps.FROM, receivable.firstOrNull()?.first ?: results.firstOrNull()?.first ?: JSONObject()))
             else -> JSONObject()
         })
     }
@@ -528,13 +536,49 @@ internal fun StepInput(input: JSONObject?, field: FieldDefinition, earlier: Earl
         ITEM -> if (anyItem) UI.FormField(label = s.shared("task_input_item_path"), value = input?.optJSONObject(TaskSteps.ITEM)?.optString(TaskSteps.FIELD).orEmpty(),
             onChange = { onChange(JSONObject().put(TaskSteps.ITEM, JSONObject().put(TaskSteps.FIELD, it.trim()))) }, required = true)
             else Choice(s.shared("task_input_item"), items.map { it.first.toString() to it.second }, input.toString()) { onChange(JSONObject(it)) }
+        DAY_AT -> DayAtInput(input!!.getJSONObject(TaskSteps.DAY_AT), earlier, s) { onChange(JSONObject().put(TaskSteps.DAY_AT, it)) }
         TERM -> if (field.type == FieldType.REFERENCE) {
             // An entry designated: stored as a constant, read as its id when the step runs
             val context = LocalContext.current
             FieldInput(field, input?.opt(Term.Kind.CONSTANT.key)?.let { JsonUtils.toValue(it) }, { value -> onChange(value?.let { Term.Constant(it).toJson() }) }, context, required = true)
         } else TermPicker(input ?: JSONObject(), field, { onChange(it) }, s, ReadingContext(s.shared("task_reference_run")),
-            kinds = if (field.type == FieldType.FILE) setOf(Term.Kind.READING) else Term.Kind.entries.toSet())
+            kinds = termKinds ?: if (field.type == FieldType.FILE) setOf(Term.Kind.READING) else Term.Kind.entries.toSet())
     }
+}
+
+/**
+ * A time of day placed in the app's day of an instant (TaskSteps.Input.DayAt), [placed] its
+ * stored body: the time, any input of a Time field; the instant whose day it is, any input of an
+ * instant but a constant, which says no moment of the run; the day, so many days away from that
+ * one, the day itself by default.
+ */
+@Composable
+private fun DayAtInput(placed: JSONObject, earlier: Earlier, s: StringsContext, onChange: (JSONObject) -> Unit) {
+    fun with(change: JSONObject.() -> Unit) = onChange(JSONObject(placed.toString()).apply(change))
+    val time = remember { FieldDefinition(TaskSteps.TIME, s.shared("task_day_at_time"), null, FieldType.TIME, false, null) }
+    val from = remember { FieldDefinition(TaskSteps.FROM, s.shared("task_day_at_from"), null, FieldType.DATETIME, false, null) }
+    StepInput(placed.optJSONObject(TaskSteps.TIME)?.takeIf { it.length() > 0 }, time, earlier, s, optional = false) { input ->
+        with { put(TaskSteps.TIME, input ?: JSONObject()) }
+    }
+    StepInput(placed.optJSONObject(TaskSteps.FROM)?.takeIf { it.length() > 0 }, from, earlier, s, optional = false,
+        termKinds = setOf(Term.Kind.READING), placing = true) { input ->
+        with { put(TaskSteps.FROM, input ?: JSONObject()) }
+    }
+    // A week either way, and whatever the AI wrote beyond it
+    val offset = placed.optInt(TaskSteps.OFFSET, 0)
+    val offsets = ((-7..7) + offset).distinct().sorted()
+    Choice(s.shared("task_day_at_offset"), offsets.map { it.toString() to dayOffsetLabel(it, s) }, offset.toString()) { key ->
+        with { if (key.toInt() == 0) remove(TaskSteps.OFFSET) else put(TaskSteps.OFFSET, key.toInt()) }
+    }
+}
+
+/** The day so many days away from another, as said: the day itself, the day before, 3 days after. */
+private fun dayOffsetLabel(offset: Int, s: StringsContext): String = when {
+    offset == 0 -> s.shared("task_day_at_same_day")
+    offset == -1 -> s.shared("task_day_at_day_before")
+    offset == 1 -> s.shared("task_day_at_day_after")
+    offset < 0 -> s.shared("task_day_at_days_before").format(-offset)
+    else -> s.shared("task_day_at_days_after").format(offset)
 }
 
 private const val NONE = "none"
@@ -542,6 +586,7 @@ private const val TERM = "term"
 private const val RESULT = "result"
 private const val RECEIVED = "received"
 private const val ITEM = "item"
+private const val DAY_AT = "day_at"
 private const val ONCE = "once"
 
 /**

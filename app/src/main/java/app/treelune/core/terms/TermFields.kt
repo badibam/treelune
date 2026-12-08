@@ -47,9 +47,10 @@ object TermFields {
     }
 
     /**
-     * [field], refused when it is a variable's time of day: only a variable's formula reads one,
-     * placed in the day by today_at(), and the screen shows it; a condition, a chart, a step
-     * comparing it would have to choose its day (docs/DATA.md, « Variables »).
+     * [field], refused when it is a variable's time of day: a variable's formula reads one placed
+     * in a day by day_at(), a Task's step by its input `day_at`, and the screen shows it; a
+     * condition, a chart, a step comparing it alone would have to choose its day (docs/DATA.md,
+     * « Variables »).
      *
      * @throws IllegalArgumentException naming [name]
      */

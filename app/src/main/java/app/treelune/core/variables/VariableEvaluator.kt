@@ -83,7 +83,8 @@ class VariableEvaluator(
     private suspend fun evaluateFormula(formula: Formula, variable: StoredVariable, at: Long, visiting: Set<String>): Outcome {
         val terms = variable.definition.terms
         val leaves = mutableMapOf<Formula, Outcome>()
-        // A time placed in the day last, once the time it places is read
+        // A time placed in a day last, once the time it places and the instant it places it by
+        // are read; one inside another's arguments before it, as leavesOf lists them
         for (leaf in leavesOf(formula).sortedBy { it is Formula.Call }) {
             leaves[leaf] = when (leaf) {
                 is Formula.Name -> when (val term = terms[leaf.name]) {
@@ -93,9 +94,13 @@ class VariableEvaluator(
                 is Formula.VariableRef -> other(leaf.id, leaf.key, at, visiting, null)
                 // The instant the variable is read at, not the clock: read yesterday, it is yesterday
                 is Formula.Now -> Outcome.Value(at.toDouble())
-                is Formula.Call -> when (val time = leaf.arguments.single().evaluate { leaves.getValue(it) }) {
-                    is Outcome.Failed -> time
-                    is Outcome.Value -> Outcome.Value(placed(time.number, at).toDouble())
+                is Formula.Call -> {
+                    val time = leaf.arguments[0].evaluate { leaves.getValue(it) }
+                    val day = leaf.arguments[1].evaluate { leaves.getValue(it) }
+                    if (time is Outcome.Value && day is Outcome.Value) {
+                        val offset = leaf.arguments.getOrNull(2)?.let { Formula.dayOffset(it)!! } ?: 0
+                        Outcome.Value(placed(time.number, day.number.toLong(), offset).toDouble())
+                    } else Outcome.Failed((time as? Outcome.Failed)?.causes.orEmpty() + (day as? Outcome.Failed)?.causes.orEmpty())
                 }
                 else -> error("not a leaf")
             }
@@ -103,9 +108,12 @@ class VariableEvaluator(
         return formula.evaluate { leaves.getValue(it) }
     }
 
-    /** A time of day, in milliseconds since midnight, placed in the app's day [at] is in (TimePoint.DayTime). */
-    private fun placed(time: Double, at: Long): Long =
-        sources.instant(app.treelune.core.selection.TimePoint.DayTime(0, java.time.LocalTime.ofSecondOfDay((time / 1000).toLong())), at)
+    /**
+     * A time of day, in milliseconds since midnight, placed in the app's day [offset] days away
+     * from the one [day] is in (TimePoint.DayTime).
+     */
+    private fun placed(time: Double, day: Long, offset: Int): Long =
+        sources.instant(app.treelune.core.selection.TimePoint.DayTime(offset, java.time.LocalTime.ofSecondOfDay((time / 1000).toLong()), from = day), day)
 
     /** One term of a variable read at [at]. */
     private suspend fun readTerm(term: Term, name: String, at: Long, visiting: Set<String>): Outcome = when (term) {
@@ -127,8 +135,9 @@ class VariableEvaluator(
         is Formula.Number -> emptySet()
         is Formula.Negate -> leavesOf(formula.operand)
         is Formula.Binary -> leavesOf(formula.left) + leavesOf(formula.right)
-        // A time placed in the day is a leaf, after the leaves of the time it places
-        is Formula.Call -> formula.arguments.flatMap { leavesOf(it) }.toSet() + listOfNotNull(formula.takeIf { it.function == Formula.Function.TODAY_AT })
+        // A time placed in a day is a leaf, after the leaves of its arguments; its offset is a
+        // number written there, no leaf
+        is Formula.Call -> formula.arguments.flatMap { leavesOf(it) }.toSet() + listOfNotNull(formula.takeIf { it.function == Formula.Function.DAY_AT })
     }
 
     /** Another variable's value at the same instant; its causes named by it. */
@@ -136,7 +145,7 @@ class VariableEvaluator(
         if (id in visiting) return Outcome.Failed(listOf(Cause(Cause.LOOP, term = term)))
         val variable = sources.variable(id) ?: return Outcome.Failed(listOf(Cause(Cause.VARIABLE_DELETED, term = term)))
         return when (val value = evaluate(variable, key, at, visiting)) {
-            // A time, « 22:00 », read as milliseconds since midnight, which today_at() places
+            // A time, « 22:00 », read as milliseconds since midnight, which day_at() places
             is VariableValue.Value -> Outcome.Value((value.value as? Number)?.toDouble() ?: VariableDefinition.timeMillis(value.value as String)!!)
             is VariableValue.Failed -> Outcome.Failed(value.causes.map { it.copy(term = listOfNotNull(variable.name, it.term).joinToString(" › ")) })
         }

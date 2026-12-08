@@ -16,9 +16,9 @@ import app.treelune.core.fields.FieldType
  * done with one has no meaning and is refused ([problem]): an instant is milliseconds since 1970,
  * a number that added, multiplied or turned into hours would give a value nobody meant.
  *
- * A time of day (a variable's TIME value, « 22:00 ») enters only as the argument of
- * `today_at()`, which places it in the day read and gives an instant: a time alone says no day,
- * and anything else done with it would have to choose one.
+ * A time of day (a variable's TIME value, « 22:00 ») enters only as the first argument of
+ * `day_at()`, which places it in the day of the instant its second argument gives and gives an
+ * instant: a time alone says no day, and anything else done with it would have to choose one.
  */
 object FormulaType {
 
@@ -36,10 +36,12 @@ object FormulaType {
         data object InstantResult : Problem
         /** A day read, which is no instant and no number. */
         data class NotAnInstant(val part: Formula) : Problem
-        /** A time of day anywhere but as the argument of `today_at()`, the whole included. */
+        /** A time of day anywhere but as the first argument of `day_at()`, the whole included. */
         data class TimeMisused(val part: Formula) : Problem
-        /** `today_at()` given anything but a time of day. */
+        /** `day_at()` given anything but a time of day to place. */
         data class TimeExpected(val part: Formula) : Problem
+        /** `day_at()` given anything but an instant to place the time in the day of. */
+        data class DayExpected(val part: Formula) : Problem
     }
 
     /**
@@ -83,9 +85,11 @@ object FormulaType {
             Deduced(field.type, field.config)
         } ?: BARE
         is Formula.Negate -> noTime(shape(node.operand, leaf), node).also { if (instant(it)) throw Stop(Problem.InstantMisused(node)) }
-        // A time of day placed in the day read: an instant
-        is Formula.Call -> if (node.function == Formula.Function.TODAY_AT) {
-            if (!time(shape(node.arguments.single(), leaf))) throw Stop(Problem.TimeExpected(node))
+        // A time of day placed in the day of an instant: an instant; its offset, a whole number
+        // written there, checked when the text is read
+        is Formula.Call -> if (node.function == Formula.Function.DAY_AT) {
+            if (!time(shape(node.arguments[0], leaf))) throw Stop(Problem.TimeExpected(node))
+            if (!instant(shape(node.arguments[1], leaf))) throw Stop(Problem.DayExpected(node))
             Deduced(FieldType.DATETIME, null)
         } else if (!node.function.several) BARE.also { if (instant(noTime(shape(node.arguments.single(), leaf), node))) throw Stop(Problem.InstantMisused(node)) } else {
             // The smallest or the largest keeps what its arguments share, as a sum does; of

@@ -118,7 +118,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 134
+        const val VERSION = 135
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2366,6 +2366,31 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /**
+         * The time of day a formula places in a day is placed in the day of an instant it is
+         * given: `today_at(t)` becomes `day_at(t, now())` in a variable's values: see DayAtAtV135.
+         * The history's copies follow.
+         */
+        private val MIGRATION_134_135 = object : ConnectionMigration(134, 135) {
+            override fun migrate(database: MigrationDatabase) {
+                val v = app.treelune.core.versioning.DayAtAtV135
+                var rewritten = 0
+                database.query("SELECT id, definition_json FROM variables").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0)
+                        // A definition that cannot be read stays as it was and is logged: reading it then fails with the reason
+                        try {
+                            v.definition(cursor.getString(1))?.let { database.execSQL("UPDATE variables SET definition_json = ? WHERE id = ?", arrayOf<Any?>(it, id)); rewritten++ }
+                        } catch (e: org.json.JSONException) {
+                            LogManager.database("MIGRATION 134->135: variable $id left as it was: ${e.message}", "ERROR", e)
+                        }
+                    }
+                }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "variables") { v.row(it) }
+                LogManager.database("MIGRATION 134->135: $rewritten variable(s) placing a time in the day read by now()", "INFO")
+            }
+        }
+
+        /**
          * A tile's parts (TileParts) take the place of its forms: its size in width × height
          * alone, and what it shows laid on its cells, a zone's pieces among them: see
          * TilePartsAtV134. The history's copies follow.
@@ -4072,7 +4097,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_130_131,
                     MIGRATION_131_132,
                     MIGRATION_132_133,
-                    MIGRATION_133_134
+                    MIGRATION_133_134,
+                    MIGRATION_134_135
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the
