@@ -861,31 +861,50 @@ object UI {
     }
 
     /**
-     * The header of a tile, filling the space it is given: its icon ([TileIcon]) at the start,
-     * its name in the width left, centered or flush with the icon as the theme places it
-     * (tileNameAlign), and [subtitle] under it in the caption when given. Without an icon or a
-     * mark to show, the name takes the whole width. [stacked], its icon over its name, the two
-     * centred both ways in the space: a header with the room of several rows to itself.
+     * A tile's icon with a text, the one way every tile draws them together (its name, a
+     * variable's value, a readout's core, a zone's title): side by side, the icon at its own
+     * size ([TileIcon], the same on every tile of a screen, two thirds on a piece) at the start and
+     * [text] right after it in the width left, or both [centred] together in the space; [stacked],
+     * the icon over the text, the two centred together both ways. Without an icon or a mark to
+     * show, the text alone.
      */
     @Composable
-    fun TileHeader(iconName: String?, iconColor: TagColor?, name: String, waiting: Boolean, running: Boolean, textType: TextType, subtitle: String? = null, stacked: Boolean = false) {
+    fun IconWithText(iconName: String?, iconColor: TagColor?, waiting: Boolean, running: Boolean, stacked: Boolean, centred: Boolean = false, text: @Composable () -> Unit) {
         val iconShown = !iconName.isNullOrBlank() || waiting || running
         if (stacked) {
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Space.S, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 // The icon fills the height it is given: here only its own
                 if (iconShown) Box(modifier = Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) { TileIcon(iconName, iconColor, waiting, running) }
-                Column {
-                    Text(name, textType, maxLines = 2, fillMaxWidth = true, textAlign = TextAlign.Center)
-                    if (subtitle != null) Text(subtitle, TextType.CAPTION, maxLines = 1, fillMaxWidth = true, textAlign = TextAlign.Center)
+                Box(contentAlignment = Alignment.Center) { text() }
+            }
+            return
+        }
+        if (centred) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.M)) {
+                    if (iconShown) Box(modifier = Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) { TileIcon(iconName, iconColor, waiting, running) }
+                    Box(modifier = Modifier.weight(1f, fill = false)) { text() }
                 }
             }
             return
         }
         Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             if (iconShown) TileIcon(iconName, iconColor, waiting, running)
-            val align = CurrentTheme.current.tileNameAlign()
-            Column(modifier = Modifier.weight(1f).padding(start = if (iconShown) Space.M else 0.dp)) {
+            Box(modifier = Modifier.weight(1f).padding(start = if (iconShown) Space.M else 0.dp)) { text() }
+        }
+    }
+
+    /**
+     * The header of a tile, filling the space it is given ([IconWithText]): its icon, its name,
+     * centered or flush with the icon as the theme places it (tileNameAlign), and [subtitle] under
+     * it in the caption when given; [stacked], the icon over the name, centred.
+     */
+    @Composable
+    fun TileHeader(iconName: String?, iconColor: TagColor?, name: String, waiting: Boolean, running: Boolean, textType: TextType, subtitle: String? = null, stacked: Boolean = false) {
+        val align = if (stacked) TextAlign.Center else CurrentTheme.current.tileNameAlign()
+        IconWithText(iconName, iconColor, waiting, running, stacked) {
+            Column {
                 Text(name, textType, maxLines = 2, fillMaxWidth = true, textAlign = align)
                 if (subtitle != null) Text(subtitle, TextType.CAPTION, maxLines = 1, fillMaxWidth = true, textAlign = align)
             }
@@ -1148,16 +1167,13 @@ object UI {
         @Composable
         fun PartContent(part: app.treelune.core.look.TileParts.Part, laidWidth: Int) {
             when (part.kind) {
+                // The icon, alone or with its name or its value under it, the two together
                 app.treelune.core.look.TileParts.Kind.ICON -> when (part.below) {
                     app.treelune.core.look.TileParts.Below.NONE -> OwnIcon(waiting)
-                    // Under the icon, given the larger share: its name, or its value
-                    else -> Column(modifier = Modifier.fillMaxSize()) {
-                        Box(modifier = Modifier.weight(2f).fillMaxWidth(), contentAlignment = Alignment.Center) { OwnIcon(waiting) }
-                        Box(modifier = Modifier.weight(3f).fillMaxWidth().padding(horizontal = Space.XS), contentAlignment = Alignment.Center) {
-                            if (part.below == app.treelune.core.look.TileParts.Below.NAME) Text(look.name, TextType.CAPTION, maxLines = 1, fillMaxWidth = true, textAlign = TextAlign.Center)
-                            else value?.invoke(part.value)
-                        }
+                    app.treelune.core.look.TileParts.Below.NAME -> IconWithText(look.iconName, color, waiting, running, stacked = true) {
+                        Text(look.name, TextType.CAPTION, maxLines = 1, textAlign = TextAlign.Center)
                     }
+                    app.treelune.core.look.TileParts.Below.VALUE -> IconWithText(look.iconName, color, waiting, running, stacked = true) { value?.invoke(part.value) }
                 }
                 app.treelune.core.look.TileParts.Kind.PAIR -> {
                     // Its cell kept while the gesture loads, the tile not changing shape when it comes
@@ -1166,12 +1182,8 @@ object UI {
                     else app.treelune.core.ui.components.IconPair(part.stacked, { OwnIcon(waiting && !secondWaits) }, cell)
                 }
                 app.treelune.core.look.TileParts.Kind.HEADER -> if (part.below == app.treelune.core.look.TileParts.Below.VALUE) {
-                    // The icon and its value: one over the other, or the value on the rest of the band
-                    if (part.stacked) app.treelune.core.ui.components.IconPair(true, { OwnIcon(waiting) }, { value?.invoke(part.value) })
-                    else Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.fillMaxHeight().aspectRatio(1f)) { OwnIcon(waiting) }
-                        Box(modifier = Modifier.weight(1f).padding(horizontal = Space.XS), contentAlignment = Alignment.CenterStart) { value?.invoke(part.value) }
-                    }
+                    // The icon and its value, as a header lays its icon and its name
+                    IconWithText(look.iconName, color, waiting, running, stacked = part.stacked) { value?.invoke(part.value) }
                 } else Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
                     TileHeader(look.iconName, color, look.name, waiting, running, TextType.HEADING, subtitle = subtitle, stacked = part.stacked)
                 }
@@ -1196,12 +1208,7 @@ object UI {
                         part.layout == app.treelune.core.look.TileParts.Layout.ICON_NAME_UNDER && iconShown ->
                             TileHeader(look.iconName, color, look.name, waiting, running, TextType.HEADING, stacked = true)
                         part.layout == app.treelune.core.look.TileParts.Layout.ICON_NAME_BESIDE && iconShown ->
-                            Box(modifier = Modifier.fillMaxSize().padding(horizontal = Space.XS), contentAlignment = Alignment.Center) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.M)) {
-                                    TileIcon(look.iconName, color, waiting, running)
-                                    Box(modifier = Modifier.weight(1f, fill = false)) { Text(look.name, TextType.HEADING, maxLines = 2) }
-                                }
-                            }
+                            IconWithText(look.iconName, color, waiting, running, stacked = false, centred = true) { Text(look.name, TextType.HEADING, maxLines = 2) }
                         else -> Box(modifier = Modifier.fillMaxSize().padding(horizontal = Space.XS), contentAlignment = Alignment.Center) {
                             Text(look.name, TextType.HEADING, maxLines = 2, textAlign = TextAlign.Center)
                         }
