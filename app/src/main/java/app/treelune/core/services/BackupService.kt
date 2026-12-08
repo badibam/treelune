@@ -1791,6 +1791,7 @@ class BackupService(private val context: Context) : ExecutableService {
                 app.treelune.core.versioning.TileShowAtV136.backup(data)
             }
             if (fromVersion < 137 && toVersion >= 137) {
+                app.treelune.core.versioning.ZoneTitleAtV137.backup(data)
                 app.treelune.core.versioning.ReadoutBodyAtV137.backup(data)
             }
 

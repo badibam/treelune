@@ -2365,7 +2365,11 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        /** A readout's whole sentence is its body, its core its summary: a tile that showed its sentence shows its body: see ReadoutBodyAtV137. The history's copies follow. */
+        /**
+         * A readout's whole sentence is its body, its core its summary: a tile that showed its
+         * sentence shows its body (ReadoutBodyAtV137); a zone's icon and name laid at v136 become
+         * its title (ZoneTitleAtV137). The history's copies follow.
+         */
         private val MIGRATION_136_137 = object : ConnectionMigration(136, 137) {
             override fun migrate(database: MigrationDatabase) {
                 val v = app.treelune.core.versioning.ReadoutBodyAtV137
@@ -2379,14 +2383,17 @@ abstract class AppDatabase : RoomDatabase() {
                         v.show(show)?.let { database.execSQL("UPDATE readouts SET tile_show = ? WHERE id = ?", arrayOf<Any?>(it.toString(), id)); rewritten++ }
                     }
                 }
+                val title = app.treelune.core.versioning.ZoneTitleAtV137
                 database.query("SELECT id, tile_parts FROM zones").use { cursor ->
                     while (cursor.moveToNext()) {
                         val id = cursor.getString(0)
-                        v.zoneParts(cursor.getString(1), readouts)?.let { database.execSQL("UPDATE zones SET tile_parts = ? WHERE id = ?", arrayOf<Any?>(it, id)); rewritten++ }
+                        val titled = title.zoneParts(cursor.getString(1)) ?: cursor.getString(1)
+                        val parts = v.zoneParts(titled, readouts) ?: titled
+                        if (parts != cursor.getString(1)) { database.execSQL("UPDATE zones SET tile_parts = ? WHERE id = ?", arrayOf<Any?>(parts, id)); rewritten++ }
                     }
                 }
                 app.treelune.core.versioning.HistoryCopies.rewrite(database, "readouts") { v.readoutRow(it) }
-                app.treelune.core.versioning.HistoryCopies.rewrite(database, "zones") { v.zoneRow(it, readouts) }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "zones") { v.zoneRow(title.zoneRow(it), readouts) }
                 LogManager.database("MIGRATION 136->137: $rewritten readout tile(s) showing their sentence as their body", "INFO")
             }
         }
