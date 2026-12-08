@@ -53,12 +53,10 @@ data class Zone(
     val readout_columns: String? = null,
 
     /**
-     * The pieces its tile shows, in order, each in its form (TilePieces,
-     * docs/design/icon-tiles.md): a JSON array of `{"id", "form", "gesture"?}`; null for none.
+     * The parts its tile shows (TileParts, docs/design/tile-display.md): its own and its pieces,
+     * parts of its things, each on its cells; a JSON array.
      */
-    val tile_pieces: String? = null,
-    /** Whether its tile draws its pieces in icons rather than in text (TilePieces.ICONS, ZoneTileBody). */
-    val tile_pieces_icons: Boolean = false,
+    val tile_parts: String = "[]",
     /** Hidden from its page until the page shows its hidden tiles: placed in its section's hidden part, grid_x and grid_y counted there (docs/UI.md, « Hidden tiles »). */
     val hidden: Boolean = false
 )

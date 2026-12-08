@@ -126,12 +126,18 @@ interface ToolTypeContract {
         throw IllegalStateException("${this::class.simpleName} has no page inside it: '$part'")
 
     /**
-     * What the second cell of its tile in icons is (docs/design/icon-tiles.md): what its summary
-     * says without words — a gesture, a state, what waits counted —, drawn by its tile's Second;
-     * [IconSecond.NONE] by default, the icon alone. Known without the tile, for a zone's tile that
-     * lists the tool.
+     * What the second cell of its pair is (TileParts.Kind.PAIR): what its summary says without
+     * words — a gesture, a state, what waits counted —, drawn by its tile's Second;
+     * [IconSecond.NONE] by default, no pair offered. Known without the tile (ToolConfigSettings.offer).
      */
     val tileSecond: IconSecond get() = IconSecond.NONE
+
+    /**
+     * Whether its tile has a short value to stand under its icon (ToolTile.Value,
+     * docs/design/tile-display.md, « La valeur sous l'icône »): none by default, and « the value »
+     * is then not offered under its icon.
+     */
+    val tileValue: Boolean get() = false
 
     /**
      * The gestures a piece of it may show (docs/BRICKS.md, « Gesture »), as [config] makes them,
@@ -171,15 +177,16 @@ interface ToolTypeContract {
         throw IllegalStateException("${this::class.simpleName}: the gesture '$name' opens something, it plays on a screen only")
 
     /**
-     * Where its tile has its summary (ToolTile.Summary). Without one, its tile is laid as a zone's:
-     * its header alone on its first row, its body on every row under it (TileSize.bodyWithoutSummary),
-     * its glance still beside its header 4×1. NONE for a tool whose body says it all (a schema).
+     * Whether its tile has a summary part (ToolTile.Summary), and where the presets lay it
+     * (TileLayouts.Preset.TEXT): beside its header 4 wide and under it narrower, beside it alone
+     * (BESIDE, its body taking the rows of a narrow tile), or none (NONE, a tool whose body says
+     * it all, a schema), its header then across its first row.
      */
     val tileSummary: TileSummary get() = TileSummary.ALWAYS
 
     /**
-     * The tile of [tool] (ToolTile): its summary and its body, placed by UI.ToolCard as its
-     * size lays them out (TileSize). Every tool type fills every size: there is no tile by default.
+     * The tile of [tool] (ToolTile): what each of its parts shows, laid by UI.ToolCard as its
+     * parts say (TileParts). Every tool type fills every part it offers: there is no tile by default.
      * [open] opens the tool on one of its entries, as this tool type understands opening one
      * (getUsageScreen's openAt): a tile opens an entry it shows when touched, or a new one from
      * a button that writes one.

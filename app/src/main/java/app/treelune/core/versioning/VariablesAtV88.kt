@@ -61,7 +61,7 @@ object VariablesAtV88 {
     /** The tool of [zoneId] whose config is [configJson], at row [gridY]. */
     fun toolRow(zoneId: String, configJson: String, gridY: Int): ToolRow {
         val config = JSONObject(configJson)
-        val height = app.treelune.core.look.TileSize.ofStored(app.treelune.core.look.TileSize.FORMER_MODES.getValue(config.getString("display_mode"))).cells.height
+        val height = TileSizesAtV117.rows(config.getString("display_mode"))
         return ToolRow(zoneId, config.optString("group").takeIf { it.isNotEmpty() }, gridY + height)
     }
 

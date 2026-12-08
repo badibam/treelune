@@ -1,8 +1,7 @@
 package app.treelune.core.services
 
-import app.treelune.core.gestures.PieceCheck
 import app.treelune.core.gestures.PieceGestures
-import app.treelune.core.look.TilePieces
+import app.treelune.core.look.TileParts
 
 import app.treelune.core.readouts.ReadoutColumns
 import app.treelune.core.themes.IconColor
@@ -87,9 +86,10 @@ class ZoneService(private val context: Context) : ExecutableService {
             is app.treelune.core.coordinator.GivenId.Read.Refused -> return OperationResult.error(s.shared("service_error_id_not_given").format(given.id))
         }
 
-        // Its name, description, icon, colour, texture and mode (Looks)
+        // Its name, description, icon, colour, texture, size and parts (Looks): a new zone holds
+        // nothing yet, a piece named for its tile is refused
         val lookValues = JSONObject().apply { Looks.keys(ZoneSettings.LOOK).forEach { key -> if (params.has(key)) put(key, params.get(key)) } }
-        val icon = when (val checked = Looks.check(ZoneSettings.LOOK, lookValues, null, context)) {
+        val icon = when (val checked = Looks.check(ZoneSettings.LOOK, lookValues, null, context, emptyMap())) {
             is Looks.Checked.Refused -> return OperationResult.error(checked.message)
             is Looks.Checked.Kept -> checked
         }
@@ -110,12 +110,6 @@ class ZoneService(private val context: Context) : ExecutableService {
         app.treelune.core.coordinator.Protections.refusal(s.shared("label_zone_validate"), false, validate, s)?.let { return OperationResult.error(it) }
 
         val readoutColumns = ReadoutColumns.stored(params.givenText(ReadoutColumns.KEY))
-        // A new zone holds nothing yet: a piece named for its tile is refused
-        val pieces = when (val checked = piecesGiven(zoneId, params.opt(TilePieces.KEY), emptyList())) {
-            is PieceCheck.Refused -> return OperationResult.error(checked.message)
-            is PieceCheck.Kept -> checked.pieces
-        }
-        val piecesInIcons = params.optBoolean(TilePieces.ICONS, false)
 
         if (token.isCancelled) return OperationResult.cancelled()
 
@@ -133,8 +127,7 @@ class ZoneService(private val context: Context) : ExecutableService {
             group = group,
             validate = validate,
             readout_columns = readoutColumns,
-            tile_pieces = TilePieces.write(pieces),
-            tile_pieces_icons = piecesInIcons
+            tile_parts = TileParts.write(look.parts)
         )
         checkZone(placing)?.let { return OperationResult.error(it) }
 
@@ -166,12 +159,7 @@ class ZoneService(private val context: Context) : ExecutableService {
         zone.icon_color?.let { put(IconColor.KEY, it) }
         zone.texture?.let { put(Texture.KEY, it) }
         put(Looks.TILE_SIZE, zone.tile_size)
-    }
-
-    /** The pieces a command gives for [zoneId]'s tile, read and checked against [before] (PieceCheck). */
-    private suspend fun piecesGiven(zoneId: String, given: Any?, before: List<TilePieces.Piece>): PieceCheck.Outcome = when (val read = TilePieces.of(given)) {
-        is TilePieces.Given.Refused -> PieceCheck.Refused(s.shared("zone_error_tile_piece_form").format(read.given))
-        is TilePieces.Given.Read -> PieceCheck.check(read.pieces, before, PieceGestures.ofZone(zoneId, database, context), s)
+        put(TileParts.KEY, org.json.JSONArray(zone.tile_parts))
     }
 
     /**
@@ -193,8 +181,7 @@ class ZoneService(private val context: Context) : ExecutableService {
             zone.tool_groups?.let { put("tool_groups", JsonUtils.toList(it)) }
             put("validate", zone.validate)
             put(ReadoutColumns.KEY, zone.readout_columns ?: ReadoutColumns.HOME)
-            TilePieces.read(zone.tile_pieces).takeIf { it.isNotEmpty() }?.let { put(TilePieces.KEY, TilePieces.toList(it)) }
-            put(TilePieces.ICONS, zone.tile_pieces_icons)
+            put(TileParts.KEY, TileParts.toList(TileParts.read(zone.tile_parts)))
         }
         val result = app.treelune.core.validation.SchemaValidator.validate(app.treelune.core.schemas.ZoneSettings.schema(context), settings, context)
         return if (result.isValid) null else result.errorMessage ?: s.shared("message_validation_error_simple")
@@ -386,23 +373,19 @@ class ZoneService(private val context: Context) : ExecutableService {
         // against the icon the zone will have, removing the icon of an ICON texture refused too
         val lookBefore = lookOf(existingZone)
         val lookValues = JSONObject(lookBefore.toString()).apply { Looks.keys(ZoneSettings.LOOK).forEach { key -> if (params.has(key)) put(key, params.get(key)) } }
-        val icon = when (val checked = Looks.check(ZoneSettings.LOOK, lookValues, lookBefore, context)) {
+        // A size given as null keeps the zone's; parts not given keep its own, following the size where they were its default
+        if (!lookValues.has(Looks.TILE_SIZE) || lookValues.isNull(Looks.TILE_SIZE)) lookValues.put(Looks.TILE_SIZE, existingZone.tile_size)
+        if (!params.has(TileParts.KEY)) lookValues.remove(TileParts.KEY)
+        val gestures = PieceGestures.ofZone(zoneId, database, context)
+        val icon = when (val checked = Looks.check(ZoneSettings.LOOK, lookValues, lookBefore, context, app.treelune.core.look.TileOffers.ofZone(zoneId, database))
+            { thing, gesture -> thing == null || gestures[thing]?.held?.invoke(gesture) != false }) {
             is Looks.Checked.Refused -> return OperationResult.error(checked.message)
             is Looks.Checked.Kept -> checked
         }
-        // A mode given as null keeps the zone's
-        if (!lookValues.has(Looks.TILE_SIZE) || lookValues.isNull(Looks.TILE_SIZE)) lookValues.put(Looks.TILE_SIZE, existingZone.tile_size)
         val look = Looks.read(ZoneSettings.LOOK, lookValues)
         val validate = if (params.has("validate")) params.optBoolean("validate") else existingZone.validate
         app.treelune.core.coordinator.Protections.refusal(s.shared("label_zone_validate"), existingZone.validate, validate, s)?.let { return OperationResult.error(it) }
         val readoutColumns = if (params.has(ReadoutColumns.KEY)) ReadoutColumns.stored(params.givenText(ReadoutColumns.KEY)) else existingZone.readout_columns
-        // The pieces of its tile: a list given replaces the one it has, null empties it
-        val piecesBefore = TilePieces.read(existingZone.tile_pieces)
-        val pieces = if (!params.has(TilePieces.KEY)) piecesBefore else when (val checked = piecesGiven(zoneId, params.opt(TilePieces.KEY), piecesBefore)) {
-            is PieceCheck.Refused -> return OperationResult.error(checked.message)
-            is PieceCheck.Kept -> checked.pieces
-        }
-        val piecesInIcons = if (params.has(TilePieces.ICONS)) params.optBoolean(TilePieces.ICONS) else existingZone.tile_pieces_icons
         val updatedZone = existingZone.copy(
             name = name,
             description = look.description,
@@ -414,8 +397,7 @@ class ZoneService(private val context: Context) : ExecutableService {
             group = group,
             validate = validate,
             readout_columns = readoutColumns,
-            tile_pieces = TilePieces.write(pieces),
-            tile_pieces_icons = piecesInIcons,
+            tile_parts = TileParts.write(look.parts),
             updated_at = System.currentTimeMillis()
         )
 
@@ -542,8 +524,7 @@ class ZoneService(private val context: Context) : ExecutableService {
         if (zone.tool_groups != null) {
             zoneMap["tool_groups"] = JsonUtils.toList(zone.tool_groups)
         }
-        zoneMap[TilePieces.KEY] = TilePieces.toList(TilePieces.read(zone.tile_pieces))
-        zoneMap[TilePieces.ICONS] = zone.tile_pieces_icons
+        zoneMap[TileParts.KEY] = TileParts.toList(TileParts.read(zone.tile_parts))
 
         // Add group if present
         if (zone.group != null) {
@@ -583,8 +564,7 @@ class ZoneService(private val context: Context) : ExecutableService {
             if (zone.tool_groups != null) {
                 zoneMap["tool_groups"] = JsonUtils.toList(zone.tool_groups)
             }
-            zoneMap[TilePieces.KEY] = TilePieces.toList(TilePieces.read(zone.tile_pieces))
-            zoneMap[TilePieces.ICONS] = zone.tile_pieces_icons
+            zoneMap[TileParts.KEY] = TileParts.toList(TileParts.read(zone.tile_parts))
 
             // Add group if present
             if (zone.group != null) {

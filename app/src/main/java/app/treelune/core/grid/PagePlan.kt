@@ -1,7 +1,9 @@
 package app.treelune.core.grid
 
+import app.treelune.core.look.TileForm
+import app.treelune.core.look.TileLayouts
+import app.treelune.core.look.TileParts
 import app.treelune.core.look.TileSize
-import app.treelune.core.look.TilePieces
 import java.security.MessageDigest
 
 /** One tile of a page as the AI's plan shows it: a zone's piece, or a zone on the home screen. */
@@ -17,11 +19,16 @@ data class PageTile(
     val row: Int,
     val itemWidth: String? = null,
     val itemLines: Int? = null,
-    val inOneColumn: Grid.Size? = null,
+    /** The parts its tile shows (TileParts) */
+    val parts: List<TileParts.Part> = emptyList(),
     /** Hidden from the page: in its section's hidden part, its place counted there */
     val hidden: Boolean = false
 ) {
-    val gridTile: Grid.Tile get() = size.cells.let { Grid.Tile(id, column, row, it.width, it.height, inOneColumn) }
+    /** Its cells, with those it takes in one column, its parts stacked there (TileLayouts.oneColumn). */
+    val gridTile: Grid.Tile get() = size.cells.let { Grid.Tile(id, column, row, it.width, it.height, TileLayouts.oneColumn(parts, size).second) }
+
+    /** Whether its tile is in icons alone, every part it shows an icon or a pair (TileForm). */
+    val inIcons: Boolean get() = TileForm.of(size, TileLayouts.shown(parts, size)) == TileForm.ICONS
 }
 
 /** A section of a page: its name, null for the ungrouped one, and its tiles in reading order, the shown ones then the hidden ones. */
@@ -33,8 +40,7 @@ data class PageZoneTile(
     val iconName: String?,
     val iconColor: String?,
     val texture: String?,
-    val pieces: List<TilePieces.Piece>,
-    val piecesInIcons: Boolean
+    val parts: List<TileParts.Part>
 )
 
 /**
@@ -87,16 +93,30 @@ object PagePlan {
 
     private fun zoneTileLine(tile: PageZoneTile, page: Page): String = buildString {
         append("zone_tile ${tile.size.stored} ${tile.iconName ?: "-"} ${tile.iconColor ?: "-"} ${tile.texture ?: "-"}")
-        // A piece no longer in the zone is not drawn (TilePieces)
-        val pieces = tile.pieces.mapNotNull { piece -> page.refs[piece.id]?.let { mark -> if (piece.form == TilePieces.Form.ICON) mark else mark + "+" + piece.form.key + (piece.gesture?.let { "($it)" } ?: "") } }
-        if (pieces.isNotEmpty()) append(" tile_pieces=${pieces.joinToString(",")}")
-        if (tile.piecesInIcons) append(" tile_pieces_icons")
+        append(" tile_parts=${parts(tile.parts, page)}")
     }
 
     private fun line(tile: PageTile, page: Page): String = buildString {
-        append("${mark(tile.id, tile.size.inIcons, page)} ${tile.kind} «${tile.name}» ${tile.size.stored} ${tile.iconName ?: "-"} ${tile.iconColor ?: "-"} ${tile.texture ?: "-"}")
-        if (tile.size.body != null && tile.itemWidth != null) append(" item_width=${tile.itemWidth} item_lines=${tile.itemLines}")
+        append("${mark(tile.id, tile.inIcons, page)} ${tile.kind} «${tile.name}» ${tile.size.stored} ${tile.iconName ?: "-"} ${tile.iconColor ?: "-"} ${tile.texture ?: "-"}")
+        if (tile.parts.any { it.kind == TileParts.Kind.BODY } && tile.itemWidth != null) append(" item_width=${tile.itemWidth} item_lines=${tile.itemLines}")
+        append(" tile_parts=${parts(tile.parts, page)}")
         if (tile.hidden) append(" hidden")
+    }
+
+    /**
+     * [parts] in short, one after the other: its kind, its column and row, its cells, its
+     * options; a piece led by its thing's mark (« T3:pair@1,0 2x1 gesture=add »), one whose thing
+     * is no longer in the zone by « - ».
+     */
+    private fun parts(parts: List<TileParts.Part>, page: Page): String = if (parts.isEmpty()) "[]" else parts.joinToString("; ") { part ->
+        buildString {
+            part.thing?.let { append(page.refs[it] ?: "-"); append(":") }
+            append("${part.kind.key}@${part.x},${part.y} ${part.width}x${part.height}")
+            if (part.grows) append(" grows")
+            if (part.below != TileParts.Below.NONE) append(" below=${part.below.key}")
+            part.gesture?.let { append(" gesture=$it") }
+            part.value?.let { append(" value=$it") }
+        }
     }
 
     /** A tile's mark, in lower case for a tile in icons, so that the drawing tells it from a tile with text. */
@@ -105,7 +125,7 @@ object PagePlan {
 
     /** [tiles] drawn row by row on the four columns, an empty cell as a dot. */
     private fun drawing(tiles: List<Grid.Tile>, page: Page): List<String> {
-        val inIcons = page.tiles.associate { it.id to it.size.inIcons }
+        val inIcons = page.tiles.associate { it.id to it.inIcons }
         val cells = tiles.flatMap { tile ->
             (tile.row until tile.bottom).flatMap { row ->
                 (tile.column until tile.column + tile.width).map { column -> (row to column) to mark(tile.id, inIcons.getValue(tile.id), page) }

@@ -36,7 +36,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 ## À concevoir
 
 - Variable : une valeur Heure calculée, la réponse Heure d'un questionnaire (`FIRST` d'un champ Heure), quand il existera ; aujourd'hui une valeur Heure est une constante, et une formule refuse la lecture d'un champ Heure.
-- Ce qu'une tuile montre, conçu le 2026-12-07 : `docs/design/tile-display.md` (une tuile, de chose ou de zone, est un cadre où l'on pose des parties à la main : icône, paire, en-tête, nom, résumé, corps ; une zone emprunte des parties de ses choses). Ses points ouverts d'abord, puis le code.
 - L'affichage d'un champ en lecture, indépendant des tuiles :
   - Pour le champ Fichier au moins (d'autres types à envisager) : un paramètre qui permet de choisir, en lecture, entre un affichage minimal ou plus déployé. Aujourd'hui, les images d'une note s'affichent en miniature, et une seule : c'est bien ou pas, selon les cas. Dans la mesure où ce serait une manière de définir l'importance de l'image en question, le même paramètre pourrait-il influer sur ce qui s'affiche sur la tuile de l'outil parmi les éléments ? Je ne vois pas de moyen simple. — images : `tmp/inbox/68c0ef23-3ac6-45d9-bd48-36b7be979709.png`
   - Longueur réglable des textes dans les listes ?
@@ -61,6 +60,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Dette de code
 
+- Les tuiles en parties posées (`docs/design/tile-display.md`), codées le 2026-12-08, à voir sur le téléphone, une sauvegarde faite avant d'installer (la migration 134 réécrit toutes les tuiles) : rien de changé à l'écran, sinon la tuile d'une zone en texte à pièces ; l'éditeur du cadre, les dispositions toutes faites, « Choisir » d'un Suivi, la valeur sous l'icône, le mode « Une colonne ». Restent : la valeur courte de l'Agenda, de la Séance et du Parcours ; le choix de la valeur d'une variable sous son icône dans l'éditeur ; le Graphique en petit et le coût de plusieurs graphiques à l'accueil. Vu, le document rejoint l'élagage avec `icon-tiles.md` et `tile-sizes.md`, leurs commentaires dans le code repris.
 - La démo n'a pas de Parcours
 - Le repli et la place d'un Parcours (`docs/design/path-folding.md`), codé le 2026-12-05, à voir sur le téléphone : un état qui replie sa brique, « Déplier » et « Replier » dans la fenêtre, aucun repli pour tenir, la tuile en graphe, la taille d'icône partout, les parties d'une pile à la même largeur. Vu, le document rejoint l'élagage ci-dessous.
 - Les documents de conception du Parcours et du Schéma (`docs/design/progression.md`, `path-flow.md`, `schema.md`), codés et jamais élagués : écrire la doc durable du Parcours et du dessin partagé (états, règles, effets, passages, dessin, les décisions avec leur raison), vérifier que leurs garanties ont des tests, puis les supprimer.

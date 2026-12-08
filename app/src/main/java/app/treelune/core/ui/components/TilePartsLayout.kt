@@ -1,0 +1,129 @@
+package app.treelune.core.ui.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import app.treelune.core.look.TileBands
+import app.treelune.core.look.TileParts
+import app.treelune.core.themes.CurrentTheme
+import app.treelune.core.ui.UI
+
+/**
+ * The part a thing's tile draws alone, where it stands as a piece of a zone's tile (UI.LookCard):
+ * only that part, filling the box it is given, without the tile's frame; null elsewhere.
+ */
+val LocalInnerPart = androidx.compose.runtime.staticCompositionLocalOf<TileParts.Part?> { null }
+
+/** Whether what is drawn here is a piece of a zone's tile: its icon is then the small one (UI.TileIcon), the zone's standing out. */
+val LocalZonePiece = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
+ * [parts] laid on the cells of a tile's frame, [width] columns and [rows] rows ([rows] null for a
+ * tile that follows its content, as many rows as its parts take), each drawn by [content] over
+ * the cells it spans (docs/design/tile-display.md).
+ *
+ * The rows and the columns are bands of equal size (TileBands): a fixed tile's inside cut into as
+ * many, a tile that follows its content as tall as its rows at the grid's pitch. Side by side, two
+ * parts keep the smallest space between them, so that their texts never touch.
+ *
+ * On a zone's tile ([ruled]), the bands stand between the tile's seen edges
+ * (ThemeContract.zoneTileInsets), and each part is boxed (TileBands.rules): a rule across the
+ * columns of the boxes above and under it (UI.TileRule), a rule between columns (UI.TileColumnRule)
+ * after each box short of the tile's side; what no part takes stays open.
+ *
+ * A body that grows (TileParts.Part.grows) is as tall as its content, at least the rows it takes,
+ * and what lies under it moves down by as much; a part beside it stays where it is.
+ */
+@Composable
+fun TilePartsLayout(width: Int, rows: Int?, parts: List<TileParts.Part>, ruled: Boolean, content: @Composable (TileParts.Part) -> Unit) {
+    val density = LocalDensity.current
+    val theme = CurrentTheme.current
+    val rowPx = with(density) { LocalGridRow.current.roundToPx() }
+    val gapPx = theme.gridRowGapPx()
+    val pitch = rowPx + gapPx
+    val insets = if (ruled) theme.zoneTileInsets() else PaddingValues(0.dp)
+    val ltr = androidx.compose.ui.unit.LayoutDirection.Ltr
+    val top = with(density) { insets.calculateTopPadding().roundToPx() }
+    val bottom = with(density) { insets.calculateBottomPadding().roundToPx() }
+    val start = with(density) { insets.calculateStartPadding(ltr).roundToPx() }
+    val end = with(density) { insets.calculateEndPadding(ltr).roundToPx() }
+    val sideGap = if (ruled) 0 else with(density) { UI.Space.XS.roundToPx() }
+    val count = rows ?: (parts.maxOfOrNull { it.y + it.height } ?: 1)
+    val boxes = parts.map { TileBands.Box(it.x, it.width, it.y, it.y + it.height - 1) }
+    val (ruledAcross, upright) = remember(boxes, width, count, ruled) {
+        if (ruled) TileBands.rules(boxes, width, count) else emptyList<TileBands.Across>() to emptyList()
+    }
+    val growing = parts.indexOfFirst { it.grows }
+    Layout(
+        content = {
+            parts.forEachIndexed { i, part -> key(i, part) { Box(modifier = Modifier.fillMaxSize()) { content(part) } } }
+            if (ruled) {
+                // One rule across for its thickness, then those drawn; one between columns for its width, then those drawn
+                UI.TileRule()
+                ruledAcross.forEach { UI.TileRule(it.end) }
+                UI.TileColumnRule()
+                upright.forEach { UI.TileColumnRule(it.joinsAbove, it.endsOnFrame) }
+            }
+        }
+    ) { measurables, constraints ->
+        val partMeasurables = measurables.subList(0, parts.size)
+        val rule = if (ruled) measurables[parts.size].measure(Constraints.fixedWidth(constraints.maxWidth)).height else 0
+        val columnRule = if (ruled) measurables[parts.size + 1 + ruledAcross.size].measure(Constraints(maxHeight = 0)).width else sideGap
+        val columns = TileBands.bands(constraints.maxWidth, width, start, end, columnRule)
+        fun x(part: TileParts.Part) = columns[part.x].start
+        fun w(part: TileParts.Part) = (columns[part.x + part.width - 1].end - columns[part.x].start).coerceAtLeast(0)
+
+        if (growing >= 0) {
+            // Rows at the grid's pitch; the growing body as tall as its content, what lies under it moved down
+            val grows = parts[growing]
+            val nominal = grows.height * pitch - gapPx
+            val grown = partMeasurables[growing].measure(Constraints(minWidth = w(grows), maxWidth = w(grows))).let { it to maxOf(it.height, nominal) }
+            val extra = grown.second - nominal
+            fun rowTop(r: Int) = r * pitch + if (r >= grows.y + grows.height) extra else 0
+            val placeables = partMeasurables.mapIndexed { i, measurable ->
+                if (i == growing) grown.first else {
+                    val part = parts[i]
+                    measurable.measure(Constraints.fixed(w(part), (rowTop(part.y + part.height - 1) + rowPx - rowTop(part.y)).coerceAtLeast(0)))
+                }
+            }
+            val length = rowTop(count - 1) + rowPx
+            layout(constraints.maxWidth, length) {
+                placeables.forEachIndexed { i, placeable -> placeable.place(x(parts[i]), rowTop(parts[i].y)) }
+            }
+        } else {
+            val fixed = rows != null && constraints.hasBoundedHeight
+            val length = if (fixed) constraints.maxHeight else TileBands.followingLength(count, pitch, top, bottom, rule)
+            val bands = TileBands.bands(length, count, top, bottom, rule)
+            fun y(part: TileParts.Part) = bands[part.y].start
+            fun h(part: TileParts.Part) = (bands[part.y + part.height - 1].end - bands[part.y].start).coerceAtLeast(0)
+            val placeables = partMeasurables.mapIndexed { i, measurable -> measurable.measure(Constraints.fixed(w(parts[i]), h(parts[i]))) }
+            // A rule across to the side, or to the line of the rule between columns it ends on
+            val across = if (!ruled) emptyList() else measurables.subList(parts.size + 1, parts.size + 1 + ruledAcross.size).mapIndexed { i, measurable ->
+                val until = ruledAcross[i].until
+                measurable.measure(Constraints.fixedWidth(if (until >= width) constraints.maxWidth else columns[until].rule!!))
+            }
+            // A rule between columns from the line above its box to the line under it: the frame's or a rule's
+            val uprights = if (!ruled) emptyList() else measurables.subList(parts.size + 2 + ruledAcross.size, measurables.size).mapIndexed { i, measurable ->
+                val box = boxes[upright[i].box]
+                val from = if (box.first == 0) 0 else bands[box.first].rule!! + rule
+                val to = if (box.last == count - 1) length else bands[box.last + 1].rule!!
+                measurable.measure(Constraints.fixedHeight((to - from).coerceAtLeast(0))) to from
+            }
+            layout(constraints.maxWidth, length) {
+                placeables.forEachIndexed { i, placeable -> placeable.place(x(parts[i]), y(parts[i])) }
+                across.forEachIndexed { i, placeable -> placeable.place(0, bands[ruledAcross[i].band].rule!!) }
+                uprights.forEachIndexed { i, (placeable, from) -> placeable.place(columns[boxes[upright[i].box].right].rule!!, from) }
+            }
+        }
+    }
+}

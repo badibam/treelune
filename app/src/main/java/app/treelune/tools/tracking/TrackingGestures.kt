@@ -10,7 +10,8 @@ import org.json.JSONObject
  * A tracking tool's gestures (docs/BRICKS.md, « Gesture »; docs/TOOLS.md, « Tracking »), the only
  * tool type whose piece chooses one: the free entry, the first shortcut's « + », its pencil — each
  * offered only when it does something the others do not, as the kind and the first shortcut make
- * it. The first shortcut rather than one named: a name changes, the order shows in the config, so
+ * it —, and « Choose », a window listing its shortcuts and its options, each with its buttons, where
+ * it has some. The first shortcut rather than one named: a name changes, the order shows in the config, so
  * reordering the shortcuts changes what a piece does.
  */
 object TrackingGestures {
@@ -23,6 +24,9 @@ object TrackingGestures {
 
     /** The first shortcut's pencil: its form prefilled, to change its value or its fields first. */
     const val SHORTCUT_EDIT = "shortcut_edit"
+
+    /** A window listing its shortcuts and a choice's options, each with its buttons (docs/design/tile-display.md). */
+    const val CHOOSE = "choose"
 
     /**
      * Whether [shortcut]'s « + » opens its form (true) or does its work at once (false); null when
@@ -49,7 +53,7 @@ object TrackingGestures {
 
     /** Whether [name] is a gesture of a tracking of [kind], whatever its shortcuts are now. */
     fun held(kind: TrackingKind, name: String): Boolean = when (name) {
-        FREE_ENTRY -> true
+        FREE_ENTRY, CHOOSE -> true
         SHORTCUT_ADD -> kind != TrackingKind.BOOLEAN
         SHORTCUT_EDIT -> kind == TrackingKind.NUMERIC || kind == TrackingKind.OCCURRENCE || kind == TrackingKind.BOOLEAN
         else -> false
@@ -62,6 +66,7 @@ object TrackingGestures {
         val first = TrackingConfig.shortcuts(config).firstOrNull()
         return buildList {
             add(Gesture(FREE_ENTRY, ButtonAction.ADD, s.tool("gesture_free_entry"), opens = true))
+            if (first != null || kind == TrackingKind.CHOICE) add(Gesture(CHOOSE, ButtonAction.ADD, s.tool("gesture_choose"), opens = true))
             if (first == null) return@buildList
             addOpens(kind, first)?.let { opens ->
                 val action = if (kind == TrackingKind.TIMER) ButtonAction.START else ButtonAction.ADD

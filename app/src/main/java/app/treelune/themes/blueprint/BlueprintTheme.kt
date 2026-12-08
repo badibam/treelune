@@ -110,7 +110,7 @@ import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.CardType
 import app.treelune.core.ui.ComponentState
 import app.treelune.core.ui.DialogType
-import app.treelune.core.look.TileSize
+import app.treelune.core.look.TileForm
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.Emphasis
 import app.treelune.core.ui.FeedbackType
@@ -197,13 +197,13 @@ object BlueprintTheme : ThemeContract {
 
     /** How far the content stands from the tile's top: 6 dp under its line; 8 dp all round an icon's tile. */
     @Composable
-    override fun tileFrame(tileSize: TileSize): Dp =
-        if (tileSize.inIcons) blueprintSize().dp(8f) else blueprintSize().dp(6f)
+    override fun tileFrame(form: TileForm): Dp =
+        if (form == TileForm.ICONS) blueprintSize().dp(8f) else blueprintSize().dp(6f)
 
     /** The sketched frame, on each side (Tile). */
     @Composable
     override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = blueprintSize().let { size ->
-        androidx.compose.foundation.layout.PaddingValues(start = size.dp(10f), end = size.dp(10f), top = tileFrame(TileSize.of(2, 2)), bottom = size.dp(4f))
+        androidx.compose.foundation.layout.PaddingValues(start = size.dp(10f), end = size.dp(10f), top = tileFrame(TileForm.TEXT), bottom = size.dp(4f))
     }
 
     @Composable
@@ -723,7 +723,7 @@ object BlueprintTheme : ThemeContract {
     /** A zone's tile is a tool's; every tile drawn alike, its [seed] unused. */
     @Composable
     override fun ZoneCardContainer(texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
-        Tile(TileSize.of(2, 2), texture, color, onClick, onLongClick, content)
+        Tile(TileForm.TEXT, texture, color, onClick, onLongClick, content)
 
     /**
      * A revision triangle drawn in the ink, empty on the paper: something to read, as a drawing's
@@ -781,8 +781,8 @@ object BlueprintTheme : ThemeContract {
     }
 
     @Composable
-    override fun ToolCardContainer(tileSize: TileSize, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
-        Tile(tileSize, texture, color, onClick, onLongClick, content)
+    override fun ToolCardContainer(form: TileForm, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
+        Tile(form, texture, color, onClick, onLongClick, content)
 
     /**
      * A tile filling the cells the grid gives it: the paper, hiding the grid, in a frame whose sides
@@ -790,11 +790,11 @@ object BlueprintTheme : ThemeContract {
      * (LocalBlueprintCrayon). Lifted, its frame thickens. Pressed, it fills with light hatching.
      */
     @Composable
-    private fun Tile(tileSize: TileSize, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) {
+    private fun Tile(form: TileForm, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) {
         val c = blueprintColors
         val size = blueprintSize()
-        val icon = tileSize.inIcons
-        val frame = tileFrame(tileSize)
+        val icon = form == TileForm.ICONS
+        val frame = tileFrame(form)
         val paper = c.paper.srgb
         val ink = c.ink.srgb
         val line = blueprintStroke(if (LocalBlueprintLifted.current) LIFTED_LINE else LINE)

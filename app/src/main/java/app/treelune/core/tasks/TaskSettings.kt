@@ -36,7 +36,9 @@ object TaskSettings {
         schemaPrefix = "task_schema_",
         defaultSize = DEFAULT_SIZE,
         defaultIcon = DEFAULT_ICON,
-        suggestedIcons = listOf("list-ordered", "workflow", "webhook", "cloud-download", "calendar-clock", "moon", "repeat", "plug")
+        suggestedIcons = listOf("list-ordered", "workflow", "webhook", "cloud-download", "calendar-clock", "moon", "repeat", "plug"),
+        // Its state for summary, its buttons and its last runs for body, start for gesture
+        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.ALWAYS, body = true, second = true, gesture = true, value = false)
     )
 
     fun nodes(context: Context): List<SettingNode> = head(context) + whenNodes(context) + endNodes(context) + advancedNodes(context)
@@ -104,6 +106,7 @@ object TaskSettings {
         task.iconColor?.let { put(app.treelune.core.themes.IconColor.KEY, it) }
         task.texture?.let { put(app.treelune.core.themes.Texture.KEY, it) }
         put(Looks.TILE_SIZE, task.tileSize)
+        put(app.treelune.core.look.TileParts.KEY, org.json.JSONArray(task.tileParts))
         task.group?.let { put("group", it) }
         put("is_enabled", task.isEnabled)
         put("notify_end", task.notifyEnd)

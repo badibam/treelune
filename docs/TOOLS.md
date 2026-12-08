@@ -205,21 +205,18 @@ Added in ToolTypeScanner.getAllToolTypes() for automatic discovery.
 **Configuration**: common title and body, priority, recurrence, days of advance creation, validity window
 **Data**: one entry per send (`pending`, `sent`, `expired`, `cancelled`), holding the part written for that day and, once gone, the common part copied
 
-## Tile sizes
+## Tiles
 
-The tools of a group's section are laid on a grid of four columns of square cells (`SectionTiles`), with its variables among them, whose side the theme gives according to the width available (`gridCellPx`: a quarter, the grid at most 480 dp wide, in the default theme). Each tool sits there at `grid_x`/`grid_y` (`tool_instances`), placed by `SectionGrid` and `Grid`; its size in cells is its `tile_size`, which its config always holds (its look, `Looks`; `TileSize`, docs/design/tile-sizes.md and icon-tiles.md): in icons, `icon` (1×1) or a pair in a column or a row (`icons_1x2`, `icons_2x1`); with text, a width of 2 or 4 and a height of 1 to 10 (`2x3`, `4x2`…), or `4xcontent`. What it shows follows from its size alone:
+The tools of a group's section are laid on a grid of four columns of square cells (`SectionTiles`), with its variables, routines, Tasks and readouts among them, whose side the theme gives according to the width available (`gridCellPx`: a quarter, the grid at most 480 dp wide, in the default theme). Each tool sits there at `grid_x`/`grid_y` (`tool_instances`), placed by `SectionGrid` and `Grid`. Its tile is its look's (`Looks`, docs/BRICKS.md « Look »), which its config always holds:
 
-- the icon: the icon alone
-- the pair: the icon and its second cell, what the summary says without a word (`ToolTypeContract.tileSecond`, drawn in `IconStrip`): its gesture (docs/BRICKS.md, « Gesture »: `ToolTypeContract.gestures`, played by `ToolTile.Gesture`, drawn by the core in the tool's colour, at the size of the icon it pairs with, `UI.GestureButton`) — + for a new entry (Journal, List, Notes, Agenda, Records), the free entry or the first shortcut's + or pencil (Tracking, the first of its gestures on its own tile, the one its piece names on a zone's), fill in (Questionnaire, the oldest entry waiting, else a passing on demand), play (Session, through its launch window) —, or a state (`ToolTile.Second`), which opens the tool as the icon does — a Goal's verdict —, or what waits counted, a check without (Flashcards, Messages), the icon then losing its mark; a type without one (Chart) keeps its icon alone, centred
-- 2×1: the header, icon and name
-- 4×1: the header on the left, the summary (or the preview) on the right
-- 2×2: the header at the top, the summary (or the preview) below
-- 2×h from 3 rows: the header, the summary under it, the body on the h − 2 rows left
-- 4×h from 2 rows: the header and the summary side by side, the body on the h − 1 rows left
-- `4xcontent`: the header and the summary side by side, the body as high as its content
-- A tool type without a summary (`ToolTypeContract.tileSummary` `NONE`, the Schema; `BESIDE`, the Path, has one only 4 wide, where it costs its body no room): its tile is laid as a zone's, the header alone on its first row and the body on every row under it (`TileSize.bodyWithoutSummary`); 2×2, its body under the header; 4×1, its preview beside it.
+- **Its size** (`tile_size`, `TileSize`): the cells of its frame, 1 to 4 wide and 1 to 10 high (`1x1` … `4x10`), or `4xcontent`, the whole width, as tall as its parts. The same list for every owner.
+- **Its parts** (`tile_parts`, `TileParts`): what it shows, each part laid by hand on whole cells, at a column `x` and a row `y`, `width` × `height` cells: `icon` (centred, the same size on every tile, `UI.tileIconSize`; under it nothing, its name or its short value, `below`; it plays a gesture when it names one, `gesture`), `pair` (the icon and its second cell, 2×1 or 1×2), `header` (the small icon and the name on a band, the icon over the name two rows high or more), `name`, `summary`, `body`. Each takes the sizes it holds in (`TileLayouts.takes`: a header, a name and a summary 2 wide at least, a body more than one cell). A part wholly outside the frame is kept and not shown; one astride its edge is refused, as two parts overlapping (`TileLayouts.check`, through `Looks.check`, whoever writes).
+- **What a type offers** (`ToolConfigSettings.offer`, `TileOffer`): its summary (`ToolTypeContract.tileSummary`: `NONE`, the Schema; `BESIDE`, the Path, laid by the presets beside a header 4 wide only), its body (every type), its second cell (`tileSecond`), its gestures, its short value (`tileValue`, `ToolTile.Value`: a Tracking's last value, a List's elements left, a Questionnaire's passings to fill, Flashcards' cards to review, Messages' unread; nothing shown when there is nothing to say, the cell left empty).
+- **The presets** (`TileLayouts.Preset`), never stored: « Icône », « Paire », « En-tête et résumé » (the header on the first row, the summary beside it 4 wide or under it narrower, the body on the rows left, growing in `4xcontent`), « Corps seul ». A new tool takes « En-tête et résumé » at its type's default size, its icon one cell wide (`TileLayouts.default`). A size changed alone keeps the parts, which follow it only when they were its default (`Looks.check`).
 
-A fixed height is a fixed box: the tile fills its cells whatever its body shows. Only a tile that follows its content grows with it, alone on its rows. Two tiles 2 wide share a row of the grid, as two icons do. Nothing scrolls in a tile: what does not fit is the tool type's business. A touchable element of the tile does its action, a touch elsewhere opens the tool (or the entry that waits), a long press its config; in editing, a touch selects. The AI neither sees nor changes the positions; changing a tool's size through its config moves down what its tile covers.
+What each part shows comes from its tool type (`ToolTile`): the summary where the tile shows a body, the glance (`Glance`) where it does not; the body in the room of its cells (`TileSize.Room`), as tall as its content when it grows (`grows`, one body at most, in `4xcontent`: what lies under it moves down); the second cell, a state (`Second`) or a gesture the core draws (`Gesture`, docs/BRICKS.md « Gesture »). `UI.LookCard` lays the parts (`TilePartsLayout`, rows and columns in bands of equal size, `TileBands`); the theme draws the frame by its form (`TileForm`: in icons when every part shown is an icon or a pair, minimal 2×1, with text otherwise). In one column (Settings › Interface), a tile 1 or 2 wide is drawn twice as wide, its parts with it; a wider one stacks its parts in their reading order, each 2 wide or more across the whole width (`TileLayouts.oneColumn`).
+
+A fixed height is a fixed box: the tile fills its cells whatever its parts show. Nothing scrolls in a tile: what does not fit is the tool type's business. A touchable element of a part does its action, a touch elsewhere opens the tool (or the entry that waits), a long press its config; in editing, a touch selects. Changing a tool's size moves down what its tile covers.
 
 ## JSON Schema V3 validation
 
@@ -245,7 +242,8 @@ The service's execute() validates automatically through the ToolType, then retur
 ### Common settings (`ToolConfigSettings`)
 - **name**: the instance's name
 - **description**: description
-- **tile_size**: the size of its tile (`TileSize`: `icon`, `icons_1x2`, `icons_2x1`, `2x1` … `4x10`, `4xcontent`)
+- **tile_size**: the size of its tile (`TileSize`: `1x1` … `4x10`, `4xcontent`)
+- **tile_parts**: what its tile shows (`TileParts`, « Tiles » above)
 - **validate_data**: "Protect this tool's data", the AI of the conversation and of the connector asks before writing its entries (default: no); its config is kept by its zone's protection (`docs/AI.md`, « Levels »), and only a person changes either one (`Protections`)
 
 ### always_send field (Level 2 AI)

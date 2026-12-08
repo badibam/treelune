@@ -98,7 +98,7 @@ import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.CardType
 import app.treelune.core.ui.ComponentState
 import app.treelune.core.ui.DialogType
-import app.treelune.core.look.TileSize
+import app.treelune.core.look.TileForm
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.FeedbackType
 import app.treelune.core.ui.FieldInput
@@ -200,7 +200,7 @@ object RetroTheme : ThemeContract {
 
     /** The frame's cell: the content of a tile starts one cell in. */
     @Composable
-    override fun tileFrame(tileSize: TileSize): Dp = retroGrid().cells(1)
+    override fun tileFrame(form: TileForm): Dp = retroGrid().cells(1)
 
     /**
      * The frame stands in a cell of its own around the content, its line (its border) at the top
@@ -612,7 +612,7 @@ object RetroTheme : ThemeContract {
         val screenWidth = screenWidthPx()
         val pageWidth = screenWidth - 2 * grid.edgePx(screenWidth)
         val row = gridRowPx(gridCellPx(pageWidth))
-        val tileIconPx = (row - with(density) { tileFrame(TileSize.Icon).roundToPx() }) / 2f
+        val tileIconPx = (row - with(density) { tileFrame(TileForm.ICONS).roundToPx() }) / 2f
         val zoneUnit = (tileIconPx / grid.px(RetroGrid.ICON)).roundToInt().coerceAtLeast(1) * grid.scale
         val side = with(density) { (RetroGrid.ICON * RetroGrid.smallIconUnit(kind, zoneUnit, grid.scale)).toDp() }
         Image(
@@ -862,7 +862,7 @@ object RetroTheme : ThemeContract {
     }
 
     @Composable
-    override fun ToolCardContainer(tileSize: TileSize, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
+    override fun ToolCardContainer(form: TileForm, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
         Tile(texture, onClick, onLongClick, content)
 
     /** A tile: a frame filling the cells the grid gives it, its motif inside; its content a cell in from the frame's edge. */

@@ -139,7 +139,7 @@ object BackupPart {
         // A zone keeps the tool groups its kept elements hold, in its order
         val heldGroups = keptTools.mapNotNull { tool -> Groups.held(JSONObject(tool.getString("config_json")))?.let { tool.getString("zone_id") to it } } +
             (keptVariables + keptRoutineRows + keptTasks + keptReadouts).mapNotNull { element -> Groups.held(element)?.let { element.getString("zone_id") to it } }
-        // The pieces a zone's tile may keep: those going with the part
+        // The things a zone's tile may keep parts of: those going with the part
         val keptPieces = (keptTools + keptVariables + keptRoutineRows + keptTasks + keptReadouts).map { it.getString("id") }.toSet()
         // A zone without its details is numbered among the others, in the home screen's order
         val holders = PartTree.of(document).zones.map { it.id }.filter { it in selection.zones && it !in selection.zoneDetails }
@@ -149,10 +149,10 @@ object BackupPart {
             copy(zone).apply {
                 if (groups.isEmpty()) remove("tool_groups") else put("tool_groups", JSONArray(groups).toString())
                 if (id in selection.zoneDetails) {
-                    // Its tile's pieces among those going with it
-                    val pieces = app.treelune.core.look.TilePieces.read(zone.optString(app.treelune.core.look.TilePieces.KEY).takeIf { !zone.isNull(app.treelune.core.look.TilePieces.KEY) })
-                        .filter { it.id in keptPieces }
-                    put(app.treelune.core.look.TilePieces.KEY, app.treelune.core.look.TilePieces.write(pieces) ?: JSONObject.NULL)
+                    // Its tile's parts, its pieces among those going with it
+                    val parts = app.treelune.core.look.TileParts.read(zone.getString(app.treelune.core.look.TileParts.KEY))
+                        .filter { it.thing == null || it.thing in keptPieces }
+                    put(app.treelune.core.look.TileParts.KEY, app.treelune.core.look.TileParts.write(parts))
                 } else {
                     // Only what holds the elements ticked: its place, its tool groups; its home
                     // group, its name, description, appearance and settings stay home
@@ -163,10 +163,10 @@ object BackupPart {
                     put("icon_color", JSONObject.NULL)
                     put("texture", JSONObject.NULL)
                     put("tile_size", HOLDER_TILE_SIZE)
+                    put(app.treelune.core.look.TileParts.KEY, app.treelune.core.look.TileParts.write(
+                        app.treelune.core.look.TileLayouts.zoneDefault(app.treelune.core.look.TileSize.ofStored(HOLDER_TILE_SIZE))))
                     put("validate", false)
                     put("readout_columns", JSONObject.NULL)
-                    put(app.treelune.core.look.TilePieces.KEY, JSONObject.NULL)
-                    put(app.treelune.core.look.TilePieces.ICONS, false)
                 }
             }
         }

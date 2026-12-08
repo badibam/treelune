@@ -63,8 +63,7 @@ fun CreateZoneScreen(
                 put("tile_size", zone.tile_size)
                 put("validate", zone.validate)
                 put(app.treelune.core.readouts.ReadoutColumns.KEY, zone.readout_columns ?: app.treelune.core.readouts.ReadoutColumns.HOME)
-                zone.tile_pieces?.let { put(app.treelune.core.look.TilePieces.KEY, JSONArray(it)) }
-                put(app.treelune.core.look.TilePieces.ICONS, zone.tile_pieces_icons)
+                put(app.treelune.core.look.TileParts.KEY, JSONArray(zone.tile_parts))
             }
             (existingZone?.group ?: group)?.let { put("group", it) }
         })
@@ -79,12 +78,8 @@ fun CreateZoneScreen(
         }
     }
 
-    // Its icon, colour and texture, as every look's (Looks)
-    val editors = app.treelune.core.look.ui.lookEditors(ZoneSettings.LOOK, settings, s) { settings = it } + mapOf(
-        // The pieces its tile shows, among the zone's, named when its size leaves some out
-        app.treelune.core.look.TilePieces.KEY to app.treelune.core.ui.components.tilePiecesEditor(existingZone?.id,
-            app.treelune.core.look.TileSize.parse(settings.optString("tile_size")) ?: ZoneSettings.LOOK.defaultSize,
-            settings.optBoolean(app.treelune.core.look.TilePieces.ICONS, false), s),
+    // Its icon, colour, texture, size and parts, as every look's (Looks), its pieces among the zone's things
+    val editors = app.treelune.core.look.ui.lookEditors(ZoneSettings.LOOK, settings, s, zoneId = existingZone?.id) { settings = it } + mapOf(
         "group" to object : SettingEditor {
             @Composable
             override fun Edit(value: Any?, onChange: (Any?) -> Unit) {
@@ -104,7 +99,7 @@ fun CreateZoneScreen(
             val result = if (existingZone != null) {
                 // Every setting is sent: an absent one is sent as null, which empties it
                 val params = mutableMapOf<String, Any?>("zone_id" to existingZone.id)
-                listOf("name", "description", "icon_name", app.treelune.core.themes.IconColor.KEY, app.treelune.core.themes.Texture.KEY, "group", "tool_groups", "tile_size", "validate", app.treelune.core.readouts.ReadoutColumns.KEY, app.treelune.core.look.TilePieces.KEY, app.treelune.core.look.TilePieces.ICONS).forEach { params[it] = given[it] ?: JSONObject.NULL }
+                listOf("name", "description", "icon_name", app.treelune.core.themes.IconColor.KEY, app.treelune.core.themes.Texture.KEY, "group", "tool_groups", "tile_size", "validate", app.treelune.core.readouts.ReadoutColumns.KEY, app.treelune.core.look.TileParts.KEY).forEach { params[it] = given[it] ?: JSONObject.NULL }
                 params["renames"] = mapOf("tool_groups" to origins.renames("tool_groups", settings.optJSONArray("tool_groups")))
                 coordinator.processUserAction("zones.update", params)
             } else {

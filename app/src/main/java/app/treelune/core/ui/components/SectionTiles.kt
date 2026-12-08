@@ -13,8 +13,20 @@ sealed interface SectionTile {
     val id: String
     val tile: app.treelune.core.grid.Grid.Tile
     val size: app.treelune.core.look.TileSize
-    /** Its look: its name, its icon, its size. */
+    /** Its look: its name, its icon, its size, its parts. */
     val look: app.treelune.core.look.Look
+
+    /** What its tile can show (TileOffer): its kind's, a tool's its type's. */
+    val offer: app.treelune.core.look.TileOffer get() = when (this) {
+        is Tool -> app.treelune.core.tools.ToolConfigSettings.offer(requireNotNull(app.treelune.core.tools.ToolTypeManager.getToolType(tool.tooltype)) { "No tool type '${tool.tooltype}'" })
+        is Variable -> app.treelune.core.variables.VariableLook.SPEC.offer
+        is Routine -> app.treelune.core.ai.data.RoutineSettings.LOOK.offer
+        is TaskTile -> app.treelune.core.tasks.TaskSettings.LOOK.offer
+        is Readout -> app.treelune.core.readouts.ReadoutSettings.LOOK.offer
+    }
+
+    /** Its place on its grid, with the cells it takes in one column, its parts stacked there (TileLayouts.oneColumn). */
+    val gridTile: app.treelune.core.grid.Grid.Tile get() = tile.copy(inOneColumn = app.treelune.core.look.TileLayouts.oneColumn(look.parts, size).second)
 
     data class Tool(val tool: ToolInstance) : SectionTile {
         override val id get() = tool.id
@@ -116,12 +128,12 @@ fun SectionTiles(
     val context = androidx.compose.ui.platform.LocalContext.current
     // Only a tile that follows its content grows with it: a fixed height is a fixed box
     val grows = tiles.map { it.size.followsContent }
-    GridLayout(tiles, tiles.map { it.tile }, grows, edit) { tile ->
+    GridLayout(tiles, tiles.map { it.gridTile }, grows, edit) { tile ->
         SectionTileContent(tile, context, onToolClick, onToolLongClick, onOpenEntry, onOpenVariable, routineActions)
     }
 }
 
-/** One tile of a section drawn as its kind draws it, at its size, or at the one LocalInnerTile gives. */
+/** One tile of a section drawn as its kind draws it, or the one part of it LocalInnerPart gives. */
 @Composable
 fun SectionTileContent(
     tile: SectionTile,
@@ -144,14 +156,4 @@ fun SectionTileContent(
     is SectionTile.Routine -> app.treelune.core.ai.ui.routine.RoutineTile(tile.routine, routineActions)
     is SectionTile.TaskTile -> app.treelune.core.tasks.ui.TaskTile(tile.task)
     is SectionTile.Readout -> app.treelune.core.readouts.ui.ReadoutCard(tile.readout)
-}
-
-/**
- * Whether [tile] has a second cell in icons (docs/design/icon-tiles.md): a tool as its type
- * declares (ToolTypeContract.tileSecond); a variable, a routine, a Task and a readout always — a
- * variable's first value shown on its tile (VariableCard).
- */
-fun hasSecond(tile: SectionTile): Boolean = when (tile) {
-    is SectionTile.Tool -> app.treelune.core.tools.ToolTypeManager.getToolType(tile.tool.tooltype)?.tileSecond != app.treelune.core.tools.IconSecond.NONE
-    else -> true
 }

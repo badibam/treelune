@@ -1,6 +1,7 @@
 package app.treelune.tools.tracking.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -84,6 +85,14 @@ fun rememberTrackingTile(tool: ToolInstance): ToolTile {
 
     return remember(actions) {
         object : ToolTile {
+            // Under its icon: the last value noted with its unit (« 72,4 kg »), its name for an entry without one
+            @Composable
+            override fun Value(): String? {
+                if (!loaded) return null
+                val last = latest ?: return null
+                return (last.value?.let { listOfNotNull(actions.valueField?.formatValue(it, context), last.unit).joinToString(" ") } ?: last.name).takeIf { it.isNotBlank() }
+            }
+
             @Composable
             override fun Summary() {
                 // Nothing to show until loaded: the tile keeps its header alone meanwhile
@@ -150,6 +159,11 @@ fun rememberTrackingTile(tool: ToolInstance): ToolTile {
                         ?.let { (action, touch) -> app.treelune.core.gestures.GesturePlay(action, enabled, touch) } ?: gone(ButtonAction.ADD)
                     TrackingGestures.SHORTCUT_EDIT -> first?.takeIf { actions.shortcutsEdit }
                         ?.let { shortcut -> app.treelune.core.gestures.GesturePlay(ButtonAction.EDIT, enabled) { actions.editShortcut(shortcut) } } ?: gone(ButtonAction.EDIT)
+                    TrackingGestures.CHOOSE -> {
+                        var choosing by remember { mutableStateOf(false) }
+                        if (choosing) ShortcutsWindow(actions, running) { choosing = false }
+                        app.treelune.core.gestures.GesturePlay(ButtonAction.ADD, enabled) { choosing = true }
+                    }
                     else -> gone(ButtonAction.ADD)
                 }
             }
@@ -188,4 +202,35 @@ private fun again(actions: TrackingActions, last: LastEntry) = when (actions.kin
     TrackingKind.TIMER -> actions.start(last.name)
     TrackingKind.OCCURRENCE -> actions.quickSave(last.name, null, null)
     else -> actions.quickSave(last.name, last.value, last.unit)
+}
+
+/**
+ * The window of the gesture « Choose » (TrackingGestures.CHOOSE): its shortcuts, each with its
+ * buttons, and a choice's options, each noted with one touch, as its tile's body lists them;
+ * closed by its button, or once a touch has noted something.
+ */
+@Composable
+private fun ShortcutsWindow(actions: TrackingActions, running: List<RunningEntry>, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val s = remember { Strings.`for`(tool = "tracking", context = context) }
+    UI.Dialog(type = app.treelune.core.ui.DialogType.INFO, onConfirm = onDismiss, onCancel = onDismiss) {
+        androidx.compose.foundation.layout.Column(
+            modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(UI.Space.S)
+        ) {
+            UI.Text(s.tool("gesture_choose"), app.treelune.core.ui.TextType.SUBTITLE)
+            actions.shortcuts.forEach { shortcut ->
+                TileLine(
+                    shortcutLabel(shortcut, actions.kind) { app.treelune.core.utils.NumberFormatting.formatForDisplay(it.toDouble(), context = context) },
+                    secondary = running.firstOrNull { it.name == shortcut.name }?.let { elapsedText(it, actions.valueField?.config, s) },
+                    trailing = { ShortcutButtons(actions, shortcut, running, null, withElapsed = false) }
+                )
+            }
+            actions.choice?.options.orEmpty().forEach { option ->
+                TileLine(trailing = { QuickButton(ButtonAction.ADD, !actions.isSaving) { actions.quickSaveOption(option); onDismiss() } }) {
+                    OptionLabel(actions.choice!!, option)
+                }
+            }
+        }
+    }
 }

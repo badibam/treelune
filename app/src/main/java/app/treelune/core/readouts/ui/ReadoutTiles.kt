@@ -179,8 +179,9 @@ fun ReadoutSentence(shown: ReadoutShown?, maxLines: Int = 2, short: Boolean = fa
 }
 
 /**
- * A readout's own tile among its section's tools (UI.LookCard): its look, its sentence beside its
- * header (LINE) or under it (CONDENSED), its core beside or under its icon in icons. Touching it
+ * A readout's own tile among its section's tools (UI.LookCard): its look, its core as its
+ * summary, its whole sentence where its tile shows neither its header nor its name; its core
+ * beside or under its icon. Touching it
  * opens its target, a long touch its config.
  */
 @Composable
@@ -197,12 +198,13 @@ fun ReadoutCard(readout: ReadoutRow) {
         running = false,
         onClick = { openTarget(readout) },
         onLongClick = { configure(readout) },
-        // Its name in its header: its core says the rest
-        summary = { ReadoutSentence(shown, short = true) },
-        glance = { ReadoutSentence(shown, short = true) },
+        // Its name in sight, its core says the rest; without it, its whole sentence, which says what it speaks of
+        summary = { ReadoutSentence(shown, short = app.treelune.core.ui.components.LocalTileNamed.current) },
+        glance = { ReadoutSentence(shown, short = app.treelune.core.ui.components.LocalTileNamed.current) },
         body = { },
-        // In icons: its core in the colour of its state; a touch opens its target
-        second = { ReadoutSentence(shown, maxLines = 1, short = true, centred = true) }
+        // Beside its icon in a pair, or under it: its core in the colour of its state; a touch opens its target
+        second = { ReadoutSentence(shown, maxLines = 1, short = true, centred = true) },
+        value = { ReadoutSentence(shown, maxLines = 1, short = true, centred = true) }
     )
 }
 

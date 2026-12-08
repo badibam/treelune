@@ -33,6 +33,8 @@ data class ReadoutEntity(
     @ColumnInfo(name = "icon_color") val iconColor: String?,
     val texture: String?,
     @ColumnInfo(name = "tile_size") val tileSize: String,
+    /** The parts its tile shows (TileParts), a JSON array */
+    @ColumnInfo(name = "tile_parts") val tileParts: String,
     val group: String?,
     @ColumnInfo(name = "grid_x") val gridX: Int,
     @ColumnInfo(name = "grid_y") val gridY: Int,

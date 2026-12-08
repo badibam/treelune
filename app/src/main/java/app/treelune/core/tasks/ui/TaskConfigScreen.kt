@@ -186,7 +186,7 @@ fun TaskConfigScreen(place: Place.TaskConfig, onDone: () -> Unit, onDeleted: () 
         }
 
         if (sectionPages.atRoot) {
-            val editors = app.treelune.core.look.ui.lookEditors(TaskSettings.LOOK, settings, s) { settings = it } + mapOf(
+            val editors = app.treelune.core.look.ui.lookEditors(TaskSettings.LOOK, settings, s, app.treelune.core.gestures.PieceGestures.ofTask(context)) { settings = it } + mapOf(
                 "group" to app.treelune.core.tools.ui.groupEditor(groups, s.shared("label_group"))
             )
             SettingsForm(head, settings, { settings = it }, context, editors, scroll = scroll, pages = headPages) {

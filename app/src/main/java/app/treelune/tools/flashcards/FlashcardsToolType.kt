@@ -259,6 +259,8 @@ object FlashcardsToolType : ToolTypeContract {
 
     override val tileSecond = app.treelune.core.tools.IconSecond.WAITING
 
+    override val tileValue = true
+
     @Composable
     override fun rememberTile(tool: ToolInstance, open: (OpenAt) -> Unit): ToolTile = rememberFlashcardsTile(tool)
 }

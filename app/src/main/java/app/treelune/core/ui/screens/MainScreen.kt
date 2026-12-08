@@ -549,10 +549,10 @@ private fun HomeScreenBody(zones: ZonesState) {
         read()
         DataChangeNotifier.changes.collect { if (it is DataChangeEvent.ZonesChanged) read() }
     }
-    // The pieces of the zones whose tile lists some (docs/design/icon-tiles.md), read again when
-    // the zones' tools, routines, Tasks, variables or readouts change
+    // The things of the zones whose tile shows parts of some, its pieces (docs/design/tile-display.md),
+    // read again when the zones' tools, routines, Tasks, variables or readouts change
     var pieceTiles by remember { mutableStateOf<Map<String, List<app.treelune.core.ui.components.SectionTile>>>(emptyMap()) }
-    val listing = zones.list.filter { it.tile_pieces != null }.map { it.id }
+    val listing = zones.list.filter { zone -> app.treelune.core.look.TileParts.read(zone.tile_parts).any { it.thing != null } }.map { it.id }
     LaunchedEffect(listing) {
         suspend fun read() {
             pieceTiles = listing.associateWith { id ->
@@ -564,7 +564,7 @@ private fun HomeScreenBody(zones: ZonesState) {
             if (it is DataChangeEvent.ToolsChanged || it is DataChangeEvent.ZonesChanged || it is DataChangeEvent.VariablesChanged) read()
         }
     }
-    val piecesOf = { zone: Zone -> app.treelune.core.ui.components.listedPieces(zone.tile_pieces, pieceTiles[zone.id].orEmpty()) }
+    val thingsOf = { zone: Zone -> pieceTiles[zone.id].orEmpty().associateBy { it.id } }
 
     // The order of the tree: the zones as the home screen shows them, each section's shown ones then its hidden ones, each zone's groups as its screen does
     val zoneOrder = app.treelune.core.grid.Section.ordered(zoneGroups).flatMap { section ->
@@ -672,7 +672,7 @@ private fun HomeScreenBody(zones: ZonesState) {
                         empty = s.shared(if (group != null) "message_no_zones_in_group" else "message_no_ungrouped_zones"),
                         // While tiles are arranged, the empty group is only where one is dropped
                         onAdd = if (group != null && !editing) ({ Navigator.push(Place.CreateZone(group)) }) else null,
-                        piecesOf = piecesOf,
+                        thingsOf = thingsOf,
                         editor = gridEditor,
                         onZoneClick = { zone -> Navigator.push(Place.Zone(zone.id)) },
                         onZoneLongClick = { zone -> Navigator.push(Place.ZoneConfig(zone.id)) }
@@ -683,7 +683,7 @@ private fun HomeScreenBody(zones: ZonesState) {
                         zones = hidden,
                         groupHead = emptyList(),
                         empty = s.shared("message_no_hidden_tiles"),
-                        piecesOf = piecesOf,
+                        thingsOf = thingsOf,
                         editor = gridEditor,
                         onZoneClick = { zone -> Navigator.push(Place.Zone(zone.id)) },
                         onZoneLongClick = { zone -> Navigator.push(Place.ZoneConfig(zone.id)) }
@@ -719,8 +719,8 @@ private fun ZoneGroupSection(
     empty: String,
     /** Adds a zone to it, offered when it holds none; null where none is added. */
     onAdd: (() -> Unit)? = null,
-    /** The pieces a zone's tile lists, found among its own (ListedPiece). */
-    piecesOf: (Zone) -> List<app.treelune.core.ui.components.ListedPiece>,
+    /** A zone's things by id, whose parts its tile lays among its own (UI.ZoneCard). */
+    thingsOf: (Zone) -> Map<String, app.treelune.core.ui.components.SectionTile>,
     editor: app.treelune.core.ui.components.GridEditor,
     onZoneClick: (Zone) -> Unit,
     onZoneLongClick: (Zone) -> Unit
@@ -768,10 +768,10 @@ private fun ZoneGroupSection(
         }
     } else {
         // The zones on their grid, in edit mode while the page is
-        app.treelune.core.ui.components.GridLayout(zones, zones.map { app.treelune.core.ui.components.zoneGridTile(it, piecesOf(it)) }, zones.map { app.treelune.core.look.TileSize.ofStored(it.tile_size).followsContent }, editor.gridEdit(key)) { zone ->
+        app.treelune.core.ui.components.GridLayout(zones, zones.map { app.treelune.core.ui.components.zoneGridTile(it) }, zones.map { app.treelune.core.look.TileSize.ofStored(it.tile_size).followsContent }, editor.gridEdit(key)) { zone ->
             UI.ZoneCard(
                 zone = zone,
-                pieces = piecesOf(zone),
+                things = thingsOf(zone),
                 onClick = { onZoneClick(zone) },
                 onLongClick = { onZoneLongClick(zone) }
             )
@@ -800,7 +800,6 @@ private fun zoneFrom(map: Map<String, Any?>): Zone = Zone(
     group = map["group"] as? String,
     validate = map["validate"] as Boolean,
     readout_columns = app.treelune.core.readouts.ReadoutColumns.stored(map[app.treelune.core.readouts.ReadoutColumns.KEY] as? String),
-    tile_pieces = (map[app.treelune.core.look.TilePieces.KEY] as? List<*>)?.let { app.treelune.core.look.TilePieces.write(app.treelune.core.look.TilePieces.read(JsonUtils.toJSONArray(it).toString())) },
-    tile_pieces_icons = map[app.treelune.core.look.TilePieces.ICONS] as Boolean,
+    tile_parts = app.treelune.core.look.TileParts.write(app.treelune.core.look.TileParts.read(JsonUtils.toJSONArray(map[app.treelune.core.look.TileParts.KEY] as List<*>).toString())),
     hidden = map["hidden"] as Boolean
 )

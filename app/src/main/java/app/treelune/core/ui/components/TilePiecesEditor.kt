@@ -21,8 +21,6 @@ import app.treelune.core.fields.settings.SettingEditor
 import app.treelune.core.gestures.PieceCheck
 import app.treelune.core.gestures.PieceGestures
 import app.treelune.core.look.TilePieces
-import app.treelune.core.look.TileSize
-import app.treelune.core.look.ZoneTileBody
 import app.treelune.core.strings.StringsContext
 import app.treelune.core.themes.IconColor
 import app.treelune.core.ui.ButtonAction
@@ -34,58 +32,14 @@ import app.treelune.core.ui.UI
 import org.json.JSONArray
 
 /**
- * How many of [pieces] a zone's tile of [size] shows (docs/design/icon-tiles.md): in icons, as
- * many as hold after the zone's own icon (IconStrips.fitting, stripCells); with text, as many as
- * the cells under its header hold, in text or in [icons] (ZoneTileBody.room), none on one row in text (4×1, 2×1),
- * all when it follows its content.
- */
-fun shownPieces(size: TileSize, pieces: List<ListedPiece>, icons: Boolean): Int = when {
-    size.inIcons -> (IconStrips.fitting(size.length, listOf(1) + stripCells(pieces)) - 1).coerceAtLeast(0)
-    icons -> ZoneTileBody.room(size, true)?.let { room ->
-        ZoneTileBody.icons(room, pieces.map { paired(it) }, ZoneTileBody.besideHeader(size, true)).placed.size
-    } ?: 0
-    else -> ZoneTileBody.room(size, false)?.let { room -> ZoneTileBody.plan(room, pieces.map { it.summary }).placed.size } ?: 0
-}
-
-/**
- * The editor of a zone's tile pieces in its config (TilePieces): the pieces listed in their order,
- * moved by their grip, each with its form — its icon, with its summary (which a piece without a
- * second cell, a Chart, shows with text alone, said under it), or its icon that acts where its
- * thing has gestures —, its gesture where it has several, and its removal; a piece no longer in
- * the zone says so; each says its type under its name (« Suivi », « Tâche »). Under them, « Add a
- * piece », the thing browser (the Chose brick) floored at the zone and bounded to a piece's kinds,
- * a piece already listed not taken twice; then those the tile does not show at [size], in text or
- * in [icons], named. A zone being created holds nothing yet: nothing is shown.
- */
-fun tilePiecesEditor(zoneId: String?, size: TileSize, icons: Boolean, s: StringsContext): SettingEditor = object : SettingEditor {
-    @Composable
-    override fun Edit(value: Any?, onChange: (Any?) -> Unit) {
-        if (zoneId == null) return
-        val context = LocalContext.current
-        val coordinator = remember { app.treelune.core.coordinator.Coordinator(context) }
-        var tiles by remember { mutableStateOf<List<SectionTile>?>(null) }
-        LaunchedEffect(zoneId) {
-            zonePieceTiles(coordinator, zoneId).onSuccess { tiles = it }.onFailure { UI.Toast(it.message ?: s.shared("error_operation_failed"), app.treelune.core.ui.Duration.LONG) }
-        }
-        val held = tiles ?: return
-        val pieces = TilePieces.read((value as? JSONArray)?.toString())
-        PiecesEditor(s.shared("label_zone_tile_pieces"), pieces, held, zoneId, s, onChange = { next -> onChange(TilePieces.write(next)?.let { JSONArray(it) }) }) { listed ->
-            // What the tile does not show at its size, named
-            val cut = listed.drop(shownPieces(size, listed, icons)).map { it.tile.look.name }
-            if (cut.isNotEmpty()) s.shared("zone_tile_pieces_cut").format(cut.joinToString(", ")) else null
-        }
-    }
-}
-
-/**
- * The pieces of a tile being edited under [title], [pieces] found among [held]: listed in their order, moved by
- * their grip, each with its icon, its name, its type under it, its form and its gesture, and its
- * removal; one no longer in [held] says so. Under them « Add a piece », the thing browser floored
- * at [zoneId] or across the app without one (PieceChoice); then what [cut] says of the list.
+ * The pieces of a widget being edited under [title] (TilePieces), [pieces] found among [held]:
+ * listed in their order, moved by their grip, each with its icon, its name, its type under it,
+ * its form and its gesture, and its removal; one no longer in [held] says so. Under them « Add a
+ * piece », the thing browser across the app (PieceChoice).
  */
 @Composable
 fun PiecesEditor(title: String, pieces: List<TilePieces.Piece>, held: List<SectionTile>, zoneId: String?, s: StringsContext,
-                 onChange: (List<TilePieces.Piece>) -> Unit, cut: (List<ListedPiece>) -> String? = { null }) {
+                 onChange: (List<TilePieces.Piece>) -> Unit) {
     val context = LocalContext.current
     val byId = held.associateBy { it.id }
     fun set(next: List<TilePieces.Piece>) = onChange(next)
@@ -129,14 +83,15 @@ fun PiecesEditor(title: String, pieces: List<TilePieces.Piece>, held: List<Secti
                 adding = false
                 set(pieces + TilePieces.Piece(id, TilePieces.Form.ICON))
             }
-            val listed = pieces.mapNotNull { piece -> byId[piece.id]?.let { ListedPiece(it, piece.form, piece.gesture) } }
-            cut(listed)?.let { Box { UI.Text(it, TextType.CAPTION) } }
         }
     }
 }
 
+/** Whether [tile] has a second cell beside its icon: a tool as its type declares (ToolTypeContract.tileSecond); a variable, a routine, a Task and a readout always. */
+private fun hasSecond(tile: SectionTile): Boolean = tile.offer.second
+
 /** The gestures of [tile]'s thing. */
-private fun gesturesOf(tile: SectionTile, context: android.content.Context): PieceGestures = when (tile) {
+fun gesturesOf(tile: SectionTile, context: android.content.Context): PieceGestures = when (tile) {
     is SectionTile.Tool -> PieceGestures.ofTool(tile.tool.tooltype, org.json.JSONObject(tile.tool.config_json), context)
     is SectionTile.TaskTile -> PieceGestures.ofTask(context)
     is SectionTile.Routine -> PieceGestures.ofRoutine(tile.routine.invites, context)

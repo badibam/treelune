@@ -127,6 +127,7 @@ class BackupService(private val context: Context) : ExecutableService {
             iconColor = item.nullableString("icon_color"),
             texture = item.nullableString("texture"),
             tileSize = item.getString("tile_size"),
+            tileParts = item.getString("tile_parts"),
             gridX = item.getInt("grid_x"),
             gridY = item.getInt("grid_y"),
             hidden = item.getBoolean("hidden"),
@@ -144,6 +145,7 @@ class BackupService(private val context: Context) : ExecutableService {
             iconColor = item.nullableString("icon_color"),
             texture = item.nullableString("texture"),
             tileSize = item.getString("tile_size"),
+            tileParts = item.getString("tile_parts"),
             group = item.nullableString("group"),
             gridX = item.getInt("grid_x"),
             gridY = item.getInt("grid_y"),
@@ -173,6 +175,7 @@ class BackupService(private val context: Context) : ExecutableService {
             put("icon_color", readout.iconColor ?: JSONObject.NULL)
             put("texture", readout.texture ?: JSONObject.NULL)
             put("tile_size", readout.tileSize)
+            put("tile_parts", readout.tileParts)
             put("group", readout.group ?: JSONObject.NULL)
             put("grid_x", readout.gridX)
             put("grid_y", readout.gridY)
@@ -191,6 +194,7 @@ class BackupService(private val context: Context) : ExecutableService {
             iconColor = item.nullableString("icon_color"),
             texture = item.nullableString("texture"),
             tileSize = item.getString("tile_size"),
+            tileParts = item.getString("tile_parts"),
             group = item.nullableString("group"),
             gridX = item.getInt("grid_x"),
             gridY = item.getInt("grid_y"),
@@ -574,8 +578,7 @@ class BackupService(private val context: Context) : ExecutableService {
                                     put("group", zone.group)
                                 }
                                 put("readout_columns", zone.readout_columns ?: JSONObject.NULL)
-                                put(app.treelune.core.look.TilePieces.KEY, zone.tile_pieces ?: JSONObject.NULL)
-                                put(app.treelune.core.look.TilePieces.ICONS, zone.tile_pieces_icons)
+                                put("tile_parts", zone.tile_parts)
                             })
                         }
                     })
@@ -731,6 +734,7 @@ class BackupService(private val context: Context) : ExecutableService {
                                 routine.iconColor?.let { put("icon_color", it) }
                                 routine.texture?.let { put("texture", it) }
                                 put("tile_size", routine.tileSize)
+                                put("tile_parts", routine.tileParts)
                                 put("grid_x", routine.gridX)
                                 put("grid_y", routine.gridY)
                                 put("hidden", routine.hidden)
@@ -756,6 +760,7 @@ class BackupService(private val context: Context) : ExecutableService {
                                 variable.iconColor?.let { put("icon_color", it) }
                                 variable.texture?.let { put("texture", it) }
                                 put("tile_size", variable.tileSize)
+                                put("tile_parts", variable.tileParts)
                                 put("grid_x", variable.gridX)
                                 put("grid_y", variable.gridY)
                                 put("hidden", variable.hidden)
@@ -810,6 +815,7 @@ class BackupService(private val context: Context) : ExecutableService {
                                 put("icon_color", task.iconColor ?: JSONObject.NULL)
                                 put("texture", task.texture ?: JSONObject.NULL)
                                 put("tile_size", task.tileSize)
+                                put("tile_parts", task.tileParts)
                                 put("group", task.group ?: JSONObject.NULL)
                                 put("grid_x", task.gridX)
                                 put("grid_y", task.gridY)
@@ -1266,8 +1272,7 @@ class BackupService(private val context: Context) : ExecutableService {
                         // Absent from a backup made before version 111: the home screen's, as the migration does
                         readout_columns = item.nullableString("readout_columns"),
                         // Absent from a backup made before version 119: none, as the migration does
-                        tile_pieces = item.nullableString(app.treelune.core.look.TilePieces.KEY),
-                        tile_pieces_icons = item.getBoolean(app.treelune.core.look.TilePieces.ICONS)
+                        tile_parts = item.getString("tile_parts")
                     )
                 )
             }
@@ -1486,6 +1491,7 @@ class BackupService(private val context: Context) : ExecutableService {
                         iconColor = item.optString("icon_color").takeIf { it.isNotEmpty() },
                         texture = item.optString("texture").takeIf { it.isNotEmpty() },
                         tileSize = item.getString("tile_size"),
+            tileParts = item.getString("tile_parts"),
                         gridX = item.getInt("grid_x"),
                         gridY = item.getInt("grid_y"),
                         hidden = item.getBoolean("hidden"),
@@ -1743,7 +1749,7 @@ class BackupService(private val context: Context) : ExecutableService {
             if (fromVersion < 120 && toVersion >= 120) {
                 app.treelune.core.versioning.ReadoutTilePiecesAtV120.backup(data)
                 // Every zone's tile drew its pieces in text
-                data.optJSONArray("zones")?.let { zones -> for (i in 0 until zones.length()) zones.getJSONObject(i).put(app.treelune.core.look.TilePieces.ICONS, false) }
+                data.optJSONArray("zones")?.let { zones -> for (i in 0 until zones.length()) zones.getJSONObject(i).put(app.treelune.core.versioning.TilePartsAtV134.PIECES_ICONS, false) }
             }
             if (fromVersion < 121 && toVersion >= 121) {
                 app.treelune.core.versioning.SeriesViewAtV121.backup(data)
@@ -1774,6 +1780,9 @@ class BackupService(private val context: Context) : ExecutableService {
             }
             if (fromVersion < 133 && toVersion >= 133) {
                 app.treelune.core.versioning.SchemaFoldAtV133.backup(data)
+            }
+            if (fromVersion < 134 && toVersion >= 134) {
+                app.treelune.core.versioning.TilePartsAtV134.backup(data)
             }
 
             // Transform app settings

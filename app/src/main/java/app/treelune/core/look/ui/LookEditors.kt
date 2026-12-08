@@ -11,17 +11,19 @@ import app.treelune.core.ui.components.IconSelector
 import org.json.JSONObject
 
 /**
- * The editors of a look's icon, colour, texture and tile size in a settings form (SettingsForm),
- * the same for every owner (Looks): the icon picker, the owner's suggestions first; the colour and
- * the texture each on a page of the form, shown on the icon the owner will have; the size by its
- * width and its height (TileSizeSelector), the owner's default until one is chosen. [values]
- * holds the form's settings, [onValues] replaces them.
+ * The editors of a look's icon, colour, texture, tile size and tile parts in a settings form
+ * (SettingsForm), the same for every owner (Looks): the icon picker, the owner's suggestions
+ * first; the colour and the texture each on a page of the form, shown on the icon the owner will
+ * have; the size by its width and its height (TileSizeSelector), the owner's default until one is
+ * chosen; the parts in their frame (TilePartsEditor), [gestures] the owner's own, [zoneId] a
+ * zone's, whose things give its pieces. [values] holds the form's settings, [onValues] replaces them.
  *
  * An owner with a default icon shows it while it has none of its own, and an icon chosen can be
  * taken away, bringing the default back. An owner whose icon is optional loses it, its tile its
  * name alone, and an ICON texture with it, having nothing left to repeat.
  */
-fun lookEditors(spec: LookSpec, values: JSONObject, s: StringsContext, onValues: (JSONObject) -> Unit): Map<String, SettingEditor> {
+fun lookEditors(spec: LookSpec, values: JSONObject, s: StringsContext, gestures: app.treelune.core.gestures.PieceGestures = app.treelune.core.gestures.PieceGestures.NONE,
+                zoneId: String? = null, onValues: (JSONObject) -> Unit): Map<String, SettingEditor> {
     val shown = values.optString(Looks.ICON).ifBlank { spec.defaultIcon.orEmpty() }
     val color = values.optString(IconColor.KEY).ifBlank { null }
     val texture = values.optString(Texture.KEY).ifBlank { null }
@@ -46,7 +48,15 @@ fun lookEditors(spec: LookSpec, values: JSONObject, s: StringsContext, onValues:
             @Composable
             override fun Edit(value: Any?, onChange: (Any?) -> Unit) {
                 val size = (value as? String)?.let { app.treelune.core.look.TileSize.ofStored(it) } ?: spec.defaultSize
-                TileSizeSelector(size, spec.sizes, s) { onChange(it.stored) }
+                TileSizeSelector(size, s) { onChange(it.stored) }
+            }
+        },
+        app.treelune.core.look.TileParts.KEY to object : SettingEditor {
+            @Composable
+            override fun Edit(value: Any?, onChange: (Any?) -> Unit) {
+                val size = values.optString(Looks.TILE_SIZE).takeIf { it.isNotBlank() }?.let { app.treelune.core.look.TileSize.ofStored(it) } ?: spec.defaultSize
+                val parts = Looks.parts(values) ?: spec.defaultParts(size)
+                TilePartsEditor(spec, size, parts, gestures, zoneId, s) { next -> onChange(org.json.JSONArray(app.treelune.core.look.TileParts.write(next))) }
             }
         }
     )

@@ -1,12 +1,11 @@
 package app.treelune.core.versioning
 
-import app.treelune.core.look.TileSize
 import org.json.JSONObject
 
 /**
  * Brings a tile's size to its v117 form (docs/design/tile-sizes.md): the display mode
  * (`display_mode`, ICON … FULL) becomes the tile size (`tile_size`, `icon`, `2x1` … `4xcontent`),
- * each mode the size it had (TileSize.FORMER_MODES). A zone, a variable, a routine, a Task and a
+ * each mode the size it had ([MODES]). A zone, a variable, a routine, a Task and a
  * readout keep it in a column, a tool in its config. A List's short items become the lines of its
  * tile's elements.
  *
@@ -20,8 +19,22 @@ object TileSizesAtV117 {
     /** The tables that keep it in a column. */
     val TABLES = listOf("zones", "variables", "routines", "tasks", "readouts")
 
+    /** The stored size each former display mode became, as v117 wrote it. */
+    val MODES: Map<String, String> = mapOf(
+        "ICON" to "icon",
+        "MINIMAL" to "2x1",
+        "LINE" to "4x1",
+        "CONDENSED" to "2x2",
+        "EXTENDED" to "4x2",
+        "SQUARE" to "4x4",
+        "FULL" to "4xcontent"
+    )
+
     /** The size [mode] became; a name that was never a mode is a corrupt row, and fails. */
-    fun size(mode: String): String = requireNotNull(TileSize.FORMER_MODES[mode]) { "No display mode '$mode'" }
+    fun size(mode: String): String = requireNotNull(MODES[mode]) { "No display mode '$mode'" }
+
+    /** The rows a tile of the former display [mode] took on its grid: one that followed its content took one. */
+    fun rows(mode: String): Int = size(mode).let { stored -> stored.substringAfter("x", "1").toIntOrNull() ?: 1 }
 
     /**
      * [values] (a row, column -> value, or a tool's config) at v117, in place: its mode under the

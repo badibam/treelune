@@ -215,6 +215,7 @@ object TrackingToolType : ToolTypeContract {
      * be in, the shortcuts, and the user's fields.
      */
     override val tileSecond = app.treelune.core.tools.IconSecond.GESTURE
+    override val tileValue = true
 
     override fun gestures(config: JSONObject, context: Context) = TrackingGestures.of(config, context)
 

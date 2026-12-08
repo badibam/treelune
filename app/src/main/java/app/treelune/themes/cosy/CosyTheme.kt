@@ -107,7 +107,7 @@ import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.CardType
 import app.treelune.core.ui.ComponentState
 import app.treelune.core.ui.DialogType
-import app.treelune.core.look.TileSize
+import app.treelune.core.look.TileForm
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.FeedbackType
 import app.treelune.core.ui.FieldInput
@@ -191,17 +191,17 @@ object CosyTheme : ThemeContract {
 
     /** The tile's padding round its content: less on a small tile, which has little room. */
     @Composable
-    override fun tileFrame(tileSize: TileSize): Dp = cosySize().dp(
+    override fun tileFrame(form: TileForm): Dp = cosySize().dp(
         when {
-            tileSize.inIcons -> 6f
-            tileSize == TileSize.of(2, 1) -> 10f
+            form == TileForm.ICONS -> 6f
+            form == TileForm.MINIMAL -> 10f
             else -> 14f
         }
     )
 
     /** The raised face's padding around its content (Tile). */
     @Composable
-    override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(tileFrame(TileSize.of(2, 2)))
+    override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(tileFrame(TileForm.TEXT))
 
     @Composable
     override fun spacing(spacing: Spacing): Dp = (
@@ -708,7 +708,7 @@ object CosyTheme : ThemeContract {
 
     @Composable
     override fun ZoneCardContainer(texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
-        Tile(TileSize.of(2, 2), texture, onClick, onLongClick, content)
+        Tile(TileForm.TEXT, texture, onClick, onLongClick, content)
 
     /** A bubble of the accent, on its own small shadow, empty: something to read, not an alarm. */
     @Composable
@@ -760,12 +760,12 @@ object CosyTheme : ThemeContract {
     }
 
     @Composable
-    override fun ToolCardContainer(tileSize: TileSize, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
-        Tile(tileSize, texture, onClick, onLongClick, content)
+    override fun ToolCardContainer(form: TileForm, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
+        Tile(form, texture, onClick, onLongClick, content)
 
     /** A tile filling the cells the grid gives it, on its shadow, its motif on its face; its content padded in. */
     @Composable
-    private fun Tile(tileSize: TileSize, texture: app.treelune.core.themes.ItemTexture?, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) {
+    private fun Tile(form: TileForm, texture: app.treelune.core.themes.ItemTexture?, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) {
         val size = cosySize()
         val c = cosyColors
         val brush = app.treelune.core.themes.rememberTextureBrush(texture, c.tile.srgb, textureStyle())
@@ -774,7 +774,7 @@ object CosyTheme : ThemeContract {
                 modifier = Modifier.fillMaxSize(),
                 shape = RoundedCornerShape(size.tileRadius), fill = c.tile.srgb, shadow = c.shadow.srgb,
                 depth = if (LocalCosyLifted.current) size.tileDepth * 2 else size.tileDepth,
-                pressed = pressed, padding = tileFrame(tileSize), contentModifier = Modifier.fillMaxSize(), texture = brush
+                pressed = pressed, padding = tileFrame(form), contentModifier = Modifier.fillMaxSize(), texture = brush
             ) {
                 CompositionLocalProvider(LocalCosyLayer provides CosyLayer.TILE) { content() }
             }

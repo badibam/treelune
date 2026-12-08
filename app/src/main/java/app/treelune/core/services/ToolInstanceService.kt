@@ -712,10 +712,13 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
      * What writing tool [toolId] of [tooltype] with [config] does to its images (OwnedFiles): the
      * IMAGE settings its config declares, a copy's new id written in [config].
      */
-    /** [config]'s look checked and brought to its stored form, in place, against [before]'s (Looks). */
+    /** [config]'s look checked and brought to its stored form, in place, against [before]'s (Looks): a gesture its tile names one of its type's. */
     private fun lookCheck(tooltype: String, config: JSONObject, before: JSONObject?): Looks.Checked =
-        ToolTypeManager.getToolType(tooltype)?.let { Looks.check(app.treelune.core.tools.ToolConfigSettings.look(it), config, before, context) }
-            ?: Looks.Checked.Kept()
+        ToolTypeManager.getToolType(tooltype)?.let { type ->
+            Looks.check(app.treelune.core.tools.ToolConfigSettings.look(type), config, before, context) { _, name ->
+                type.holdsGesture(config, name) || type.gestures(config, context).any { it.name == name }
+            }
+        } ?: Looks.Checked.Kept()
 
     private suspend fun imagesOf(tooltype: String, toolId: String, config: JSONObject): OwnedFiles.Plan {
         val nodes = ToolTypeManager.getToolType(tooltype)?.let { app.treelune.core.tools.ToolConfigSettings.nodes(it, context) }.orEmpty()

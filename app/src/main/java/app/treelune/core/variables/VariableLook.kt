@@ -36,6 +36,8 @@ object VariableLook {
         schemaPrefix = "variable_schema_",
         defaultSize = app.treelune.core.look.TileSize.of(4, 1),
         defaultIcon = DEFAULT_ICON,
-        suggestedIcons = SUGGESTED_ICONS
+        suggestedIcons = SUGGESTED_ICONS,
+        // Its value for summary, its values for body, a value beside or under its icon
+        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.ALWAYS, body = true, second = true, gesture = false, value = true)
     )
 }

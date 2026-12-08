@@ -4,8 +4,8 @@ import androidx.compose.runtime.Composable
 import app.treelune.core.look.TileSize
 
 /**
- * What a tool type shows on a tool's tile, beside the header the core draws (icon and name,
- * 2×1 cells), as its size lays it out (TileSize, docs/design/tile-sizes.md). Made once per tile
+ * What a tool type shows on a tool's tile, beside the icon, the header and the name the core
+ * draws, each in the part its tile lays (TileParts, docs/TOOLS.md « Tiles »). Made once per tile
  * by ToolTypeContract.rememberTile, so that its parts share what the tile has loaded.
  *
  * Nothing in a tile scrolls: what does not fit is left out, and said (TileGrid's « +12 »).
@@ -13,15 +13,15 @@ import app.treelune.core.look.TileSize
 interface ToolTile {
 
     /**
-     * One component of 2×1 cells, two lines high, the same in every size that has it, its
-     * actions included: beside the header 4 wide, under it 2 wide.
+     * Its summary part, two lines high, its actions included, where the tile shows a body; the
+     * glance ([Glance]) stands in its place where it shows none.
      */
     @Composable
     fun Summary()
 
     /**
-     * The body under the header and the summary, in [room]: 2 or 4 cells wide, on its rows of
-     * cells, or as tall as what it shows when [TileSize.Room.rows] is null. A fixed room is a
+     * Its body part, in [room]: as many cells wide as the part, on its rows of cells, or as tall
+     * as what it shows when [TileSize.Room.rows] is null (a body that grows). A fixed room is a
      * fixed box. Its elements are laid by TileGrid, which takes their width and lines from the
      * tool's config (ItemSpec); a body that is one drawing (a chart) fills the room.
      */
@@ -29,15 +29,14 @@ interface ToolTile {
     fun Body(room: TileSize.Room)
 
     /**
-     * What stands at the summary's place, 2×1, in the sizes without a body (4×1, 2×2): the
-     * summary, unless the tool type shows there what its body shows better in so little room.
+     * What its summary part shows where the tile shows no body: the summary, unless the tool type
+     * shows there what its body shows better in so little room.
      */
     @Composable
     fun Glance() = Summary()
 
     /**
-     * The second cell of the tile in icons (docs/design/icon-tiles.md, « La tuile d'un outil »),
-     * one cell, without a word, for a type whose second cell is a state ([IconSecond.STATE],
+     * The second cell of its pair (TileParts.Kind.PAIR), one cell, without a word, for a type whose second cell is a state ([IconSecond.STATE],
      * [IconSecond.WAITING], IconCount), which a touch passes to the tile, opening the tool.
      * Composed only for those: a gesture's cell is drawn by the core from [Gesture].
      */
@@ -53,14 +52,21 @@ interface ToolTile {
      */
     @Composable
     fun Gesture(name: String): app.treelune.core.gestures.GesturePlay? = null
+
+    /**
+     * Its short value, under its icon (ToolTypeContract.tileValue): a word or a number, cut by
+     * « … » where it does not hold; null while it loads or when there is nothing to say now (the
+     * place then stays empty, never the name in its place: the tile does not change shape).
+     */
+    @Composable
+    fun Value(): String? = null
 }
 
 /** Where a tool's tile has its summary: in every size that has room for it, only beside its header, where it costs the body none (4 wide), or nowhere. */
 enum class TileSummary { ALWAYS, BESIDE, NONE }
 
 /**
- * What a tile's second cell in icons is (docs/design/icon-tiles.md): nothing, the icon alone
- * centred; a gesture (ToolTypeContract.gestures), which does something else than opening;
+ * What a pair's second cell is (TileParts.Kind.PAIR): nothing, the pair not offered; a gesture (ToolTypeContract.gestures), which does something else than opening;
  * a state, which opens the tool as the icon does; or what waits, counted, which takes the place of
  * the icon's waiting mark — the same thing is not read twice.
  */

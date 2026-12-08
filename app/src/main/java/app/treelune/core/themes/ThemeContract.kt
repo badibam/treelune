@@ -26,7 +26,7 @@ import app.treelune.core.ui.CardType
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.FeedbackType
 import app.treelune.core.ui.DialogType
-import app.treelune.core.look.TileSize
+import app.treelune.core.look.TileForm
 import app.treelune.core.ui.FieldModifier
 
 /**
@@ -104,10 +104,10 @@ interface ThemeContract {
 
     /**
      * How far a tool's tile frame (ToolCardContainer) keeps its content from the edge of its
-     * cells, on each side, at [tileSize]: the space between tiles and the frame's own margin.
+     * cells, on each side, for a tile of [form]: the space between tiles and the frame's own margin.
      */
     @Composable
-    fun tileFrame(tileSize: TileSize): Dp
+    fun tileFrame(form: TileForm): Dp
 
     /**
      * On each side, the room between a zone's tile content (ZoneCardContainer) and the edge one
@@ -516,7 +516,7 @@ interface ThemeContract {
      */
     @Composable
     fun ToolCardContainer(
-        tileSize: TileSize,
+        form: TileForm,
         texture: ItemTexture?,
         /** The colour of the tool's icon (docs/reference.md, « Icons »), null for a neutral one: a theme may draw the tile in it. */
         color: TagColor?,

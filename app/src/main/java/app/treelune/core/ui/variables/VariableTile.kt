@@ -56,8 +56,8 @@ data class VariableRow(
     }
 }
 
-/** One value of a variable as its tile shows it: its label (null for a variable of one value) and its value written, or why it has none. */
-data class ShownValue(val label: String?, val text: String)
+/** One value of a variable as its tile shows it: its [key], its label (null for a variable of one value) and its value written, or why it has none. */
+data class ShownValue(val label: String?, val text: String, val key: String? = null)
 
 /** [variable]'s values now as its tile shows them (rememberVariableValues), read once: a widget reads them so. */
 suspend fun variableValues(variable: VariableRow, context: android.content.Context): List<ShownValue> {
@@ -71,6 +71,7 @@ suspend fun variableValues(variable: VariableRow, context: android.content.Conte
         val field = (value["field"] as? Map<*, *>)?.let { fieldOf(variable.name, it) }
         val row = (value["values"] as? List<*>)?.firstOrNull() as? Map<*, *>
         ShownValue(
+            key = value["key"] as? String,
             label = if (results.size == 1) null else value["label"] as? String,
             text = when {
                 row?.get("failure") != null -> s.shared("variable_no_value").format(((row["failure"] as Map<*, *>)["message"] as? String) ?: "")
@@ -108,9 +109,9 @@ fun rememberVariableValues(variable: VariableRow): List<ShownValue>? {
  * shows it beside its header (LINE) or under it (CONDENSED); one of several a value per place of
  * its body (TileGrid, its ItemLayout): by halves its label over its value, on the whole width side
  * by side, the tile never growing by itself, « +N » saying what does not fit. Each value at the
- * largest of the theme's text sizes that holds in its place (UI.FittedText), its label small. In
- * icons two cells wide, the first value shown on the tile in the second cell, without its label.
- * Touching it opens the variable.
+ * largest of the theme's text sizes that holds in its place (UI.FittedText), its label small.
+ * Beside its icon in a pair, its first value, without its label; under its icon, the value its
+ * part names by its key, the first by default. Touching it opens the variable.
  */
 @Composable
 fun VariableCard(variable: VariableRow, onOpen: () -> Unit, onLongClick: () -> Unit) {
@@ -149,8 +150,10 @@ fun VariableCard(variable: VariableRow, onOpen: () -> Unit, onLongClick: () -> U
                 }
             }
         },
-        // In icons two cells wide: the first value, alone, beside the icon
-        second = values?.firstOrNull()?.let { first -> { UI.FittedText(first.text) } }
+        // Beside its icon in a pair: the first value, alone
+        second = values?.firstOrNull()?.let { first -> { UI.FittedText(first.text) } },
+        // Under its icon: the value its part names, the first by default
+        value = { key -> values?.let { all -> (all.firstOrNull { key != null && it.key == key } ?: all.firstOrNull())?.let { UI.FittedText(it.text) } } }
     )
 }
 

@@ -1,6 +1,6 @@
 # Ce qu'une tuile montre
 
-Conception du 2026-12-07, à coder. Aujourd'hui la taille d'une tuile décide seule de ce qu'elle montre (`TileSize`, `docs/TOOLS.md`, « Tile sizes ») : une icône ne peut être que 1×1, un Graphique ne peut pas montrer son corps sans son en-tête, un repère ne montre que son cœur sur sa tuile, une pièce de zone ne montre jamais de corps. Les retours (le TODO, « Les modes d'affichage d'une tuile ») demandaient tous de choisir *quoi montrer* sans passer par la taille.
+Conception du 2026-12-07, codée le 2026-12-08 (la doc durable : `docs/TOOLS.md`, « Tiles »), à voir sur le téléphone avant d'être élaguée avec `icon-tiles.md` et `tile-sizes.md`. Aujourd'hui la taille d'une tuile décide seule de ce qu'elle montre (`TileSize`, `docs/TOOLS.md`, « Tile sizes ») : une icône ne peut être que 1×1, un Graphique ne peut pas montrer son corps sans son en-tête, un repère ne montre que son cœur sur sa tuile, une pièce de zone ne montre jamais de corps. Les retours (le TODO, « Les modes d'affichage d'une tuile ») demandaient tous de choisir *quoi montrer* sans passer par la taille.
 
 Trois sortes de tuiles :
 - **la tuile d'une chose** : un outil, une variable, un repère, une routine ou une Tâche, sur la grille de la page de sa zone ;
@@ -23,7 +23,7 @@ Chaque partie est un bloc entier, qu'on ne coupe pas :
 - **le résumé** : celui d'un outil, la valeur d'une variable, le cœur d'un repère ; pour une zone, ce qu'elle montre aujourd'hui où son en-tête laisse de la place, les cœurs de ses repères ou sa description ; un repère dont la tuile n'a ni en-tête ni nom montre sa phrase entière au lieu de son cœur, elle dit déjà de quoi elle parle ;
 - **le corps**, pour les types qui en ont un (Graphique, Schéma, Parcours, Liste…).
 
-Une zone a l'icône, l'en-tête, le nom et le résumé. Ses propres parties se dessinent à la taille pleine, celles empruntées à ses choses aux deux tiers, comme l'icône d'une pièce aujourd'hui : on distingue la zone de ce qu'elle contient. Une pièce est une partie d'une de ses choses : dans la config de la zone, « Ajouter » demande la chose, puis ses parties à cocher, le même geste que sur la tuile de la chose.
+Une zone a l'icône, l'en-tête et le nom (sa tuile ne montrait aucun résumé). Ses propres parties se dessinent à la taille pleine, celles empruntées à ses choses aux deux tiers, comme l'icône d'une pièce aujourd'hui : on distingue la zone de ce qu'elle contient. Une pièce est une partie d'une de ses choses : dans la config de la zone, « Ajouter » demande la chose, puis ses parties à cocher, le même geste que sur la tuile de la chose.
 
 Des dispositions toutes faites remplissent le cadre d'une chose en un toucher, puis se modifient : l'icône seule, la paire, l'en-tête et le résumé (le corps dessous s'il reste de la hauteur), le corps seul.
 
@@ -73,11 +73,11 @@ Le geste d'un Suivi se choisit : la saisie libre, un raccourci donné, ou « Cho
 
 ## Les noms
 
-Les parties : Icône (`icon`), Paire (`pair`), En-tête (`header`), Nom (`name`), Résumé (`summary`), Corps (`body`). Les options de l'icône : « Dessous » (`below` : `none`, `name`, `value`), « Geste » (`gesture` : `none`, `on_icon`).
+Les parties : Icône (`icon`), Paire (`pair`), En-tête (`header`), Nom (`name`), Résumé (`summary`), Corps (`body`). Les options de l'icône : « Dessous » (`below` : `none`, `name`, `value`), « Geste » (`gesture`, le nom du geste joué, absent pour aucun ; celui d'une paire, absent pour le premier de sa chose).
 
 Les dispositions toutes faites, des boutons de la config de la tuile d'une chose, jamais stockées : « Icône », « Paire », « En-tête et résumé », « Corps seul ».
 
-Stocké : la taille toujours en largeur×hauteur (`1x1` … `4x10`, `4xcontent`), le préfixe `icons_` disparu ; les parties dans `tile_parts`, chacune son nom (`part`), sa place et sa taille (`x`, `y`, `width`, `height`), ses options, et pour une pièce la chose dont elle vient (son type et son identifiant). `tile_pieces` et `tile_pieces_icons` d'une zone y passent, puis disparaissent.
+Stocké : la taille toujours en largeur×hauteur (`1x1` … `4x10`, `4xcontent`), le préfixe `icons_` disparu ; les parties dans `tile_parts`, chacune son nom (`part`), sa place et sa taille (`x`, `y`, `width`, `height`), ses options, et pour une pièce la chose dont elle vient (`thing`, son identifiant). `tile_pieces` et `tile_pieces_icons` d'une zone y passent, puis disparaissent.
 
 ## La migration
 
@@ -107,7 +107,9 @@ Chaque type déclare sa valeur courte, ou n'en a pas, et « la valeur » n'est a
 | Parcours | l'état de la course, peut-être mieux |
 | Notes, Journal, Fiches, Graphique, Schéma | aucune |
 
-Une variable à plusieurs valeurs : « la valeur » sous son icône demande laquelle, la première par défaut.
+Une variable à plusieurs valeurs : « la valeur » sous son icône demande laquelle (`value`, sa clé), la première par défaut ; l'IA la choisit, l'éditeur ne la propose pas encore.
+
+Codé pour le Suivi, la Liste, le Questionnaire, les Flashcards et les Messages ; l'Agenda, la Séance et le Parcours n'en déclarent pas encore.
 
 ## Ouvert
 

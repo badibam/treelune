@@ -102,7 +102,7 @@ import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.CardType
 import app.treelune.core.ui.ComponentState
 import app.treelune.core.ui.DialogType
-import app.treelune.core.look.TileSize
+import app.treelune.core.look.TileForm
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.FeedbackType
 import app.treelune.core.ui.FieldInput
@@ -189,13 +189,13 @@ object InkTheme : ThemeContract {
 
     /** Eight above and below, fourteen at the sides, as the mockup's tile; eight round an icon alone. */
     @Composable
-    override fun tileFrame(tileSize: TileSize): Dp =
-        if (tileSize.inIcons) inkSize().dp(8f) else inkSize().dp(TILE_PAD)
+    override fun tileFrame(form: TileForm): Dp =
+        if (form == TileForm.ICONS) inkSize().dp(8f) else inkSize().dp(TILE_PAD)
 
     /** The wash's edge, which bleeds half a gap beyond the tile's box (Tile). */
     @Composable
     override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = with(androidx.compose.ui.platform.LocalDensity.current) {
-        androidx.compose.foundation.layout.PaddingValues(horizontal = inkSize().dp(TILE_SIDE) + (gridColumnGapPx() / 2f).toDp(), vertical = tileFrame(TileSize.of(2, 2)) + (gridRowGapPx() / 2f).toDp())
+        androidx.compose.foundation.layout.PaddingValues(horizontal = inkSize().dp(TILE_SIDE) + (gridColumnGapPx() / 2f).toDp(), vertical = tileFrame(TileForm.TEXT) + (gridRowGapPx() / 2f).toDp())
     }
 
     @Composable
@@ -690,7 +690,7 @@ object InkTheme : ThemeContract {
 
     @Composable
     override fun ZoneCardContainer(texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
-        Tile(TileSize.of(2, 2), texture, onClick, onLongClick, content)
+        Tile(TileForm.TEXT, texture, onClick, onLongClick, content)
 
     /** A round seal of red with an exclamation mark. */
     @Composable
@@ -722,8 +722,8 @@ object InkTheme : ThemeContract {
     }
 
     @Composable
-    override fun ToolCardContainer(tileSize: TileSize, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
-        Tile(tileSize, texture, onClick, onLongClick, content)
+    override fun ToolCardContainer(form: TileForm, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
+        Tile(form, texture, onClick, onLongClick, content)
 
     /**
      * A tile filling the cells the grid gives it: a wash of irregular edge, dense at its heart and
@@ -732,10 +732,10 @@ object InkTheme : ThemeContract {
      * wash at rest, its icon alone on the paper. Pressed or lifted, the wash darkens a step.
      */
     @Composable
-    private fun Tile(tileSize: TileSize, texture: app.treelune.core.themes.ItemTexture?, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) {
+    private fun Tile(form: TileForm, texture: app.treelune.core.themes.ItemTexture?, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) {
         val c = inkColors
-        val bare = tileSize.inIcons
-        val frame = tileFrame(tileSize)
+        val bare = form == TileForm.ICONS
+        val frame = tileFrame(form)
         val lifted = LocalInkLifted.current
         // The motif in the ink, whatever the icon's colour: the user's colours are marks, never a fill
         val brush = app.treelune.core.themes.rememberTextureBrush(texture?.copy(color = null), c.ground, textureStyle())

@@ -93,7 +93,7 @@ fun <T> GridLayout(items: List<T>, stored: List<Grid.Tile>, grows: List<Boolean>
         val rowGap = CurrentTheme.current.gridRowGapPx()
         val unit = kotlin.math.ceil(CurrentTheme.current.drawingUnit()).toInt().coerceAtLeast(1)
         val framePx = with(LocalDensity.current) {
-            listOf(app.treelune.core.look.TileSize.Icon, app.treelune.core.look.TileSize.of(2, 1), app.treelune.core.look.TileSize.of(4, 1), app.treelune.core.look.TileSize.of(2, 2))
+            app.treelune.core.look.TileForm.entries
                 .maxOf { CurrentTheme.current.tileFrame(it) }.roundToPx()
         }
         val iconRow = with(LocalDensity.current) { rowPx.toDp() }

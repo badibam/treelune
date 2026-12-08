@@ -123,7 +123,7 @@ class ReadoutService(private val context: Context) : ExecutableService {
             is app.treelune.core.coordinator.GivenId.Read.Refused -> throw Refused(s.shared("service_error_id_not_given").format(given.id))
         }
         val now = System.currentTimeMillis()
-        val base = ReadoutEntity(id, zoneId, "", null, ReadoutSettings.DEFAULT_ICON, null, null, ReadoutSettings.LOOK.defaultSize.stored,
+        val base = ReadoutEntity(id, zoneId, "", null, ReadoutSettings.DEFAULT_ICON, null, null, ReadoutSettings.LOOK.defaultSize.stored, "[]",
             null, 0, 0, "{}", now, now)
         val readout = checked(base, given(params, null), null)
         database.transaction {
@@ -211,6 +211,7 @@ class ReadoutService(private val context: Context) : ExecutableService {
             iconColor = look.iconColor,
             texture = look.texture,
             tileSize = look.tileSize.stored,
+            tileParts = app.treelune.core.look.TileParts.write(look.parts),
             group = group,
             settingsJson = body.toString()
         )

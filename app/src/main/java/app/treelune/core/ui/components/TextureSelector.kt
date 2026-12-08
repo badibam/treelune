@@ -46,7 +46,7 @@ private fun ThingTile(iconName: String, color: TagColor?, texture: Texture?, sid
     val shown = iconName.ifBlank { SAMPLE_ICON }
     Box(modifier = Modifier.widthIn(min = side).fillMaxWidth().height(side)) {
         CurrentTheme.current.ToolCardContainer(
-            tileSize = app.treelune.core.look.TileSize.Icon,
+            form = app.treelune.core.look.TileForm.ICONS,
             texture = texture?.let { ItemTexture(it, shown, color) },
             color = color,
             seed = iconName,

@@ -71,6 +71,10 @@ fun rememberFlashcardsTile(tool: ToolInstance): ToolTile {
                 app.treelune.core.ui.components.IconCount(loaded.all.due + loaded.all.new)
             }
 
+            // Under its icon: the cards left to review today, none when there are none
+            @Composable
+            override fun Value(): String? = counts?.all?.let { it.due + it.new }?.takeIf { it > 0 }?.toString()
+
             @Composable
             override fun Body(room: app.treelune.core.look.TileSize.Room) {
                 val loaded = counts ?: return

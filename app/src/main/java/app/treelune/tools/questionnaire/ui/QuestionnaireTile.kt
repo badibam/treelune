@@ -80,6 +80,10 @@ fun rememberQuestionnaireTile(tool: ToolInstance, open: (app.treelune.core.tools
 
     return remember(tool.id, config.toString()) {
         object : ToolTile {
+            // Under its icon: the passings to fill, none when it is up to date
+            @Composable
+            override fun Value(): String? = passings?.toFill?.size?.takeIf { it > 0 }?.toString()
+
             @Composable
             override fun Summary() {
                 val loaded = passings ?: return

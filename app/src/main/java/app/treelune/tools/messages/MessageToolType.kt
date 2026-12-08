@@ -237,6 +237,8 @@ object MessageToolType : ToolTypeContract {
 
     override val tileSecond = app.treelune.core.tools.IconSecond.WAITING
 
+    override val tileValue = true
+
     @Composable
     override fun rememberTile(tool: app.treelune.core.database.entities.ToolInstance, open: (app.treelune.core.tools.OpenAt) -> Unit): app.treelune.core.tools.ToolTile =
         app.treelune.tools.messages.ui.rememberMessagesTile(tool, open)

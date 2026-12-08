@@ -12,9 +12,8 @@ import app.treelune.core.look.ItemLayout
 import app.treelune.core.look.ItemWidth
 import app.treelune.core.look.LookSpec
 import app.treelune.core.look.Looks
-import app.treelune.core.gestures.PieceCheck
 import app.treelune.core.gestures.PieceGestures
-import app.treelune.core.look.TilePieces
+import app.treelune.core.look.TileParts
 import app.treelune.core.look.TileSize
 import app.treelune.core.readouts.ReadoutSettings
 import app.treelune.core.schemas.ZoneSettings
@@ -25,7 +24,6 @@ import app.treelune.core.themes.IconColor
 import app.treelune.core.themes.Texture
 import app.treelune.core.tools.ToolConfigSettings
 import app.treelune.core.tools.ToolTypeManager
-import app.treelune.core.ui.components.IconStrips
 import app.treelune.core.utils.AppConfigManager
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.JsonUtils
@@ -57,17 +55,14 @@ class PageLayout(private val context: Context) {
         val tiles = zoneTiles(zone.id)
         val groups = ToolPositions.zoneGroups(zone.tool_groups)
         return Page(zone.id, sections(groups, tiles) { it.first }, PageZoneTile(TileSize.ofStored(zone.tile_size), zone.icon_name, zone.icon_color, zone.texture,
-            TilePieces.read(zone.tile_pieces), zone.tile_pieces_icons), oneColumn)
+            TileParts.read(zone.tile_parts)), oneColumn)
     }
 
     private suspend fun home(oneColumn: Boolean): Page {
         val groups = AppConfigService(context).getZoneGroups()
         val tiles = database.zoneDao().getAllZones().map { zone ->
-            val size = TileSize.ofStored(zone.tile_size)
-            // A long row of icons folds by its pieces in one column; a pair counts its two cells
-            val folded = if (size.inIcons && !size.vertical && size.length > IconStrips.ONE_COLUMN_ROW)
-                IconStrips.oneColumn(size, listOf(1) + TilePieces.read(zone.tile_pieces).map { if (it.form == TilePieces.Form.PAIR) 2 else 1 }) else null
-            ZonePositions.section(zone.group, groups) to PageTile(zone.id, "zone", zone.name, size, zone.icon_name, zone.icon_color, zone.texture, zone.grid_x, zone.grid_y, inOneColumn = folded, hidden = zone.hidden)
+            ZonePositions.section(zone.group, groups) to PageTile(zone.id, "zone", zone.name, TileSize.ofStored(zone.tile_size), zone.icon_name, zone.icon_color, zone.texture,
+                zone.grid_x, zone.grid_y, parts = TileParts.read(zone.tile_parts), hidden = zone.hidden)
         }
         return Page(null, sections(groups, tiles) { it.first }, null, oneColumn)
     }
@@ -88,20 +83,20 @@ class PageLayout(private val context: Context) {
             val type = ToolTypeManager.getToolType(tool.tooltype) ?: throw IllegalStateException("Tool ${tool.id}: unknown type ${tool.tooltype}")
             val items = ToolConfigSettings.itemLayout(type, config)
             at(config.text("group")) to PageTile(tool.id, "tool", config.optString("name"), size(config.getString(Looks.TILE_SIZE)), config.text(Looks.ICON), config.text(IconColor.KEY), config.text(Texture.KEY),
-                tool.grid_x, tool.grid_y, items?.width?.stored, items?.lines, hidden = tool.hidden)
+                tool.grid_x, tool.grid_y, items?.width?.stored, items?.lines, Looks.read(ToolConfigSettings.look(type), config).parts, hidden = tool.hidden)
         }
         val variables = database.variableDao().getByZone(zoneId).map {
             at(it.group) to PageTile(it.id, "variable", it.label, size(it.tileSize), it.iconName, it.iconColor, it.texture, it.gridX, it.gridY,
-                VariableLook.items(it.itemWidth).width.stored, VariableLook.items(it.itemWidth).lines, hidden = it.hidden)
+                VariableLook.items(it.itemWidth).width.stored, VariableLook.items(it.itemWidth).lines, TileParts.read(it.tileParts), hidden = it.hidden)
         }
         val routines = database.aiDao().getRoutinesByZone(zoneId).map {
-            at(it.group) to PageTile(it.id, "routine", it.name, size(it.tileSize), it.iconName, it.iconColor, it.texture, it.gridX, it.gridY, hidden = it.hidden)
+            at(it.group) to PageTile(it.id, "routine", it.name, size(it.tileSize), it.iconName, it.iconColor, it.texture, it.gridX, it.gridY, parts = TileParts.read(it.tileParts), hidden = it.hidden)
         }
         val tasks = database.taskDao().getByZone(zoneId).map {
-            at(it.group) to PageTile(it.id, "task", it.name, size(it.tileSize), it.iconName, it.iconColor, it.texture, it.gridX, it.gridY, hidden = it.hidden)
+            at(it.group) to PageTile(it.id, "task", it.name, size(it.tileSize), it.iconName, it.iconColor, it.texture, it.gridX, it.gridY, parts = TileParts.read(it.tileParts), hidden = it.hidden)
         }
         val readouts = database.readoutDao().getByZone(zoneId).map {
-            at(it.group) to PageTile(it.id, "readout", it.name, size(it.tileSize), it.iconName, it.iconColor, it.texture, it.gridX, it.gridY, hidden = it.hidden)
+            at(it.group) to PageTile(it.id, "readout", it.name, size(it.tileSize), it.iconName, it.iconColor, it.texture, it.gridX, it.gridY, parts = TileParts.read(it.tileParts), hidden = it.hidden)
         }
         return tools + variables + routines + tasks + readouts
     }
@@ -126,18 +121,22 @@ class PageLayout(private val context: Context) {
         return null
     }
 
-    /** A look once its [changes] are applied and checked against its owner's [spec]. */
-    private class Looked(val icon: String?, val color: String?, val texture: String?, val size: String)
+    /** A look once its [changes] are applied and checked against its owner's [spec]: its parts written as they are stored. */
+    private class Looked(val icon: String?, val color: String?, val texture: String?, val size: String, val parts: String)
 
-    private fun looked(spec: LookSpec, icon: String?, color: String?, texture: String?, size: String, changes: Map<String, Any?>): Looked {
-        val before = JSONObject().put(Looks.TILE_SIZE, size)
+    private fun looked(spec: LookSpec, icon: String?, color: String?, texture: String?, size: String, parts: String, changes: Map<String, Any?>,
+                       pieces: Map<String, app.treelune.core.look.TileOffer>? = null,
+                       gestureHeld: (String?, String) -> Boolean = { _, _ -> true }): Looked {
+        val before = JSONObject().put(Looks.TILE_SIZE, size).put(TileParts.KEY, JSONArray(parts))
         icon?.let { before.put(Looks.ICON, it) }
         color?.let { before.put(IconColor.KEY, it) }
         texture?.let { before.put(Texture.KEY, it) }
         val values = JSONObject(before.toString())
         for (key in listOf(Looks.TILE_SIZE, Looks.ICON, IconColor.KEY, Texture.KEY)) if (changes.containsKey(key)) values.put(key, changes[key] ?: JSONObject.NULL)
-        (Looks.check(spec, values, before, context) as? Looks.Checked.Refused)?.let { throw Refusal(it.message) }
-        return Looked(values.text(Looks.ICON), values.text(IconColor.KEY), values.text(Texture.KEY), values.getString(Looks.TILE_SIZE))
+        // Parts not given follow the size where they were its default (Looks.check)
+        if (changes.containsKey(TileParts.KEY)) values.put(TileParts.KEY, changes[TileParts.KEY] ?: JSONObject.NULL) else values.remove(TileParts.KEY)
+        (Looks.check(spec, values, before, context, pieces, gestureHeld) as? Looks.Checked.Refused)?.let { throw Refusal(it.message) }
+        return Looked(values.text(Looks.ICON), values.text(IconColor.KEY), values.text(Texture.KEY), values.getString(Looks.TILE_SIZE), TileParts.write(Looks.parts(values)!!))
     }
 
     /** Refuses the settings of a tile's elements on a tile that lists none. */
@@ -159,9 +158,11 @@ class PageLayout(private val context: Context) {
             tools[tile.id]?.let { tool ->
                 val type = ToolTypeManager.getToolType(tool.tooltype) ?: throw IllegalStateException("Tool ${tool.id}: unknown type ${tool.tooltype}")
                 val config = JSONObject(tool.config_json)
-                val look = looked(ToolConfigSettings.look(type), config.text(Looks.ICON), config.text(IconColor.KEY), config.text(Texture.KEY), config.getString(Looks.TILE_SIZE), changes)
+                val look = looked(ToolConfigSettings.look(type), config.text(Looks.ICON), config.text(IconColor.KEY), config.text(Texture.KEY), config.getString(Looks.TILE_SIZE),
+                    TileParts.write(Looks.read(ToolConfigSettings.look(type), config).parts), changes) { _, name -> type.holdsGesture(config, name) || type.gestures(config, context).any { it.name == name } }
                 if (tile.section == null) config.remove("group") else config.put("group", tile.section)
                 config.putOrRemove(Looks.ICON, look.icon).putOrRemove(IconColor.KEY, look.color).putOrRemove(Texture.KEY, look.texture).put(Looks.TILE_SIZE, look.size)
+                    .put(TileParts.KEY, JSONArray(look.parts))
                 if (changes.containsKey(ItemLayout.WIDTH) || changes.containsKey(ItemLayout.LINES)) {
                     val spec = type.getItemSpec() ?: throw Refusal(s.shared("page_error_no_items").format(config.optString("name")))
                     (changes[ItemLayout.WIDTH] as? String)?.let { width ->
@@ -184,44 +185,38 @@ class PageLayout(private val context: Context) {
                 val width = (changes[ItemLayout.WIDTH] as? String)?.also { width ->
                     if (ItemWidth.of(width) !in VariableLook.ITEMS.widths) throw Refusal(s.shared("page_error_value").format(ItemLayout.WIDTH, width))
                 } ?: variable.itemWidth
-                val look = looked(VariableLook.SPEC, variable.iconName, variable.iconColor, variable.texture, variable.tileSize, changes)
+                val look = looked(VariableLook.SPEC, variable.iconName, variable.iconColor, variable.texture, variable.tileSize, variable.tileParts, changes)
                 val icon = look.icon ?: throw Refusal(s.shared("page_error_value").format(Looks.ICON, "null"))
-                val updated = variable.copy(group = tile.section, iconName = icon, iconColor = look.color, texture = look.texture, tileSize = look.size, gridX = tile.column, gridY = tile.row, hidden = tile.hidden, itemWidth = width)
+                val updated = variable.copy(group = tile.section, iconName = icon, iconColor = look.color, texture = look.texture, tileSize = look.size, tileParts = look.parts, gridX = tile.column, gridY = tile.row, hidden = tile.hidden, itemWidth = width)
                 if (updated != variable) toWrite += { writes.updateVariable(updated.copy(updatedAt = now)) }
             } ?: routines[tile.id]?.let { routine ->
                 noItems(routine.name, changes)
-                val look = looked(RoutineSettings.LOOK, routine.iconName, routine.iconColor, routine.texture, routine.tileSize, changes)
+                val look = looked(RoutineSettings.LOOK, routine.iconName, routine.iconColor, routine.texture, routine.tileSize, routine.tileParts, changes)
                 val icon = look.icon ?: throw Refusal(s.shared("page_error_value").format(Looks.ICON, "null"))
-                val updated = routine.copy(group = tile.section, iconName = icon, iconColor = look.color, texture = look.texture, tileSize = look.size, gridX = tile.column, gridY = tile.row, hidden = tile.hidden)
+                val updated = routine.copy(group = tile.section, iconName = icon, iconColor = look.color, texture = look.texture, tileSize = look.size, tileParts = look.parts, gridX = tile.column, gridY = tile.row, hidden = tile.hidden)
                 if (updated != routine) toWrite += { writes.updateRoutine(updated.copy(updatedAt = now)) }
             } ?: tasks[tile.id]?.let { task ->
                 noItems(task.name, changes)
-                val look = looked(TaskSettings.LOOK, task.iconName, task.iconColor, task.texture, task.tileSize, changes)
+                val look = looked(TaskSettings.LOOK, task.iconName, task.iconColor, task.texture, task.tileSize, task.tileParts, changes)
                 val icon = look.icon ?: throw Refusal(s.shared("page_error_value").format(Looks.ICON, "null"))
-                val updated = task.copy(group = tile.section, iconName = icon, iconColor = look.color, texture = look.texture, tileSize = look.size, gridX = tile.column, gridY = tile.row, hidden = tile.hidden)
+                val updated = task.copy(group = tile.section, iconName = icon, iconColor = look.color, texture = look.texture, tileSize = look.size, tileParts = look.parts, gridX = tile.column, gridY = tile.row, hidden = tile.hidden)
                 if (updated != task) toWrite += { writes.updateTask(updated.copy(updatedAt = now)) }
             } ?: readouts[tile.id]?.let { readout ->
                 noItems(readout.name, changes)
-                val look = looked(ReadoutSettings.LOOK, readout.iconName, readout.iconColor, readout.texture, readout.tileSize, changes)
+                val look = looked(ReadoutSettings.LOOK, readout.iconName, readout.iconColor, readout.texture, readout.tileSize, readout.tileParts, changes)
                 val icon = look.icon ?: throw Refusal(s.shared("page_error_value").format(Looks.ICON, "null"))
-                val updated = readout.copy(group = tile.section, iconName = icon, iconColor = look.color, texture = look.texture, tileSize = look.size, gridX = tile.column, gridY = tile.row, hidden = tile.hidden)
+                val updated = readout.copy(group = tile.section, iconName = icon, iconColor = look.color, texture = look.texture, tileSize = look.size, tileParts = look.parts, gridX = tile.column, gridY = tile.row, hidden = tile.hidden)
                 if (updated != readout) toWrite += { writes.updateReadout(updated.copy(updatedAt = now)) }
             } ?: throw IllegalStateException("tile ${tile.id} is not of zone $zoneId")
         }
 
         val change = arranged.zoneTile
-        val look = looked(ZoneSettings.LOOK, zone.icon_name, zone.icon_color, zone.texture, zone.tile_size, change?.changes.orEmpty())
-        val pieces = change?.pieces?.let { given ->
-            when (val checked = PieceCheck.check(given, TilePieces.read(zone.tile_pieces), PieceGestures.ofZone(zoneId, database, context), s)) {
-                is PieceCheck.Refused -> throw Refusal(checked.message)
-                is PieceCheck.Kept -> checked.pieces
-            }
-        }
+        val gestures = PieceGestures.ofZone(zoneId, database, context)
+        val look = looked(ZoneSettings.LOOK, zone.icon_name, zone.icon_color, zone.texture, zone.tile_size, zone.tile_parts, change?.changes.orEmpty(),
+            app.treelune.core.look.TileOffers.ofZone(zoneId, database)) { thing, name -> thing == null || gestures[thing]?.held?.invoke(name) != false }
         val updated = zone.copy(
             tool_groups = if (arranged.groups.isEmpty()) null else JSONArray(arranged.groups).toString(),
-            icon_name = look.icon, icon_color = look.color, texture = look.texture, tile_size = look.size,
-            tile_pieces = if (pieces != null) TilePieces.write(pieces) else zone.tile_pieces,
-            tile_pieces_icons = change?.piecesInIcons ?: zone.tile_pieces_icons
+            icon_name = look.icon, icon_color = look.color, texture = look.texture, tile_size = look.size, tile_parts = look.parts
         )
         checkZone(updated)?.let { throw Refusal(it) }
         if (ToolPositions.zoneGroups(updated.tool_groups) == ToolPositions.zoneGroups(zone.tool_groups) && updated == zone) return
@@ -248,8 +243,11 @@ class PageLayout(private val context: Context) {
         for (tile in arranged.placed) {
             val zone = zones[tile.id] ?: throw IllegalStateException("zone ${tile.id}")
             noItems(zone.name, tile.changes)
-            val look = looked(ZoneSettings.LOOK, zone.icon_name, zone.icon_color, zone.texture, zone.tile_size, tile.changes)
-            val updated = zone.copy(group = tile.section, icon_name = look.icon, icon_color = look.color, texture = look.texture, tile_size = look.size, grid_x = tile.column, grid_y = tile.row, hidden = tile.hidden)
+            val gestures = PieceGestures.ofZone(zone.id, database, context)
+            val look = looked(ZoneSettings.LOOK, zone.icon_name, zone.icon_color, zone.texture, zone.tile_size, zone.tile_parts, tile.changes,
+                app.treelune.core.look.TileOffers.ofZone(zone.id, database)) { thing, name -> thing == null || gestures[thing]?.held?.invoke(name) != false }
+            val updated = zone.copy(group = tile.section, icon_name = look.icon, icon_color = look.color, texture = look.texture, tile_size = look.size, tile_parts = look.parts,
+                grid_x = tile.column, grid_y = tile.row, hidden = tile.hidden)
             if (updated.group != null && updated.group !in arranged.groups) throw IllegalStateException("zone ${tile.id}: group ${updated.group}")
             checkZone(updated)?.let { throw Refusal(it) }
             if (updated != zone) toWrite += { writes.updateZone(updated.copy(updated_at = now)) }

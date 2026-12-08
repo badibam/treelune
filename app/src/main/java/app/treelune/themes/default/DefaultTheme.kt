@@ -62,7 +62,7 @@ import app.treelune.core.ui.CardType
 import app.treelune.core.ui.FeedbackType
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.DialogType
-import app.treelune.core.look.TileSize
+import app.treelune.core.look.TileForm
 import app.treelune.core.ui.confirmMessage
 import app.treelune.core.ui.defaultType
 import app.treelune.core.ui.label
@@ -112,11 +112,11 @@ object DefaultTheme : ThemeContract {
 
     /** 4 outside the card, between tiles, and the card's padding inside (ToolCardContainer). */
     @Composable
-    override fun tileFrame(tileSize: TileSize): Dp = 4.dp + tilePadding(tileSize)
+    override fun tileFrame(form: TileForm): Dp = 4.dp + tilePadding(form)
 
-    private fun tilePadding(tileSize: TileSize): Dp = when {
-        tileSize.inIcons -> 4.dp
-        tileSize == TileSize.of(2, 1) -> 8.dp
+    private fun tilePadding(form: TileForm): Dp = when {
+        form == TileForm.ICONS -> 4.dp
+        form == TileForm.MINIMAL -> 8.dp
         else -> 12.dp
     }
 
@@ -1199,7 +1199,7 @@ object DefaultTheme : ThemeContract {
 
     @Composable
     override fun ToolCardContainer(
-        tileSize: TileSize,
+        form: TileForm,
         texture: app.treelune.core.themes.ItemTexture?,
         color: app.treelune.core.themes.TagColor?,
         seed: String,
@@ -1211,7 +1211,7 @@ object DefaultTheme : ThemeContract {
         // The grid gives the tile its cells; the space between tiles is taken inside them
         val cardModifier = Modifier.fillMaxSize().padding(4.dp)
 
-        val cardPadding = tilePadding(tileSize)
+        val cardPadding = tilePadding(form)
         
         androidx.compose.material3.Card(
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),

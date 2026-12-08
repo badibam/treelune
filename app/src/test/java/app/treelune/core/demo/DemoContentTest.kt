@@ -53,7 +53,7 @@ class DemoContentTest {
     @Test
     fun `the zones take the four sizes without a body, and lie on the grid without overlapping`() {
         val zones = read().zones
-        assertEquals(setOf("icon", "2x1", "4x1", "2x2"), zones.map { it.getString("tile_size") }.toSet())
+        assertEquals(setOf("1x1", "2x1", "4x1", "2x2"), zones.map { it.getString("tile_size") }.toSet())
         assertTrue(Grid.isLaidOut(zones.map { tile(it, it.getString("tile_size")) }))
     }
 
@@ -104,16 +104,16 @@ class DemoContentTest {
             content.tools.map { it.getString("tooltype") }.toSet())
         assertEquals(setOf("numeric", "scale", "choice", "boolean", "text", "timer", "occurrence"),
             content.tools.filter { it.getString("tooltype") == "tracking" }.map { it.getJSONObject("config").getString("type") }.toSet())
-        // Each layout a size gives (docs/design/tile-sizes.md): the icon, a half tile and a line
-        // without a body, the summary under the header 2 wide, a body 4 wide and 2 wide, one
-        // that follows its content
+        // Each layout today's tiles take (docs/design/tile-display.md), its parts the size's
+        // default: the icon, a half tile and a line without a body, the summary under the header 2
+        // wide, a body 4 wide and 2 wide, one that follows its content
         val sizes = content.tools.map { app.treelune.core.look.TileSize.ofStored(it.getJSONObject("config").getString("tile_size")) }
-        assertTrue(sizes.any { it.isIcon })
+        assertTrue(sizes.any { it == app.treelune.core.look.TileSize.Cell })
         assertTrue(sizes.any { it.width == 2 && it.height == 1 })
         assertTrue(sizes.any { it.width == 4 && it.height == 1 })
         assertTrue(sizes.any { it.width == 2 && it.height == 2 })
-        assertTrue(sizes.any { it.width == 4 && it.body?.rows != null })
-        assertTrue(sizes.any { it.width == 2 && it.body != null })
+        assertTrue(sizes.any { it.width == 4 && (it.height ?: 0) > 1 })
+        assertTrue(sizes.any { it.width == 2 && (it.height ?: 0) > 2 })
         assertTrue(sizes.any { it.followsContent })
         val fieldTypes = content.tools.flatMap { tool ->
             tool.getJSONObject("config").optJSONArray("extra_fields")?.let { f -> (0 until f.length()).map { f.getJSONObject(it).getString("type") } } ?: emptyList()

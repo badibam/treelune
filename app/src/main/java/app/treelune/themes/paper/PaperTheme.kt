@@ -107,7 +107,7 @@ import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.CardType
 import app.treelune.core.ui.ComponentState
 import app.treelune.core.ui.DialogType
-import app.treelune.core.look.TileSize
+import app.treelune.core.look.TileForm
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.Emphasis
 import app.treelune.core.ui.FeedbackType
@@ -194,13 +194,13 @@ object PaperTheme : ThemeContract {
 
     /** How far the content stands from the tile's top: 6 dp, 8 all round an icon's tile. */
     @Composable
-    override fun tileFrame(tileSize: TileSize): Dp =
-        paperSize().dp(if (tileSize.inIcons) 8f else 6f)
+    override fun tileFrame(form: TileForm): Dp =
+        paperSize().dp(if (form == TileForm.ICONS) 8f else 6f)
 
     /** The sheet's own edge, on each side (Tile). */
     @Composable
     override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = paperSize().let { size ->
-        androidx.compose.foundation.layout.PaddingValues(start = size.dp(10f), end = size.dp(10f), top = tileFrame(TileSize.of(2, 2)), bottom = size.dp(4f))
+        androidx.compose.foundation.layout.PaddingValues(start = size.dp(10f), end = size.dp(10f), top = tileFrame(TileForm.TEXT), bottom = size.dp(4f))
     }
 
     @Composable
@@ -732,7 +732,7 @@ object PaperTheme : ThemeContract {
     /** A zone is a sheet too, on the home screen: the tool's tile. */
     @Composable
     override fun ZoneCardContainer(texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
-        Tile(TileSize.of(2, 2), texture, color, seed, onClick, onLongClick, content)
+        Tile(TileForm.TEXT, texture, color, seed, onClick, onLongClick, content)
 
     /** A round of coral cut by hand, askew on its shadow, empty: something to read, not an alarm. */
     @Composable
@@ -773,8 +773,8 @@ object PaperTheme : ThemeContract {
     }
 
     @Composable
-    override fun ToolCardContainer(tileSize: TileSize, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
-        Tile(tileSize, texture, color, seed, onClick, onLongClick, content)
+    override fun ToolCardContainer(form: TileForm, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
+        Tile(form, texture, color, seed, onClick, onLongClick, content)
 
     /**
      * A tile filling the cells the grid gives it: a sheet of its icon's colour (cream without one),
@@ -784,12 +784,12 @@ object PaperTheme : ThemeContract {
      * lies flat on its shadow.
      */
     @Composable
-    private fun Tile(tileSize: TileSize, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) {
+    private fun Tile(form: TileForm, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) {
         val c = paperColors
         val size = paperSize()
         val laid = remember(seed) { Laid(seed) }
         val shape = laid.cut.shape(size)
-        val frame = tileFrame(tileSize)
+        val frame = tileFrame(form)
         val surface = color?.let { c.colour(it).srgb } ?: c.sheet.srgb
         val ink = color?.let { c.onColour(it).srgb }
         Box(modifier = Modifier.fillMaxSize().tilted(laid.tilt)) {
@@ -801,7 +801,7 @@ object PaperTheme : ThemeContract {
                         .fillMaxSize()
                         .paperSheet(surface, shape, pressed)
                         .drawBehind { brush?.let { drawOutline(shape.createOutline(this.size, layoutDirection, this), it) } }
-                        .let { if (tileSize.inIcons) it.padding(frame) else it.padding(start = size.dp(10f), end = size.dp(10f), top = frame, bottom = size.dp(4f)) }
+                        .let { if (form == TileForm.ICONS) it.padding(frame) else it.padding(start = size.dp(10f), end = size.dp(10f), top = frame, bottom = size.dp(4f)) }
                 ) {
                     CompositionLocalProvider(
                         LocalPaperInk provides ink,

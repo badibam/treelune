@@ -157,7 +157,7 @@ class TaskService(private val context: Context) : ExecutableService {
             is app.treelune.core.coordinator.GivenId.Read.Refused -> return OperationResult.error(s.shared("service_error_id_not_given").format(given.id))
         }
         val now = System.currentTimeMillis()
-        val base = TaskEntity(taskId, zoneId, "", null, TaskSettings.DEFAULT_ICON, null, null, TaskSettings.DEFAULT_SIZE.stored,
+        val base = TaskEntity(taskId, zoneId, "", null, TaskSettings.DEFAULT_ICON, null, null, TaskSettings.DEFAULT_SIZE.stored, "[]",
             null, 0, 0, true, null, null, null, false, "", "[]", now, now)
         val task = checked(base, given(params, null), null, params).getOrElse { return OperationResult.error(it.message ?: s.shared("message_validation_error_simple")) }
         database.transaction {
@@ -326,6 +326,7 @@ class TaskService(private val context: Context) : ExecutableService {
             iconColor = look.iconColor,
             texture = look.texture,
             tileSize = look.tileSize.stored,
+            tileParts = app.treelune.core.look.TileParts.write(look.parts),
             group = group,
             isEnabled = values.boolean("is_enabled"),
             notifyEnd = values.string("notify_end") ?: error("Setting 'notify_end' has neither a value nor a default"),

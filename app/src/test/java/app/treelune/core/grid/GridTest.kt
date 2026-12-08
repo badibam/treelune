@@ -15,7 +15,7 @@ import org.junit.Test
  */
 class GridTest {
 
-    private val icon = TileSize.Icon.cells
+    private val icon = TileSize.Cell.cells
     private val minimal = TileSize.of(2, 1).cells
     private val line = TileSize.of(4, 1).cells
     private val condensed = TileSize.of(2, 2).cells
@@ -34,17 +34,10 @@ class GridTest {
     }
 
     @Test
-    fun eachFormerMode_takesTheCellsItHad() {
-        val sizes = TileSize.FORMER_MODES.mapValues { TileSize.ofStored(it.value).cells }
-        assertEquals(
-            mapOf(
-                "ICON" to Size(1, 1), "MINIMAL" to Size(2, 1), "LINE" to Size(4, 1),
-                "CONDENSED" to Size(2, 2), "EXTENDED" to Size(4, 2), "SQUARE" to Size(4, 4),
-                // A tile that follows its content takes one row, its height being its content's
-                "FULL" to Size(4, 1)
-            ),
-            sizes
-        )
+    fun eachFormerMode_takesTheRowsItHad() {
+        val rows = app.treelune.core.versioning.TileSizesAtV117.MODES.keys.associateWith { app.treelune.core.versioning.TileSizesAtV117.rows(it) }
+        // A tile that follows its content takes one row, its height being its content's
+        assertEquals(mapOf("ICON" to 1, "MINIMAL" to 1, "LINE" to 1, "CONDENSED" to 2, "EXTENDED" to 2, "SQUARE" to 4, "FULL" to 1), rows)
     }
 
     @Test

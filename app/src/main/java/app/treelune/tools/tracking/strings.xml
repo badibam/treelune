@@ -59,6 +59,7 @@
     <string name="usage_entry_deleted">Entry deleted</string>
     <string name="usage_entry_saved">Entry saved</string>
     <string name="gesture_free_entry">Free entry</string>
+    <string name="gesture_choose">Choose a shortcut</string>
     <string name="gesture_shortcut_add">“%1$s”, its +</string>
     <string name="gesture_shortcut_timer">“%1$s”, started or stopped</string>
     <string name="gesture_shortcut_edit">“%1$s”, its pencil</string>

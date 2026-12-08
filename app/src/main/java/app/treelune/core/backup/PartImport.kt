@@ -171,9 +171,12 @@ class PartImport(private val context: Context) {
         newZones.forEach { zone ->
             run("zones.create", JSONObject().apply {
                 put("id", zone.getString("id"))
-                listOf("name", "description", "icon_name", "icon_color", "texture", "tile_size", "group", "readout_columns", app.treelune.core.look.TilePieces.ICONS).forEach { key ->
+                listOf("name", "description", "icon_name", "icon_color", "texture", "tile_size", "group", "readout_columns").forEach { key ->
                     if (zone.has(key) && !zone.isNull(key)) put(key, zone.get(key))
                 }
+                // Its own parts: its pieces' things are made after it
+                put(app.treelune.core.look.TileParts.KEY, JSONArray(app.treelune.core.look.TileParts.write(
+                    app.treelune.core.look.TileParts.read(zone.getString(app.treelune.core.look.TileParts.KEY)).filter { it.thing == null })))
                 put("validate", zone.optBoolean("validate", false))
                 zone.optString("tool_groups").takeIf { it.isNotEmpty() }?.let { put("tool_groups", JSONArray(it)) }
             })
@@ -294,6 +297,7 @@ class PartImport(private val context: Context) {
                         listOf("label", "description", "group", "icon_name", "icon_color", "texture", "tile_size").forEach { key ->
                             element.optString(key).takeIf { it.isNotEmpty() }?.let { put(key, it) }
                         }
+                        put(app.treelune.core.look.TileParts.KEY, JSONArray(element.getString(app.treelune.core.look.TileParts.KEY)))
                     }
                     .put("definition", given(JSONObject(element.getString("definition_json")), names)))
                 if (zone in existing) written.inExisting += "variables.delete" to JSONObject().put("variable_id", element.getString("id"))
@@ -374,10 +378,11 @@ class PartImport(private val context: Context) {
                     .put("sections", JSONArray(listOf(shown) + parts.filter { it.getBoolean("hidden") })))
             }
 
-        // A new zone's tile lists its pieces, now that they are made
+        // A new zone's tile takes its pieces, now that their things are made
         newZones.forEach { zone ->
-            val key = app.treelune.core.look.TilePieces.KEY
-            if (zone.has(key) && !zone.isNull(key)) run("zones.update", JSONObject().put("zone_id", zone.getString("id")).put(key, JSONArray(zone.getString(key))))
+            val key = app.treelune.core.look.TileParts.KEY
+            val parts = app.treelune.core.look.TileParts.read(zone.getString(key))
+            if (parts.any { it.thing != null }) run("zones.update", JSONObject().put("zone_id", zone.getString("id")).put(key, JSONArray(zone.getString(key))))
         }
 
         // The entries, each after the ones it designates, a tool's together

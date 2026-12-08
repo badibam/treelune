@@ -4,14 +4,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * The pieces a zone's tile shows (docs/design/icon-tiles.md, « La tuile d'une zone »): an ordered
- * list of the zone's pieces — tools, Tasks, routines, variables, readouts —, each in its form,
- * which every size of the tile draws. Kept in the zone's column `tile_pieces` as a JSON array of
- * `{"id", "form", "gesture"?}`, null when empty.
+ * The pieces a widget of the phone's home screen shows (docs/UI.md, « Widgets »): an ordered list
+ * of things of the app — tools, Tasks, routines, variables, readouts —, each in its form. Kept in
+ * the widget's row as a JSON array of `{"id", "form", "gesture"?}`, null when empty; a zone's tile
+ * lays parts instead (TileParts).
  *
- * A piece named here and no longer in the zone (deleted, gone to another zone) is not drawn: the
- * list is not cleaned, so that undoing the deletion brings it back (docs/design/dependents.md,
- * « Nothing is cleaned »), and the zone's config says it is gone.
+ * A piece named here and no longer there (deleted) is not drawn: the list is not cleaned, so that
+ * undoing the deletion brings it back (docs/design/dependents.md, « Nothing is cleaned »).
  */
 object TilePieces {
 

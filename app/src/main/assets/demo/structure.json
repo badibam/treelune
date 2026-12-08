@@ -58,13 +58,24 @@
       "icon_name": "chef-hat",
       "icon_color": "RED",
       "tile_size": "4x1",
-      "tile_pieces": [
+      "tile_parts": [
         {
-          "id": "demo-readout-water",
-          "form": "pair"
+          "part": "header",
+          "x": 0,
+          "y": 0,
+          "width": 2,
+          "height": 1
+        },
+        {
+          "part": "icon",
+          "x": 2,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "below": "value",
+          "thing": "demo-readout-water"
         }
       ],
-      "tile_pieces_icons": true,
       "group": "@zone_group",
       "tool_groups": [
         "@kitchen_group_meals",
@@ -92,7 +103,7 @@
       "description": "@italian_description",
       "icon_name": "languages",
       "icon_color": "TEAL",
-      "tile_size": "icon",
+      "tile_size": "1x1",
       "group": "@zone_group",
       "tool_groups": [],
       "grid_x": 2,
@@ -405,7 +416,7 @@
         "description": "@mood_description",
         "icon_name": "face-grinning",
         "icon_color": "YELLOW",
-        "tile_size": "icon",
+        "tile_size": "1x1",
         "type": "scale",
         "value": {
           "min": 1,
@@ -3296,7 +3307,7 @@
       "name": "@readout_water_name",
       "icon_name": "glass-water",
       "icon_color": "BLUE",
-      "tile_size": "icon",
+      "tile_size": "1x1",
       "core": "{done} / {expected}",
       "text": "@readout_water_text",
       "values": [

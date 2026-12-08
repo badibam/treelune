@@ -103,7 +103,7 @@ import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.CardType
 import app.treelune.core.ui.ComponentState
 import app.treelune.core.ui.DialogType
-import app.treelune.core.look.TileSize
+import app.treelune.core.look.TileForm
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.FeedbackType
 import app.treelune.core.ui.FieldInput
@@ -193,12 +193,12 @@ object SwissTheme : ThemeContract {
      * an icon's tile, a block of ink.
      */
     @Composable
-    override fun tileFrame(tileSize: TileSize): Dp =
-        if (tileSize.inIcons) swissSize().dp(8f) else swissSize().dp(TILE_RULE + 8f)
+    override fun tileFrame(form: TileForm): Dp =
+        if (form == TileForm.ICONS) swissSize().dp(8f) else swissSize().dp(TILE_RULE + 8f)
 
     /** Under the top rule, what the frame keeps beyond it; nothing drawn on the other sides (Tile). */
     @Composable
-    override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(top = tileFrame(TileSize.of(2, 2)) - swissStroke(TILE_RULE))
+    override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(top = tileFrame(TileForm.TEXT) - swissStroke(TILE_RULE))
 
     @Composable
     override fun spacing(spacing: Spacing): Dp = (
@@ -715,7 +715,7 @@ object SwissTheme : ThemeContract {
 
     @Composable
     override fun ZoneCardContainer(texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
-        Tile(TileSize.of(2, 2), texture, onClick, onLongClick, content)
+        Tile(TileForm.TEXT, texture, onClick, onLongClick, content)
 
     /** A square of red, empty: something to read, not an alarm. */
     @Composable
@@ -757,8 +757,8 @@ object SwissTheme : ThemeContract {
     }
 
     @Composable
-    override fun ToolCardContainer(tileSize: TileSize, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
-        Tile(tileSize, texture, onClick, onLongClick, content)
+    override fun ToolCardContainer(form: TileForm, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
+        Tile(form, texture, onClick, onLongClick, content)
 
     /**
      * A tile filling the cells the grid gives it: a rule of 3 dp across its top, its content under
@@ -766,10 +766,10 @@ object SwissTheme : ThemeContract {
      * icon's tile is a block of ink, its icon in the ground's colour. Pressed, a tile inverts.
      */
     @Composable
-    private fun Tile(tileSize: TileSize, texture: app.treelune.core.themes.ItemTexture?, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) {
+    private fun Tile(form: TileForm, texture: app.treelune.core.themes.ItemTexture?, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) {
         val c = swissColors
-        val block = tileSize.inIcons
-        val frame = tileFrame(tileSize)
+        val block = form == TileForm.ICONS
+        val frame = tileFrame(form)
         Pressable(onClick = onClick, onLongClick = onLongClick, modifier = Modifier.fillMaxSize()) { pressed ->
             // An icon's tile is ink at rest and the ground pressed; the others the reverse
             val filled = block != pressed

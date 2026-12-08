@@ -29,6 +29,7 @@ class TrackingGesturesTest {
     private val free = TrackingGestures.FREE_ENTRY
     private val add = TrackingGestures.SHORTCUT_ADD
     private val edit = TrackingGestures.SHORTCUT_EDIT
+    private val choose = TrackingGestures.CHOOSE
 
     @Test
     fun `without a shortcut, the free entry alone`() {
@@ -37,16 +38,16 @@ class TrackingGesturesTest {
     }
 
     @Test
-    fun `each kind offers what its first shortcut does differently`() {
+    fun `each kind offers what its first shortcut does differently, and the window of its shortcuts`() {
         val named = JSONObject().put("name", "Coffee")
-        assertEquals(listOf(free, add, edit), names(config("numeric", JSONObject().put("name", "Coffee").put("value", 1))))
-        assertEquals(listOf(free, add), names(config("numeric", named)))
-        assertEquals(listOf(free, add, edit), names(config("occurrence", named)))
-        assertEquals(listOf(free, add), names(config("timer", named)))
-        assertEquals(listOf(free, add), names(config("scale", named)))
-        assertEquals(listOf(free, add), names(config("text", named)))
+        assertEquals(listOf(free, choose, add, edit), names(config("numeric", JSONObject().put("name", "Coffee").put("value", 1))))
+        assertEquals(listOf(free, choose, add), names(config("numeric", named)))
+        assertEquals(listOf(free, choose, add, edit), names(config("occurrence", named)))
+        assertEquals(listOf(free, choose, add), names(config("timer", named)))
+        assertEquals(listOf(free, choose, add), names(config("scale", named)))
+        assertEquals(listOf(free, choose, add), names(config("text", named)))
         // A yes/no's Yes and No are not offered
-        assertEquals(listOf(free, edit), names(config("boolean", named)))
+        assertEquals(listOf(free, choose, edit), names(config("boolean", named)))
     }
 
     @Test
@@ -59,6 +60,6 @@ class TrackingGesturesTest {
     @Test
     fun `what opens something is said, for a widget`() {
         val gestures = TrackingGestures.of(config("numeric", JSONObject().put("name", "Coffee").put("value", 1)), context).associate { it.name to it.opens }
-        assertEquals(mapOf(free to true, add to false, edit to true), gestures)
+        assertEquals(mapOf(free to true, choose to true, add to false, edit to true), gestures)
     }
 }

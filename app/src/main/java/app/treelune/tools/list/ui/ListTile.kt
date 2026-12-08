@@ -106,6 +106,10 @@ fun rememberListTile(tool: ToolInstance): ToolTile {
 
     return remember(tool.id, removeWhenChecked, dueDates) {
         object : ToolTile {
+            // Under its icon: the elements left, none when all are checked
+            @Composable
+            override fun Value(): String? = items?.entries?.count { !it.isChecked }?.takeIf { it > 0 }?.toString()
+
             @Composable
             override fun Summary() {
                 // Nothing to show until loaded: the tile keeps its header alone meanwhile

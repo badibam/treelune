@@ -102,7 +102,7 @@ import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.CardType
 import app.treelune.core.ui.ComponentState
 import app.treelune.core.ui.DialogType
-import app.treelune.core.look.TileSize
+import app.treelune.core.look.TileForm
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.FeedbackType
 import app.treelune.core.ui.FieldInput
@@ -191,13 +191,13 @@ object MetroTheme : ThemeContract {
 
     /** How far the content stands from the tile's top: under its line and 4 dp of air; 8 dp all round an icon's tile. */
     @Composable
-    override fun tileFrame(tileSize: TileSize): Dp =
-        if (tileSize.inIcons) metroSize().dp(8f) else metroSize().dp(TILE_LINE + 4f)
+    override fun tileFrame(form: TileForm): Dp =
+        if (form == TileForm.ICONS) metroSize().dp(8f) else metroSize().dp(TILE_LINE + 4f)
 
     /** Under the line at the head, what the frame keeps beyond it; the panel's own edge on the other sides (Tile). */
     @Composable
     override fun zoneTileInsets(): androidx.compose.foundation.layout.PaddingValues = metroSize().let { size ->
-        androidx.compose.foundation.layout.PaddingValues(start = size.dp(10f), end = size.dp(10f), top = tileFrame(TileSize.of(2, 2)) - metroStroke(TILE_LINE), bottom = size.dp(4f))
+        androidx.compose.foundation.layout.PaddingValues(start = size.dp(10f), end = size.dp(10f), top = tileFrame(TileForm.TEXT) - metroStroke(TILE_LINE), bottom = size.dp(4f))
     }
 
     @Composable
@@ -761,7 +761,7 @@ object MetroTheme : ThemeContract {
     /** A zone is a line too, on the home screen: the tool's tile. */
     @Composable
     override fun ZoneCardContainer(texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
-        Tile(TileSize.of(2, 2), texture, color, onClick, onLongClick, content)
+        Tile(TileForm.TEXT, texture, color, onClick, onLongClick, content)
 
     /** A round of the red ringed with the panel, empty: something to read, not an alarm. */
     @Composable
@@ -802,8 +802,8 @@ object MetroTheme : ThemeContract {
     }
 
     @Composable
-    override fun ToolCardContainer(tileSize: TileSize, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
-        Tile(tileSize, texture, color, onClick, onLongClick, content)
+    override fun ToolCardContainer(form: TileForm, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, seed: String, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) =
+        Tile(form, texture, color, onClick, onLongClick, content)
 
     /**
      * A tile filling the cells the grid gives it, a line: a white panel with corners of 4 dp under
@@ -813,11 +813,11 @@ object MetroTheme : ThemeContract {
      * blue. Pressed, a tile darkens.
      */
     @Composable
-    private fun Tile(tileSize: TileSize, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) {
+    private fun Tile(form: TileForm, texture: app.treelune.core.themes.ItemTexture?, color: TagColor?, onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable () -> Unit) {
         val c = metroColors
         val size = metroSize()
-        val block = tileSize.inIcons
-        val frame = tileFrame(tileSize)
+        val block = form == TileForm.ICONS
+        val frame = tileFrame(form)
         val shown = color ?: TagColor.GREY
         val line = c.line(shown).srgb
         Pressable(onClick = onClick, onLongClick = onLongClick, modifier = Modifier.fillMaxSize()) { pressed ->

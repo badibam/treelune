@@ -2,7 +2,7 @@ package app.treelune.core.grid
 
 import app.treelune.core.look.ItemLayout
 import app.treelune.core.look.Looks
-import app.treelune.core.look.TilePieces
+import app.treelune.core.look.TileParts
 import app.treelune.core.look.TileSize
 import app.treelune.core.themes.IconColor
 import app.treelune.core.themes.Texture
@@ -18,11 +18,9 @@ object PageArrangement {
 
     private const val TILE = "tile"
     private const val HIDDEN = "hidden"
-    private val LOOK_KEYS = listOf(Looks.TILE_SIZE, Looks.ICON, IconColor.KEY, Texture.KEY)
+    private val LOOK_KEYS = listOf(Looks.TILE_SIZE, Looks.ICON, IconColor.KEY, Texture.KEY, TileParts.KEY)
     private val TILE_KEYS = setOf(TILE) + LOOK_KEYS + listOf(ItemLayout.WIDTH, ItemLayout.LINES)
-    private val ZONE_TILE_KEYS = LOOK_KEYS.toSet() + setOf(TilePieces.KEY, TilePieces.ICONS)
-
-    private val PIECE_KEYS = setOf(TILE, TilePieces.FORM, TilePieces.GESTURE)
+    private val ZONE_TILE_KEYS = LOOK_KEYS.toSet()
 
     sealed interface Outcome
 
@@ -32,8 +30,8 @@ object PageArrangement {
     /** A tile of a listed section: its section, whether it is hidden there, its place in that part, and the look settings given for it (null takes one out). */
     data class Placed(val id: String, val section: String?, val column: Int, val row: Int, val changes: Map<String, Any?>, val hidden: Boolean = false)
 
-    /** What changes on the zone's own tile; [pieces] and [piecesInIcons] null when not given. */
-    data class ZoneTileChange(val changes: Map<String, Any?>, val pieces: List<TilePieces.Piece>?, val piecesInIcons: Boolean?)
+    /** What changes on the zone's own tile: its look, its parts among them, a piece's thing given by its mark already read as its id. */
+    data class ZoneTileChange(val changes: Map<String, Any?>)
 
     /** The page's named sections in their new order, the tiles placed, and the zone's tile. */
     data class Arranged(val groups: List<String>, val placed: List<Placed>, val zoneTile: ZoneTileChange?) : Outcome
@@ -71,7 +69,7 @@ object PageArrangement {
                 val mark = (if (entry is JSONObject) entry.optString(TILE) else entry as? String).orEmpty().trim().uppercase()
                 val tile = byMark[mark] ?: return Refused("page_error_tile_unknown", listOf(mark))
                 if (!seen.add(tile.id)) return Refused("page_error_tile_twice", listOf(mark))
-                val changes = if (entry is JSONObject) when (val read = changes(entry, TILE_KEYS - TILE)) {
+                val changes = if (entry is JSONObject) when (val read = changes(entry, TILE_KEYS - TILE, null)) {
                     is Read.No -> return read.refused
                     is Read.Yes -> read.values
                 } else emptyMap()
@@ -123,14 +121,32 @@ object PageArrangement {
         data class No(val refused: Refused) : Read
     }
 
-    /** The look settings [entry] gives among [allowed], each of the form its key takes. */
-    private fun changes(entry: JSONObject, allowed: Set<String>): Read {
+    /**
+     * The look settings [entry] gives among [allowed], each of the form its key takes. Its parts
+     * (TileParts) a list, or a preset's key, checked where they are written (Looks.check); on a
+     * zone's tile ([byMark]), a piece's thing given by its tile's mark, read as its id.
+     */
+    private fun changes(entry: JSONObject, allowed: Set<String>, byMark: Map<String, PageTile>?): Read {
         val values = mutableMapOf<String, Any?>()
         for (key in entry.keys()) {
-            if (key == TILE || key == HIDDEN || key == TilePieces.KEY || key == TilePieces.ICONS) continue
+            if (key == TILE || key == HIDDEN) continue
             if (key !in allowed) return Read.No(Refused("page_error_key", listOf(key, allowed.joinToString(", "))))
             val value = entry.get(key)
             values[key] = when {
+                key == TileParts.KEY -> when (value) {
+                    is String -> value
+                    is JSONArray -> JSONArray((0 until value.length()).map { i ->
+                        val part = value.optJSONObject(i) ?: return Read.No(Refused("page_error_value", listOf(key, value.opt(i))))
+                        val copy = JSONObject(part.toString())
+                        if (copy.has(TileParts.THING) && byMark != null) {
+                            val mark = copy.optString(TileParts.THING).trim().uppercase()
+                            val tile = byMark[mark] ?: return Read.No(Refused("page_error_tile_unknown", listOf(mark)))
+                            copy.put(TileParts.THING, tile.id)
+                        }
+                        copy
+                    })
+                    else -> return Read.No(Refused("page_error_value", listOf(key, value)))
+                }
                 key == ItemLayout.LINES -> (value as? Number)?.takeIf { it.toDouble() % 1.0 == 0.0 }?.toInt()
                     ?: return Read.No(Refused("page_error_value", listOf(key, value)))
                 value == JSONObject.NULL -> {
@@ -150,35 +166,10 @@ object PageArrangement {
         data class No(val refused: Refused) : ZoneRead
     }
 
-    /** The zone's own tile: its look, and its pieces, each a mark or `{"tile", "form", "gesture"?}`; a bare mark keeps the form and the gesture it had, its icon alone when it was not listed. */
-    private fun zoneTile(given: JSONObject, page: Page, byMark: Map<String, PageTile>): ZoneRead {
-        val look = when (val read = changes(given, ZONE_TILE_KEYS - TilePieces.KEY - TilePieces.ICONS)) {
-            is Read.No -> return ZoneRead.No(read.refused)
-            is Read.Yes -> read.values
+    /** The zone's own tile: its look and its parts, a piece's thing given by its tile's mark. */
+    private fun zoneTile(given: JSONObject, page: Page, byMark: Map<String, PageTile>): ZoneRead =
+        when (val read = changes(given, ZONE_TILE_KEYS, byMark)) {
+            is Read.No -> ZoneRead.No(read.refused)
+            is Read.Yes -> ZoneRead.Yes(ZoneTileChange(read.values))
         }
-        val before = page.zoneTile?.pieces.orEmpty().associateBy { it.id }
-        val pieces = if (!given.has(TilePieces.KEY)) null else {
-            val array = if (given.isNull(TilePieces.KEY)) JSONArray() else given.optJSONArray(TilePieces.KEY)
-                ?: return ZoneRead.No(Refused("page_error_value", listOf(TilePieces.KEY, given.get(TilePieces.KEY))))
-            val read = mutableListOf<TilePieces.Piece>()
-            for (i in 0 until array.length()) {
-                val entry = array.get(i)
-                val mark = (if (entry is JSONObject) entry.optString(TILE) else entry as? String).orEmpty().trim().uppercase()
-                val tile = byMark[mark] ?: return ZoneRead.No(Refused("page_error_tile_unknown", listOf(mark)))
-                if (read.any { it.id == tile.id }) return ZoneRead.No(Refused("page_error_tile_twice", listOf(mark)))
-                val was = before[tile.id] ?: TilePieces.Piece(tile.id, TilePieces.Form.ICON)
-                val given = entry as? JSONObject
-                (given?.keys()?.asSequence()?.firstOrNull { it !in PIECE_KEYS })?.let { return ZoneRead.No(Refused("page_error_value", listOf(TilePieces.KEY, it))) }
-                val form = if (given?.has(TilePieces.FORM) != true) was.form else TilePieces.Form.of(given.optString(TilePieces.FORM))
-                    ?: return ZoneRead.No(Refused("page_error_value", listOf(TilePieces.FORM, given.get(TilePieces.FORM))))
-                val gesture = given?.optString(TilePieces.GESTURE)?.takeIf { given.has(TilePieces.GESTURE) && !given.isNull(TilePieces.GESTURE) && it.isNotEmpty() }
-                // A form that stays keeps its gesture; one that changes receives it where it is checked (PieceCheck)
-                read += TilePieces.Piece(tile.id, form, gesture ?: was.gesture.takeIf { form == was.form })
-            }
-            read
-        }
-        val inIcons = if (!given.has(TilePieces.ICONS)) null else given.get(TilePieces.ICONS) as? Boolean
-            ?: return ZoneRead.No(Refused("page_error_value", listOf(TilePieces.ICONS, given.get(TilePieces.ICONS))))
-        return ZoneRead.Yes(ZoneTileChange(look, pieces, inIcons))
-    }
 }

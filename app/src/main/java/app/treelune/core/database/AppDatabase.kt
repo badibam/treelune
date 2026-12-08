@@ -118,7 +118,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 133
+        const val VERSION = 134
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2365,6 +2365,65 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * A tile's parts (TileParts) take the place of its forms: its size in width × height
+         * alone, and what it shows laid on its cells, a zone's pieces among them: see
+         * TilePartsAtV134. The history's copies follow.
+         */
+        private val MIGRATION_133_134 = object : ConnectionMigration(133, 134) {
+            override fun migrate(database: MigrationDatabase) {
+                val v = app.treelune.core.versioning.TilePartsAtV134
+                (v.THING_TABLES + "zones").forEach { table -> database.execSQL("ALTER TABLE $table ADD COLUMN tile_parts TEXT NOT NULL DEFAULT '[]'") }
+                val things = mutableMapOf<String, app.treelune.core.versioning.TilePartsAtV134.Thing>()
+                var rewritten = 0
+                database.query("SELECT id, tooltype, config_json FROM tool_instances").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0)
+                        things[id] = v.tool(cursor.getString(1))
+                        // A config that cannot be read stays as it was and is logged: reading it then fails with the reason
+                        try {
+                            v.toolConfig(cursor.getString(1), cursor.getString(2))?.let { database.execSQL("UPDATE tool_instances SET config_json = ? WHERE id = ?", arrayOf<Any?>(it, id)); rewritten++ }
+                        } catch (e: org.json.JSONException) {
+                            LogManager.database("MIGRATION 133->134: tool $id left as it was: ${e.message}", "ERROR", e)
+                        }
+                    }
+                }
+                database.query("SELECT id, definition_json FROM variables").use { cursor -> while (cursor.moveToNext()) things[cursor.getString(0)] = v.variable(cursor.getString(1)) }
+                database.query("SELECT id FROM routines").use { cursor -> while (cursor.moveToNext()) things[cursor.getString(0)] = v.ROUTINE }
+                database.query("SELECT id FROM tasks").use { cursor -> while (cursor.moveToNext()) things[cursor.getString(0)] = v.TASK }
+                database.query("SELECT id FROM readouts").use { cursor -> while (cursor.moveToNext()) things[cursor.getString(0)] = v.READOUT }
+                v.THING_TABLES.forEach { table ->
+                    database.query("SELECT id, tile_size FROM $table").use { cursor ->
+                        while (cursor.moveToNext()) {
+                            val id = cursor.getString(0)
+                            val former = cursor.getString(1)
+                            database.execSQL("UPDATE $table SET tile_size = ?, tile_parts = ? WHERE id = ?",
+                                arrayOf<Any?>(v.size(former), v.thingParts(former, things.getValue(id)).toString(), id))
+                            rewritten++
+                        }
+                    }
+                }
+                database.query("SELECT id, tile_size, tile_pieces, tile_pieces_icons FROM zones").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0)
+                        val former = cursor.getString(1)
+                        val parts = v.zoneParts(former, if (cursor.isNull(2)) null else cursor.getString(2), cursor.getInt(3) != 0) { things[it] ?: v.UNKNOWN }
+                        database.execSQL("UPDATE zones SET tile_size = ?, tile_parts = ? WHERE id = ?", arrayOf<Any?>(v.size(former), parts.toString(), id))
+                        rewritten++
+                    }
+                }
+                database.execSQL("ALTER TABLE zones DROP COLUMN tile_pieces")
+                database.execSQL("ALTER TABLE zones DROP COLUMN tile_pieces_icons")
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "tool_instances") { v.toolRow(it) }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "variables") { v.thingRow(it, v.variable(it.optString("definition_json", "{}"))) }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "routines") { v.thingRow(it, v.ROUTINE) }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "tasks") { v.thingRow(it, v.TASK) }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "readouts") { v.thingRow(it, v.READOUT) }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "zones") { v.zoneRow(it) { id -> things[id] ?: v.UNKNOWN } }
+                LogManager.database("MIGRATION 133->134: $rewritten tile(s) given their parts", "INFO")
+            }
+        }
+
         /** A Schema box folded only to fit becomes open, the app never folding one to fit: see SchemaFoldAtV133. */
         private val MIGRATION_132_133 = object : ConnectionMigration(132, 133) {
             override fun migrate(database: MigrationDatabase) {
@@ -2729,7 +2788,7 @@ abstract class AppDatabase : RoomDatabase() {
         private val MIGRATION_116_117 = object : ConnectionMigration(116, 117) {
             override fun migrate(database: MigrationDatabase) {
                 val v = app.treelune.core.versioning.TileSizesAtV117
-                val cases = app.treelune.core.look.TileSize.FORMER_MODES.entries.joinToString(" ") { (mode, size) -> "WHEN '$mode' THEN '$size'" }
+                val cases = app.treelune.core.versioning.TileSizesAtV117.MODES.entries.joinToString(" ") { (mode, size) -> "WHEN '$mode' THEN '$size'" }
                 v.TABLES.forEach { table ->
                     database.execSQL("ALTER TABLE $table RENAME COLUMN ${v.FORMER} TO ${v.KEY}")
                     database.execSQL("UPDATE $table SET ${v.KEY} = CASE ${v.KEY} $cases ELSE ${v.KEY} END")
@@ -4012,7 +4071,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_129_130,
                     MIGRATION_130_131,
                     MIGRATION_131_132,
-                    MIGRATION_132_133
+                    MIGRATION_132_133,
+                    MIGRATION_133_134
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the

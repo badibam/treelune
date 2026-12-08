@@ -24,7 +24,7 @@ class ZonePositionsTest {
 
     @Test
     fun eachModeOfAZone_takesItsCells() {
-        assertEquals(Grid.Size(1, 1), ZonePositions.size(zone("a", null, 0, "icon")))
+        assertEquals(Grid.Size(1, 1), ZonePositions.size(zone("a", null, 0, "1x1")))
         assertEquals(Grid.Size(2, 2), ZonePositions.size(zone("a", null, 0, "2x2")))
     }
 }

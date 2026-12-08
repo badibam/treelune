@@ -227,6 +227,8 @@ object ListToolType : ToolTypeContract {
 
     override val tileSecond = app.treelune.core.tools.IconSecond.GESTURE
 
+    override val tileValue = true
+
     override fun gestures(config: JSONObject, context: Context) = listOf(app.treelune.core.gestures.Gestures.add(context))
 
     override fun holdsGesture(config: JSONObject, name: String) = name == app.treelune.core.gestures.Gestures.ADD
