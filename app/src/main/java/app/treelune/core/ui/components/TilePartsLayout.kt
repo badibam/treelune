@@ -40,7 +40,7 @@ val LocalZonePiece = androidx.compose.runtime.staticCompositionLocalOf { false }
  * parts keep the smallest space between them, so that their texts never touch.
  *
  * On a zone's tile ([ruled]), the bands stand between the tile's seen edges
- * (ThemeContract.zoneTileInsets), and each part is boxed (TileBands.rules): a rule across the
+ * (ThemeContract.zoneTileInsets), and each piece is boxed (TileBands.rules), its title standing free: a rule across the
  * columns of the boxes above and under it (UI.TileRule), a rule between columns (UI.TileColumnRule)
  * after each box short of the tile's side; what no part takes stays open.
  *
@@ -62,7 +62,8 @@ fun TilePartsLayout(width: Int, rows: Int?, parts: List<TileParts.Part>, ruled: 
     val end = with(density) { insets.calculateEndPadding(ltr).roundToPx() }
     val sideGap = if (ruled) 0 else with(density) { UI.Space.XS.roundToPx() }
     val count = rows ?: (parts.maxOfOrNull { it.y + it.height } ?: 1)
-    val boxes = parts.map { TileBands.Box(it.x, it.width, it.y, it.y + it.height - 1) }
+    // The boxes the rules go around: a zone's pieces; its title stands free, without a frame
+    val boxes = parts.filter { it.kind != TileParts.Kind.TITLE }.map { TileBands.Box(it.x, it.width, it.y, it.y + it.height - 1) }
     val (ruledAcross, upright) = remember(boxes, width, count, ruled) {
         if (ruled) TileBands.rules(boxes, width, count) else emptyList<TileBands.Across>() to emptyList()
     }
