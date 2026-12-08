@@ -677,7 +677,7 @@ private fun NodeForm(
                 editor is SettingPageEditor -> UI.Card(type = CardType.DEFAULT) {
                     val pages = requireNotNull(LocalPages.current) { "A setting's page is opened from a SettingsForm" }
                     PageLine(
-                        title = { UI.Text(editor.label, TextType.SUBTITLE) },
+                        title = { UI.Text(editor.label, TextType.LABEL) },
                         summary = { editor.Summary(stored) },
                         nodes = emptyList(),
                         config = JSONObject(),
