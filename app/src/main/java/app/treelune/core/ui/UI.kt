@@ -824,8 +824,9 @@ object UI {
     /**
      * [text] on one line at the largest of the theme's text sizes, [cap] the largest allowed,
      * that holds in the room it is given, width and height; when none does, on two lines centred,
-     * at the largest that holds them without cutting a word; the smallest on one line, cut by « … »,
-     * when neither does. The steps are the theme's own (a pixel theme's whole pixels among them),
+     * at the largest that holds them without cutting a word; the smallest on as many lines as the
+     * room holds, centred, the last cut by « … », when neither does (a value that explains why it
+     * has none: its reason is read whole where there is room). The steps are the theme's own (a pixel theme's whole pixels among them),
      * measured here: a value on a tile (a variable's) is as large as its place lets it be, never
      * larger than [cap]. Its label, beside it, stays small.
      */
@@ -852,7 +853,8 @@ object UI {
                 }?.first
                 if (twoLines != null) subcompose("shown") { Text(text, twoLines, maxLines = 2, textAlign = TextAlign.Center) }.first()
                     .measure(constraints.copy(minWidth = 0, minHeight = 0))
-                else subcompose("shown") { Text(text, measured.last().first, maxLines = 1) }.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+                else subcompose("shown") { Text(text, measured.last().first, maxLines = Int.MAX_VALUE, textAlign = TextAlign.Center) }.first()
+                    .measure(constraints.copy(minWidth = 0, minHeight = 0))
             }
             layout(shown.width, shown.height) { shown.place(0, 0) }
         }
