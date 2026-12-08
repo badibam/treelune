@@ -45,7 +45,7 @@ object PathToolType : ToolTypeContract {
 
     override fun getDefaultTileSize(): app.treelune.core.look.TileSize = app.treelune.core.look.TileSize.of(4, 4)
     /** Its run's name and status, where they cost its drawing no room. */
-    override val tileSummary get() = app.treelune.core.tools.TileSummary.BESIDE
+    override val tileSummary get() = app.treelune.core.tools.TileSummary.BODY_FIRST
 
     override fun getItemSpec(): app.treelune.core.look.ItemSpec? = null
     override fun getDefaultShowFieldLabels(): Boolean = true

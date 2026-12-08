@@ -297,7 +297,7 @@ class PartImport(private val context: Context) {
                         listOf("label", "description", "group", "icon_name", "icon_color", "texture", "tile_size").forEach { key ->
                             element.optString(key).takeIf { it.isNotEmpty() }?.let { put(key, it) }
                         }
-                        put(app.treelune.core.look.TileParts.KEY, JSONArray(element.getString(app.treelune.core.look.TileParts.KEY)))
+                        put(app.treelune.core.look.TileShow.KEY, JSONObject(element.getString(app.treelune.core.look.TileShow.KEY)))
                     }
                     .put("definition", given(JSONObject(element.getString("definition_json")), names)))
                 if (zone in existing) written.inExisting += "variables.delete" to JSONObject().put("variable_id", element.getString("id"))

@@ -62,8 +62,12 @@ interface ToolTile {
     fun Value(): String? = null
 }
 
-/** Where a tool's tile has its summary: in every size that has room for it, only beside its header, where it costs the body none (4 wide), or nowhere. */
-enum class TileSummary { ALWAYS, BESIDE, NONE }
+/**
+ * A tool's summary on its tile (docs/design/tile-settings.md): kept before its body where a row is
+ * left for one of them only ([SUMMARY_FIRST]), its body kept then ([BODY_FIRST]: a drawing that
+ * says more than a line), or none.
+ */
+enum class TileSummary { SUMMARY_FIRST, BODY_FIRST, NONE }
 
 /**
  * What a pair's second cell is (TileParts.Kind.PAIR): nothing, the pair not offered; a gesture (ToolTypeContract.gestures), which does something else than opening;

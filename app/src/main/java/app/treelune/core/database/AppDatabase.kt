@@ -118,7 +118,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 135
+        const val VERSION = 136
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2366,6 +2366,55 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /**
+         * A thing's tile is set by four choices the app lays (`tile_show`), no longer laid by hand;
+         * a zone's keeps its blocks, its header become its icon and its name, each thing's parts one
+         * piece: see TileShowAtV136. The history's copies follow.
+         */
+        private val MIGRATION_135_136 = object : ConnectionMigration(135, 136) {
+            override fun migrate(database: MigrationDatabase) {
+                val v = app.treelune.core.versioning.TileShowAtV136
+                val values = mutableSetOf<String>()
+                var rewritten = 0
+                database.query("SELECT id, tooltype, config_json FROM tool_instances").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0)
+                        if (v.valueSecond("tool_instances", cursor.getString(1))) values += id
+                        // A config that cannot be read stays as it was and is logged: reading it then fails with the reason
+                        try {
+                            v.toolConfig(cursor.getString(1), cursor.getString(2))?.let { database.execSQL("UPDATE tool_instances SET config_json = ? WHERE id = ?", arrayOf<Any?>(it, id)); rewritten++ }
+                        } catch (e: org.json.JSONException) {
+                            LogManager.database("MIGRATION 135->136: tool $id left as it was: ${e.message}", "ERROR", e)
+                        }
+                    }
+                }
+                v.THING_TABLES.forEach { table ->
+                    database.execSQL("ALTER TABLE $table RENAME COLUMN tile_parts TO tile_show")
+                    database.query("SELECT id, tile_size, tile_show FROM $table").use { cursor ->
+                        while (cursor.moveToNext()) {
+                            val id = cursor.getString(0)
+                            if (v.valueSecond(table)) values += id
+                            val (size, show) = v.thing(cursor.getString(1), cursor.getString(2), v.valueSecond(table))
+                            database.execSQL("UPDATE $table SET tile_size = ?, tile_show = ? WHERE id = ?", arrayOf<Any?>(size, show.toString(), id))
+                            rewritten++
+                        }
+                    }
+                }
+                database.query("SELECT id, tile_size, tile_parts FROM zones").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0)
+                        val parts = v.zone(cursor.getString(1), cursor.getString(2)) { it in values }
+                        database.execSQL("UPDATE zones SET tile_parts = ? WHERE id = ?", arrayOf<Any?>(parts.toString(), id))
+                        rewritten++
+                    }
+                }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "tool_instances") { v.toolRow(it) }
+                v.THING_TABLES.forEach { table -> app.treelune.core.versioning.HistoryCopies.rewrite(database, table) { v.thingRow(it, table) } }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "zones") { v.zoneRow(it) { id -> id in values } }
+                LogManager.database("MIGRATION 135->136: $rewritten tile(s) set by their choices", "INFO")
+            }
+        }
+
+        /**
          * The time of day a formula places in a day is placed in the day of an instant it is
          * given: `today_at(t)` becomes `day_at(t, now())` in a variable's values: see DayAtAtV135.
          * The history's copies follow.
@@ -4098,7 +4147,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_131_132,
                     MIGRATION_132_133,
                     MIGRATION_133_134,
-                    MIGRATION_134_135
+                    MIGRATION_134_135,
+                    MIGRATION_135_136
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the

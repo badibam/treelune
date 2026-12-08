@@ -25,7 +25,7 @@ object ZoneSettings {
         "users", "leaf", "book-open", "utensils", "plane", "music", "palette", "folder"
     )
 
-    /** A zone's look (Looks): its icon optional, its tile on the home screen 4×1 until a size is chosen, its parts its own and its things' (TileParts). */
+    /** A zone's look (Looks): its icon optional, its tile on the home screen 4×1 until a size is chosen, its blocks its own and its things' pieces (TileParts). */
     val LOOK = app.treelune.core.look.LookSpec(
         nameKey = "name",
         nameLabel = "label_zone_name",
@@ -33,7 +33,8 @@ object ZoneSettings {
         defaultSize = app.treelune.core.look.TileSize.of(4, 1),
         defaultIcon = null,
         suggestedIcons = SUGGESTED_ICONS,
-        offer = app.treelune.core.look.TileOffer.ZONE,
+        // Its tile is laid by hand: no choices to offer
+        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.NONE, body = false, second = false, gesture = false, value = false),
         zone = true
     )
 

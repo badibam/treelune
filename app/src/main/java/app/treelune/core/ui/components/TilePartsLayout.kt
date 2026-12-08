@@ -18,11 +18,14 @@ import app.treelune.core.look.TileParts
 import app.treelune.core.themes.CurrentTheme
 import app.treelune.core.ui.UI
 
+/** A piece's block, [width] × [height] cells, and the parts its choices lay in it (TileShow.lay). */
+data class InnerParts(val width: Int, val height: Int, val parts: List<TileParts.Part>)
+
 /**
- * The part a thing's tile draws alone, where it stands as a piece of a zone's tile (UI.LookCard):
- * only that part, filling the box it is given, without the tile's frame; null elsewhere.
+ * The parts a thing's tile draws in the block it is given, where it stands as a piece of a zone's
+ * tile (UI.LookCard), without the tile's frame; null elsewhere.
  */
-val LocalInnerPart = androidx.compose.runtime.staticCompositionLocalOf<TileParts.Part?> { null }
+val LocalInnerParts = androidx.compose.runtime.staticCompositionLocalOf<InnerParts?> { null }
 
 /** Whether what is drawn here is a piece of a zone's tile: its icon is then the small one (UI.TileIcon), the zone's standing out. */
 val LocalZonePiece = androidx.compose.runtime.staticCompositionLocalOf { false }

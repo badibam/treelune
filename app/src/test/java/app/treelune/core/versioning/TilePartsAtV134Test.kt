@@ -18,7 +18,12 @@ import org.junit.Test
 class TilePartsAtV134Test {
 
     private val v = TilePartsAtV134
-    private fun parts(array: JSONArray) = TileParts.read(array.toString())
+    /** The v134 parts as they were stored, read here: the app no longer reads a thing's parts, nor a zone's of that form. */
+    private fun parts(array: JSONArray) = (0 until array.length()).map { array.getJSONObject(it) }.map { o ->
+        Part(Kind.of(o.getString("part"))!!, o.getInt("x"), o.getInt("y"), o.getInt("width"), o.getInt("height"), o.optBoolean("grows", false),
+            o.optString("below").takeIf { it.isNotEmpty() }?.let { b -> TileParts.Below.entries.first { it.key == b } } ?: TileParts.Below.NONE,
+            o.optString("gesture").takeIf { it.isNotEmpty() }, o.optString("value").takeIf { it.isNotEmpty() }, thing = o.optString("thing").takeIf { it.isNotEmpty() })
+    }
     private fun p(kind: Kind, x: Int, y: Int, w: Int, h: Int, grows: Boolean = false, below: TileParts.Below = TileParts.Below.NONE, gesture: String? = null, thing: String? = null) =
         Part(kind, x, y, w, h, grows, below, gesture, thing = thing)
 
@@ -92,10 +97,10 @@ class TilePartsAtV134Test {
         val config = JSONObject(data.getJSONArray("tool_instances").getJSONObject(0).getString("config_json"))
         assertEquals("1x1", config.getString("tile_size"))
         assertEquals(listOf(p(Kind.ICON, 0, 0, 1, 1)), parts(config.getJSONArray("tile_parts")))
-        assertEquals(listOf(p(Kind.PAIR, 0, 0, 2, 1)), TileParts.read(data.getJSONArray("variables").getJSONObject(0).getString("tile_parts")))
+        assertEquals(listOf(p(Kind.PAIR, 0, 0, 2, 1)), parts(JSONArray(data.getJSONArray("variables").getJSONObject(0).getString("tile_parts"))))
         val zone = data.getJSONArray("zones").getJSONObject(0)
         assertEquals("1x2", zone.getString("tile_size"))
-        assertEquals(listOf(p(Kind.ICON, 0, 0, 1, 1), p(Kind.ICON, 0, 1, 1, 1, below = TileParts.Below.VALUE, thing = "v")), TileParts.read(zone.getString("tile_parts")))
+        assertEquals(listOf(p(Kind.ICON, 0, 0, 1, 1), p(Kind.ICON, 0, 1, 1, 1, below = TileParts.Below.VALUE, thing = "v")), parts(JSONArray(zone.getString("tile_parts"))))
         assertFalse(zone.has("tile_pieces") || zone.has("tile_pieces_icons"))
     }
 }

@@ -85,7 +85,7 @@ object RoutineSettings {
         defaultIcon = DEFAULT_ICON,
         suggestedIcons = SUGGESTED_ICONS,
         // Its state for summary, its buttons and its last runs for body, its start or its conversation for gesture
-        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.ALWAYS, body = true, second = true, gesture = true, value = false)
+        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.SUMMARY_FIRST, body = true, second = true, gesture = true, value = false)
     )
 
     /** The provider its runs call first (AIProviderConfigEntity.id); absent for the settings' first choice. */
@@ -212,7 +212,7 @@ object RoutineSettings {
         entity.iconColor?.let { put(app.treelune.core.themes.IconColor.KEY, it) }
         entity.texture?.let { put(app.treelune.core.themes.Texture.KEY, it) }
         put(app.treelune.core.look.Looks.TILE_SIZE, entity.tileSize)
-        put(app.treelune.core.look.TileParts.KEY, org.json.JSONArray(entity.tileParts))
+        put(app.treelune.core.look.TileShow.KEY, org.json.JSONObject(entity.tileShow))
         entity.providerId?.let { put(PROVIDER_ID, it) }
         entity.fallbackProviderId?.let { put(FALLBACK_PROVIDER_ID, it) }
         entity.identityId?.let { put(IDENTITY_ID, it) }

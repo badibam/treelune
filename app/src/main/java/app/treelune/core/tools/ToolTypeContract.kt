@@ -177,12 +177,12 @@ interface ToolTypeContract {
         throw IllegalStateException("${this::class.simpleName}: the gesture '$name' opens something, it plays on a screen only")
 
     /**
-     * Whether its tile has a summary part (ToolTile.Summary), and where the presets lay it
-     * (TileLayouts.Preset.TEXT): beside its header 4 wide and under it narrower, beside it alone
-     * (BESIDE, its body taking the rows of a narrow tile), or none (NONE, a tool whose body says
-     * it all, a schema), its header then across its first row.
+     * Whether its tile has a summary (ToolTile.Summary), and which of its summary and its body its
+     * tile keeps where a row is left for one only (TileShow.lay): its summary (SUMMARY_FIRST), its
+     * body (BODY_FIRST, a drawing that says more than a line: a chart, a path), or no summary at
+     * all (NONE, a tool whose body says it all, a schema).
      */
-    val tileSummary: TileSummary get() = TileSummary.ALWAYS
+    val tileSummary: TileSummary get() = TileSummary.SUMMARY_FIRST
 
     /**
      * The tile of [tool] (ToolTile): what each of its parts shows, laid by UI.ToolCard as its

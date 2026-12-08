@@ -9,10 +9,10 @@ Une chose : un outil, une variable, un repère, une routine ou une Tâche, sur l
 Un seul réglage, sans grille ni mode :
 - **la taille** : la largeur, pleine (4), demie (2) ou quart (1), puis la hauteur, de 1 à 10, ou « à la hauteur du contenu » à pleine largeur ; à la largeur quart, 1 ou 2 seulement ;
 - **« Icône »** : aucune, l'icône seule, l'icône avec son nom dessous, l'icône avec sa valeur dessous (pour une chose qui a une valeur courte) ;
-- **« Avec l'icône »** : rien, son nom, sa valeur, son bouton (pour une chose qui a un geste) ; « À côté » ou « Dessous » ; sans icône, rien ou son nom seulement, posé en haut ;
+- **« Avec l'icône »** : rien, son nom, sa valeur (pour une chose qui a une valeur courte), sa seconde case — « Son bouton » pour une chose qui a un geste, « Son état » pour un outil dont la seconde case est un état qui n'est pas sa valeur courte — ; « À côté » ou « Dessous » ; sans icône, rien ou son nom seulement, posé en haut (« En haut ») ;
 - **« Contenu »** : rien, le résumé, le corps, le résumé et le corps, selon ce que la chose a.
 
-Le nom ou la valeur avec l'icône se colle à elle en une bande, le texte prenant toute la place à sa droite (ou dessous) ; le bouton reste une case à part. Ce qui est dessous l'icône (« Icône ») ne s'ajoute pas à une bande : il n'est dessiné que quand l'icône est seule ou avec son bouton.
+Le nom ou la valeur avec l'icône se colle à elle en une bande, le texte prenant toute la place à sa droite (ou dessous) ; le bouton reste une case à part. Ce qui est dessous l'icône (« Icône ») n'est dessiné que quand rien ne l'accompagne.
 
 À la largeur quart, le réglage est ignoré : 1×1 montre l'icône seule, 1×2 l'icône et son bouton (sa valeur pour une chose sans geste) l'un sous l'autre, l'icône seule pour une chose qui n'a ni l'un ni l'autre.
 
@@ -36,7 +36,7 @@ Sa grille reste. Elle porte :
 L'enregistrement refuse une tuile sans icône ni nom, en le disant ; l'éditeur laisse tout faire en attendant.
 
 L'éditeur :
-- un cadre « Ce que montre la tuile » : une ligne par bloc, ceux de la zone puis les pièces, chacune son nom et l'essentiel de son réglage ; un toucher la déplie sur place pour la régler, un autre la replie ; en bas, « Ajouter une pièce », qui demande la chose et pose aussitôt sa pièce (l'icône seule, 1×1, à la première place libre), sans fenêtre de confirmation ;
+- un cadre « Ce que montre la tuile » : une ligne par bloc, ceux de la zone puis les pièces, chacune son nom et ses cases ; un toucher la déplie sur place pour la régler (« Le montrer » et ses cases pour un bloc de la zone ; ses cases, son réglage et la corbeille pour une pièce), un autre la replie ; en bas, « Ajouter une pièce », qui demande la chose et pose aussitôt sa pièce (l'icône seule, 1×1, à la première place libre), sans fenêtre de confirmation ;
 - puis la grille, le vrai fond de la tuile de zone (celui de l'accueil) derrière les cases de la tuile, la réserve autour en grille nue, une ligne dessous « Hors de la tuile : pas montré » ; un toucher choisit un bloc, les flèches le déplacent ;
 - les flèches suivent la règle d'« Organiser » (`Grid.move`) : verticalement, un bloc passe par-dessus les autres et des rangées s'ouvrent pour lui ; horizontalement, il saute à la prochaine colonne libre de sa rangée. Les rangées vides ne se referment pas ; une rangée ouverte peut pousser des blocs hors de la tuile, où ils se voient. Pas d'échange de blocs.
 
@@ -58,7 +58,7 @@ Trois niveaux, un seul style chacun dans toute l'app :
 - Une zone : `tile_parts` reste, une liste de blocs `{"part", "x", "y", "width", "height"}`, `part` parmi `icon`, `name`, `description`, `piece` ; une pièce porte aussi `thing` et `show`, son réglage, de la forme de `tile_show`.
 - `tile_size` garde sa liste ; une chose n'en prend que 1×1, 1×2, 2×1 … 2×10, 4×1 … 4×10, `4xcontent`.
 
-Les défauts : une chose neuve, sa taille d'aujourd'hui, l'icône seule, son nom à côté, le résumé et le corps ; une zone neuve, 4×1, son icône sur la première case et son nom sur les autres ; une pièce ajoutée, l'icône seule, 1×1.
+Les défauts : une chose neuve, sa taille d'aujourd'hui, l'icône seule, son nom à côté, le résumé et le corps, ceux qu'elle a (un repère, sans corps, son résumé seul) ; une zone neuve, 4×1, son icône sur la première case et son nom sur les autres ; une pièce ajoutée, l'icône seule, 1×1.
 
 ## La migration 136
 

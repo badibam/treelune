@@ -59,22 +59,9 @@
       "icon_color": "RED",
       "tile_size": "4x1",
       "tile_parts": [
-        {
-          "part": "header",
-          "x": 0,
-          "y": 0,
-          "width": 2,
-          "height": 1
-        },
-        {
-          "part": "icon",
-          "x": 2,
-          "y": 0,
-          "width": 1,
-          "height": 1,
-          "below": "value",
-          "thing": "demo-readout-water"
-        }
+        {"part": "icon", "x": 0, "y": 0, "width": 1, "height": 1},
+        {"part": "name", "x": 1, "y": 0, "width": 2, "height": 1},
+        {"part": "piece", "x": 3, "y": 0, "width": 1, "height": 1, "thing": "demo-readout-water", "show": {"icon": "value_under", "with": "none", "content": "none"}}
       ],
       "group": "@zone_group",
       "tool_groups": [

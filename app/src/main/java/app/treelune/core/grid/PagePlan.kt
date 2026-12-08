@@ -3,6 +3,7 @@ package app.treelune.core.grid
 import app.treelune.core.look.TileForm
 import app.treelune.core.look.TileLayouts
 import app.treelune.core.look.TileParts
+import app.treelune.core.look.TileShow
 import app.treelune.core.look.TileSize
 import java.security.MessageDigest
 
@@ -19,8 +20,10 @@ data class PageTile(
     val row: Int,
     val itemWidth: String? = null,
     val itemLines: Int? = null,
-    /** The parts its tile shows (TileParts) */
+    /** The parts its tile shows (TileParts): a zone's blocks, a thing's laid from its choices */
     val parts: List<TileParts.Part> = emptyList(),
+    /** A thing's choices (TileShow), null for a zone */
+    val show: TileShow.Show? = null,
     /** Hidden from the page: in its section's hidden part, its place counted there */
     val hidden: Boolean = false
 ) {
@@ -99,23 +102,21 @@ object PagePlan {
     private fun line(tile: PageTile, page: Page): String = buildString {
         append("${mark(tile.id, tile.inIcons, page)} ${tile.kind} «${tile.name}» ${tile.size.stored} ${tile.iconName ?: "-"} ${tile.iconColor ?: "-"} ${tile.texture ?: "-"}")
         if (tile.parts.any { it.kind == TileParts.Kind.BODY } && tile.itemWidth != null) append(" item_width=${tile.itemWidth} item_lines=${tile.itemLines}")
-        append(" tile_parts=${parts(tile.parts, page)}")
+        if (tile.show != null) append(" tile_show=${TileShow.short(tile.show)}") else append(" tile_parts=${parts(tile.parts, page)}")
         if (tile.hidden) append(" hidden")
     }
 
     /**
-     * [parts] in short, one after the other: its kind, its column and row, its cells, its
-     * options; a piece led by its thing's mark (« T3:pair@1,0 2x1 gesture=add »), one whose thing
-     * is no longer in the zone by « - ».
+     * A zone's blocks in short, one after the other: its kind, its column and row, its cells; a
+     * piece led by its thing's mark and followed by its choices in parentheses
+     * (« T3:piece@1,0 2x1 (icon=alone with=action beside content=none) »), one whose thing is no
+     * longer in the zone by « - ».
      */
     private fun parts(parts: List<TileParts.Part>, page: Page): String = if (parts.isEmpty()) "[]" else parts.joinToString("; ") { part ->
         buildString {
             part.thing?.let { append(page.refs[it] ?: "-"); append(":") }
             append("${part.kind.key}@${part.x},${part.y} ${part.width}x${part.height}")
-            if (part.grows) append(" grows")
-            if (part.below != TileParts.Below.NONE) append(" below=${part.below.key}")
-            part.gesture?.let { append(" gesture=$it") }
-            part.value?.let { append(" value=$it") }
+            part.show?.let { append(" (${TileShow.short(it)})") }
         }
     }
 

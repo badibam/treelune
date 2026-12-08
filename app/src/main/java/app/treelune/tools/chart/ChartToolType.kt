@@ -45,6 +45,9 @@ object ChartToolType : ToolTypeContract {
     override fun getFamily() = app.treelune.core.tools.ToolFamily.USE
 
     override fun getDefaultTileSize(): app.treelune.core.look.TileSize = app.treelune.core.look.TileSize.of(4, 1)
+
+    /** Its body, the chart drawn, says more than its summary's line: kept where a row is left for one only. */
+    override val tileSummary get() = app.treelune.core.tools.TileSummary.BODY_FIRST
     override fun getItemSpec(): app.treelune.core.look.ItemSpec? = null
     override fun getDefaultShowFieldLabels(): Boolean = true
     override fun getDefaultIconName(): String = "chart-line"

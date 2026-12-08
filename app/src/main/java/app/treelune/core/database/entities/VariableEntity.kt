@@ -45,8 +45,8 @@ data class VariableEntity(
     @ColumnInfo(name = "icon_color") val iconColor: String?,
     @ColumnInfo(name = "texture") val texture: String?,
     @ColumnInfo(name = "tile_size") val tileSize: String,
-    /** The parts its tile shows (TileParts), a JSON array */
-    @ColumnInfo(name = "tile_parts") val tileParts: String,
+    /** What its tile shows (TileShow), a JSON object */
+    @ColumnInfo(name = "tile_show") val tileShow: String,
     @ColumnInfo(name = "grid_x") val gridX: Int,
     @ColumnInfo(name = "grid_y") val gridY: Int,
     @ColumnInfo(name = "definition_json") val definitionJson: String,

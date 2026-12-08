@@ -918,10 +918,10 @@ object UI {
     private const val ACTION_MARK_SCALE = 0.45f
 
     /**
-     * A zone's tile on the home screen (LookCard, in the theme's zone frame): its own parts — its
-     * icon, its header, its name — and its pieces, parts of its things ([things], by id), each
-     * drawn by its thing's tile alone (LocalInnerPart), a piece whose thing is no longer in the
-     * zone left out. Something waiting or running in one of its things (LocalWaiting,
+     * A zone's tile on the home screen (LookCard, in the theme's zone frame): its own blocks — its
+     * icon, its name, its description — and its pieces, one per thing ([things], by id), each
+     * drawn by its thing's tile with the parts its choices lay in the piece's block
+     * (LocalInnerParts), a piece whose thing is no longer in the zone left out. Something waiting or running in one of its things (LocalWaiting,
      * LocalRunning) is marked on its icon. A long touch anywhere opens the zone's config, a
      * piece's included.
      */
@@ -951,13 +951,14 @@ object UI {
             frame = LookFrame.ZONE,
             piece = { part ->
                 things[part.thing]?.let { tile ->
+                    val show = part.show ?: app.treelune.core.look.TileShow.PIECE
+                    val laid = remember(show, part.width, part.height, tile.id) {
+                        app.treelune.core.look.TileShow.lay(show, part.width, part.height, tile.offer, piece = true)
+                    }
                     androidx.compose.runtime.CompositionLocalProvider(
-                        app.treelune.core.ui.components.LocalInnerPart provides part,
+                        app.treelune.core.ui.components.LocalInnerParts provides app.treelune.core.ui.components.InnerParts(part.width, part.height, laid),
                         app.treelune.core.ui.components.LocalZonePiece provides true,
-                        app.treelune.core.ui.components.LocalPieceLongClick provides onLongClick,
-                        app.treelune.core.ui.components.LocalTileNamed provides look.shownParts.any { other ->
-                            other.thing == part.thing && (other.kind == app.treelune.core.look.TileParts.Kind.HEADER || other.kind == app.treelune.core.look.TileParts.Kind.NAME)
-                        }
+                        app.treelune.core.ui.components.LocalPieceLongClick provides onLongClick
                     ) { app.treelune.core.ui.components.PieceContent(tile, zone.id) }
                 }
             }
@@ -1071,25 +1072,26 @@ object UI {
 
     /**
      * A tile drawn from its look (Looks), a zone's, a tool's, a variable's, a routine's, a Task's
-     * or a readout's: its parts laid by hand on the cells of its frame (TileParts,
-     * docs/design/tile-display.md), each drawn here from what its owner gives, those outside its
-     * frame not shown. In one column, its parts as one column lays them (TileLayouts.oneColumn).
-     * [frame] picks the theme's frame.
+     * or a readout's: its parts on the cells of its frame — a thing's laid from its choices
+     * (TileShow), a zone's laid by hand (TileParts) —, each drawn here from what its owner gives,
+     * those outside its frame not shown. In one column, its parts as one column lays them
+     * (TileLayouts.oneColumn). [frame] picks the theme's frame.
      *
      * - The icon, centred, its marks on it ([waiting], [running]), or its name small in its place
-     *   without one; under it its name or its [value]; with a gesture, it plays it when touched
-     *   and bears its mark, a long touch still opening the config.
-     * - The pair: the icon and its second cell, [second] — a state, what waits counted, its icon
-     *   then losing its mark ([secondWaits]) — or its gesture, drawn in its colour (UI.GestureButton).
-     * - The header, its icon and its name with [subtitle] under it, stacked two rows high or more;
-     *   the name alone.
+     *   without one; under it its name or its [value].
+     * - The pair: the icon and its second cell, side by side or stacked, [second] — a state, what
+     *   waits counted, its icon then losing its mark ([secondWaits]) — or its gesture's button,
+     *   drawn in its colour (UI.GestureButton).
+     * - The header, its icon and its name with [subtitle] under it, or its icon and its [value];
+     *   side by side, or stacked. The name alone.
      * - The summary: [summary] where the tile shows a body, [glance] where it does not, what its
      *   body shows where its owner has no summary now (a variable of several values).
      * - The body, in the room of its cells, as tall as its content where it grows.
+     * - A zone's description, and its pieces, drawn by [piece].
      *
-     * A zone's pieces, parts of its things, are drawn by [piece]. Drawn as a piece of another tile
-     * (LocalInnerPart), only that part shows, filling its box, without a frame: a touch still
-     * answers on the whole of it, a long touch the zone's (LocalPieceLongClick).
+     * Drawn as a piece of a zone's tile (LocalInnerParts), its parts are those its piece's choices
+     * lay in the piece's block, without a frame: a touch still answers on the whole of it, a long
+     * touch the zone's (LocalPieceLongClick).
      *
      * [gesture] gives what a gesture does (docs/BRICKS.md, « Gesture »), by the name the part
      * holds, null for the owner's first; asked only where it shows, so that a window it opens is
@@ -1115,16 +1117,15 @@ object UI {
         gesture: (@Composable (name: String?) -> app.treelune.core.gestures.GesturePlay?)? = null,
         piece: (@Composable (app.treelune.core.look.TileParts.Part) -> Unit)? = null
     ) {
-        val inner = app.treelune.core.ui.components.LocalInnerPart.current
+        val inner = app.treelune.core.ui.components.LocalInnerParts.current
         val longClick = if (inner != null) app.treelune.core.ui.components.LocalPieceLongClick.current ?: onLongClick else onLongClick
         val color = IconColor.of(look.iconColor)
         val texture = ItemTexture.of(look.texture, look.iconName, color)
-        val shown = look.shownParts
+        val shown = inner?.parts ?: look.shownParts
         // Its summary is the full one beside a body, its glance where it shows none
         val withBody = shown.any { it.kind == app.treelune.core.look.TileParts.Kind.BODY }
-        // A readout without its name in sight says its whole sentence (ReadoutSentence): as a piece, its zone's tile says whether it shows its name
-        val named = if (inner != null) app.treelune.core.ui.components.LocalTileNamed.current
-            else shown.any { it.kind == app.treelune.core.look.TileParts.Kind.HEADER || it.kind == app.treelune.core.look.TileParts.Kind.NAME }
+        // A readout without its name in sight says its whole sentence (ReadoutSentence)
+        val named = shown.any { it.kind == app.treelune.core.look.TileParts.Kind.NAME || it.kind == app.treelune.core.look.TileParts.Kind.HEADER && it.below != app.treelune.core.look.TileParts.Below.VALUE || it.kind == app.treelune.core.look.TileParts.Kind.ICON && it.below == app.treelune.core.look.TileParts.Below.NAME }
         val oneColumn = CurrentTheme.oneColumn
 
         /** Its icon, centered where it stands, marked as [marked] says, and with its gesture's mark when it acts. */
@@ -1147,23 +1148,14 @@ object UI {
         @Composable
         fun PartContent(part: app.treelune.core.look.TileParts.Part, laidWidth: Int) {
             when (part.kind) {
-                app.treelune.core.look.TileParts.Kind.ICON -> {
-                    val play = if (gesture != null && part.gesture != null) gesture(part.gesture) else null
-                    val acts = part.gesture != null
-                    @Composable
-                    fun Icon() = if (!acts) OwnIcon(waiting) else Box(modifier = Modifier.fillMaxSize()
-                        .combinedClickable(onClick = { play?.takeIf { it.enabled }?.onTouch?.invoke() }, onLongClick = longClick)) {
-                        OwnIcon(waiting, play?.action)
-                    }
-                    when (part.below) {
-                        app.treelune.core.look.TileParts.Below.NONE -> Icon()
-                        // Under the icon, given the larger share: its name, or its value
-                        else -> Column(modifier = Modifier.fillMaxSize()) {
-                            Box(modifier = Modifier.weight(2f).fillMaxWidth(), contentAlignment = Alignment.Center) { Icon() }
-                            Box(modifier = Modifier.weight(3f).fillMaxWidth().padding(horizontal = Space.XS), contentAlignment = Alignment.Center) {
-                                if (part.below == app.treelune.core.look.TileParts.Below.NAME) Text(look.name, TextType.CAPTION, maxLines = 1, fillMaxWidth = true, textAlign = TextAlign.Center)
-                                else value?.invoke(part.value)
-                            }
+                app.treelune.core.look.TileParts.Kind.ICON -> when (part.below) {
+                    app.treelune.core.look.TileParts.Below.NONE -> OwnIcon(waiting)
+                    // Under the icon, given the larger share: its name, or its value
+                    else -> Column(modifier = Modifier.fillMaxSize()) {
+                        Box(modifier = Modifier.weight(2f).fillMaxWidth(), contentAlignment = Alignment.Center) { OwnIcon(waiting) }
+                        Box(modifier = Modifier.weight(3f).fillMaxWidth().padding(horizontal = Space.XS), contentAlignment = Alignment.Center) {
+                            if (part.below == app.treelune.core.look.TileParts.Below.NAME) Text(look.name, TextType.CAPTION, maxLines = 1, fillMaxWidth = true, textAlign = TextAlign.Center)
+                            else value?.invoke(part.value)
                         }
                     }
                 }
@@ -1171,10 +1163,17 @@ object UI {
                     // Its cell kept while the gesture loads, the tile not changing shape when it comes
                     val cell: (@Composable () -> Unit)? = second ?: gesture?.let { { gesture(part.gesture)?.let { play -> GestureButton(play, color) } } }
                     if (cell == null) OwnIcon(waiting)
-                    else app.treelune.core.ui.components.IconPair(part.height > part.width, { OwnIcon(waiting && !secondWaits) }, cell)
+                    else app.treelune.core.ui.components.IconPair(part.stacked, { OwnIcon(waiting && !secondWaits) }, cell)
                 }
-                app.treelune.core.look.TileParts.Kind.HEADER -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                    TileHeader(look.iconName, color, look.name, waiting, running, TextType.HEADING, subtitle = subtitle, stacked = part.height >= 2)
+                app.treelune.core.look.TileParts.Kind.HEADER -> if (part.below == app.treelune.core.look.TileParts.Below.VALUE) {
+                    // The icon and its value: one over the other, or the value on the rest of the band
+                    if (part.stacked) app.treelune.core.ui.components.IconPair(true, { OwnIcon(waiting) }, { value?.invoke(part.value) })
+                    else Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.fillMaxHeight().aspectRatio(1f)) { OwnIcon(waiting) }
+                        Box(modifier = Modifier.weight(1f).padding(horizontal = Space.XS), contentAlignment = Alignment.CenterStart) { value?.invoke(part.value) }
+                    }
+                } else Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                    TileHeader(look.iconName, color, look.name, waiting, running, TextType.HEADING, subtitle = subtitle, stacked = part.stacked)
                 }
                 app.treelune.core.look.TileParts.Kind.NAME -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
                     Text(look.name, TextType.HEADING, maxLines = 2, fillMaxWidth = true, textAlign = CurrentTheme.current.tileNameAlign())
@@ -1189,14 +1188,20 @@ object UI {
                     }
                 }
                 app.treelune.core.look.TileParts.Kind.BODY -> body(app.treelune.core.look.TileSize.Room(roomWidth(laidWidth, oneColumn), if (part.grows) null else part.height))
+                app.treelune.core.look.TileParts.Kind.DESCRIPTION -> Box(modifier = Modifier.fillMaxSize().padding(horizontal = Space.XS), contentAlignment = Alignment.CenterStart) {
+                    look.description?.let { Text(it, TextType.BODY, fillMaxWidth = true) }
+                }
+                app.treelune.core.look.TileParts.Kind.PIECE -> piece?.invoke(part)
             }
         }
 
         if (inner != null) {
-            // A piece of a zone's tile: this part alone, filling its box; its own children at their own sizes again
+            // A piece of a zone's tile: its parts laid in its block, without a frame; its own children at their own sizes again
             Box(modifier = Modifier.fillMaxSize().combinedClickable(onClick = onClick, onLongClick = longClick)) {
-                androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.components.LocalInnerPart provides null,
-                    app.treelune.core.ui.components.LocalPieceLongClick provides null) { PartContent(inner, inner.width) }
+                androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.components.LocalInnerParts provides null,
+                    app.treelune.core.ui.components.LocalPieceLongClick provides null) {
+                    app.treelune.core.ui.components.TilePartsLayout(inner.width, inner.height, inner.parts, ruled = false) { part -> PartContent(part, part.width) }
+                }
             }
             return
         }
@@ -1209,7 +1214,7 @@ object UI {
         Frame {
             val (laid, cells) = if (oneColumn) app.treelune.core.look.TileLayouts.oneColumn(look.parts, look.tileSize) else shown to look.tileSize.cells
             app.treelune.core.ui.components.TilePartsLayout(cells.width, if (look.tileSize.followsContent) null else cells.height, laid, ruled = frame == LookFrame.ZONE) { part ->
-                if (part.thing != null) piece?.invoke(part) else PartContent(part, part.width)
+                PartContent(part, part.width)
             }
         }
     }

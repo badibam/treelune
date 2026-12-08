@@ -69,7 +69,7 @@ object ReadoutSettings {
         defaultIcon = DEFAULT_ICON,
         suggestedIcons = listOf("gauge", "eye", "bell", "flag", "list-checks", "circle-check", "target", "hourglass"),
         // Its sentence for summary, its core beside or under its icon; no body
-        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.ALWAYS, body = false, second = true, gesture = false, value = true)
+        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.SUMMARY_FIRST, body = false, second = true, gesture = false, value = true)
     )
 
     fun nodes(context: Context): List<SettingNode> = head(context) + body(context)
@@ -123,7 +123,7 @@ object ReadoutSettings {
         readout.iconColor?.let { put(IconColor.KEY, it) }
         readout.texture?.let { put(app.treelune.core.themes.Texture.KEY, it) }
         put(Looks.TILE_SIZE, readout.tileSize)
-        put(app.treelune.core.look.TileParts.KEY, org.json.JSONArray(readout.tileParts))
+        put(app.treelune.core.look.TileShow.KEY, org.json.JSONObject(readout.tileShow))
         readout.group?.let { put("group", it) }
     }
 

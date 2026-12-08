@@ -10,15 +10,17 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * What a tile shows (docs/design/tile-display.md): its parts, each laid by hand on whole cells of
- * the tile's frame (TileSize) or outside it, where it is not shown. A thing's tile — a tool's, a
- * variable's, a routine's, a Task's, a readout's — lays its own parts; a zone's lays its own
- * (its icon, its header, its name) and parts of its things, its pieces, each naming its thing
- * ([Part.thing]).
+ * The parts of a tile: the blocks drawn on whole cells of its frame (TileSize).
  *
- * Kept as a JSON array of parts, under `tile_parts`: a column of a zone, a variable, a routine,
- * a Task and a readout, a key of a tool's config. Each part is `{"part", "x", "y", "width",
- * "height"}`, and as its kind takes them `"grows"`, `"below"`, `"gesture"`, `"value"`, `"thing"`.
+ * A thing's tile computes its parts from its choices (TileShow.lay): they are never stored. A
+ * zone's tile lays its blocks by hand (docs/design/tile-settings.md, « La tuile d'une zone »): its
+ * own icon, name and description, and its pieces, one per thing it shows, each set as a thing's
+ * tile is ([Part.show]) and laid inside its block by the same rule. A block wholly outside the
+ * frame is kept and not shown.
+ *
+ * A zone keeps its blocks as a JSON array under `tile_parts`, each `{"part", "x", "y", "width",
+ * "height"}`, `part` one of `icon`, `name`, `description`, `piece`, a piece with `"thing"` (its
+ * thing's id) and `"show"` (its choices, TileShow).
  *
  * A piece naming a thing no longer in the zone (deleted, gone to another zone) is not drawn: the
  * list is not cleaned, so that undoing the deletion brings it back (docs/design/dependents.md,
@@ -32,48 +34,48 @@ object TileParts {
     const val Y = "y"
     const val WIDTH = "width"
     const val HEIGHT = "height"
-    const val GROWS = "grows"
-    const val BELOW = "below"
-    const val GESTURE = "gesture"
-    const val VALUE = "value"
     const val THING = "thing"
+    const val SHOW = "show"
 
     /** What a part shows. */
     enum class Kind(val key: String) {
-        /** The icon, centred on its cells at the size of every tile's icon, with its name or its value under it, and maybe its gesture. */
+        /** The icon, centred on its cells at the size of every tile's icon, with its name or its value under it. */
         ICON("icon"),
-        /** The icon and its second cell (its gesture, its state, what waits counted), two cells in a row or a column. */
+        /** The icon and its second cell (its gesture's button, its state, what waits counted), side by side or [Part.stacked]. */
         PAIR("pair"),
-        /** The small icon and the name side by side, on a band; stacked, the icon over the name, two rows high or more. */
+        /** The small icon and the name (or the short value, [Part.below]) on a band, or the one over the other when [Part.stacked]. */
         HEADER("header"),
         /** The name alone. */
         NAME("name"),
-        /** The summary: a tool's, a variable's value, a readout's core. */
+        /** A thing's summary: a tool's, a variable's value, a readout's core. */
         SUMMARY("summary"),
-        /** The body, for the owners that have one. */
-        BODY("body");
+        /** A thing's body, for those that have one. */
+        BODY("body"),
+        /** A zone's description. */
+        DESCRIPTION("description"),
+        /** A piece of a zone's tile: a thing, laid by its choices ([Part.show]) in its block. */
+        PIECE("piece");
 
         companion object {
             fun of(key: String): Kind? = entries.firstOrNull { it.key == key }
+
+            /** The kinds a zone lays by hand, the only ones stored. */
+            val ZONE = listOf(ICON, NAME, DESCRIPTION, PIECE)
         }
     }
 
-    /** What stands under an icon. */
+    /** What stands under an icon, or beside it in a header. */
     enum class Below(val key: String) {
         NONE("none"), NAME("name"), VALUE("value");
-
-        companion object {
-            fun of(key: String): Below? = entries.firstOrNull { it.key == key }
-        }
     }
 
     /**
      * One part: its [kind], its column [x] and row [y] in the frame, its [width] and [height] in
-     * cells. A body that [grows] is as tall as its content on the tile, [height] being the rows it
-     * takes in the config's grid. An icon's [below] and the gesture it plays when touched
-     * ([gesture], a name of the thing's gestures, docs/BRICKS.md « Gesture »), a pair's gesture;
-     * the value of a variable an icon shows under it ([value], its key, the first when null); the
-     * thing a piece of a zone shows ([thing], its id), null for the owner's own part.
+     * cells. Computed for a thing's tile: a body that [grows] as tall as its content; an icon's
+     * [below], a header's text when it is the value; a pair's or a header's [stacked] form; the
+     * [gesture] a pair's button plays (the thing's first when null); the [value] of a variable
+     * shown (its first when null). Laid by hand on a zone's: a piece's [thing], its id, and its
+     * choices [show].
      */
     data class Part(
         val kind: Kind,
@@ -85,7 +87,9 @@ object TileParts {
         val below: Below = Below.NONE,
         val gesture: String? = null,
         val value: String? = null,
-        val thing: String? = null
+        val stacked: Boolean = false,
+        val thing: String? = null,
+        val show: TileShow.Show? = null
     ) {
         /** Its cells, as a tile of the grid named [id]. */
         fun tile(id: String): Grid.Tile = Grid.Tile(id, x, y, width, height)
@@ -94,7 +98,7 @@ object TileParts {
         val size: Grid.Size get() = Grid.Size(width, height)
     }
 
-    /** The list stored as [json]; empty for none. A part that does not read fails, naming it: the services checked it. */
+    /** A zone's blocks stored as [json]; empty for none. One that does not read fails, naming it: the services checked it. */
     fun read(json: String?): List<Part> {
         if (json.isNullOrBlank()) return emptyList()
         return when (val given = of(JSONArray(json))) {
@@ -104,8 +108,9 @@ object TileParts {
     }
 
     /**
-     * The list as a command gives it: a JSONArray of parts, or null to empty it. Each needs its
-     * kind and its place; what does not read is refused, the message saying which part.
+     * A zone's blocks as a command gives them: a JSONArray, or null to empty it. Each needs its
+     * kind, among a zone's, and its place; a piece its thing and its choices. What does not read
+     * is refused, the message saying which block.
      */
     fun of(value: Any?): Given {
         if (value == null || value == JSONObject.NULL) return Given.Read(emptyList())
@@ -118,30 +123,31 @@ object TileParts {
         return Given.Read(read)
     }
 
-    /** The keys a part may hold; another is refused, as a misspelt one would be lost. */
-    private val KEYS = setOf(PART, X, Y, WIDTH, HEIGHT, GROWS, BELOW, GESTURE, VALUE, THING)
+    /** The keys a block may hold; another is refused, as a misspelt one would be lost. */
+    private val KEYS = setOf(PART, X, Y, WIDTH, HEIGHT, THING, SHOW)
 
     private fun part(given: JSONObject): Part? {
         if (given.keys().asSequence().any { it !in KEYS }) return null
-        val kind = given.optString(PART).let { Kind.of(it) } ?: return null
+        val kind = given.optString(PART).let { Kind.of(it) }?.takeIf { it in Kind.ZONE } ?: return null
         fun int(key: String) = (given.opt(key) as? Number)?.takeIf { it.toDouble() == it.toInt().toDouble() }?.toInt()
-        fun text(key: String) = if (!given.has(key) || given.isNull(key)) null else given.optString(key).trim().takeIf { it.isNotEmpty() }
-        val below = if (!given.has(BELOW) || given.isNull(BELOW)) Below.NONE else Below.of(given.optString(BELOW)) ?: return null
-        val grows = if (!given.has(GROWS) || given.isNull(GROWS)) false else given.opt(GROWS) as? Boolean ?: return null
+        val thing = if (!given.has(THING) || given.isNull(THING)) null else given.optString(THING).trim().takeIf { it.isNotEmpty() }
+        val show = if (!given.has(SHOW) || given.isNull(SHOW)) null else (TileShow.of(given.get(SHOW)) as? TileShow.Given.Read)?.show ?: return null
+        if (kind == Kind.PIECE && thing == null) return null
+        if (kind != Kind.PIECE && (thing != null || show != null)) return null
         return Part(kind, int(X) ?: return null, int(Y) ?: return null, int(WIDTH) ?: return null, int(HEIGHT) ?: return null,
-            grows, below, text(GESTURE), text(VALUE), text(THING))
+            thing = thing, show = if (kind == Kind.PIECE) show ?: TileShow.PIECE else null)
     }
 
-    /** A list given by a command: read, or refused on the part [given] that does not read. */
+    /** Blocks given by a command: read, or refused on the block [given] that does not read. */
     sealed interface Given {
         data class Read(val parts: List<Part>) : Given
         data class Refused(val given: String) : Given
     }
 
-    /** [parts] in their stored form. */
+    /** A zone's blocks in their stored form. */
     fun write(parts: List<Part>): String = JSONArray(parts.map { json(it) }).toString()
 
-    /** [parts] as a result gives them, for the screen and the AI. */
+    /** A zone's blocks as a result gives them, for the screen and the AI. */
     fun toList(parts: List<Part>): List<Map<String, Any>> = parts.map { part ->
         buildMap {
             put(PART, part.kind.key)
@@ -149,38 +155,42 @@ object TileParts {
             put(Y, part.y)
             put(WIDTH, part.width)
             put(HEIGHT, part.height)
-            if (part.grows) put(GROWS, true)
-            if (part.below != Below.NONE) put(BELOW, part.below.key)
-            part.gesture?.let { put(GESTURE, it) }
-            part.value?.let { put(VALUE, it) }
             part.thing?.let { put(THING, it) }
+            part.show?.let { put(SHOW, TileShow.toMap(it)) }
         }
     }
 
-    /** [part] as one element of the stored array. */
-    fun json(part: Part): JSONObject = JSONObject(toList(listOf(part)).single())
+    /** One block as one element of the stored array. */
+    fun json(part: Part): JSONObject = JSONObject().apply {
+        put(PART, part.kind.key)
+        put(X, part.x)
+        put(Y, part.y)
+        put(WIDTH, part.width)
+        put(HEIGHT, part.height)
+        part.thing?.let { put(THING, it) }
+        part.show?.let { put(SHOW, TileShow.json(it)) }
+    }
 
     /**
-     * The parts' setting, declared with the fields for the form and the AI's schema: a list of
-     * parts, a zone's naming the thing of each piece ([zone]). Its form is the frame's editor
-     * (TilePartsEditor); its checks, beyond the shape, are TileLayouts.check's, through Looks.check.
+     * A zone's blocks, declared with the fields for the form and the AI's schema. Its form is the
+     * zone's tile editor (ZoneTileEditor); its checks, beyond the shape, are TileLayouts.check's,
+     * through Looks.check.
      */
-    fun node(zone: Boolean, text: (String) -> String): SettingNode {
-        fun field(name: String, type: FieldType, config: Map<String, Any>?, required: Boolean = false, default: Any? = null) =
-            SettingNode.Field(FieldDefinition(name, text("label_tile_part_$name"), text("tile_schema_part_$name"), type, false, config), required = required, default = default)
+    fun node(text: (String) -> String): SettingNode {
+        fun field(name: String, type: FieldType, config: Map<String, Any>?, required: Boolean = false) =
+            SettingNode.Field(FieldDefinition(name, text("label_tile_part_$name"), text("tile_schema_part_$name"), type, false, config), required = required)
         fun whole(name: String, min: Int, max: Int?) = field(name, FieldType.NUMERIC, mapOf("min" to min, "decimals" to 0) + (max?.let { mapOf("max" to it) } ?: emptyMap()), required = true)
+        val kinds = Kind.ZONE.map { it.key }
         val nodes = listOf(
-            field(PART, FieldType.CHOICE, mapOf("options" to ChoiceSettings.storedOptions(Kind.entries.map { it.key }, Kind.entries.associate { it.key to text("tile_part_${it.key}") })), required = true),
+            field(PART, FieldType.CHOICE, mapOf("options" to ChoiceSettings.storedOptions(kinds, kinds.associateWith { text("tile_part_$it") })), required = true),
             whole(X, 0, TileSize.FULL - 1),
             whole(Y, 0, null),
             whole(WIDTH, 1, TileSize.FULL),
             whole(HEIGHT, 1, TileSize.MAX_HEIGHT),
-            field(GROWS, FieldType.BOOLEAN, null),
-            field(BELOW, FieldType.CHOICE, mapOf("options" to ChoiceSettings.storedOptions(Below.entries.map { it.key }, Below.entries.associate { it.key to text("tile_part_below_${it.key}") }))),
-            field(GESTURE, FieldType.TEXT, mapOf("length" to TextLength.SHORT.name)),
-            field(VALUE, FieldType.TEXT, mapOf("length" to TextLength.SHORT.name))
-        ) + if (zone) listOf(field(THING, FieldType.TEXT, mapOf("length" to TextLength.SHORT.name))) else emptyList()
+            field(THING, FieldType.TEXT, mapOf("length" to TextLength.SHORT.name)),
+            TileShow.node(text).copy(name = SHOW)
+        )
         return SettingNode.ListOf(KEY, text("label_tile_parts"), SettingNode.Item.Of(nodes, description = text("tile_schema_part")),
-            summary = listOf(PART), description = text(if (zone) "tile_schema_parts_zone" else "tile_schema_parts"))
+            summary = listOf(PART), description = text("tile_schema_parts_zone"))
     }
 }

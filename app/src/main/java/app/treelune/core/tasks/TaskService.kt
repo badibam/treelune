@@ -326,7 +326,7 @@ class TaskService(private val context: Context) : ExecutableService {
             iconColor = look.iconColor,
             texture = look.texture,
             tileSize = look.tileSize.stored,
-            tileParts = app.treelune.core.look.TileParts.write(look.parts),
+            tileShow = app.treelune.core.look.TileShow.stored(look),
             group = group,
             isEnabled = values.boolean("is_enabled"),
             notifyEnd = values.string("notify_end") ?: error("Setting 'notify_end' has neither a value nor a default"),

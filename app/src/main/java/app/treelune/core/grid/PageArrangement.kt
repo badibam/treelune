@@ -18,9 +18,10 @@ object PageArrangement {
 
     private const val TILE = "tile"
     private const val HIDDEN = "hidden"
-    private val LOOK_KEYS = listOf(Looks.TILE_SIZE, Looks.ICON, IconColor.KEY, Texture.KEY, TileParts.KEY)
-    private val TILE_KEYS = setOf(TILE) + LOOK_KEYS + listOf(ItemLayout.WIDTH, ItemLayout.LINES)
-    private val ZONE_TILE_KEYS = LOOK_KEYS.toSet()
+    private val LOOK_KEYS = listOf(Looks.TILE_SIZE, Looks.ICON, IconColor.KEY, Texture.KEY)
+    // A thing's tile is set by its choices, a zone's by its blocks: which one a tile takes is checked where it is written (PageLayout)
+    private val TILE_KEYS = setOf(TILE) + LOOK_KEYS + listOf(app.treelune.core.look.TileShow.KEY, TileParts.KEY, ItemLayout.WIDTH, ItemLayout.LINES)
+    private val ZONE_TILE_KEYS = (LOOK_KEYS + TileParts.KEY).toSet()
 
     sealed interface Outcome
 
@@ -122,9 +123,10 @@ object PageArrangement {
     }
 
     /**
-     * The look settings [entry] gives among [allowed], each of the form its key takes. Its parts
-     * (TileParts) a list, or a preset's key, checked where they are written (Looks.check); on a
-     * zone's tile ([byMark]), a piece's thing given by its tile's mark, read as its id.
+     * The look settings [entry] gives among [allowed], each of the form its key takes: a thing's
+     * choices (TileShow) an object, a zone's blocks (TileParts) a list, both checked where they
+     * are written (Looks.check); on a zone's tile ([byMark]), a piece's thing given by its tile's
+     * mark, read as its id.
      */
     private fun changes(entry: JSONObject, allowed: Set<String>, byMark: Map<String, PageTile>?): Read {
         val values = mutableMapOf<String, Any?>()
@@ -133,8 +135,8 @@ object PageArrangement {
             if (key !in allowed) return Read.No(Refused("page_error_key", listOf(key, allowed.joinToString(", "))))
             val value = entry.get(key)
             values[key] = when {
+                key == app.treelune.core.look.TileShow.KEY -> value as? JSONObject ?: return Read.No(Refused("page_error_value", listOf(key, value)))
                 key == TileParts.KEY -> when (value) {
-                    is String -> value
                     is JSONArray -> JSONArray((0 until value.length()).map { i ->
                         val part = value.optJSONObject(i) ?: return Read.No(Refused("page_error_value", listOf(key, value.opt(i))))
                         val copy = JSONObject(part.toString())

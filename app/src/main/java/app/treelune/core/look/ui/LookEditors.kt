@@ -48,15 +48,27 @@ fun lookEditors(spec: LookSpec, values: JSONObject, s: StringsContext, gestures:
             @Composable
             override fun Edit(value: Any?, onChange: (Any?) -> Unit) {
                 val size = (value as? String)?.let { app.treelune.core.look.TileSize.ofStored(it) } ?: spec.defaultSize
-                TileSizeSelector(size, s) { onChange(it.stored) }
+                TileSizeSelector(size, spec.sizes, s) { onChange(it.stored) }
             }
         },
-        app.treelune.core.look.TileParts.KEY to object : SettingEditor {
+        spec.tileKey to object : SettingEditor {
             @Composable
             override fun Edit(value: Any?, onChange: (Any?) -> Unit) {
                 val size = values.optString(Looks.TILE_SIZE).takeIf { it.isNotBlank() }?.let { app.treelune.core.look.TileSize.ofStored(it) } ?: spec.defaultSize
-                val parts = Looks.parts(values) ?: spec.defaultParts(size)
-                TilePartsEditor(spec, size, parts, gestures, zoneId, s) { next -> onChange(org.json.JSONArray(app.treelune.core.look.TileParts.write(next))) }
+                if (spec.zone) {
+                    val parts = Looks.parts(values) ?: app.treelune.core.look.TileLayouts.zoneDefault(size)
+                    // The zone's tile as the home screen draws it, behind the cells of its frame
+                    val background: @Composable () -> Unit = {
+                        val tint = IconColor.of(color)
+                        app.treelune.core.themes.CurrentTheme.current.ZoneCardContainer(
+                            texture = app.treelune.core.themes.ItemTexture.of(texture, shown.ifBlank { null }, tint), color = tint, seed = zoneId.orEmpty(),
+                            onClick = {}, onLongClick = {}) {}
+                    }
+                    ZoneTileEditor(size, parts, zoneId, s, background) { next -> onChange(org.json.JSONArray(app.treelune.core.look.TileParts.write(next))) }
+                } else {
+                    val show = Looks.show(values) ?: spec.defaultShow
+                    ThingTileEditor(size, show, spec.offer, gestures, s) { next -> onChange(app.treelune.core.look.TileShow.json(next)) }
+                }
             }
         }
     )

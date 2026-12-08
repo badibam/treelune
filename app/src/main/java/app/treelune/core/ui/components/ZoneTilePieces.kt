@@ -16,8 +16,8 @@ val LocalPieceLongClick = androidx.compose.runtime.staticCompositionLocalOf<(() 
 val LocalTileNamed = androidx.compose.runtime.staticCompositionLocalOf { true }
 
 /**
- * A piece of a zone's tile, from the home screen: its thing's tile drawing the one part
- * LocalInnerPart gives, a touch doing what its own tile does in its zone.
+ * A piece of a zone's tile, from the home screen: its thing's tile drawing the parts
+ * LocalInnerParts gives, a touch doing what its own tile does in its zone.
  */
 @Composable
 fun PieceContent(tile: SectionTile, zoneId: String) {

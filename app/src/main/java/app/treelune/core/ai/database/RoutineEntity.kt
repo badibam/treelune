@@ -68,8 +68,8 @@ data class RoutineEntity(
     val texture: String? = null,
     /** The size of its tile among its section's tools (TileSize) */
     @ColumnInfo(name = "tile_size") val tileSize: String = RoutineSettings.DEFAULT_SIZE.stored,
-    /** The parts its tile shows (TileParts), a JSON array */
-    @ColumnInfo(name = "tile_parts") val tileParts: String,
+    /** What its tile shows (TileShow), a JSON object */
+    @ColumnInfo(name = "tile_show") val tileShow: String,
     /** Its column and row in the grid of its group's section (SectionGrid) */
     @ColumnInfo(name = "grid_x") val gridX: Int = 0,
     @ColumnInfo(name = "grid_y") val gridY: Int = 0,

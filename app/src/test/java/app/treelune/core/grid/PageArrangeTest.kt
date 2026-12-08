@@ -45,20 +45,20 @@ class PageArrangeTest {
     private fun mark(plan: String, name: String) =
         Regex("""^([Tt]\d+) \w+ «${Regex.escape(name)}»""", RegexOption.MULTILINE).find(plan)!!.groupValues[1].uppercase()
 
-    private suspend fun tool(zone: String, name: String, group: String?, size: String = "2x1", parts: String? = null) = ok("tools.create", mapOf(
+    private suspend fun tool(zone: String, name: String, group: String?, size: String = "2x1", show: Map<String, Any>? = null) = ok("tools.create", mapOf(
         "zone_id" to zone, "tooltype" to "notes",
-        "config" to buildMap { put("name", name); put("tile_size", size); parts?.let { put("tile_parts", it) }; group?.let { put("group", it) } }
+        "config" to buildMap { put("name", name); put("tile_size", size); show?.let { put("tile_show", it) }; group?.let { put("group", it) } }
     ))["tool_instance_id"] as String
 
     @Test
     fun thePlan_tellsATileWithTextFromATileInIcons_andSaysItsParts() = runBlocking {
         val zone = ok("zones.create", mapOf("name" to "Plan", "tool_groups" to listOf("A")))["zone_id"] as String
         tool(zone, "Half", "A")
-        tool(zone, "Strip", "A", "2x1", "pair")
+        tool(zone, "Strip", "A", "2x1", ICON_AND_BUTTON)
 
         val read = plan(zone)
-        assertTrue(read, Regex("""^T1 tool «Half» 2x1 .* tile_parts=header@0,0 2x1$""", RegexOption.MULTILINE).containsMatchIn(read))
-        assertTrue(read, Regex("""^t2 tool «Strip» 2x1 .* tile_parts=pair@0,0 2x1$""", RegexOption.MULTILINE).containsMatchIn(read))
+        assertTrue(read, Regex("""^T1 tool «Half» 2x1 .* tile_show=icon=alone with=name beside content=summary_body$""", RegexOption.MULTILINE).containsMatchIn(read))
+        assertTrue(read, Regex("""^t2 tool «Strip» 2x1 .* tile_show=icon=alone with=action beside content=none$""", RegexOption.MULTILINE).containsMatchIn(read))
         assertTrue(read, read.contains(" T1  T1  t2  t2") || read.contains(" T1  T1   .   .\n t2  t2"))
     }
 
@@ -74,7 +74,7 @@ class PageArrangeTest {
             "zone_id" to zone, "plan" to print(before),
             "section_order" to listOf("New", "A", "B"),
             "sections" to listOf(
-                mapOf("name" to "New", "tiles" to listOf(mapOf("tile" to mark(before, "Second"), "tile_size" to "2x1", "tile_parts" to "pair", "icon_color" to "RED"))),
+                mapOf("name" to "New", "tiles" to listOf(mapOf("tile" to mark(before, "Second"), "tile_size" to "2x1", "tile_show" to ICON_AND_BUTTON, "icon_color" to "RED"))),
                 mapOf("name" to "A", "tiles" to listOf(mark(before, "First")))
             )
         ))["plan"] as String
@@ -125,8 +125,11 @@ class PageArrangeTest {
             mapOf("plan" to print, "sections" to listOf(section("A", one, two, "T99"))),
             // A size that does not exist
             mapOf("plan" to print, "sections" to listOf(section("A", mapOf("tile" to one, "tile_size" to "5x1"), two))),
-            // A part astride the edge of its tile
-            mapOf("plan" to print, "sections" to listOf(section("A", mapOf("tile" to one, "tile_parts" to listOf(mapOf("part" to "icon", "x" to 1, "y" to 0, "width" to 2, "height" to 1))), two))),
+            // A thing's tile set by blocks, which only a zone's takes; a choice its thing does not have
+            mapOf("plan" to print, "sections" to listOf(section("A", mapOf("tile" to one, "tile_parts" to listOf(mapOf("part" to "icon", "x" to 0, "y" to 0, "width" to 1, "height" to 1))), two))),
+            mapOf("plan" to print, "sections" to listOf(section("A", mapOf("tile" to one, "tile_show" to mapOf("icon" to "value_under")), two))),
+            // A size a thing's tile does not take
+            mapOf("plan" to print, "sections" to listOf(section("A", mapOf("tile" to one, "tile_size" to "3x1"), two))),
             // A colour that does not exist, after a change that would have been valid
             mapOf("plan" to print, "sections" to listOf(section("A", mapOf("tile" to two, "icon_color" to "RED"), mapOf("tile" to one, "icon_color" to "NOPE")))),
             // An order that forgets a section
@@ -165,12 +168,17 @@ class PageArrangeTest {
         val homed = mark(before, "Homed")
 
         val after = ok("zones.arrange", mapOf("home" to true, "plan" to print(before), "sections" to listOf(
-            mapOf("name" to "Arranged home", "tiles" to listOf(mapOf("tile" to homed, "tile_size" to "4x1", "tile_parts" to listOf(mapOf("part" to "icon", "x" to 0, "y" to 0, "width" to 1, "height" to 1))))),
+            mapOf("name" to "Arranged home", "tiles" to listOf(mapOf("tile" to homed, "tile_size" to "4x1", "tile_parts" to listOf(mapOf("part" to "icon", "x" to 0, "y" to 0, "width" to 1, "height" to 1), mapOf("part" to "name", "x" to 1, "y" to 0, "width" to 3, "height" to 1))))),
             mapOf("name" to null, "tiles" to ungrouped.filter { it != homed })
         )))["plan"] as String
 
         assertEquals("Arranged home", sectionOf(after, "Homed"))
-        assertTrue(after, Regex("""^t\d+ zone «Homed» 4x1""", RegexOption.MULTILINE).containsMatchIn(after))
+        assertTrue(after, Regex("""^T\d+ zone «Homed» 4x1""", RegexOption.MULTILINE).containsMatchIn(after))
         assertEquals("Arranged home", (ok("zones.get", mapOf("zone_id" to zone))["zone"] as Map<*, *>)["group"])
+    }
+
+    private companion object {
+        /** A thing's icon and its button beside it, nothing else. */
+        val ICON_AND_BUTTON = mapOf("icon" to "alone", "with" to "action", "with_place" to "beside", "content" to "none")
     }
 }

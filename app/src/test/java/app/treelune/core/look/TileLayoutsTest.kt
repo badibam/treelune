@@ -10,92 +10,121 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * What docs/design/tile-display.md promised of a tile's parts: the presets that lay today's tiles,
- * the check of the frame (nothing astride its edge, nothing overlapping, each part at a size it
- * takes, a body alone growing), and one column stacking the parts as a page stacks its tiles.
+ * What docs/design/tile-settings.md promised: a thing's choices laid by one rule (the head in a
+ * row or a column, the summary beside it where two cells are left, the body under it, a type's
+ * priority where a row is left for one only, what stays empty shared, a thing's tile one cell
+ * wide ignoring the choices); a zone's blocks checked (nothing astride the frame, nothing
+ * overlapping, its icon or its name in the frame, a piece's choices its thing's); the arrows that
+ * jump over blocks and open rows; one column stacking the parts.
  */
 class TileLayoutsTest {
 
-    private val tool = TileOffer(TileSummary.ALWAYS, body = true, second = true, gesture = true, value = true)
-    private val besideOnly = TileOffer(TileSummary.BESIDE, body = true, second = false, gesture = false, value = false)
-    private val noSummary = TileOffer(TileSummary.NONE, body = true, second = false, gesture = false, value = false)
+    private val tool = TileOffer(TileSummary.SUMMARY_FIRST, body = true, second = true, gesture = true, value = true)
+    private val chart = TileOffer(TileSummary.BODY_FIRST, body = true, second = false, gesture = false, value = false)
+    private val variable = TileOffer(TileSummary.SUMMARY_FIRST, body = true, second = true, gesture = false, value = true)
 
-    private fun p(kind: Kind, x: Int, y: Int, w: Int, h: Int, grows: Boolean = false, thing: String? = null) = Part(kind, x, y, w, h, grows, thing = thing)
+    private fun lay(show: TileShow.Show, w: Int, h: Int?, offer: TileOffer = tool, piece: Boolean = false) = TileShow.lay(show, w, h, offer, piece)
+    private fun cells(parts: List<Part>) = parts.map { "${it.kind.key}@${it.x},${it.y} ${it.width}x${it.height}" + (if (it.stacked) " stacked" else "") + (if (it.grows) " grows" else "") }
 
     @Test
-    fun theText_laysTodaysTiles_header_summaryBesideOrUnder_bodyOnTheRowsLeft() {
-        assertEquals(listOf(p(Kind.HEADER, 0, 0, 2, 1), p(Kind.SUMMARY, 2, 0, 2, 1)), TileLayouts.preset(TileLayouts.Preset.TEXT, TileSize.of(4, 1), tool))
-        assertEquals(listOf(p(Kind.HEADER, 0, 0, 2, 1), p(Kind.SUMMARY, 2, 0, 2, 1), p(Kind.BODY, 0, 1, 4, 2)), TileLayouts.preset(TileLayouts.Preset.TEXT, TileSize.of(4, 3), tool))
-        assertEquals(listOf(p(Kind.HEADER, 0, 0, 2, 1)), TileLayouts.preset(TileLayouts.Preset.TEXT, TileSize.of(2, 1), tool))
-        assertEquals(listOf(p(Kind.HEADER, 0, 0, 2, 1), p(Kind.SUMMARY, 0, 1, 2, 1), p(Kind.BODY, 0, 2, 2, 2)), TileLayouts.preset(TileLayouts.Preset.TEXT, TileSize.of(2, 4), tool))
-        // A summary standing beside the header alone gives a narrow tile its body; without one, the header takes the row
-        assertEquals(listOf(p(Kind.HEADER, 0, 0, 2, 1), p(Kind.BODY, 0, 1, 2, 2)), TileLayouts.preset(TileLayouts.Preset.TEXT, TileSize.of(2, 3), besideOnly))
-        assertEquals(listOf(p(Kind.HEADER, 0, 0, 4, 1), p(Kind.BODY, 0, 1, 4, 1)), TileLayouts.preset(TileLayouts.Preset.TEXT, TileSize.of(4, 2), noSummary))
-        // As tall as its content: the body grows
-        assertEquals(p(Kind.BODY, 0, 1, 4, 1, grows = true), TileLayouts.preset(TileLayouts.Preset.TEXT, TileSize.Content, tool)!!.last())
+    fun theDefault_laysTheTilesOfBefore_header_summaryBesideOrUnder_bodyOnTheRowsLeft() {
+        assertEquals(listOf("header@0,0 2x1", "summary@2,0 2x1"), cells(lay(TileShow.DEFAULT, 4, 1)))
+        assertEquals(listOf("header@0,0 2x1", "summary@2,0 2x1", "body@0,1 4x2"), cells(lay(TileShow.DEFAULT, 4, 3)))
+        assertEquals(listOf("header@0,0 2x1"), cells(lay(TileShow.DEFAULT, 2, 1)))
+        assertEquals(listOf("header@0,0 2x1", "summary@0,1 2x1", "body@0,2 2x2"), cells(lay(TileShow.DEFAULT, 2, 4)))
+        assertEquals(listOf("header@0,0 2x1", "summary@2,0 2x1", "body@0,1 4x1 grows"), cells(lay(TileShow.DEFAULT, 4, null)))
     }
 
     @Test
-    fun aPreset_thatDoesNotHold_isNotOffered() {
-        assertNull(TileLayouts.preset(TileLayouts.Preset.TEXT, TileSize.of(1, 3), tool))
-        assertNull(TileLayouts.preset(TileLayouts.Preset.PAIR, TileSize.Cell, tool))
-        assertNull(TileLayouts.preset(TileLayouts.Preset.PAIR, TileSize.of(2, 1), noSummary))
-        assertNull(TileLayouts.preset(TileLayouts.Preset.BODY, TileSize.Cell, tool))
-        assertEquals(listOf(p(Kind.PAIR, 0, 0, 1, 2)), TileLayouts.preset(TileLayouts.Preset.PAIR, TileSize.of(1, 2), tool))
-        // A new tile one cell wide takes its icon
-        assertEquals(listOf(p(Kind.ICON, 0, 0, 1, 1)), TileLayouts.default(TileSize.Cell, tool))
+    fun whereOneRowIsLeft_aTypeKeepsItsSummaryOrItsBody_asItDeclares() {
+        assertEquals(listOf("header@0,0 2x1", "summary@0,1 2x1"), cells(lay(TileShow.DEFAULT, 2, 2)))
+        assertEquals(listOf("header@0,0 2x1", "body@0,1 2x1"), cells(lay(TileShow.DEFAULT, 2, 2, chart)))
     }
 
     @Test
-    fun eachPart_takesItsSizes() {
-        assertTrue(TileLayouts.takes(Kind.ICON, 3, 3))
-        assertTrue(TileLayouts.takes(Kind.PAIR, 2, 1) && TileLayouts.takes(Kind.PAIR, 1, 2))
-        assertTrue(!TileLayouts.takes(Kind.PAIR, 2, 2))
-        assertTrue(!TileLayouts.takes(Kind.HEADER, 1, 2) && TileLayouts.takes(Kind.HEADER, 2, 1))
-        assertTrue(!TileLayouts.takes(Kind.BODY, 1, 1) && TileLayouts.takes(Kind.BODY, 1, 2))
+    fun theIconAlone_leavesItsSummaryTheRestOfTheRow_andAloneTakesTheWholeTile() {
+        val icon = TileShow.Show(TileShow.Icon.ALONE, TileShow.With.NONE, TileShow.Place.BESIDE, TileShow.Content.SUMMARY)
+        assertEquals(listOf("icon@0,0 1x1", "summary@1,0 3x1"), cells(lay(icon, 4, 1)))
+        assertEquals(listOf("icon@0,0 4x2"), cells(lay(icon.copy(content = TileShow.Content.NONE), 4, 2)))
     }
 
     @Test
-    fun thePartsHold_whollyInTheFrameOrWhollyOutside() {
-        val size = TileSize.of(2, 1)
-        assertNull(TileLayouts.check(listOf(p(Kind.HEADER, 0, 0, 2, 1), p(Kind.ICON, 2, 0, 1, 1), p(Kind.SUMMARY, 0, 3, 2, 1)), size, tool, null))
-        assertEquals("tile_error_part_astride", TileLayouts.check(listOf(p(Kind.HEADER, 1, 0, 2, 1)), size, tool, null)?.key)
-        assertEquals("tile_error_part_astride", TileLayouts.check(listOf(p(Kind.BODY, 0, 0, 2, 2)), size, tool, null)?.key)
-        assertEquals("tile_error_parts_overlap", TileLayouts.check(listOf(p(Kind.HEADER, 0, 0, 2, 1), p(Kind.ICON, 1, 0, 1, 1)), size, tool, null)?.key)
-        assertEquals("tile_error_part_place", TileLayouts.check(listOf(p(Kind.ICON, 4, 0, 1, 1)), size, tool, null)?.key)
-        assertEquals("tile_error_part_size", TileLayouts.check(listOf(p(Kind.NAME, 0, 0, 1, 1)), size, tool, null)?.key)
+    fun aColumn_leavesTheContentTheWholeRight_whenTwoColumnsAreLeft_elseItGoesUnder() {
+        val column = TileShow.Show(TileShow.Icon.ALONE, TileShow.With.SECOND, TileShow.Place.UNDER, TileShow.Content.SUMMARY_BODY)
+        assertEquals(listOf("pair@0,0 1x2 stacked", "summary@1,0 3x1", "body@1,1 3x1"), cells(lay(column, 4, 2)))
+        assertEquals(listOf("pair@0,0 1x2 stacked", "summary@1,0 3x1", "body@1,1 3x2"), cells(lay(column, 4, 3)))
+        assertEquals(listOf("pair@0,0 2x2 stacked", "summary@0,2 2x1", "body@0,3 2x1"), cells(lay(column, 2, 4)))
+        // A piece one cell wide: the icon, its button under it, its body under them
+        assertEquals(listOf("pair@0,0 1x2 stacked", "body@0,2 1x2"), cells(lay(column.copy(content = TileShow.Content.BODY), 1, 4, piece = true)))
     }
 
     @Test
-    fun whatAnOwnerDoesNotOffer_isRefused() {
-        assertEquals("tile_error_part_not_offered", TileLayouts.check(listOf(p(Kind.SUMMARY, 0, 0, 2, 1)), TileSize.of(2, 1), noSummary, null)?.key)
-        assertEquals("tile_error_part_not_offered", TileLayouts.check(listOf(p(Kind.BODY, 0, 0, 2, 1)), TileSize.of(2, 1), TileOffer.ZONE, emptyMap())?.key)
-        assertEquals("tile_error_part_no_value", TileLayouts.check(listOf(Part(Kind.ICON, 0, 0, 1, 1, below = TileParts.Below.VALUE)), TileSize.Cell, noSummary, null)?.key)
-        assertEquals("tile_error_part_no_gesture", TileLayouts.check(listOf(Part(Kind.ICON, 0, 0, 1, 1, gesture = "add")), TileSize.Cell, noSummary, null)?.key)
-        assertEquals("tile_error_part_option", TileLayouts.check(listOf(Part(Kind.NAME, 0, 0, 2, 1, below = TileParts.Below.NAME)), TileSize.of(2, 1), tool, null)?.key)
-        // A piece outside a zone's tile, and a zone's piece against its thing's offer
-        assertEquals("tile_error_part_thing", TileLayouts.check(listOf(p(Kind.ICON, 0, 0, 1, 1, thing = "t")), TileSize.Cell, tool, null)?.key)
-        assertEquals("tile_error_part_not_offered", TileLayouts.check(listOf(p(Kind.PAIR, 0, 0, 2, 1, thing = "t")), TileSize.of(2, 1), TileOffer.ZONE, mapOf("t" to noSummary))?.key)
-        assertNull(TileLayouts.check(listOf(p(Kind.PAIR, 0, 0, 2, 1, thing = "gone")), TileSize.of(2, 1), TileOffer.ZONE, emptyMap()))
+    fun aThingsTileOneCellWide_ignoresItsChoices() {
+        assertEquals(listOf("icon@0,0 1x1"), cells(lay(TileShow.DEFAULT, 1, 1)))
+        assertEquals(listOf("pair@0,0 1x2 stacked"), cells(lay(TileShow.DEFAULT, 1, 2)))
     }
 
     @Test
-    fun aBodyAlone_grows_inATileThatFollowsItsContent_onlyOne() {
-        assertNull(TileLayouts.check(listOf(p(Kind.BODY, 0, 0, 4, 1, grows = true)), TileSize.Content, tool, null))
-        assertEquals("tile_error_part_grows", TileLayouts.check(listOf(p(Kind.BODY, 0, 0, 4, 1, grows = true)), TileSize.of(4, 2), tool, null)?.key)
-        assertEquals("tile_error_part_grows", TileLayouts.check(listOf(p(Kind.HEADER, 0, 0, 4, 1, grows = true)), TileSize.Content, tool, null)?.key)
-        assertEquals("tile_error_parts_grow", TileLayouts.check(listOf(p(Kind.BODY, 0, 0, 2, 1, grows = true), p(Kind.BODY, 2, 0, 2, 1, grows = true)), TileSize.Content, tool, null)?.key)
+    fun theValueBesideTheIcon_isABand_andAThingWithoutAGestureHasNoButton() {
+        val value = TileShow.Show(TileShow.Icon.ALONE, TileShow.With.VALUE, TileShow.Place.BESIDE, TileShow.Content.NONE)
+        val laid = lay(value, 2, 1, variable)
+        assertEquals(listOf("header@0,0 2x1"), cells(laid))
+        assertEquals(TileParts.Below.VALUE, laid.single().below)
+        assertTrue(TileShow.With.SECOND !in TileShow.withOffered(variable, iconShown = true))
+        assertTrue(TileShow.With.SECOND in TileShow.withOffered(tool, iconShown = true))
     }
 
     @Test
-    fun oneColumn_drawsANarrowTileTwiceAsWide_andStacksAWideOnesParts() {
-        val narrow = listOf(p(Kind.HEADER, 0, 0, 2, 1), p(Kind.SUMMARY, 0, 1, 2, 1))
-        assertEquals(listOf(p(Kind.HEADER, 0, 0, 4, 1), p(Kind.SUMMARY, 0, 1, 4, 1)) to Grid.Size(4, 2), TileLayouts.oneColumn(narrow, TileSize.of(2, 2)))
-        val wide = listOf(p(Kind.HEADER, 0, 0, 2, 1), p(Kind.SUMMARY, 2, 0, 2, 1), p(Kind.BODY, 0, 1, 4, 2), p(Kind.ICON, 0, 5, 1, 1))
-        // In their reading order, each 2 wide or more across the whole width; the one outside the frame left out
-        assertEquals(listOf(p(Kind.HEADER, 0, 0, 4, 1), p(Kind.SUMMARY, 0, 1, 4, 1), p(Kind.BODY, 0, 2, 4, 2)) to Grid.Size(4, 4), TileLayouts.oneColumn(wide, TileSize.of(4, 3)))
-        // Two icons a row, each on a half
-        val icons = listOf(p(Kind.ICON, 0, 0, 1, 1), p(Kind.ICON, 1, 0, 1, 1), p(Kind.ICON, 2, 0, 1, 1))
-        assertEquals(Grid.Size(4, 2), TileLayouts.oneColumn(icons, TileSize.of(3, 1)).second)
+    fun aThingsSizes_areAQuarterHalfOrWholeWidth_aQuarterTwoRowsAtMost() {
+        assertTrue(TileLayouts.thingTakes(TileSize.of(1, 2)))
+        assertTrue(!TileLayouts.thingTakes(TileSize.of(1, 3)))
+        assertTrue(!TileLayouts.thingTakes(TileSize.of(3, 1)))
+        assertTrue(TileLayouts.thingTakes(TileSize.Content))
+    }
+
+    @Test
+    fun aZonesTile_needsItsIconOrItsName_nothingAstride_nothingOverlapping() {
+        val size = TileSize.of(4, 1)
+        assertNull(TileLayouts.check(TileLayouts.zoneDefault(size), size, emptyMap()))
+        assertEquals("tile_error_zone_opens", TileLayouts.check(listOf(Part(Kind.DESCRIPTION, 0, 0, 4, 1)), size, emptyMap())?.key)
+        assertEquals("tile_error_part_astride", TileLayouts.check(listOf(Part(Kind.ICON, 0, 0, 1, 1), Part(Kind.NAME, 3, 0, 1, 2)), size, emptyMap())?.key)
+        assertEquals("tile_error_parts_overlap", TileLayouts.check(listOf(Part(Kind.ICON, 0, 0, 2, 1), Part(Kind.NAME, 1, 0, 2, 1)), size, emptyMap())?.key)
+        // Outside the frame, a block is kept: it is not shown
+        assertNull(TileLayouts.check(listOf(Part(Kind.ICON, 0, 0, 1, 1), Part(Kind.NAME, 0, 1, 4, 1)), size, emptyMap()))
+    }
+
+    @Test
+    fun aPiece_takesItsThingsChoicesOnly() {
+        val size = TileSize.of(4, 1)
+        val piece = Part(Kind.PIECE, 1, 0, 1, 1, thing = "v", show = TileShow.PIECE.copy(with = TileShow.With.SECOND))
+        assertEquals("tile_error_piece_show", TileLayouts.check(listOf(Part(Kind.ICON, 0, 0, 1, 1), piece), size, mapOf("v" to variable))?.key)
+        assertNull(TileLayouts.check(listOf(Part(Kind.ICON, 0, 0, 1, 1), piece), size, mapOf("v" to tool)))
+    }
+
+    @Test
+    fun theArrows_jumpOverBlocks_goDownIntoEmptyRows_andOpenRowsGoingUp() {
+        val icon = Part(Kind.ICON, 0, 0, 1, 1)
+        val name = Part(Kind.NAME, 1, 0, 2, 1)
+        // Right, over the name, to the next column where it fits
+        assertEquals(3, TileLayouts.moved(listOf(icon, name), 0, 1, 0)!![0].x)
+        // Down, into a row nothing holds yet: rows never close
+        assertEquals(1, TileLayouts.moved(listOf(icon, name), 0, 0, 1)!![0].y)
+        assertEquals(2, TileLayouts.moved(listOf(icon.copy(y = 1), name), 0, 0, 1)!![0].y)
+        // Up, over a block across the whole width: rows open for it, the block moving down
+        val wide = Part(Kind.NAME, 0, 0, 4, 1)
+        val opened = TileLayouts.moved(listOf(wide, icon.copy(y = 1)), 1, 0, -1)!!
+        assertEquals(0, opened[1].y)
+        assertEquals(1, opened[0].y)
+        // Left from the first column: nowhere
+        assertNull(TileLayouts.moved(listOf(icon, name), 0, -1, 0))
+    }
+
+    @Test
+    fun oneColumn_stacksAWideTilesParts_andDoublesANarrowOne() {
+        val parts = listOf(Part(Kind.HEADER, 0, 0, 2, 1), Part(Kind.SUMMARY, 2, 0, 2, 1))
+        val (laid, cells) = TileLayouts.oneColumn(parts, TileSize.of(4, 1))
+        assertEquals(Grid.Size(4, 2), cells)
+        assertEquals(listOf(0, 1), laid.map { it.y })
+        assertEquals(Grid.Size(4, 2), TileLayouts.oneColumn(listOf(Part(Kind.ICON, 0, 0, 2, 2)), TileSize.of(2, 2)).second)
     }
 }

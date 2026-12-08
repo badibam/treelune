@@ -373,7 +373,7 @@ class ZoneService(private val context: Context) : ExecutableService {
         // against the icon the zone will have, removing the icon of an ICON texture refused too
         val lookBefore = lookOf(existingZone)
         val lookValues = JSONObject(lookBefore.toString()).apply { Looks.keys(ZoneSettings.LOOK).forEach { key -> if (params.has(key)) put(key, params.get(key)) } }
-        // A size given as null keeps the zone's; parts not given keep its own, following the size where they were its default
+        // A size given as null keeps the zone's; blocks not given keep its own, following the size where they were its first ones
         if (!lookValues.has(Looks.TILE_SIZE) || lookValues.isNull(Looks.TILE_SIZE)) lookValues.put(Looks.TILE_SIZE, existingZone.tile_size)
         if (!params.has(TileParts.KEY)) lookValues.remove(TileParts.KEY)
         val gestures = PieceGestures.ofZone(zoneId, database, context)

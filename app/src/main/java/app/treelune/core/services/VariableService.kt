@@ -112,7 +112,7 @@ class VariableService(private val context: Context) : ExecutableService {
         val variable = VariableEntity(
             id = id, zoneId = zoneId, name = name, label = tile.name, description = tile.description,
             group = group,
-            iconName = tile.iconName!!, iconColor = tile.iconColor, texture = tile.texture, tileSize = tile.tileSize.stored, tileParts = app.treelune.core.look.TileParts.write(tile.parts),
+            iconName = tile.iconName!!, iconColor = tile.iconColor, texture = tile.texture, tileSize = tile.tileSize.stored, tileShow = app.treelune.core.look.TileShow.stored(tile),
             gridX = 0, gridY = 0,
             definitionJson = definition.toJson().toString(),
             createdAt = now, updatedAt = now,
@@ -151,7 +151,7 @@ class VariableService(private val context: Context) : ExecutableService {
             description = tile.description,
             zoneId = zoneId,
             group = group,
-            iconName = tile.iconName!!, iconColor = tile.iconColor, texture = tile.texture, tileSize = tile.tileSize.stored, tileParts = app.treelune.core.look.TileParts.write(tile.parts),
+            iconName = tile.iconName!!, iconColor = tile.iconColor, texture = tile.texture, tileSize = tile.tileSize.stored, tileShow = app.treelune.core.look.TileShow.stored(tile),
             definitionJson = definition?.toJson()?.toString()
                 // A rename alone leaves the definition, whose field carries the name
                 ?: existing.definitionJson,
@@ -201,7 +201,7 @@ class VariableService(private val context: Context) : ExecutableService {
         variable.iconColor?.let { put(IconColor.KEY, it) }
         variable.texture?.let { put(Texture.KEY, it) }
         put(Looks.TILE_SIZE, variable.tileSize)
-        put(app.treelune.core.look.TileParts.KEY, org.json.JSONArray(variable.tileParts))
+        put(app.treelune.core.look.TileShow.KEY, org.json.JSONObject(variable.tileShow))
     }
 
     /**
@@ -508,7 +508,7 @@ class VariableService(private val context: Context) : ExecutableService {
             IconColor.KEY to entity.iconColor,
             Texture.KEY to entity.texture,
             "tile_size" to entity.tileSize,
-            app.treelune.core.look.TileParts.KEY to app.treelune.core.look.TileParts.toList(app.treelune.core.look.TileParts.read(entity.tileParts)),
+            app.treelune.core.look.TileShow.KEY to app.treelune.core.look.TileShow.toMap(app.treelune.core.look.TileShow.read(entity.tileShow) ?: app.treelune.core.variables.VariableLook.SPEC.defaultShow),
             "grid_x" to entity.gridX,
             "grid_y" to entity.gridY,
             "hidden" to entity.hidden,

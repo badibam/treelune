@@ -150,7 +150,7 @@ class RoutineService(private val context: Context) : ExecutableService {
 
         val entity = withSettings(RoutineEntity(
             id = routineId,
-            tileParts = "[]",
+            tileShow = app.treelune.core.look.TileShow.json(RoutineSettings.LOOK.defaultShow).toString(),
             name = "",
             zoneId = zoneId,
             seedSessionId = seedSessionId,
@@ -433,7 +433,7 @@ class RoutineService(private val context: Context) : ExecutableService {
             iconColor = look.iconColor,
             texture = look.texture,
             tileSize = look.tileSize.stored,
-            tileParts = app.treelune.core.look.TileParts.write(look.parts),
+            tileShow = app.treelune.core.look.TileShow.stored(look),
             providerId = settings.optString(RoutineSettings.PROVIDER_ID).takeIf { it.isNotEmpty() },
             fallbackProviderId = settings.optString(RoutineSettings.FALLBACK_PROVIDER_ID).takeIf { it.isNotEmpty() },
             identityId = settings.optString(RoutineSettings.IDENTITY_ID).takeIf { it.isNotEmpty() },

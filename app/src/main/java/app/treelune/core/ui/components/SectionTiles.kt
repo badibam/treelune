@@ -133,7 +133,7 @@ fun SectionTiles(
     }
 }
 
-/** One tile of a section drawn as its kind draws it, or the one part of it LocalInnerPart gives. */
+/** One tile of a section drawn as its kind draws it, or as a piece the parts LocalInnerParts gives. */
 @Composable
 fun SectionTileContent(
     tile: SectionTile,

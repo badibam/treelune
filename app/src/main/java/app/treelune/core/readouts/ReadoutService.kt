@@ -211,7 +211,7 @@ class ReadoutService(private val context: Context) : ExecutableService {
             iconColor = look.iconColor,
             texture = look.texture,
             tileSize = look.tileSize.stored,
-            tileParts = app.treelune.core.look.TileParts.write(look.parts),
+            tileShow = app.treelune.core.look.TileShow.stored(look),
             group = group,
             settingsJson = body.toString()
         )
