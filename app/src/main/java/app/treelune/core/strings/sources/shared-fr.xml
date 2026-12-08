@@ -932,14 +932,13 @@
     <string name="label_tile_show">Sur la tuile</string>
     <string name="tile_schema_show">Ce que la tuile montre, que l\'app pose sur ses cases : l\'icône (`icon`), ce qui l\'accompagne (`with`) à côté ou dessous (`with_place`), et le contenu (`content`). Absent, l\'icône avec son nom à côté, son résumé et son corps. Sur une case de large, la tuile montre son icône seule, ou son icône et son bouton sur deux rangées</string>
     <string name="tile_schema_show_icon">`none`, `alone` (l\'icône), `name_under` (son nom dessous), `value_under` (sa valeur courte dessous, quand elle en a une : la valeur d\'une variable, le cœur d\'un repère, celle d\'un outil quand son type en donne une)</string>
-    <string name="tile_schema_show_with">Ce qui accompagne l\'icône : `none`, `name`, `value` (sa valeur courte), `action` (sa seconde case : le bouton de son geste, ou son état, quand elle en a un qui n\'est pas sa valeur courte) ; sans icône, `none` ou `name`</string>
+    <string name="tile_schema_show_with">Ce qui accompagne l\'icône : `none`, `name`, `value` (sa valeur courte), `action` (sa seconde case : le bouton de son geste, ou son état, quand elle en a un qui n\'est pas sa valeur courte) ; sans icône, `none`, `name` ou `value`, seul en haut</string>
     <string name="tile_schema_show_with_place">Où se pose `with` : `beside`, à côté de l\'icône, sur une rangée, ou `under`, dessous, en colonne sur deux rangées</string>
     <string name="tile_schema_show_content">`none`, `summary`, `body` ou `summary_body`, selon ce que la chose a ; quand il ne reste une rangée que pour l\'un des deux, un Graphique, un Parcours et un Schéma gardent leur corps, les autres leur résumé</string>
     <string name="tile_schema_show_gesture">Le geste que joue son bouton, un de ceux de sa chose (`add`, `fill`, `start`, `free_entry`, `shortcut_add`, `choose` d\'un Suivi…) ; absent, le premier</string>
     <string name="tile_schema_show_value">Une variable à plusieurs valeurs : la clé de la valeur montrée, la première quand elle est absente</string>
     <string name="label_tile_show_icon">Icône</string>
-    <string name="label_tile_show_with">Avec l\'icône</string>
-    <string name="label_tile_show_top">En haut</string>
+    <string name="label_tile_show_with">En plus de l\'icône</string>
     <string name="label_tile_show_with_place">Où</string>
     <string name="label_tile_show_content">Contenu</string>
     <string name="label_tile_show_gesture">Bouton</string>
@@ -967,8 +966,7 @@
     <string name="tile_zone_block_description">La description de la zone</string>
     <string name="tile_block_not_shown">Pas montré</string>
     <string name="tile_block_show">Le montrer</string>
-    <string name="tile_reserve_hint">Hors de la tuile : pas montré.</string>
-    <string name="tile_parts_grid_hint">Touche un bloc dans la grille pour le déplacer.</string>
+    <string name="tile_parts_grid_hint">Touche un bloc pour le déplacer ; un bloc posé hors de la tuile n\'y apparaît pas.</string>
     <string name="tile_error_part_thing">Bloc %1$d : une pièce demande sa chose et ce qu\'elle montre.</string>
     <string name="tile_error_part_not_offered">Bloc %1$d : la tuile d\'une zone ne montre pas « %2$s ».</string>
     <string name="tile_error_part_size">Le bloc %1$d (« %2$s ») ne prend pas %3$s cases : de 1 à 4 de large, de 1 à 10 de haut.</string>

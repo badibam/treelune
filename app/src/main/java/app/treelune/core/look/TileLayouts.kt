@@ -135,6 +135,34 @@ object TileLayouts {
         return null
     }
 
+    /**
+     * [parts] with the block at [index] taking [width] × [height] cells where it is, its column
+     * brought left if it would leave the four columns. The blocks it grows over move down, keeping
+     * their layout among themselves, into rows opened at the first row under it that no block
+     * stands across; every block from there down moves down as many. A block never stands over
+     * another, nor outside the four columns; an empty row never closes.
+     */
+    fun resized(parts: List<Part>, index: Int, width: Int, height: Int): List<Part> {
+        val part = parts[index]
+        val grown = part.copy(x = minOf(part.x, TileSize.FULL - width), width = width, height = height)
+        val others = parts.withIndex().filter { it.index != index }
+        val covered = others.filter { it.value.tile("a").overlaps(grown.tile("b")) }.map { it.index }.toSet()
+        if (covered.isEmpty()) return parts.mapIndexed { i, p -> if (i == index) grown else p }
+        val staying = parts.indices.filter { it != index && it !in covered }.map { parts[it] } + grown
+        // The first row under the grown block that no staying block stands across
+        val opening = generateSequence(grown.y + grown.height) { it + 1 }.first { row -> staying.none { it.y < row && row < it.y + it.height } }
+        val top = covered.minOf { parts[it].y }
+        val rows = covered.maxOf { parts[it].y + parts[it].height } - top
+        return parts.mapIndexed { i, p ->
+            when {
+                i == index -> grown
+                i in covered -> p.copy(y = opening + p.y - top)
+                p.y >= opening -> p.copy(y = p.y + rows)
+                else -> p
+            }
+        }
+    }
+
     /** [part] at the first place free for it in the frame of [size], in reading order; under every block, on rows of its own, when none holds it. */
     fun placed(parts: List<Part>, size: TileSize, part: Part): Part {
         val rows = size.height ?: ((parts.maxOfOrNull { it.y + it.height } ?: 0) + part.height)

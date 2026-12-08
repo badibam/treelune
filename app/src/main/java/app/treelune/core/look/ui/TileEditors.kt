@@ -81,7 +81,7 @@ private fun ShowSettings(show: TileShow.Show, offer: TileOffer, gestures: PieceG
             TileShow.With.SECOND -> s.shared(if (offer.gesture) "tile_show_with_button" else "tile_show_with_state")
             else -> s.shared("tile_show_with_${w.key}")
         }
-        UI.FormSelection(label = s.shared(if (iconShown) "label_tile_show_with" else "label_tile_show_top"), options = withs.map { with(it) },
+        UI.FormSelection(label = s.shared("label_tile_show_with"), options = withs.map { with(it) },
             selected = with(show.with.takeIf { it in withs } ?: TileShow.With.NONE), required = true,
             onSelect = { chosen -> onChange(show.copy(with = withs.first { with(it) == chosen })) })
         if (iconShown && show.with != TileShow.With.NONE) {
@@ -104,7 +104,7 @@ private fun ShowSettings(show: TileShow.Show, offer: TileOffer, gestures: PieceG
     }
 }
 
-/** A block's cells chosen in two lists side by side: its width, 1 to 4, and its height, 1 to 10. */
+/** A block's cells chosen in two lists side by side: its width, 1 to 4, and its height, 1 to 10; [onChange] receives the block at its new size, where it stands. */
 @Composable
 private fun CellsSelector(part: Part, s: StringsContext, onChange: (Part) -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
@@ -142,11 +142,30 @@ fun ZoneTileEditor(size: TileSize, parts: List<Part>, zoneId: String?, s: String
     }
     var chosen by remember { mutableStateOf<Int?>(null) }
     var open by remember { mutableStateOf<String?>(null) }
-    fun set(next: List<Part>) = onChange(next)
+    /** A change from a block's settings: the remote control goes, as in the page's grid. */
+    fun set(next: List<Part>) {
+        chosen = null
+        onChange(next)
+    }
+    /** [index]'s block at [width] × [height], those it grows over pushed down (TileLayouts.resized). */
+    fun resize(index: Int, width: Int, height: Int) = set(TileLayouts.resized(parts, index, width, height))
     fun nameOf(part: Part): String = when (part.kind) {
         Kind.PIECE -> things[part.thing]?.look?.name ?: s.shared("zone_tile_pieces_gone")
         else -> s.shared("tile_zone_block_${part.kind.key}")
     }
+    /** The kind of a piece's thing, as its tile names it: a tool's type, « Variable », « Repère »… */
+    fun kindOf(part: Part): String? = when (val tile = part.thing?.let { things[it] }) {
+        is SectionTile.Tool -> app.treelune.core.tools.ToolTypeManager.getToolTypeName(tile.tool.tooltype, context)
+        is SectionTile.Variable -> s.shared("variable_display_name")
+        is SectionTile.Routine -> s.shared("routine_display_name")
+        is SectionTile.TaskTile -> s.shared("task_display_name")
+        is SectionTile.Readout -> s.shared("readout_display_name")
+        null -> null
+    }
+    // Each block's letter, in the list's order: the zone's own blocks, then its pieces
+    val order = listOf(Kind.ICON, Kind.NAME, Kind.DESCRIPTION).mapNotNull { kind -> parts.indexOfFirst { it.kind == kind }.takeIf { it >= 0 } } +
+        parts.indices.filter { parts[it].kind == Kind.PIECE }
+    fun letterOf(index: Int): String = order.indexOf(index).takeIf { it >= 0 }?.let { ('A' + it).toString() } ?: ""
     fun cells(part: Part) = s.shared("tile_size_cells").format(part.width, part.height)
 
     UI.Card(type = CardType.DEFAULT) {
@@ -156,13 +175,13 @@ fun ZoneTileEditor(size: TileSize, parts: List<Part>, zoneId: String?, s: String
             listOf(Kind.ICON, Kind.NAME, Kind.DESCRIPTION).forEach { kind ->
                 val index = parts.indexOfFirst { it.kind == kind }
                 val key = kind.key
-                BlockLine(nameOf(Part(kind, 0, 0, 1, 1)), if (index >= 0) cells(parts[index]) else s.shared("tile_block_not_shown"), open == key, onToggle = { open = if (open == key) null else key }) {
+                BlockLine(if (index >= 0) letterOf(index) else "", nameOf(Part(kind, 0, 0, 1, 1)), null, if (index >= 0) cells(parts[index]) else s.shared("tile_block_not_shown"),
+                    open == key, onToggle = { open = if (open == key) null else key }) {
                     UI.Checkbox(checked = index >= 0, label = s.shared("tile_block_show"), onCheckedChange = { on ->
-                        chosen = null
                         if (on) set(parts + TileLayouts.placed(parts, size, Part(kind, 0, 0, if (kind == Kind.ICON) 1 else minOf(2, size.width), 1)))
                         else set(parts.filterIndexed { i, _ -> i != index })
                     })
-                    if (index >= 0) CellsSelector(parts[index], s) { next -> set(parts.mapIndexed { i, p -> if (i == index) next else p }) }
+                    if (index >= 0) CellsSelector(parts[index], s) { next -> resize(index, next.width, next.height) }
                 }
             }
             // Its pieces, one per thing
@@ -170,13 +189,12 @@ fun ZoneTileEditor(size: TileSize, parts: List<Part>, zoneId: String?, s: String
                 if (part.kind != Kind.PIECE) return@forEachIndexed
                 val key = "piece:${part.thing}"
                 val tile = part.thing?.let { things[it] }
-                BlockLine(nameOf(part), cells(part), open == key, onToggle = { open = if (open == key) null else key }) {
-                    CellsSelector(part, s) { next -> set(parts.mapIndexed { i, p -> if (i == index) next else p }) }
+                BlockLine(letterOf(index), nameOf(part), kindOf(part), cells(part), open == key, onToggle = { open = if (open == key) null else key }) {
+                    CellsSelector(part, s) { next -> resize(index, next.width, next.height) }
                     if (tile != null) ShowSettings(part.show ?: TileShow.PIECE, tile.offer, app.treelune.core.ui.components.gesturesOf(tile, context), s) { show ->
                         set(parts.mapIndexed { i, p -> if (i == index) p.copy(show = show) else p })
                     }
                     UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.LABEL, size = Size.S, onClick = {
-                        chosen = null
                         open = null
                         set(parts.filterIndexed { i, _ -> i != index })
                     })
@@ -187,7 +205,6 @@ fun ZoneTileEditor(size: TileSize, parts: List<Part>, zoneId: String?, s: String
                 UI.Button(type = ButtonType.DEFAULT, onClick = { adding = true }) { UI.Text(s.shared("zone_tile_pieces_add"), TextType.BODY) }
                 if (adding) app.treelune.core.ui.components.PieceChoice(zoneId, null, parts.mapNotNull { it.thing }.toSet(), s, onDismiss = { adding = false }) { id ->
                     adding = false
-                    chosen = null
                     open = "piece:$id"
                     set(parts + TileLayouts.placed(parts, size, Part(Kind.PIECE, 0, 0, 1, 1, thing = id, show = TileShow.PIECE)))
                 }
@@ -195,27 +212,64 @@ fun ZoneTileEditor(size: TileSize, parts: List<Part>, zoneId: String?, s: String
         }
     }
 
-    FrameGrid(size, parts, chosen, s, background, label = { part -> nameOf(part) }, onChoose = { chosen = it })
-    chosen?.takeIf { it in parts.indices }?.let { index ->
-        Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
-            listOf(ButtonAction.LEFT to (-1 to 0), ButtonAction.RIGHT to (1 to 0), ButtonAction.UP to (0 to -1), ButtonAction.DOWN to (0 to 1)).forEach { (action, step) ->
-                val moved = TileLayouts.moved(parts, index, step.first, step.second)
-                UI.ActionButton(action = action, display = ButtonDisplay.ICON, size = Size.S, enabled = moved != null, onClick = { moved?.let { set(it) } })
-            }
-        }
-    } ?: UI.Text(s.shared("tile_parts_grid_hint"), TextType.CAPTION)
+    FrameGrid(size, parts, chosen, background, letter = { letterOf(it) }, title = { part -> nameOf(part) }, onChoose = { chosen = it })
+    UI.Text(s.shared("tile_parts_grid_hint"), TextType.CAPTION)
     TileLayouts.check(parts, size, things.mapValues { it.value.offer })?.let { problem ->
         UI.Text(s.shared(problem.key).format(*problem.args.toTypedArray()), TextType.CAPTION)
     }
+    // The remote control of the block chosen, at the bottom of the screen as in the page's grid
+    chosen?.takeIf { it in parts.indices }?.let { index ->
+        MoveRemote("${letterOf(index)} · ${nameOf(parts[index])}", s, canMove = { dx, dy -> TileLayouts.moved(parts, index, dx, dy) != null },
+            onMove = { dx, dy -> TileLayouts.moved(parts, index, dx, dy)?.let { onChange(it) } }, onDone = { chosen = null })
+    }
 }
 
-/** One block of the list: its [name] and its [summary] on a line a touch unfolds, its [settings] under it while [open]. */
+/**
+ * The remote control of a block being moved, floating at the bottom of the screen as the page
+ * grid's bar does (GridEditBar): what is moved, a cross of four arrows, each greyed where the
+ * block has nowhere to go, and « Terminer ». The chat's button gives way to it.
+ */
 @Composable
-private fun BlockLine(name: String, summary: String, open: Boolean, onToggle: () -> Unit, settings: @Composable () -> Unit) {
+private fun MoveRemote(title: String, s: StringsContext, canMove: (Int, Int) -> Boolean, onMove: (Int, Int) -> Unit, onDone: () -> Unit) {
+    androidx.compose.ui.window.Popup(alignment = Alignment.BottomCenter, properties = androidx.compose.ui.window.PopupProperties(focusable = false)) {
+        app.treelune.core.ui.HideChatButton()
+        Box(modifier = Modifier.fillMaxWidth().padding(UI.Space.S)) {
+            UI.Card(type = CardType.DEFAULT) {
+                Row(modifier = Modifier.fillMaxWidth().padding(UI.Space.S), horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.weight(1f)) { UI.Text(title, TextType.STRONG, maxLines = 2) }
+                    @Composable
+                    fun Arrow(action: ButtonAction, dx: Int, dy: Int) =
+                        UI.ActionButton(action = action, display = ButtonDisplay.ICON, size = Size.M, enabled = canMove(dx, dy), onClick = { onMove(dx, dy) })
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
+                        Arrow(ButtonAction.UP, 0, -1)
+                        Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
+                            Arrow(ButtonAction.LEFT, -1, 0)
+                            Arrow(ButtonAction.RIGHT, 1, 0)
+                        }
+                        Arrow(ButtonAction.DOWN, 0, 1)
+                    }
+                    UI.Button(type = ButtonType.PRIMARY, onClick = onDone) { UI.Text(s.shared("grid_mode_done"), TextType.BODY) }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One block of the list: its [letter], the one the grid shows on it, its [name], its [kind] on a
+ * second line (a piece's thing's), and its [summary], on a line a touch unfolds, its [settings]
+ * under it while [open].
+ */
+@Composable
+private fun BlockLine(letter: String, name: String, kind: String?, summary: String, open: Boolean, onToggle: () -> Unit, settings: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
         Row(modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-            Box(modifier = Modifier.weight(1f)) { UI.Text(name, TextType.BODY, maxLines = 2) }
+            Box(modifier = Modifier.width(UI.Space.L)) { UI.Text(letter, TextType.STRONG, maxLines = 1) }
+            Column(modifier = Modifier.weight(1f)) {
+                UI.Text(name, TextType.BODY, maxLines = 2)
+                kind?.let { UI.Text(it, TextType.CAPTION, maxLines = 1) }
+            }
             UI.Text(summary, TextType.CAPTION, maxLines = 1)
             UI.Icon(if (open) "chevron-up" else "chevron-down")
         }
@@ -227,11 +281,11 @@ private fun BlockLine(name: String, summary: String, open: Boolean, onToggle: ()
  * The grid of four columns, as many rows as the frame and the blocks take and two more, its
  * cells and gaps the theme's (as the grid of a page): the zone's tile drawn behind the cells of
  * the frame ([background]), the cells outside it bare; each block over its cells exactly, named by
- * [label], the one [chosen] standing out; a touch on a block chooses it, a second one lets it go.
- * A line under the grid says what lies outside the frame.
+ * its [letter] and its [title], the one [chosen] standing out; a touch on a block chooses it, a
+ * second one lets it go.
  */
 @Composable
-private fun FrameGrid(size: TileSize, parts: List<Part>, chosen: Int?, s: StringsContext, background: @Composable () -> Unit, label: (Part) -> String, onChoose: (Int?) -> Unit) {
+private fun FrameGrid(size: TileSize, parts: List<Part>, chosen: Int?, background: @Composable () -> Unit, letter: (Int) -> String, title: (Part) -> String, onChoose: (Int?) -> Unit) {
     val frameRows = size.height ?: (parts.filter { TileLayouts.inFrame(it, size) }.maxOfOrNull { it.y + it.height } ?: 1)
     val rows = maxOf(frameRows, parts.maxOfOrNull { it.y + it.height } ?: 0) + 2
     val theme = CurrentTheme.current
@@ -254,12 +308,17 @@ private fun FrameGrid(size: TileSize, parts: List<Part>, chosen: Int?, s: String
                     Box(modifier = Modifier.offset(left(x), top(y)).width(spanX(1)).height(spanY(1)).alpha(if (inFrame) 0.6f else 1f)) { theme.GridCell() }
                 }
                 parts.forEachIndexed { index, part ->
-                    Box(modifier = Modifier.offset(left(part.x), top(part.y)).width(spanX(part.width)).height(spanY(part.height))
-                        .clickable { onChoose(if (chosen == index) null else index) }) {
+                    val choose = { onChoose(if (chosen == index) null else index) }
+                    Box(modifier = Modifier.offset(left(part.x), top(part.y)).width(spanX(part.width)).height(spanY(part.height))) {
+                        // A page's tile frame, made to fill its cells exactly, as the page's grid draws it
                         theme.GridTile(if (chosen == index) GridTileState.CHOSEN else if (chosen != null) GridTileState.ASIDE else GridTileState.PLAIN) {
-                            UI.Card(type = CardType.DEFAULT) {
-                                Box(modifier = Modifier.fillMaxSize().padding(UI.Space.XS), contentAlignment = Alignment.Center) {
-                                    UI.Text(label(part), TextType.CAPTION, maxLines = 3, fillMaxWidth = true, textAlign = TextAlign.Center)
+                            theme.ToolCardContainer(form = app.treelune.core.look.TileForm.TEXT, texture = null, color = null, seed = "$index",
+                                onClick = choose, onLongClick = choose) {
+                                // Its letter, then its title, cut where it does not hold
+                                Column(modifier = Modifier.fillMaxSize().padding(UI.Space.XS), verticalArrangement = Arrangement.Center,
+                                    horizontalAlignment = Alignment.CenterHorizontally) {
+                                    UI.Text(letter(index), TextType.STRONG, maxLines = 1, textAlign = TextAlign.Center)
+                                    UI.Text(title(part), TextType.CAPTION, maxLines = 2, fillMaxWidth = true, textAlign = TextAlign.Center)
                                 }
                             }
                         }
@@ -267,6 +326,5 @@ private fun FrameGrid(size: TileSize, parts: List<Part>, chosen: Int?, s: String
                 }
             }
         }
-        UI.Text(s.shared("tile_reserve_hint"), TextType.CAPTION)
     }
 }

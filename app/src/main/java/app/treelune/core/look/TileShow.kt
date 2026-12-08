@@ -16,9 +16,9 @@ import org.json.JSONObject
  * of a zone's tile. A thing is a tool, a variable, a routine, a Task or a readout.
  *
  * - [icon]: none, the icon alone, the icon with its name or its short value under it;
- * - [with]: what goes with the icon — nothing, its name, its short value, or its second cell (its
- *   gesture's button, its state, what waits counted: the pair) —, [place] beside it or under it;
- *   without an icon, its name alone or nothing;
+ * - [with], its second place: what goes with the icon — nothing, its name, its short value, or its
+ *   second cell (its gesture's button, its state, what waits counted: the pair) —, [place] beside
+ *   it or under it; without an icon, its name or its short value alone, at the top;
  * - [content]: nothing, its summary, its body, or both;
  * - [gesture]: the gesture its button plays, the thing's first when null; [value]: the value of a
  *   variable of several values its short value shows, its first when null.
@@ -87,10 +87,9 @@ object TileShow {
     /** A piece just added to a zone's tile: its icon alone. */
     val PIECE = Show(Icon.ALONE, With.NONE, Place.BESIDE, Content.NONE)
 
-    /** The choices of [with] that [offer] holds: its name always, its short value where it has one, its second cell where it has one that is not that value. */
+    /** The choices of [with] that [offer] holds: its name always, its short value where it has one, its second cell where it has one that is not that value and an icon goes with it. */
     fun withOffered(offer: TileOffer, iconShown: Boolean): List<With> =
-        if (!iconShown) listOf(With.NONE, With.NAME)
-        else listOfNotNull(With.NONE, With.NAME, With.VALUE.takeIf { offer.value }, With.SECOND.takeIf { secondOffered(offer) })
+        listOfNotNull(With.NONE, With.NAME, With.VALUE.takeIf { offer.value }, With.SECOND.takeIf { iconShown && secondOffered(offer) })
 
     /** Whether [offer]'s second cell is offered beside its icon: a gesture's button, or a state that is not its short value already offered. */
     fun secondOffered(offer: TileOffer): Boolean = offer.second && (offer.gesture || !offer.value)
@@ -228,6 +227,7 @@ object TileShow {
         /** The head at [x], [y], [w] × [h]: what the choices put there, or null for none. */
         fun head(x: Int, y: Int, w: Int, h: Int, stacked: Boolean): Part? = when {
             !iconShown && with == With.NAME -> Part(Kind.NAME, x, y, w, h)
+            !iconShown && with == With.VALUE -> Part(Kind.NAME, x, y, w, h, below = TileParts.Below.VALUE, value = show.value)
             !iconShown -> null
             column || headInRow -> when (with) {
                 With.NAME -> Part(Kind.HEADER, x, y, w, h, stacked = stacked)
@@ -268,7 +268,7 @@ object TileShow {
 
         // The head in a row, or the icon alone, or nothing
         val natural = when {
-            !iconShown && with == With.NAME -> 2
+            !iconShown && with != With.NONE -> 2
             !iconShown -> 0
             headInRow && with == With.SECOND -> 2
             headInRow -> 2

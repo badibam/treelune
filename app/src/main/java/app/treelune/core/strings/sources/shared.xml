@@ -932,14 +932,13 @@
     <string name="label_tile_show">On the tile</string>
     <string name="tile_schema_show">What the tile shows, which the app lays on its cells: the icon (`icon`), what goes with it (`with`) beside it or under it (`with_place`), and the content (`content`). Left out, its icon with its name beside it, its summary and its body. One cell wide, the tile shows its icon alone, or its icon and its button on two rows</string>
     <string name="tile_schema_show_icon">`none`, `alone` (the icon), `name_under` (its name under it), `value_under` (its short value under it, where it has one: a variable\'s value, a readout\'s core, a tool\'s when its type gives one)</string>
-    <string name="tile_schema_show_with">What goes with the icon: `none`, `name`, `value` (its short value), `action` (its second cell: its gesture\'s button, or its state, where it has one that is not its short value); without an icon, `none` or `name`</string>
+    <string name="tile_schema_show_with">What goes with the icon: `none`, `name`, `value` (its short value), `action` (its second cell: its gesture\'s button, or its state, where it has one that is not its short value); without an icon, `none`, `name` or `value`, alone at the top</string>
     <string name="tile_schema_show_with_place">Where `with` stands: `beside` the icon, on a row, or `under` it, in a column of two rows</string>
     <string name="tile_schema_show_content">`none`, `summary`, `body`, or `summary_body`, as the thing has them; where a row is left for one only, a Chart, a Path and a Schema keep their body, the others their summary</string>
     <string name="tile_schema_show_gesture">The gesture its button plays, one of its thing\'s (`add`, `fill`, `start`, a Tracking\'s `free_entry`, `shortcut_add`, `choose`…); left out, its first</string>
     <string name="tile_schema_show_value">A variable of several values: the key of the value shown, the first when left out</string>
     <string name="label_tile_show_icon">Icon</string>
-    <string name="label_tile_show_with">With the icon</string>
-    <string name="label_tile_show_top">At the top</string>
+    <string name="label_tile_show_with">Besides the icon</string>
     <string name="label_tile_show_with_place">Where</string>
     <string name="label_tile_show_content">Content</string>
     <string name="label_tile_show_gesture">Button</string>
@@ -967,8 +966,7 @@
     <string name="tile_zone_block_description">The zone\'s description</string>
     <string name="tile_block_not_shown">Not shown</string>
     <string name="tile_block_show">Show it</string>
-    <string name="tile_reserve_hint">Outside the tile: not shown.</string>
-    <string name="tile_parts_grid_hint">Touch a block in the grid to move it.</string>
+    <string name="tile_parts_grid_hint">Touch a block to move it; a block laid outside the tile does not show on it.</string>
     <string name="tile_error_part_thing">Block %1$d: a piece needs its thing and what it shows.</string>
     <string name="tile_error_part_not_offered">Block %1$d: a zone\'s tile does not show “%2$s”.</string>
     <string name="tile_error_part_size">Block %1$d (“%2$s”) does not take %3$s cells: 1 to 4 wide, 1 to 10 high.</string>

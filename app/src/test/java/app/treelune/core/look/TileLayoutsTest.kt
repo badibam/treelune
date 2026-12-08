@@ -120,6 +120,28 @@ class TileLayoutsTest {
     }
 
     @Test
+    fun aBlockGrown_pushesDownWhatItCovers_neverStandsOverAnother_norLeavesTheColumns() {
+        val icon = Part(Kind.ICON, 0, 0, 1, 1)
+        val name = Part(Kind.NAME, 1, 0, 3, 1)
+        val under = Part(Kind.DESCRIPTION, 0, 1, 4, 1)
+        val grown = TileLayouts.resized(listOf(icon, name, under), 0, 2, 2)
+        // The name it covered moves down under it, the description under the name
+        assertEquals(listOf("icon@0,0 2x2", "name@1,2 3x1", "description@0,3 4x1"), cells(grown))
+        for (i in grown.indices) for (j in i + 1 until grown.size) assertTrue(!grown[i].tile("a").overlaps(grown[j].tile("b")))
+        // Wider than the columns left: brought left
+        assertEquals(0, TileLayouts.resized(listOf(name), 0, 4, 1).single().x)
+    }
+
+    @Test
+    fun withoutAnIcon_theSecondPlaceTakesTheNameOrTheValue() {
+        assertEquals(listOf(TileShow.With.NONE, TileShow.With.NAME, TileShow.With.VALUE), TileShow.withOffered(variable, iconShown = false))
+        val value = TileShow.Show(TileShow.Icon.NONE, TileShow.With.VALUE, TileShow.Place.BESIDE, TileShow.Content.NONE)
+        val laid = lay(value, 2, 1, variable).single()
+        assertEquals(Kind.NAME, laid.kind)
+        assertEquals(TileParts.Below.VALUE, laid.below)
+    }
+
+    @Test
     fun oneColumn_stacksAWideTilesParts_andDoublesANarrowOne() {
         val parts = listOf(Part(Kind.HEADER, 0, 0, 2, 1), Part(Kind.SUMMARY, 2, 0, 2, 1))
         val (laid, cells) = TileLayouts.oneColumn(parts, TileSize.of(4, 1))
