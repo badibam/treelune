@@ -48,19 +48,18 @@ object TileLayouts {
     fun shown(parts: List<Part>, size: TileSize): List<Part> = parts.filter { inFrame(it, size) }
 
     /**
-     * The blocks a zone's new tile of [size] takes: on one row, its icon on its first cell and its
-     * name on the others; on two rows or more, its icon across its first row and its name on the
-     * rows under it; one cell wide and one row high, its icon alone. A tile that follows its
-     * content takes one row.
+     * The blocks a zone's new tile of [size] takes: its title over the whole frame (one row of a
+     * tile that follows its content), its icon and its name side by side on one row, the one over
+     * the other on two rows or more, its icon alone on one cell.
      */
     fun zoneDefault(size: TileSize): List<Part> {
-        val w = size.width
         val rows = size.height ?: 1
-        return when {
-            rows >= 2 -> listOf(Part(Kind.ICON, 0, 0, w, 1), Part(Kind.NAME, 0, 1, w, rows - 1))
-            w >= 2 -> listOf(Part(Kind.ICON, 0, 0, 1, 1), Part(Kind.NAME, 1, 0, w - 1, 1))
-            else -> listOf(Part(Kind.ICON, 0, 0, 1, 1))
+        val layout = when {
+            size.width == 1 && rows == 1 -> TileParts.Layout.ICON
+            rows >= 2 -> TileParts.Layout.ICON_NAME_UNDER
+            else -> TileParts.Layout.ICON_NAME_BESIDE
         }
+        return listOf(Part(Kind.TITLE, 0, 0, size.width, rows, layout = layout))
     }
 
     /** Why a tile is refused: a shared string's [key] and what it is formatted with. */
@@ -75,7 +74,7 @@ object TileLayouts {
      *   columns, wholly in the frame or wholly outside: never astride its edge;
      * - a piece's choices its thing's (TileShow.check);
      * - no two overlapping;
-     * - the zone's icon or its name in the frame, that the tile opens the zone.
+     * - one title, in the frame, that the tile opens the zone.
      */
     fun check(parts: List<Part>, size: TileSize, pieces: Map<String, TileOffer>): Problem? {
         parts.forEachIndexed { i, part ->
@@ -93,7 +92,8 @@ object TileLayouts {
         for (i in parts.indices) for (j in i + 1 until parts.size) {
             if (parts[i].tile("a").overlaps(parts[j].tile("b"))) return Problem("tile_error_parts_overlap", listOf(i + 1, j + 1))
         }
-        if (shown(parts, size).none { it.kind == Kind.ICON || it.kind == Kind.NAME }) return Problem("tile_error_zone_opens")
+        if (parts.count { it.kind == Kind.TITLE } > 1) return Problem("tile_error_title_twice")
+        if (shown(parts, size).none { it.kind == Kind.TITLE }) return Problem("tile_error_zone_opens")
         return null
     }
 

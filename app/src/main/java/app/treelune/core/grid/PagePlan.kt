@@ -116,6 +116,7 @@ object PagePlan {
         buildString {
             part.thing?.let { append(page.refs[it] ?: "-"); append(":") }
             append("${part.kind.key}@${part.x},${part.y} ${part.width}x${part.height}")
+            part.layout?.let { append(" ${it.key}") }
             part.show?.let { append(" (${TileShow.short(it)})") }
         }
     }

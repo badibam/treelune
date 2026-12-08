@@ -911,9 +911,9 @@
     <!-- Tools CONFIG - Tile size options -->
     <string name="tile_size_cells">%1$d × %2$d</string>
     <string name="label_tile_parts">On the tile</string>
-    <string name="tile_schema_parts_zone">What the zone\'s tile shows, laid by hand: its own blocks (`icon`, `name`, `description`) and its pieces (`piece`), one per thing it shows, each naming its thing by `thing` (the id of a tool, a variable, a routine, a Task or a readout of the zone) and set by `show`, as a thing\'s `tile_show`. Each block stands on whole cells by `x` (its column, 0 to 3) and `y` (its row, from 0), `width` and `height` in cells; a block wholly outside the frame (`tile_size`) is kept and not shown, one astride its edge is refused, as two blocks overlapping, and a tile without its icon or its name in the frame</string>
+    <string name="tile_schema_parts_zone">What the zone\'s tile shows, laid by hand: its title (`title`, the zone\'s icon and its name, laid by `layout`) and its pieces (`piece`), one per thing it shows, each naming its thing by `thing` (the id of a tool, a variable, a routine, a Task or a readout of the zone) and set by `show`, as a thing\'s `tile_show`. Each block stands on whole cells by `x` (its column, 0 to 3) and `y` (its row, from 0), `width` and `height` in cells; a block wholly outside the frame (`tile_size`) is kept and not shown, one astride its edge is refused, as two blocks overlapping, and a tile without its title in the frame</string>
     <string name="tile_schema_part">One block of the zone\'s tile</string>
-    <string name="tile_schema_part_part">What the block shows: `icon` (the zone\'s icon), `name` (its name), `description` (its description), `piece` (a thing of the zone, set by `show`)</string>
+    <string name="tile_schema_part_part">What the block shows: `title` (the zone\'s icon and its name, laid by `layout`), `piece` (a thing of the zone, set by `show`)</string>
     <string name="tile_schema_part_x">Its column, 0 to 3</string>
     <string name="tile_schema_part_y">Its row, from 0; a row under the frame\'s last keeps the block outside it</string>
     <string name="tile_schema_part_width">Its width in cells, 1 to 4</string>
@@ -925,9 +925,15 @@
     <string name="label_tile_part_width">Width</string>
     <string name="label_tile_part_height">Height</string>
     <string name="label_tile_part_thing">Thing</string>
-    <string name="tile_part_icon">Icon</string>
-    <string name="tile_part_name">Name</string>
-    <string name="tile_part_description">Description</string>
+    <string name="tile_part_title">Title</string>
+    <string name="label_tile_part_layout">Layout</string>
+    <string name="tile_schema_part_layout">A title alone: how it lays the zone\'s icon and its name, together, centred in the block: `icon`, `icon_name_beside`, `icon_name_under`, `name`; without an icon, its name</string>
+    <string name="tile_title_layout_icon">The icon</string>
+    <string name="tile_title_layout_icon_name_beside">The icon and the name beside it</string>
+    <string name="tile_title_layout_icon_name_under">The icon and the name under it</string>
+    <string name="tile_title_layout_name">The name</string>
+    <string name="tile_zone_block_title">The zone\'s title</string>
+    <string name="tile_error_title_twice">The tile has one title only.</string>
     <string name="tile_part_piece">Piece</string>
     <string name="label_tile_show">On the tile</string>
     <string name="tile_schema_show">What the tile shows, which the app lays on its cells: the icon (`icon`), what goes with it (`with`) beside it or under it (`with_place`), and the content (`content`). Left out, its icon with its name beside it, its summary and its body. One cell wide, the tile shows its icon alone, or its icon and its button on two rows</string>
@@ -961,9 +967,6 @@
     <string name="tile_show_content_summary_body">The summary and the content</string>
     <string name="tile_show_quarter">At this width, the tile shows its icon alone, or its icon and its button on 2 rows.</string>
     <string name="tile_zone_shows">What the tile shows</string>
-    <string name="tile_zone_block_icon">The zone\'s icon</string>
-    <string name="tile_zone_block_name">The zone\'s name</string>
-    <string name="tile_zone_block_description">The zone\'s description</string>
     <string name="tile_block_not_shown">Not shown</string>
     <string name="tile_block_show">Show it</string>
     <string name="tile_parts_grid_hint">Touch a block to move it; a block laid outside the tile does not show on it.</string>
@@ -973,7 +976,7 @@
     <string name="tile_error_part_place">Block %1$d (“%2$s”) leaves the four columns.</string>
     <string name="tile_error_part_astride">Block %1$d (“%2$s”) is astride the edge of the tile: put it wholly inside, or wholly outside.</string>
     <string name="tile_error_parts_overlap">Blocks %1$d and %2$d overlap.</string>
-    <string name="tile_error_zone_opens">The tile needs the zone\'s icon or its name, to open the zone.</string>
+    <string name="tile_error_zone_opens">The tile needs the zone\'s title in its frame, to open the zone.</string>
     <string name="tile_error_piece_show">Piece %1$d does not take “%2$s”: “%3$s”.</string>
     <string name="tile_error_parts">These blocks do not read: %1$s. A block is {"part", "x", "y", "width", "height"}, a piece with "thing" and "show".</string>
     <string name="tile_error_piece_unknown">Block %1$d names %2$s, which is not a thing of this zone.</string>

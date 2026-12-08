@@ -22,6 +22,7 @@ enum class TileForm {
         /** Whether [part] is drawn in icons: an icon (its name or its value small under it) or a pair; a piece showing its icon, at most its second cell with it, no content. */
         private fun inIcons(part: TileParts.Part): Boolean = when (part.kind) {
             Kind.ICON, Kind.PAIR -> true
+            Kind.TITLE -> part.layout == TileParts.Layout.ICON
             Kind.PIECE -> part.show?.let { it.icon != TileShow.Icon.NONE && (it.with == TileShow.With.NONE || it.with == TileShow.With.SECOND) && it.content == TileShow.Content.NONE } ?: false
             else -> false
         }

@@ -8,8 +8,8 @@ import org.json.JSONObject
  * thing's tile is no longer laid by hand, it is set by four choices the app lays. A thing's
  * `tile_parts` becomes `tile_show`, read from what its parts showed in its frame; its size one a
  * thing takes (3 wide becomes 2, 1 wide 2 rows high at most). A zone keeps `tile_parts`: its
- * header becomes its icon and its name, the parts of each of its things one piece, the box that
- * held them, set by what they showed.
+ * header, its icon and its name become its title, the parts of each of its things one piece, the
+ * box that held them, set by what they showed.
  *
  * A variable, a routine, a Task and a readout keep them in columns, a tool in its config.
  *
@@ -107,17 +107,23 @@ object TileShowAtV136 {
         val all = parts(partsJson)
         val out = mutableListOf<JSONObject>()
         fun block(kind: String, x: Int, y: Int, w: Int, h: Int) = JSONObject().put("part", kind).put("x", x).put("y", y).put("width", w).put("height", h)
-        all.filter { !it.has("thing") || it.isNull("thing") }.forEach { part ->
-            val x = part.getInt("x"); val y = part.getInt("y"); val w = part.getInt("width"); val h = part.getInt("height")
-            when (part.optString("part")) {
-                "header" -> when {
-                    h >= 2 -> { out += block("icon", x, y, w, 1); out += block("name", x, y + 1, w, h - 1) }
-                    w >= 2 -> { out += block("icon", x, y, 1, 1); out += block("name", x + 1, y, w - 1, 1) }
-                    else -> out += block("icon", x, y, 1, 1)
-                }
-                "icon" -> out += block("icon", x, y, w, h)
-                "name" -> out += block("name", x, y, w, h)
+        // The zone's own parts, its header, its icon, its name: one title over the box that held them
+        val own = all.filter { !it.has("thing") || it.isNull("thing") }.filter { it.optString("part") in setOf("header", "icon", "name") }
+        if (own.isNotEmpty()) {
+            val x = own.minOf { it.getInt("x") }
+            val y = own.minOf { it.getInt("y") }
+            val w = own.maxOf { it.getInt("x") + it.getInt("width") } - x
+            val h = own.maxOf { it.getInt("y") + it.getInt("height") } - y
+            val header = own.firstOrNull { it.optString("part") == "header" }
+            val icon = own.firstOrNull { it.optString("part") == "icon" }
+            val name = own.firstOrNull { it.optString("part") == "name" }
+            val layout = when {
+                header != null -> if (header.getInt("height") >= 2) "icon_name_under" else "icon_name_beside"
+                icon != null && name != null -> if (name.getInt("y") >= icon.getInt("y") + icon.getInt("height")) "icon_name_under" else "icon_name_beside"
+                icon != null -> "icon"
+                else -> "name"
             }
+            out += block("title", x, y, w, h).put("layout", layout)
         }
         val byThing = all.filter { it.has("thing") && !it.isNull("thing") }.groupBy { it.getString("thing") }
         val laidOut = mutableListOf<JSONObject>()
@@ -169,11 +175,11 @@ object TileShowAtV136 {
         return row
     }
 
-    /** A zone's row or copy at v136. One already there (its parts holding no header nor a thing's part) is left as it is. */
+    /** A zone's row or copy at v136. One already there (its parts holding neither its own icon, name or header, nor a thing's part) is left as it is. */
     fun zoneRow(row: JSONObject, valueSecond: (String) -> Boolean): JSONObject {
         if (!row.has(PARTS) || !row.has(SIZE)) return row
         val parts = parts(row.get(PARTS))
-        if (parts.none { it.optString("part") == "header" || it.has("thing") && it.optString("part") != "piece" }) return row
+        if (parts.none { it.optString("part") in setOf("header", "icon", "name") || it.has("thing") && it.optString("part") != "piece" }) return row
         row.put(PARTS, zone(row.getString(SIZE), parts.let { JSONArray(it) }, valueSecond).toString())
         return row
     }

@@ -56,7 +56,7 @@ class TileShowAtV136Test {
     }
 
     @Test
-    fun aZonesHeader_becomesItsIconAndItsName_andAThingsParts_onePiece() {
+    fun aZonesHeader_becomesItsTitle_andAThingsParts_onePiece() {
         val parts = v.zone("4x2", JSONArray(listOf(
             part("header", 0, 0, 2, 1),
             part("pair", 2, 0, 2, 1) { put("thing", "t") },
@@ -64,9 +64,17 @@ class TileShowAtV136Test {
             part("summary", 2, 1, 2, 1) { put("thing", "u") }
         ))) { false }
         val read = TileParts.read(parts.toString())
-        assertEquals(listOf("icon@0,0 1x1", "name@1,0 1x1", "piece@2,0 2x1", "piece@0,1 4x1"), read.map { "${it.kind.key}@${it.x},${it.y} ${it.width}x${it.height}" })
-        assertEquals(TileShow.With.SECOND, read[2].show!!.with)
-        assertEquals(TileShow.Content.SUMMARY, read[3].show!!.content)
+        assertEquals(listOf("title@0,0 2x1", "piece@2,0 2x1", "piece@0,1 4x1"), read.map { "${it.kind.key}@${it.x},${it.y} ${it.width}x${it.height}" })
+        assertEquals(TileParts.Layout.ICON_NAME_BESIDE, read[0].layout)
+        assertEquals(TileShow.With.SECOND, read[1].show!!.with)
+        assertEquals(TileShow.Content.SUMMARY, read[2].show!!.content)
+    }
+
+    @Test
+    fun aZonesIconAndName_becomeOneTitle_underWhereTheNameStoodUnder() {
+        val read = TileParts.read(v.zone("2x2", JSONArray(listOf(part("icon", 0, 0, 2, 1), part("name", 0, 1, 2, 1)))) { false }.toString())
+        assertEquals(listOf("title@0,0 2x2"), read.map { "${it.kind.key}@${it.x},${it.y} ${it.width}x${it.height}" })
+        assertEquals(TileParts.Layout.ICON_NAME_UNDER, read.single().layout)
     }
 
     @Test

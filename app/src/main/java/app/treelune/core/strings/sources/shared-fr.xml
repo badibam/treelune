@@ -911,9 +911,9 @@
     <!-- Tools CONFIG - Options de taille de tuile -->
     <string name="tile_size_cells">%1$d × %2$d</string>
     <string name="label_tile_parts">Sur la tuile</string>
-    <string name="tile_schema_parts_zone">Ce que la tuile de la zone montre, posé à la main : ses propres blocs (`icon`, `name`, `description`) et ses pièces (`piece`), une par chose montrée, chacune nommant sa chose par `thing` (l\'identifiant d\'un outil, d\'une variable, d\'une routine, d\'une Tâche ou d\'un repère de la zone) et réglée par `show`, comme le `tile_show` d\'une chose. Chaque bloc se pose sur des cases entières par `x` (sa colonne, de 0 à 3) et `y` (sa rangée, depuis 0), `width` et `height` en cases ; un bloc entièrement hors du cadre (`tile_size`) est gardé et pas montré, un bloc à cheval sur son bord est refusé, comme deux blocs qui se recouvrent, et une tuile sans l\'icône ni le nom de la zone dans son cadre</string>
+    <string name="tile_schema_parts_zone">Ce que la tuile de la zone montre, posé à la main : son titre (`title`, l\'icône et le nom de la zone, posés par `layout`) et ses pièces (`piece`), une par chose montrée, chacune nommant sa chose par `thing` (l\'identifiant d\'un outil, d\'une variable, d\'une routine, d\'une Tâche ou d\'un repère de la zone) et réglée par `show`, comme le `tile_show` d\'une chose. Chaque bloc se pose sur des cases entières par `x` (sa colonne, de 0 à 3) et `y` (sa rangée, depuis 0), `width` et `height` en cases ; un bloc entièrement hors du cadre (`tile_size`) est gardé et pas montré, un bloc à cheval sur son bord est refusé, comme deux blocs qui se recouvrent, et une tuile sans son titre dans son cadre</string>
     <string name="tile_schema_part">Un bloc de la tuile de la zone</string>
-    <string name="tile_schema_part_part">Ce que le bloc montre : `icon` (l\'icône de la zone), `name` (son nom), `description` (sa description), `piece` (une chose de la zone, réglée par `show`)</string>
+    <string name="tile_schema_part_part">Ce que le bloc montre : `title` (l\'icône et le nom de la zone, posés par `layout`), `piece` (une chose de la zone, réglée par `show`)</string>
     <string name="tile_schema_part_x">Sa colonne, de 0 à 3</string>
     <string name="tile_schema_part_y">Sa rangée, depuis 0 ; une rangée sous la dernière du cadre garde le bloc hors du cadre</string>
     <string name="tile_schema_part_width">Sa largeur en cases, de 1 à 4</string>
@@ -925,9 +925,15 @@
     <string name="label_tile_part_width">Largeur</string>
     <string name="label_tile_part_height">Hauteur</string>
     <string name="label_tile_part_thing">Chose</string>
-    <string name="tile_part_icon">Icône</string>
-    <string name="tile_part_name">Nom</string>
-    <string name="tile_part_description">Description</string>
+    <string name="tile_part_title">Titre</string>
+    <string name="label_tile_part_layout">Disposition</string>
+    <string name="tile_schema_part_layout">Un titre seulement : comment il pose l\'icône et le nom de la zone, ensemble, centrés dans le bloc : `icon`, `icon_name_beside`, `icon_name_under`, `name` ; sans icône, son nom</string>
+    <string name="tile_title_layout_icon">L\'icône</string>
+    <string name="tile_title_layout_icon_name_beside">L\'icône et le nom à côté</string>
+    <string name="tile_title_layout_icon_name_under">L\'icône et le nom dessous</string>
+    <string name="tile_title_layout_name">Le nom</string>
+    <string name="tile_zone_block_title">Le titre de la zone</string>
+    <string name="tile_error_title_twice">La tuile n\'a qu\'un titre.</string>
     <string name="tile_part_piece">Pièce</string>
     <string name="label_tile_show">Sur la tuile</string>
     <string name="tile_schema_show">Ce que la tuile montre, que l\'app pose sur ses cases : l\'icône (`icon`), ce qui l\'accompagne (`with`) à côté ou dessous (`with_place`), et le contenu (`content`). Absent, l\'icône avec son nom à côté, son résumé et son corps. Sur une case de large, la tuile montre son icône seule, ou son icône et son bouton sur deux rangées</string>
@@ -961,9 +967,6 @@
     <string name="tile_show_content_summary_body">Le résumé et le contenu</string>
     <string name="tile_show_quarter">À cette largeur, la tuile montre son icône seule, ou son icône et son bouton sur 2 rangées.</string>
     <string name="tile_zone_shows">Ce que montre la tuile</string>
-    <string name="tile_zone_block_icon">L\'icône de la zone</string>
-    <string name="tile_zone_block_name">Le nom de la zone</string>
-    <string name="tile_zone_block_description">La description de la zone</string>
     <string name="tile_block_not_shown">Pas montré</string>
     <string name="tile_block_show">Le montrer</string>
     <string name="tile_parts_grid_hint">Touche un bloc pour le déplacer ; un bloc posé hors de la tuile n\'y apparaît pas.</string>
@@ -973,7 +976,7 @@
     <string name="tile_error_part_place">Le bloc %1$d (« %2$s ») sort des quatre colonnes.</string>
     <string name="tile_error_part_astride">Le bloc %1$d (« %2$s ») est à cheval sur le bord de la tuile : mets-le entièrement dedans, ou entièrement dehors.</string>
     <string name="tile_error_parts_overlap">Les blocs %1$d et %2$d se recouvrent.</string>
-    <string name="tile_error_zone_opens">La tuile a besoin de l\'icône ou du nom de la zone, pour ouvrir la zone.</string>
+    <string name="tile_error_zone_opens">La tuile a besoin du titre de la zone dans son cadre, pour ouvrir la zone.</string>
     <string name="tile_error_piece_show">La pièce %1$d ne prend pas « %2$s » : « %3$s ».</string>
     <string name="tile_error_parts">Ces blocs ne se lisent pas : %1$s. Un bloc est {"part", "x", "y", "width", "height"}, une pièce avec "thing" et "show".</string>
     <string name="tile_error_piece_unknown">Le bloc %1$d nomme %2$s, qui n\'est pas une chose de cette zone.</string>

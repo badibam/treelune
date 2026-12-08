@@ -59,8 +59,7 @@
       "icon_color": "RED",
       "tile_size": "4x1",
       "tile_parts": [
-        {"part": "icon", "x": 0, "y": 0, "width": 1, "height": 1},
-        {"part": "name", "x": 1, "y": 0, "width": 2, "height": 1},
+        {"part": "title", "x": 0, "y": 0, "width": 3, "height": 1, "layout": "icon_name_beside"},
         {"part": "piece", "x": 3, "y": 0, "width": 1, "height": 1, "thing": "demo-readout-water", "show": {"icon": "value_under", "with": "none", "content": "none"}}
       ],
       "group": "@zone_group",

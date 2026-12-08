@@ -151,7 +151,7 @@ fun ZoneTileEditor(size: TileSize, parts: List<Part>, zoneId: String?, s: String
     fun resize(index: Int, width: Int, height: Int) = set(TileLayouts.resized(parts, index, width, height))
     fun nameOf(part: Part): String = when (part.kind) {
         Kind.PIECE -> things[part.thing]?.look?.name ?: s.shared("zone_tile_pieces_gone")
-        else -> s.shared("tile_zone_block_${part.kind.key}")
+        else -> s.shared("tile_zone_block_title")
     }
     /** The kind of a piece's thing, as its tile names it: a tool's type, « Variable », « Repère »… */
     fun kindOf(part: Part): String? = when (val tile = part.thing?.let { things[it] }) {
@@ -163,7 +163,7 @@ fun ZoneTileEditor(size: TileSize, parts: List<Part>, zoneId: String?, s: String
         null -> null
     }
     // Each block's letter, in the list's order: the zone's own blocks, then its pieces
-    val order = listOf(Kind.ICON, Kind.NAME, Kind.DESCRIPTION).mapNotNull { kind -> parts.indexOfFirst { it.kind == kind }.takeIf { it >= 0 } } +
+    val order = parts.indices.filter { parts[it].kind == Kind.TITLE } +
         parts.indices.filter { parts[it].kind == Kind.PIECE }
     fun letterOf(index: Int): String = order.indexOf(index).takeIf { it >= 0 }?.let { ('A' + it).toString() } ?: ""
     fun cells(part: Part) = s.shared("tile_size_cells").format(part.width, part.height)
@@ -171,17 +171,16 @@ fun ZoneTileEditor(size: TileSize, parts: List<Part>, zoneId: String?, s: String
     UI.Card(type = CardType.DEFAULT) {
         Column(modifier = Modifier.padding(UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
             UI.Text(s.shared("tile_zone_shows"), TextType.SUBTITLE)
-            // The zone's own blocks, each shown or not
-            listOf(Kind.ICON, Kind.NAME, Kind.DESCRIPTION).forEach { kind ->
-                val index = parts.indexOfFirst { it.kind == kind }
-                val key = kind.key
-                BlockLine(if (index >= 0) letterOf(index) else "", nameOf(Part(kind, 0, 0, 1, 1)), null, if (index >= 0) cells(parts[index]) else s.shared("tile_block_not_shown"),
-                    open == key, onToggle = { open = if (open == key) null else key }) {
-                    UI.Checkbox(checked = index >= 0, label = s.shared("tile_block_show"), onCheckedChange = { on ->
-                        if (on) set(parts + TileLayouts.placed(parts, size, Part(kind, 0, 0, if (kind == Kind.ICON) 1 else minOf(2, size.width), 1)))
-                        else set(parts.filterIndexed { i, _ -> i != index })
-                    })
-                    if (index >= 0) CellsSelector(parts[index], s) { next -> resize(index, next.width, next.height) }
+            // The zone's title, always there: its layout and its cells
+            parts.indexOfFirst { it.kind == Kind.TITLE }.takeIf { it >= 0 }?.let { index ->
+                val key = "title"
+                BlockLine(letterOf(index), nameOf(parts[index]), null, cells(parts[index]), open == key, onToggle = { open = if (open == key) null else key }) {
+                    val layouts = app.treelune.core.look.TileParts.Layout.entries
+                    fun layout(l: app.treelune.core.look.TileParts.Layout) = s.shared("tile_title_layout_${l.key}")
+                    UI.FormSelection(label = s.shared("label_tile_part_layout"), options = layouts.map { layout(it) },
+                        selected = layout(parts[index].layout ?: app.treelune.core.look.TileParts.Layout.ICON_NAME_BESIDE), required = true,
+                        onSelect = { chosenLayout -> set(parts.mapIndexed { i, p -> if (i == index) p.copy(layout = layouts.first { layout(it) == chosenLayout }) else p }) })
+                    CellsSelector(parts[index], s) { next -> resize(index, next.width, next.height) }
                 }
             }
             // Its pieces, one per thing

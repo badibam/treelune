@@ -30,17 +30,17 @@ La même pour la tuile d'une chose et pour une pièce (une pièce applique la r�
 ## La tuile d'une zone
 
 Sa grille reste. Elle porte :
-- trois blocs à la zone, chacun avec sa taille : **Icône**, **Nom**, **Description** (le résumé de la zone, sa description seule) ; l'en-tête de la zone disparaît, un bloc Nom se pose à côté du bloc Icône ;
-- **une pièce par chose**, un bloc à la taille choisie, réglé comme la tuile d'une chose (« Icône », « Avec l'icône », « Contenu »), dessiné aux deux tiers.
+- **son titre**, un seul bloc, toujours là, avec sa taille et sa disposition : « L'icône », « L'icône et le nom à côté », « L'icône et le nom dessous », « Le nom » ; l'icône et le nom restent collés et se centrent ensemble dans le bloc ; sans icône, le nom seul ; la description n'est pas montrée, pour l'instant ;
+- **une pièce par chose**, un bloc à la taille choisie, réglé comme la tuile d'une chose (« Icône », « En plus de l'icône », « Contenu »), dessiné aux deux tiers.
 
-L'enregistrement refuse une tuile sans icône ni nom, en le disant ; l'éditeur laisse tout faire en attendant.
+L'enregistrement refuse une tuile sans son titre dans son cadre, ou avec deux titres, en le disant ; l'éditeur laisse tout faire en attendant.
 
 L'éditeur :
-- un cadre « Ce que montre la tuile » : une ligne par bloc, ceux de la zone puis les pièces, chacune sa lettre (A, B, C… dans l'ordre de la liste, celle que la grille montre sur le bloc), son nom, le type de sa chose sur une seconde ligne pour une pièce (« Repère », « Liste »…), et ses cases ; un toucher la déplie sur place pour la régler (« Le montrer » et ses cases pour un bloc de la zone ; ses cases, son réglage et la corbeille pour une pièce), un autre la replie ; en bas, « Ajouter une pièce », qui demande la chose et pose aussitôt sa pièce (l'icône seule, 1×1, à la première place libre), sans fenêtre de confirmation ;
+- un cadre « Ce que montre la tuile » : une ligne par bloc, ceux de la zone puis les pièces, chacune sa lettre (A, B, C… dans l'ordre de la liste, celle que la grille montre sur le bloc), son nom, le type de sa chose sur une seconde ligne pour une pièce (« Repère », « Liste »…), et ses cases ; un toucher la déplie sur place pour la régler (sa disposition et ses cases pour le titre ; ses cases, son réglage et la corbeille pour une pièce), un autre la replie ; en bas, « Ajouter une pièce », qui demande la chose et pose aussitôt sa pièce (l'icône seule, 1×1, à la première place libre), sans fenêtre de confirmation ;
 - puis la grille, le vrai fond de la tuile de zone (celui de l'accueil) derrière les cases de la tuile, la réserve autour en grille nue ; chaque bloc dessiné dans le cadre d'une tuile de page, qui remplit exactement ses cases, sa lettre puis son titre coupé ; dessous, « Touche un bloc pour le déplacer ; un bloc posé hors de la tuile n'y apparaît pas. » ;
 - un toucher sur un bloc fait apparaître, en bas de l'écran, la télécommande du mode Organiser : quatre flèches et « Terminer » ; elle part quand on retouche le bloc, qu'on change un autre réglage ou qu'on touche « Terminer » ;
 - un bloc ne se pose jamais sur un autre ni hors des quatre colonnes : agrandi, il pousse vers le bas ceux qu'il recouvre, des rangées s'ouvrant pour eux ;
-- les flèches suivent la règle d'« Organiser » (`Grid.move`) : verticalement, un bloc passe par-dessus les autres et des rangées s'ouvrent pour lui ; horizontalement, il saute à la prochaine colonne libre de sa rangée. Les rangées vides ne se referment pas ; une rangée ouverte peut pousser des blocs hors de la tuile, où ils se voient. Pas d'échange de blocs.
+- les flèches : verticalement, un bloc passe par-dessus les autres, descend dans les rangées vides, et des rangées s'ouvrent pour lui en montant ; horizontalement, il saute à la prochaine colonne libre de sa rangée. Les rangées vides ne se referment pas ; une rangée ouverte peut pousser des blocs hors de la tuile, où ils se voient. Pas d'échange de blocs.
 
 ## Les titres des configs
 
@@ -61,10 +61,10 @@ Son résumé est son cœur, la forme courte ; son corps, sa phrase entière. La 
 ## Stocké
 
 - Une chose : `tile_show`, un objet, à la place de `tile_parts` (colonne des variables, routines, Tâches et repères, clé de la config d'un outil) : `icon` (`none`, `alone`, `name_under`, `value_under`), `with` (`none`, `name`, `value`, `action`), `with_place` (`beside`, `under`), `content` (`none`, `summary`, `body`, `summary_body`), et au besoin `gesture` (le geste du bouton, le premier de la chose sans lui) et `value` (la valeur d'une variable à plusieurs valeurs, la première sans lui). Absent : le défaut.
-- Une zone : `tile_parts` reste, une liste de blocs `{"part", "x", "y", "width", "height"}`, `part` parmi `icon`, `name`, `description`, `piece` ; une pièce porte aussi `thing` et `show`, son réglage, de la forme de `tile_show`.
+- Une zone : `tile_parts` reste, une liste de blocs `{"part", "x", "y", "width", "height"}`, `part` `title` (avec `layout` : `icon`, `icon_name_beside`, `icon_name_under`, `name`) ou `piece` ; une pièce porte aussi `thing` et `show`, son réglage, de la forme de `tile_show`.
 - `tile_size` garde sa liste ; une chose n'en prend que 1×1, 1×2, 2×1 … 2×10, 4×1 … 4×10, `4xcontent`.
 
-Les défauts : une chose neuve, sa taille d'aujourd'hui, l'icône seule, son nom à côté, le résumé et le corps, ceux qu'elle a (un repère, sans corps, son résumé seul) ; une zone neuve, 4×1, son icône sur la première case et son nom sur les autres ; une pièce ajoutée, l'icône seule, 1×1.
+Les défauts : une chose neuve, sa taille d'aujourd'hui, l'icône seule, son nom à côté, le résumé et le corps, ceux qu'elle a (un repère, sans corps, son résumé seul) ; une zone neuve, 4×1, son titre sur toute la tuile, l'icône et le nom à côté ; une pièce ajoutée, l'icône seule, 1×1.
 
 ## La migration 136
 
@@ -73,7 +73,7 @@ Les défauts : une chose neuve, sa taille d'aujourd'hui, l'icône seule, son nom
 | une chose 3 de large | 2 de large, même hauteur |
 | une chose 1 de large, 3 de haut ou plus | 1×2 |
 | ses parties dans le cadre | `tile_show` lu de ce qu'elles montrent : la paire, l'icône avec son bouton (à côté en rangée, dessous en colonne) ; l'en-tête, l'icône avec son nom (dessous s'il est empilé) ; l'icône, avec ce qu'elle avait dessous ; le nom seul, sans icône avec le nom ; le résumé et le corps, le contenu |
-| l'en-tête d'une zone | l'icône sur sa première case, le nom sur les autres (dessous pour un en-tête d'une case de large) |
+| l'en-tête, l'icône et le nom d'une zone | son titre, sur le rectangle qui les contenait : l'icône et le nom dessous pour un en-tête empilé ou un nom posé sous l'icône, à côté sinon ; l'icône seule ou le nom seul quand elle ne montrait que lui |
 | les parties d'une même chose dans une zone | une pièce, le rectangle qui les contient toutes, réglée comme ci-dessus ; posée sous la tuile si elle en chevauche une autre |
 | le geste joué par une icône | perdu, l'icône ouvrant sa chose |
 

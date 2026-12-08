@@ -168,7 +168,7 @@ class PageArrangeTest {
         val homed = mark(before, "Homed")
 
         val after = ok("zones.arrange", mapOf("home" to true, "plan" to print(before), "sections" to listOf(
-            mapOf("name" to "Arranged home", "tiles" to listOf(mapOf("tile" to homed, "tile_size" to "4x1", "tile_parts" to listOf(mapOf("part" to "icon", "x" to 0, "y" to 0, "width" to 1, "height" to 1), mapOf("part" to "name", "x" to 1, "y" to 0, "width" to 3, "height" to 1))))),
+            mapOf("name" to "Arranged home", "tiles" to listOf(mapOf("tile" to homed, "tile_size" to "4x1", "tile_parts" to listOf(mapOf("part" to "title", "x" to 0, "y" to 0, "width" to 4, "height" to 1, "layout" to "icon_name_beside"))))),
             mapOf("name" to null, "tiles" to ungrouped.filter { it != homed })
         )))["plan"] as String
 

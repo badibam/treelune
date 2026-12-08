@@ -918,8 +918,8 @@ object UI {
     private const val ACTION_MARK_SCALE = 0.45f
 
     /**
-     * A zone's tile on the home screen (LookCard, in the theme's zone frame): its own blocks — its
-     * icon, its name, its description — and its pieces, one per thing ([things], by id), each
+     * A zone's tile on the home screen (LookCard, in the theme's zone frame): its title — its icon
+     * and its name together — and its pieces, one per thing ([things], by id), each
      * drawn by its thing's tile with the parts its choices lay in the piece's block
      * (LocalInnerParts), a piece whose thing is no longer in the zone left out. Something waiting or running in one of its things (LocalWaiting,
      * LocalRunning) is marked on its icon. A long touch anywhere opens the zone's config, a
@@ -1087,7 +1087,7 @@ object UI {
      * - The summary: [summary] where the tile shows a body, [glance] where it does not, what its
      *   body shows where its owner has no summary now (a variable of several values).
      * - The body, in the room of its cells, as tall as its content where it grows.
-     * - A zone's description, and its pieces, drawn by [piece].
+     * - A zone's title, its icon and its name together, centred; and its pieces, drawn by [piece].
      *
      * Drawn as a piece of a zone's tile (LocalInnerParts), its parts are those its piece's choices
      * lay in the piece's block, without a frame: a touch still answers on the whole of it, a long
@@ -1186,8 +1186,24 @@ object UI {
                     }
                 }
                 app.treelune.core.look.TileParts.Kind.BODY -> body(app.treelune.core.look.TileSize.Room(roomWidth(laidWidth, oneColumn), if (part.grows) null else part.height))
-                app.treelune.core.look.TileParts.Kind.DESCRIPTION -> Box(modifier = Modifier.fillMaxSize().padding(horizontal = Space.XS), contentAlignment = Alignment.CenterStart) {
-                    look.description?.let { Text(it, TextType.BODY, fillMaxWidth = true) }
+                // A zone's title: its icon and its name together, centred in the block; without an icon, its name
+                app.treelune.core.look.TileParts.Kind.TITLE -> {
+                    val iconShown = !look.iconName.isNullOrBlank()
+                    when {
+                        part.layout == app.treelune.core.look.TileParts.Layout.ICON -> OwnIcon(waiting)
+                        part.layout == app.treelune.core.look.TileParts.Layout.ICON_NAME_UNDER && iconShown ->
+                            TileHeader(look.iconName, color, look.name, waiting, running, TextType.HEADING, stacked = true)
+                        part.layout == app.treelune.core.look.TileParts.Layout.ICON_NAME_BESIDE && iconShown ->
+                            Box(modifier = Modifier.fillMaxSize().padding(horizontal = Space.XS), contentAlignment = Alignment.Center) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.M)) {
+                                    TileIcon(look.iconName, color, waiting, running)
+                                    Box(modifier = Modifier.weight(1f, fill = false)) { Text(look.name, TextType.HEADING, maxLines = 2) }
+                                }
+                            }
+                        else -> Box(modifier = Modifier.fillMaxSize().padding(horizontal = Space.XS), contentAlignment = Alignment.Center) {
+                            Text(look.name, TextType.HEADING, maxLines = 2, textAlign = TextAlign.Center)
+                        }
+                    }
                 }
                 app.treelune.core.look.TileParts.Kind.PIECE -> piece?.invoke(part)
             }
