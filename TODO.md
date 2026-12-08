@@ -23,6 +23,20 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 (titre à laisser en place, même une fois la section vidée : `/inbox` y ajoute les notes prises sur le téléphone)
 ## En provenance du tel
 - Des outils/variables créés via le connecteur montrent une description rouge dans leur config (trop longue) mais la config s'enregistre quand même.
+- Un clic sur une ligne de resumé de lecture ou autre d'un message susteme dans une conversation : ouvre le détail ? — UI — Idée
+- Tuile d'ouotil, de suivi : en mode icône, taille 2, on n'a pas le choix de action comme sur tuile de zone._ — UI — Amélioration
+- Pouvoir placer une marqie sir un outil (via commande/tâche) ? Cohérent avec système actuel ? — Outils — Idée
+- Parcours : Dans cette disposition : ça ne tiendrait pas horizontalement ? Pb de marge ou de choix de disposition ? — UI — Amélioration — images : `tmp/inbox/d1ac1124-88c0-4862-9c19-717c72e9b8fc.png`
+- Repère : Ça n'utilise pas tout l'espace possible — Core — Amélioration — images : `tmp/inbox/c74eb996-ad58-4d03-82c4-2d0ff3c180f8.png`
+- Pouvoir utiliser un fond custom pour une tuile. Avec les mêmes options qu'en css : fit cover etc. Le paramètre fond contiendrait une alternative texture ou image ? — UI — Idée
+- Thème métro, texte noir sur couleur: le contraste me semble faible. — UI — Amélioration — images : `tmp/inbox/8a587123-319e-4324-894c-e6c28f6f3bec.png`
+- On ne voit pas le mois, c'est pas clair — UI — Amélioration — images : `tmp/inbox/fbb3cbb9-afc9-4400-bf11-cc667b81f1a7.png`
+- Tuiles : les cases ne sont pas alignées sur la grille. — UI — Amélioration — images : `tmp/inbox/783f773a-a6a5-4527-9399-a3c47c4654cd.png`
+- Tuiles : icone / nom / en-tête : je pense que ça devrait etre un selecteur, pas des cases à cocher. Mettre les 3 ça n'a aucun sens. Et ne rien choisir coupe accès à la zone : ça ne va pas — UI — Amélioration
+- Tuiles : - quand on choisit une pièce : le menu de ce qu'on y met devrait pouvoir se rouvrir. Là, aucun changement n'est possible : on soit supprimer et rajouter la pièce pour changer un paramètre. - Ausdi il ne faut pas de fenetre de confirmation d'ajout de pièce. - Par ailleurs, le sélecteur est à améliorer : il des groupes de mots plutôt que juste un mot. 'Paire' est incompréhensible pour quelqu'un qui débarque - la liste des pièce devrait être sur une tuile, là elle est perdue dans l'écran. Cette tuile pourrait commencer par le selecteur d'entete..? - pièces : on doit choisir 'icone' pour voir qu'on peut mettre texte ou valeur dessous. À la place, il pourrait y avoir un sélecteur 'icône' avec les 3 choix + 'aucune' ? Du coup ça allège la liste des pièces. - — UI — Amélioration
+- Tuiles : on ne voit pas les limites de la tuile : là elle est censée être en 2x2 , aucun indice visuel. — UI — Amélioration — images : `tmp/inbox/ffe233b3-e1e6-4368-be41-511c6178c8f7.png`
+- Tuiles : 'disposer en un toucher' ça ne va pas du tout : - la formulation est incompréhensible - il y a qua'd meme toutes les liste et la grille en dessous, c'est super confus. Je pencherais pour 2 modes de dispositions : - le mode manuel qui correspond aux liste et à la grille - le mode automatique qui propose quelqies raccourcis, un peu comme avant -> à concevoir — UI — Amélioration
+- Les ritres de sections ne ressortent pas du tout. Il faudrait régler ça une fois pour toute — UI — Amélioration — images : `tmp/inbox/91d29333-8105-455d-adc5-a7718a8630a0.png`, `tmp/inbox/fa856b7f-969b-415d-9cc3-79d808b47cb7.png`
 
 
 
