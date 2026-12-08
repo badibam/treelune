@@ -68,8 +68,8 @@ object ReadoutSettings {
         defaultSize = app.treelune.core.look.TileSize.of(4, 1),
         defaultIcon = DEFAULT_ICON,
         suggestedIcons = listOf("gauge", "eye", "bell", "flag", "list-checks", "circle-check", "target", "hourglass"),
-        // Its sentence for summary, its core beside or under its icon; no body
-        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.SUMMARY_FIRST, body = false, second = true, gesture = false, value = true)
+        // Its core for summary, beside or under its icon; its whole sentence for body
+        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.SUMMARY_FIRST, body = true, second = true, gesture = false, value = true)
     )
 
     fun nodes(context: Context): List<SettingNode> = head(context) + body(context)

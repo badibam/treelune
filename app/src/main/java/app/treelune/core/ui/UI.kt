@@ -1124,8 +1124,6 @@ object UI {
         val shown = inner?.parts ?: look.shownParts
         // Its summary is the full one beside a body, its glance where it shows none
         val withBody = shown.any { it.kind == app.treelune.core.look.TileParts.Kind.BODY }
-        // A readout without its name in sight says its whole sentence (ReadoutSentence)
-        val named = shown.any { it.kind == app.treelune.core.look.TileParts.Kind.NAME || it.kind == app.treelune.core.look.TileParts.Kind.HEADER && it.below != app.treelune.core.look.TileParts.Below.VALUE || it.kind == app.treelune.core.look.TileParts.Kind.ICON && it.below == app.treelune.core.look.TileParts.Below.NAME }
         val oneColumn = CurrentTheme.oneColumn
 
         /** Its icon, centered where it stands, marked as [marked] says, and with its gesture's mark when it acts. */
@@ -1175,16 +1173,16 @@ object UI {
                 } else Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
                     TileHeader(look.iconName, color, look.name, waiting, running, TextType.HEADING, subtitle = subtitle, stacked = part.stacked)
                 }
+                // The name alone, or the short value alone in its place
                 app.treelune.core.look.TileParts.Kind.NAME -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                    Text(look.name, TextType.HEADING, maxLines = 2, fillMaxWidth = true, textAlign = CurrentTheme.current.tileNameAlign())
+                    if (part.below == app.treelune.core.look.TileParts.Below.VALUE) value?.invoke(part.value)
+                    else Text(look.name, TextType.HEADING, maxLines = 2, fillMaxWidth = true, textAlign = CurrentTheme.current.tileNameAlign())
                 }
                 app.treelune.core.look.TileParts.Kind.SUMMARY -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.components.LocalTileNamed provides named) {
-                        when {
-                            summary == null -> body(app.treelune.core.look.TileSize.Room(roomWidth(laidWidth, oneColumn), part.height))
-                            withBody -> summary()
-                            else -> glance()
-                        }
+                    when {
+                        summary == null -> body(app.treelune.core.look.TileSize.Room(roomWidth(laidWidth, oneColumn), part.height))
+                        withBody -> summary()
+                        else -> glance()
                     }
                 }
                 app.treelune.core.look.TileParts.Kind.BODY -> body(app.treelune.core.look.TileSize.Room(roomWidth(laidWidth, oneColumn), if (part.grows) null else part.height))

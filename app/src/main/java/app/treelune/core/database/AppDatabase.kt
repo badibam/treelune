@@ -118,7 +118,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 136
+        const val VERSION = 137
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2365,6 +2365,32 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** A readout's whole sentence is its body, its core its summary: a tile that showed its sentence shows its body: see ReadoutBodyAtV137. The history's copies follow. */
+        private val MIGRATION_136_137 = object : ConnectionMigration(136, 137) {
+            override fun migrate(database: MigrationDatabase) {
+                val v = app.treelune.core.versioning.ReadoutBodyAtV137
+                val readouts = mutableSetOf<String>()
+                var rewritten = 0
+                database.query("SELECT id, tile_show FROM readouts").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0)
+                        readouts += id
+                        val show = org.json.JSONObject(cursor.getString(1))
+                        v.show(show)?.let { database.execSQL("UPDATE readouts SET tile_show = ? WHERE id = ?", arrayOf<Any?>(it.toString(), id)); rewritten++ }
+                    }
+                }
+                database.query("SELECT id, tile_parts FROM zones").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0)
+                        v.zoneParts(cursor.getString(1), readouts)?.let { database.execSQL("UPDATE zones SET tile_parts = ? WHERE id = ?", arrayOf<Any?>(it, id)); rewritten++ }
+                    }
+                }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "readouts") { v.readoutRow(it) }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "zones") { v.zoneRow(it, readouts) }
+                LogManager.database("MIGRATION 136->137: $rewritten readout tile(s) showing their sentence as their body", "INFO")
+            }
+        }
+
         /**
          * A thing's tile is set by four choices the app lays (`tile_show`), no longer laid by hand;
          * a zone's keeps its blocks, its header become its icon and its name, each thing's parts one
@@ -4148,7 +4174,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_132_133,
                     MIGRATION_133_134,
                     MIGRATION_134_135,
-                    MIGRATION_135_136
+                    MIGRATION_135_136,
+                    MIGRATION_136_137
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the

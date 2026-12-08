@@ -12,8 +12,6 @@ import app.treelune.core.ui.UI
  */
 val LocalPieceLongClick = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
 
-/** Whether the tile drawn here shows its name (its header or its name in sight): a readout without it says its whole sentence. */
-val LocalTileNamed = androidx.compose.runtime.staticCompositionLocalOf { true }
 
 /**
  * A piece of a zone's tile, from the home screen: its thing's tile drawing the parts
