@@ -16,12 +16,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -211,46 +216,69 @@ fun ZoneTileEditor(size: TileSize, parts: List<Part>, zoneId: String?, s: String
         }
     }
 
-    FrameGrid(size, parts, chosen, background, letter = { letterOf(it) }, title = { part -> nameOf(part) }, onChoose = { chosen = it })
+    // Where the grid stands in the window, to keep the remote control in sight (MoveRemote)
+    var gridTop by remember { mutableFloatStateOf(0f) }
+    var gridBottom by remember { mutableFloatStateOf(0f) }
+    Box(modifier = Modifier.onGloballyPositioned { gridTop = it.positionInWindow().y; gridBottom = gridTop + it.size.height }) {
+        FrameGrid(size, parts, chosen, background, letter = { letterOf(it) }, title = { part -> nameOf(part) }, onChoose = { chosen = it })
+    }
+    chosen?.takeIf { it in parts.indices }?.let { index ->
+        MoveRemote("${letterOf(index)} · ${nameOf(parts[index])}", s, gridTop, gridBottom, canMove = { dx, dy -> TileLayouts.moved(parts, index, dx, dy) != null },
+            onMove = { dx, dy -> TileLayouts.moved(parts, index, dx, dy)?.let { onChange(it) } }, onDone = { chosen = null })
+    }
     UI.Text(s.shared("tile_parts_grid_hint"), TextType.CAPTION)
     TileLayouts.check(parts, size, things.mapValues { it.value.offer })?.let { problem ->
         UI.Text(s.shared(problem.key).format(*problem.args.toTypedArray()), TextType.CAPTION)
     }
-    // The remote control of the block chosen, at the bottom of the screen as in the page's grid
-    chosen?.takeIf { it in parts.indices }?.let { index ->
-        MoveRemote("${letterOf(index)} · ${nameOf(parts[index])}", s, canMove = { dx, dy -> TileLayouts.moved(parts, index, dx, dy) != null },
-            onMove = { dx, dy -> TileLayouts.moved(parts, index, dx, dy)?.let { onChange(it) } }, onDone = { chosen = null })
-    }
 }
 
 /**
- * The remote control of a block being moved, floating at the bottom of the screen as the page
- * grid's bar does (GridEditBar): what is moved, a cross of four arrows, each greyed where the
- * block has nowhere to go, and « Terminer ». The chat's button gives way to it.
+ * The remote control of a block being moved (as the page grid's bar, GridEditBar): what is
+ * moved on one line; on the next, its arrows — left, up over down, right —, each greyed where the
+ * block has nowhere to go, and « Terminer ».
+ *
+ * Its place is right under the grid, in the screen's flow. While that place is below the bottom
+ * of the screen and the grid still shows ([gridTop] and [gridBottom], the grid's, in the window),
+ * it stands at the bottom of the screen instead, its place kept empty; scrolled down to its
+ * place, it is back there. The chat's button gives way to it.
  */
 @Composable
-private fun MoveRemote(title: String, s: StringsContext, canMove: (Int, Int) -> Boolean, onMove: (Int, Int) -> Unit, onDone: () -> Unit) {
-    androidx.compose.ui.window.Popup(alignment = Alignment.BottomCenter, properties = androidx.compose.ui.window.PopupProperties(focusable = false)) {
-        app.treelune.core.ui.HideChatButton()
-        Box(modifier = Modifier.fillMaxWidth().padding(UI.Space.S)) {
-            UI.Card(type = CardType.DEFAULT) {
-                Row(modifier = Modifier.fillMaxWidth().padding(UI.Space.S), horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.weight(1f)) { UI.Text(title, TextType.STRONG, maxLines = 2) }
+private fun MoveRemote(title: String, s: StringsContext, gridTop: Float, gridBottom: Float, canMove: (Int, Int) -> Boolean, onMove: (Int, Int) -> Unit, onDone: () -> Unit) {
+    app.treelune.core.ui.HideChatButton()
+    val windowHeight = androidx.compose.ui.platform.LocalView.current.rootView.height.toFloat()
+    var placeTop by remember { mutableFloatStateOf(0f) }
+    var height by remember { mutableIntStateOf(0) }
+    val floating = height > 0 && placeTop + height > windowHeight && gridTop < windowHeight && gridBottom > 0f
+
+    @Composable
+    fun Remote(modifier: Modifier) = Box(modifier = modifier) {
+        UI.Card(type = CardType.DEFAULT) {
+            Column(modifier = Modifier.fillMaxWidth().padding(UI.Space.S), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+                UI.Text(title, TextType.STRONG, maxLines = 1)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UI.Space.XS), verticalAlignment = Alignment.CenterVertically) {
                     @Composable
                     fun Arrow(action: ButtonAction, dx: Int, dy: Int) =
                         UI.ActionButton(action = action, display = ButtonDisplay.ICON, size = Size.M, enabled = canMove(dx, dy), onClick = { onMove(dx, dy) })
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
+                    Arrow(ButtonAction.LEFT, -1, 0)
+                    Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
                         Arrow(ButtonAction.UP, 0, -1)
-                        Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
-                            Arrow(ButtonAction.LEFT, -1, 0)
-                            Arrow(ButtonAction.RIGHT, 1, 0)
-                        }
                         Arrow(ButtonAction.DOWN, 0, 1)
                     }
+                    Arrow(ButtonAction.RIGHT, 1, 0)
+                    Box(modifier = Modifier.weight(1f))
                     UI.Button(type = ButtonType.PRIMARY, onClick = onDone) { UI.Text(s.shared("grid_mode_done"), TextType.BODY) }
                 }
             }
         }
+    }
+
+    // Its place under the grid, kept at its height while it stands at the bottom of the screen
+    Box(modifier = Modifier.fillMaxWidth().onGloballyPositioned { placeTop = it.positionInWindow().y }) {
+        if (floating) Box(modifier = Modifier.fillMaxWidth().height(with(LocalDensity.current) { height.toDp() }))
+        else Remote(Modifier.fillMaxWidth().onSizeChanged { height = it.height })
+    }
+    if (floating) androidx.compose.ui.window.Popup(alignment = Alignment.BottomCenter, properties = androidx.compose.ui.window.PopupProperties(focusable = false)) {
+        Remote(Modifier.fillMaxWidth().padding(UI.Space.S))
     }
 }
 

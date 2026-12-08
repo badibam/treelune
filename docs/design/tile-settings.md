@@ -30,7 +30,7 @@ La même pour la tuile d'une chose et pour une pièce (une pièce applique la r�
 ## La tuile d'une zone
 
 Sa grille reste. Elle porte :
-- **son titre**, un seul bloc, toujours là, avec sa taille et sa disposition : « L'icône », « L'icône et le nom à côté », « L'icône et le nom dessous », « Le nom » ; l'icône et le nom restent collés et se centrent ensemble dans le bloc ; sans icône, le nom seul ; la description n'est pas montrée, pour l'instant ;
+- **son titre**, un seul bloc, toujours là, avec sa taille et sa disposition : « L'icône », « L'icône et le nom à côté », « L'icône et le nom dessous », « Le nom » ; l'icône et le nom restent collés et se centrent ensemble dans le bloc, sans cadre autour, les pièces seules encadrées ; sans icône, le nom seul ; la description n'est pas montrée, pour l'instant ;
 - **une pièce par chose**, un bloc à la taille choisie, réglé comme la tuile d'une chose (« Icône », « En plus de l'icône », « Contenu »), dessiné aux deux tiers.
 
 L'enregistrement refuse une tuile sans son titre dans son cadre, ou avec deux titres, en le disant ; l'éditeur laisse tout faire en attendant.
@@ -38,7 +38,7 @@ L'enregistrement refuse une tuile sans son titre dans son cadre, ou avec deux ti
 L'éditeur :
 - un cadre « Ce que montre la tuile » : une ligne par bloc, ceux de la zone puis les pièces, chacune sa lettre (A, B, C… dans l'ordre de la liste, celle que la grille montre sur le bloc), son nom, le type de sa chose sur une seconde ligne pour une pièce (« Repère », « Liste »…), et ses cases ; un toucher la déplie sur place pour la régler (sa disposition et ses cases pour le titre ; ses cases, son réglage et la corbeille pour une pièce), un autre la replie ; en bas, « Ajouter une pièce », qui demande la chose et pose aussitôt sa pièce (l'icône seule, 1×1, à la première place libre), sans fenêtre de confirmation ;
 - puis la grille, le vrai fond de la tuile de zone (celui de l'accueil) derrière les cases de la tuile, la réserve autour en grille nue ; chaque bloc dessiné dans le cadre d'une tuile de page, qui remplit exactement ses cases, sa lettre puis son titre coupé ; dessous, « Touche un bloc pour le déplacer ; un bloc posé hors de la tuile n'y apparaît pas. » ;
-- un toucher sur un bloc fait apparaître, en bas de l'écran, la télécommande du mode Organiser : quatre flèches et « Terminer » ; elle part quand on retouche le bloc, qu'on change un autre réglage ou qu'on touche « Terminer » ;
+- un toucher sur un bloc fait apparaître sa télécommande, juste sous la grille : le nom du bloc sur une ligne, puis les flèches (gauche, haut sur bas, droite) et « Terminer » ; quand cette place est plus bas que le bas de l'écran et que la grille est encore visible, la télécommande se pose au bas de l'écran, et reprend sa place quand on y descend ; elle part quand on retouche le bloc, qu'on change un autre réglage ou qu'on touche « Terminer » ;
 - un bloc ne se pose jamais sur un autre ni hors des quatre colonnes : agrandi, il pousse vers le bas ceux qu'il recouvre, des rangées s'ouvrant pour eux ;
 - les flèches : verticalement, un bloc passe par-dessus les autres, descend dans les rangées vides, et des rangées s'ouvrent pour lui en montant ; horizontalement, il saute à la prochaine colonne libre de sa rangée. Les rangées vides ne se referment pas ; une rangée ouverte peut pousser des blocs hors de la tuile, où ils se voient. Pas d'échange de blocs.
 
