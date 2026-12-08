@@ -198,9 +198,10 @@ fun ReadoutCard(readout: ReadoutRow) {
         running = false,
         onClick = { openTarget(readout) },
         onLongClick = { configure(readout) },
-        // Its name in sight, its core says the rest; without it, its whole sentence, which says what it speaks of
-        summary = { ReadoutSentence(shown, short = app.treelune.core.ui.components.LocalTileNamed.current) },
-        glance = { ReadoutSentence(shown, short = app.treelune.core.ui.components.LocalTileNamed.current) },
+        // Its name in sight, its core says the rest; without it, its whole sentence, which says what it speaks of;
+        // on as many lines as its part holds, the last cut by « … »
+        summary = { ReadoutSentence(shown, maxLines = Int.MAX_VALUE, short = app.treelune.core.ui.components.LocalTileNamed.current) },
+        glance = { ReadoutSentence(shown, maxLines = Int.MAX_VALUE, short = app.treelune.core.ui.components.LocalTileNamed.current) },
         body = { },
         // Beside its icon in a pair, or under it: its core in the colour of its state; a touch opens its target
         second = { ReadoutSentence(shown, maxLines = 1, short = true, centred = true) },
