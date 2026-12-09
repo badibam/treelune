@@ -102,7 +102,7 @@ class ConditionCheck(private val sources: ConfigConditions.Sources, private val 
                 else -> termField((side as Condition.Side.Of).term, found)
             }
             ConfigConditions.Kind.ON_ENTRY -> when {
-                index == 0 -> (side as? Condition.Side.Field)?.let { namedField(found, it.path) }
+                index == 0 -> (side as? Condition.Side.Field)?.let { namedField(found, it) }
                     ?: throw IllegalArgumentException(text("condition_error_left_field").format(label))
                 side is Condition.Side.Of && side.term is Term.Constant -> null
                 // A variable, a reading or the thing judged, read once where the entries are read (FilterTerms)
@@ -110,7 +110,9 @@ class ConditionCheck(private val sources: ConfigConditions.Sources, private val 
                 else -> throw IllegalArgumentException(text("service_error_filter_not_written").format(label, raw(side)))
             }
             ConfigConditions.Kind.ON_ROW -> when {
-                side is Condition.Side.Field -> namedField(found, side.path)
+                // A row's columns are compared whole: a part is read where entries are filtered
+                side is Condition.Side.Field && side.part != null -> throw IllegalArgumentException(text("condition_error_part_row").format(label, side.path))
+                side is Condition.Side.Field -> namedField(found, side)
                 index == 0 -> throw IllegalArgumentException(text("condition_error_left_field").format(label))
                 (side as Condition.Side.Of).term is Term.Constant -> null
                 else -> throw IllegalArgumentException(text("condition_error_row_written").format(label))
@@ -118,8 +120,12 @@ class ConditionCheck(private val sources: ConfigConditions.Sources, private val 
         }
     }
 
-    private fun namedField(found: ConfigConditions.Found, path: String): FieldDefinition =
-        found.fields[path] ?: throw IllegalArgumentException(text("condition_error_field").format(found.label, path, found.fields.keys.joinToString(", ")))
+    /** The field [side] reads among those of [found]: the field at its path, or the part it reads of it (FieldPart). */
+    private fun namedField(found: ConfigConditions.Found, side: Condition.Side.Field): FieldDefinition {
+        val field = found.fields[side.path]
+            ?: throw IllegalArgumentException(text("condition_error_field").format(found.label, side.path, found.fields.keys.joinToString(", ")))
+        return side.part?.let { app.treelune.core.fields.FieldPart.read(it, field, side.path, text).second } ?: field
+    }
 
     /**
      * The field a term judged once gives values of: a formula per entry is a variable's alone; a
@@ -178,7 +184,7 @@ class ConditionCheck(private val sources: ConfigConditions.Sources, private val 
     }
 
     private fun raw(side: Condition.Side): String = when (side) {
-        is Condition.Side.Field -> JSONObject().put(Conditions.FIELD, side.path).toString()
+        is Condition.Side.Field -> JSONObject().put(Conditions.FIELD, side.path).apply { side.part?.let { put(app.treelune.core.fields.FieldPart.KEY, it) } }.toString()
         is Condition.Side.Of -> side.term.toJson().toString()
     }
 

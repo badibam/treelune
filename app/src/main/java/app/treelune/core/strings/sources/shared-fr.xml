@@ -2255,6 +2255,11 @@
     <string name="field_part_time_of">%1$s › heure</string>
     <string name="field_part_error">« %1$s » n\'a pas de partie « %2$s » : ses parties sont %3$s.</string>
     <string name="field_part_error_day">« %1$s » : « %2$s » n\'est pas un jour de la semaine ; les jours sont %3$s.</string>
+    <string name="condition_error_part_row">%1$s : « %2$s » se compare entier sur une ligne ; un jour de la semaine ou une heure se lit là où l\'on filtre des entrées.</string>
+    <string name="filter_part">Lire</string>
+    <string name="filter_part_whole">La date entière</string>
+    <string name="filter_part_weekday">Son jour de la semaine</string>
+    <string name="filter_part_time">Son heure</string>
 
     <!-- Days of week (short names for compact display) -->
     <string name="day_of_week_short_1">Lun</string>

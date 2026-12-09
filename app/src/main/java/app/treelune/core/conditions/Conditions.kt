@@ -99,10 +99,11 @@ object Conditions {
 
     /**
      * A condition on the field [path] of each entry, compared by [op] with written values:
-     * [value] null for none, a list of two for `between`, a list of options for `in`.
+     * [value] null for none, a list of two for `between`, a list of options for `in`; [part] the
+     * part of a date or an instant it reads (FieldPart), null for the whole field.
      */
-    fun onField(path: String, op: String, value: Any?): JSONObject = JSONObject()
-        .put(LEFT, JSONObject().put(FIELD, path))
+    fun onField(path: String, op: String, value: Any?, part: String? = null): JSONObject = JSONObject()
+        .put(LEFT, JSONObject().put(FIELD, path).apply { part?.let { put(app.treelune.core.fields.FieldPart.KEY, it) } })
         .put(OP, op)
         .apply {
             when {

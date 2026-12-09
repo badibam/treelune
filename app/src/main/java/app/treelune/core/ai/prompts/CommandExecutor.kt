@@ -1064,7 +1064,9 @@ class CommandExecutor(private val context: Context) {
         return filters.joinToString(", ") { raw ->
             val filter = (raw as? Map<*, *>)?.let { map -> JSONObject(map.entries.associate { it.key.toString() to it.value }) } ?: return@joinToString raw.toString()
             val path = app.treelune.core.conditions.Conditions.fieldOf(filter) ?: ""
-            val leaf = schema.optJSONObject("properties")?.let { properties ->
+            // A part of a date (its weekday, its time) is written as stored, never an instant
+            val part = app.treelune.core.conditions.Conditions.partOf(filter)
+            val leaf = if (part != null) null else schema.optJSONObject("properties")?.let { properties ->
                 if ('.' in path) properties.optJSONObject(path.substringBefore('.'))
                     ?.optJSONObject("properties")?.optJSONObject(path.substringAfter('.'))
                 else properties.optJSONObject(path)
@@ -1078,7 +1080,7 @@ class CommandExecutor(private val context: Context) {
                 }
                 is app.treelune.core.conditions.Conditions.Right.NotWritten -> right.raw.toString()
             }
-            "$path ${filter.optString("op")} $shown".trim()
+            "${part?.let { "$path ($it)" } ?: path} ${filter.optString("op")} $shown".trim()
         }
     }
 

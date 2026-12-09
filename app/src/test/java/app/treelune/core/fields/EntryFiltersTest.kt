@@ -128,6 +128,43 @@ class EntryFiltersTest {
     }
 
     @Test
+    fun `a weekday and a time of an instant are read in the user's calendar, change of hour included`() {
+        fun at(text: String) = java.time.OffsetDateTime.parse(text).toInstant().toEpochMilli()
+        // Monday 7 December 2026 at 23:00, Tuesday at 0:30 (still Monday's day), Sunday 6 at 10:00,
+        // and in summer Sunday 5 July 2026 at 1:30 (Saturday's day), an hour ahead of winter
+        entry("mon", at("2026-12-07T23:00:00+01:00"), null, "{}", null, null, tool = "days")
+        entry("tue_night", at("2026-12-08T00:30:00+01:00"), null, "{}", null, null, tool = "days")
+        entry("sun", at("2026-12-06T10:00:00+01:00"), null, "{}", null, null, tool = "days")
+        entry("summer", at("2026-07-05T01:30:00+02:00"), null, "{}", null, null, tool = "days")
+        val paris = app.treelune.core.selection.TimeResolver(0L, java.time.ZoneId.of("Europe/Paris"), 4, "monday")
+        fun kept(json: String) = run(EntryFilters.select("days", ready(json), fields, null, 0, paris)).sorted()
+        fun weekday(vararg days: String) = """[{"left": {"field": "timestamp", "part": "WEEKDAY"}, "op": "in", "right": {"constant": [${days.joinToString { "\"$it\"" }}]}}]"""
+        assertEquals(listOf("mon", "tue_night"), kept(weekday("MONDAY")))
+        assertEquals(listOf("sun"), kept(weekday("SUNDAY")))
+        assertEquals(listOf("summer"), kept(weekday("SATURDAY")))
+        assertEquals(listOf("mon", "summer", "tue_night"), kept(weekday("MONDAY", "SATURDAY")))
+        // The time of day, on the clock of the zone, in the order of the user's day
+        assertEquals(listOf("mon", "summer", "tue_night"), kept("""[{"left": {"field": "timestamp", "part": "TIME"}, "op": ">=", "right": {"constant": "22:00"}}]"""))
+        assertEquals(listOf("summer", "tue_night"), kept("""[{"left": {"field": "timestamp", "part": "TIME"}, "op": "between", "right": [{"constant": "0:00"}, {"constant": "2:00"}]}]"""))
+        assertEquals(listOf("sun"), kept("""[{"left": {"field": "timestamp", "part": "TIME"}, "op": "<", "right": {"constant": "12:00"}}]"""))
+    }
+
+    @Test
+    fun `a weekday of a day is read from the day itself`() {
+        // 10 September 2026 is a Thursday, the 20th a Sunday
+        assertEquals(listOf("a"), ids("""[{"left": {"field": "extra.due", "part": "WEEKDAY"}, "op": "in", "right": {"constant": ["THURSDAY"]}}]"""))
+        assertEquals(listOf("b"), ids("""[{"left": {"field": "extra.due", "part": "WEEKDAY"}, "op": "in", "right": {"constant": ["SUNDAY"]}}]"""))
+    }
+
+    @Test
+    fun `a part is refused where the field has none, and a day that is no day`() {
+        assertTrue(refused("""[{"left": {"field": "extra.due", "part": "TIME"}, "op": "<", "right": {"constant": "12:00"}}]""").startsWith("field_part_error"))
+        assertTrue(refused("""[{"left": {"field": "data.weight", "part": "WEEKDAY"}, "op": "in", "right": {"constant": ["MONDAY"]}}]""").startsWith("field_part_error"))
+        assertTrue(refused("""[{"left": {"field": "timestamp", "part": "WEEKDAY"}, "op": "in", "right": {"constant": ["Lundi"]}}]""").startsWith("field_part_error_day"))
+        assertTrue(refused("""[{"left": {"field": "timestamp", "part": "WEEKDAY"}, "op": "<", "right": {"constant": "MONDAY"}}]""").startsWith("service_error_filter_operator"))
+    }
+
+    @Test
     fun `a day compares as a day`() {
         assertEquals(listOf("b"), ids("""[{"left": {"field": "extra.due"}, "op": "between", "right": [{"constant": "2026-09-15"}, {"constant": "2026-09-30"}]}]"""))
     }

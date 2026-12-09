@@ -168,7 +168,8 @@ data class EntrySelection(
         period.timestampFilters(resolver).forEach { stored.put(JSONObject(it)) }
         for (i in 0 until filters.length()) {
             val filter = filters.getJSONObject(i)
-            val type = Conditions.fieldOf(filter)?.let { fields[it]?.type }
+            // A part of a date (its weekday, its time) holds no date to resolve
+            val type = Conditions.fieldOf(filter)?.takeIf { Conditions.partOf(filter) == null }?.let { fields[it]?.type }
             stored.put(
                 if (type == FieldType.DATE || type == FieldType.DATETIME) Conditions.withValues(filter) { value ->
                     if (TimePoint.isRelative(value)) resolver.resolve(TimePoint.read(value!!, text), type) else value

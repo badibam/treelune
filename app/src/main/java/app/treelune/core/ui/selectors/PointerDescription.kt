@@ -54,7 +54,8 @@ object PointerDescription {
     /** One filter: "Duration < 6 h", "Place is one of Home, Work", "Mood no answer". */
     fun filter(filter: JSONObject, fields: Map<String, FieldDefinition>, s: StringsContext, self: app.treelune.core.terms.SelfTerms.SelfKeys? = null): String {
         val path = Conditions.fieldOf(filter) ?: ""
-        val field = fields[path]
+        // A part of a date is named and shown as a field of its own: « Date › day of the week is one of Sunday »
+        val field = try { Conditions.leftField(filter, fields) { s.shared(it) } } catch (e: IllegalArgumentException) { null }
         val op = FilterOperator.of(filter.optString(Conditions.OP))
         val label = field?.displayName ?: path
         // A value of the element judged, named as the screen names it
@@ -204,7 +205,8 @@ object PointerDescription {
         val filters = JSONArray((0 until selection.filters.length()).map { i ->
             val filter = selection.filters.getJSONObject(i)
             val path = Conditions.fieldOf(filter)
-            val type = fields[path]?.type ?: FieldType.DATETIME.takeIf { path == "timestamp" }
+            // A part of a date (a weekday, a time of day) is written as stored, never as an instant
+            val type = if (Conditions.partOf(filter) != null) null else fields[path]?.type ?: FieldType.DATETIME.takeIf { path == "timestamp" }
             Conditions.withValues(filter) { model(type, it) }
         })
         val query = JSONObject().put("type", "TOOL_DATA").put("params", JSONObject().apply {

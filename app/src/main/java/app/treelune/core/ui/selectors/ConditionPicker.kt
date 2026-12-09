@@ -39,7 +39,9 @@ import org.json.JSONObject
  * field on the left (FieldPicker), the operators its type takes (EntryFilters.operatorsFor), and
  * the value entered with the field's own input. A date field is given a period instead, with the
  * period picker: its start and its end, relative to [reference] when the context has one. A text
- * field also offers the values its entries hold, the most frequent first. A number or a duration
+ * field also offers the values its entries hold, the most frequent first. A date or an instant may
+ * be read whole or by a part of it (FieldPart): its weekday, chosen among the days, or its time of
+ * day, each then compared as a field of that type. A number or a duration
  * compared may be compared with a variable or a reading instead (TermPicker), read once where the
  * entries are read (FilterTerms).
  *
@@ -58,7 +60,10 @@ fun ConditionPicker(
     s: StringsContext
 ) {
     val path = Conditions.fieldOf(draft)
-    val field = path?.let { fields[it] }
+    val whole = path?.let { fields[it] }
+    // A part of a date is a field of its own type, the rest of the picker working on it
+    val part = Conditions.partOf(draft)
+    val field = whole?.let { w -> part?.let { name -> runCatching { app.treelune.core.fields.FieldPart.read(name, w, path) { k -> s.shared(k) }.second }.getOrNull() } ?: w }
     val op = FilterOperator.of(draft.optString(Conditions.OP))
     val isDate = field?.type == FieldType.DATE || field?.type == FieldType.DATETIME
     val period = draft.optJSONObject(PERIOD)?.let { EntryPeriod.fromJson(it) { key -> s.shared(key) } }
@@ -75,7 +80,23 @@ fun ConditionPicker(
         selected = path?.let { FieldPick.Path(it) },
         onSelect = { pick -> onDraft(JSONObject().put(Conditions.LEFT, JSONObject().put(Conditions.FIELD, (pick as FieldPick.Path).path))) }
     )
-    if (field == null) return
+    if (whole == null || field == null) return
+
+    // What is read of a date or an instant: the whole of it, its weekday, its time of day
+    val parts = app.treelune.core.fields.FieldPart.offeredBy(whole.type)
+    if (parts.isNotEmpty()) {
+        val partLabels = listOf(s.shared("filter_part_whole")) + parts.map { s.shared("filter_part_${it.name.lowercase()}") }
+        UI.FormSelection(
+            label = s.shared("filter_part"),
+            options = partLabels,
+            selected = partLabels[part?.let { name -> parts.indexOfFirst { it.name == name } + 1 } ?: 0],
+            onSelect = { label ->
+                val chosen = parts.getOrNull(partLabels.indexOf(label) - 1)
+                onDraft(JSONObject().put(Conditions.LEFT, JSONObject().put(Conditions.FIELD, path).apply { chosen?.let { put(app.treelune.core.fields.FieldPart.KEY, it.name) } }))
+            },
+            required = true
+        )
+    }
 
     // A date takes a period, or no answer, or an answer
     val ops = if (isDate) listOf(FilterOperator.ABSENT, FilterOperator.PRESENT) else EntryFilters.operatorsFor(field).toList()
@@ -91,7 +112,7 @@ fun ConditionPicker(
         onSelect = { label ->
             onDraft(
                 if (label == periodLabel) JSONObject().put(Conditions.LEFT, JSONObject().put(Conditions.FIELD, path)).put(PERIOD, EntryPeriod().toJson())
-                else Conditions.onField(path, ops.first { PointerDescription.operator(it, s) == label }.key, null)
+                else Conditions.onField(path, ops.first { PointerDescription.operator(it, s) == label }.key, null, part)
             )
         },
         required = true
@@ -120,7 +141,7 @@ fun ConditionPicker(
         TermPicker(draft.optJSONObject(Conditions.RIGHT) ?: JSONObject(), field,
             { term -> onDraft(JSONObject(draft.toString()).put(Conditions.RIGHT, term)) }, s, ReadingContext(reference ?: "", perEntry = false, self = own))
     } else if (op != null) {
-        fun setValue(next: Any?) = onDraft(Conditions.onField(path, op.key, next))
+        fun setValue(next: Any?) = onDraft(Conditions.onField(path, op.key, next, part))
         ValueInput(field, op, value, ::setValue)
         if (field.type == FieldType.TEXT && (op == FilterOperator.CONTAINS || op == FilterOperator.EQUAL)) {
             PresentValues(toolInstanceId, path, ::setValue)
@@ -143,7 +164,7 @@ fun conditions(draft: JSONObject, fields: Map<String, FieldDefinition>, text: (S
     val right = draft.optJSONObject(Conditions.RIGHT)
     if (right != null && right.has(app.treelune.core.terms.Term.SELF)) return single.takeIf { op in SELF_OPERATORS && right.optString(app.treelune.core.terms.Term.SELF).isNotEmpty() }
     if (right != null && !right.has(Conditions.CONSTANT)) {
-        val field = fields[path] ?: return null
+        val field = try { Conditions.leftField(draft, fields, text) } catch (e: IllegalArgumentException) { null } ?: return null
         if (!readsTerm(field, op)) return null
         return single.takeIf {
             try {

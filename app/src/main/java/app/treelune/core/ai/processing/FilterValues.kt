@@ -42,6 +42,8 @@ object FilterValues {
     ): List<Any?> = filters.map { raw ->
         val filter = (raw as? Map<*, *>)?.let { map -> JsonUtils.toJSONObject(map.entries.associate { it.key.toString() to it.value }) } ?: return@map raw
         val field = Conditions.fieldOf(filter)?.let { fields[it] } ?: return@map raw
+        // A part of a date is a weekday or a time of day, written as the app stores it
+        if (Conditions.partOf(filter) != null) return@map raw
         // Each written value apart, each bound of a between included
         val stored = when (field.type) {
             FieldType.DATETIME, FieldType.DATE -> Conditions.withValues(filter) { date(field.type, JsonUtils.toValue(it), resolver, text) }

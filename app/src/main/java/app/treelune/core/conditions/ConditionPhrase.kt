@@ -116,7 +116,7 @@ class ConditionPhrase(
                 }
                 term.has(Conditions.FIELD) -> {
                     val name = term.optString(Conditions.FIELD)
-                    text(scope?.get(name)?.displayName ?: name)
+                    text(sideField(term, scope)?.displayName ?: name)
                 }
                 term.has(Term.SELF) -> text(self(term))
                 term.has(Term.Kind.VARIABLE.key) -> text(name(Reference(ReferenceKind.VARIABLE, term.optString(Term.Kind.VARIABLE.key))))
@@ -167,11 +167,19 @@ class ConditionPhrase(
         }
     }
 
+    /** The field a side `{"field"}` reads among [scope]: the field, or the part it reads of it (« Date › day of the week »). */
+    private fun sideField(side: JSONObject, scope: Map<String, FieldDefinition>?): FieldDefinition? {
+        val path = side.optString(Conditions.FIELD)
+        val field = scope?.get(path) ?: return null
+        val part = side.optString(app.treelune.core.fields.FieldPart.KEY).takeIf { it.isNotEmpty() } ?: return field
+        return try { app.treelune.core.fields.FieldPart.read(part, field, path) { s.shared(it) }.second } catch (e: IllegalArgumentException) { null }
+    }
+
     /** The field [json] is a value of, on a comparison's side: what its constant on the other side is written as. */
     private suspend fun field(json: Any?, scope: Map<String, FieldDefinition>?): FieldDefinition? {
         val term = json as? JSONObject ?: return null
         return when {
-            term.has(Conditions.FIELD) -> scope?.get(term.optString(Conditions.FIELD))
+            term.has(Conditions.FIELD) -> sideField(term, scope)
             term.has(Term.SELF) -> selfField(term)
             term.has(Term.Kind.VARIABLE.key) -> try { sources.variableField(term.optString(Term.Kind.VARIABLE.key), term.optString(Term.VARIABLE_VALUE)) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: IllegalStateException) { null }
             term.has(Term.Kind.READING.key) -> {

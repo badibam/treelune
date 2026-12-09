@@ -11,9 +11,13 @@ import org.json.JSONObject
  */
 data class Condition(val left: Side, val op: FilterOperator, val right: List<Side>) {
 
-    /** One side: a field of the entry the condition is put on, or a term. */
+    /**
+     * One side: a field of the entry the condition is put on, or a term. A field may read a part
+     * of its date or instant ([part], FieldPart's name), checked against the field where its
+     * fields are known.
+     */
     sealed interface Side {
-        data class Field(val path: String) : Side
+        data class Field(val path: String, val part: String? = null) : Side
         data class Of(val term: Term) : Side
     }
 
@@ -25,7 +29,8 @@ data class Condition(val left: Side, val op: FilterOperator, val right: List<Sid
         fun fromJson(json: JSONObject, name: String, text: (String) -> String): Condition {
             fun side(raw: Any?): Side {
                 val obj = raw as? JSONObject ?: throw IllegalArgumentException(text("condition_error_side").format(name, raw.toString()))
-                return Conditions.fieldOf(JSONObject().put(Conditions.LEFT, obj))?.let { Side.Field(it) } ?: Side.Of(Term.fromJson(obj, name, text))
+                val asLeft = JSONObject().put(Conditions.LEFT, obj)
+                return Conditions.fieldOf(asLeft)?.let { Side.Field(it, Conditions.partOf(asLeft)) } ?: Side.Of(Term.fromJson(obj, name, text))
             }
             val op = FilterOperator.of(json.optString(Conditions.OP))
                 ?: throw IllegalArgumentException(text("condition_error_op").format(name, json.optString(Conditions.OP)))
