@@ -2251,6 +2251,10 @@
     <string name="day_of_week_5">Friday</string>
     <string name="day_of_week_6">Saturday</string>
     <string name="day_of_week_7">Sunday</string>
+    <string name="field_part_weekday_of">%1$s › day of the week</string>
+    <string name="field_part_time_of">%1$s › time of day</string>
+    <string name="field_part_error">« %1$s » has no part « %2$s »: its parts are %3$s.</string>
+    <string name="field_part_error_day">« %1$s »: « %2$s » is no day of the week; the days are %3$s.</string>
 
     <!-- Days of week (short names for compact display) -->
     <string name="day_of_week_short_1">Mon</string>

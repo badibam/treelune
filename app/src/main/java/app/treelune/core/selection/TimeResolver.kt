@@ -110,6 +110,52 @@ data class TimeResolver(
 
     private val dayStartMinute get() = dayStartHour * 60
 
+    /** The day of the week of the user's day [millis] belongs to: at 0:30 on a Wednesday, with days starting at 4:00, a Tuesday. */
+    fun weekdayOf(millis: Long): java.time.DayOfWeek = dateOf(millis).dayOfWeek
+
+    /** The day of the week of the day [day], « 2026-12-08 ». */
+    fun weekdayOfDay(day: String): java.time.DayOfWeek = LocalDate.parse(day).dayOfWeek
+
+    /** The time of day of [millis] on the clock of the zone, « 01:30 », as a time field stores it. */
+    fun timeOf(millis: Long): String = Instant.ofEpochMilli(millis).atZone(zone).toLocalTime().let { "%02d:%02d".format(it.hour, it.minute) }
+
+    /**
+     * The day of the week, 1 (Monday) to 7, of the user's day the instant [millis] belongs to, in
+     * SQL: the instant moved to the zone's clock ([zoneOffsetSql]), back by the hour days start,
+     * counted in whole days from 1970-01-01, a Thursday. [millis] is read once.
+     */
+    fun weekdaySql(millis: String): String =
+        "(SELECT (((shifted.at - ((shifted.at % $DAY_MILLIS) + $DAY_MILLIS) % $DAY_MILLIS) / $DAY_MILLIS % 7 + 7) % 7 + 3) % 7 + 1 " +
+            "FROM (SELECT instant.at + ${zoneOffsetSql("instant.at")} - ${dayStartHour * HOUR_MILLIS} AS at FROM (SELECT $millis AS at) AS instant) AS shifted)"
+
+    /** The day of the week, 1 (Monday) to 7, of a day « 2026-12-08 » in SQL; [day] is read once. */
+    fun weekdayOfDaySql(day: String): String = "((CAST(strftime('%w', $day) AS INTEGER) + 6) % 7 + 1)"
+
+    /** The clock's minutes from midnight of the instant [millis] in the zone, in SQL, as [minuteOfDaySql] takes them; [millis] is read once. */
+    fun clockMinutesSql(millis: String): String =
+        "(SELECT (((instant.at + ${zoneOffsetSql("instant.at")}) % $DAY_MILLIS + $DAY_MILLIS) % $DAY_MILLIS) / 60000 FROM (SELECT $millis AS at) AS instant)"
+
+    /**
+     * The zone's offset from UTC at the instant [millis], in milliseconds, in SQL: a search among
+     * the zone's changes of offset from 1900 to 2100, which SQLite cannot read itself (its
+     * `localtime` is the phone's zone, not the app's). Before 1900 the offset of 1900, after 2100
+     * that of 2100. [millis] is a name read several times, never an expression with arguments.
+     */
+    private fun zoneOffsetSql(millis: String): String {
+        val rules = zone.rules
+        val from = Instant.parse("1900-01-01T00:00:00Z")
+        val to = Instant.parse("2100-01-01T00:00:00Z")
+        val changes = generateSequence(rules.nextTransition(from)) { rules.nextTransition(it.instant) }
+            .takeWhile { it.instant.isBefore(to) }.toList()
+        // The offset of each stretch, the first before the first change
+        val offsets = listOf(rules.getOffset(from).totalSeconds * 1000L) + changes.map { it.offsetAfter.totalSeconds * 1000L }
+        val starts = changes.map { it.instant.toEpochMilli() }
+        // A balanced search, a few comparisons per row however many changes the zone made
+        fun search(lo: Int, hi: Int): String = if (lo == hi) "${offsets[lo]}"
+            else ((lo + hi + 1) / 2).let { mid -> "(CASE WHEN $millis < ${starts[mid - 1]} THEN ${search(lo, mid - 1)} ELSE ${search(mid, hi)} END)" }
+        return search(0, offsets.size - 1)
+    }
+
     private fun inDayOrder(clockMinutes: Int): Int = (clockMinutes - dayStartMinute + DAY_MINUTES) % DAY_MINUTES + dayStartMinute
 
     /** The day of the app the reference is in: at 0:30, with days starting at 4:00, the day before. */
@@ -136,6 +182,8 @@ data class TimeResolver(
 
     companion object {
         private const val DAY_MINUTES = 24 * 60
+        private const val HOUR_MILLIS = 3_600_000L
+        private const val DAY_MILLIS = 86_400_000L
 
         /** A time of day as a field stores it, « 9:05 » as well as « 09:05 ». */
         private val TIME_OF_DAY = Regex("^([01]?[0-9]|2[0-3]):([0-5][0-9])$")

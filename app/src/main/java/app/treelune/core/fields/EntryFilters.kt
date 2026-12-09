@@ -35,8 +35,9 @@ enum class FilterOperator(val key: String) {
  * @property operator The condition
  * @property value The value in its stored form: milliseconds for an instant or a duration, a
  *   list of two for BETWEEN, a list of options for IN, null for ABSENT and PRESENT
+ * @property part What it reads of a date or an instant (its weekday, its time), null for the whole of it
  */
-data class EntryFilter(val field: String, val operator: FilterOperator, val value: Any?)
+data class EntryFilter(val field: String, val operator: FilterOperator, val value: Any?, val part: FieldPart? = null)
 
 /** A WHERE clause and the arguments bound to its placeholders, in order. */
 data class SqlCondition(val clause: String, val args: List<Any>)
@@ -165,8 +166,12 @@ object EntryFilters {
                 ?: return Parsed.Refused(text("service_error_filter_unreadable").format(raw.toString()))
             val path = Conditions.fieldOf(filter)
                 ?: return Parsed.Refused(text("service_error_filter_unreadable").format(filter.toString()))
-            val field = fieldAt(path, fields)
+            val whole = fieldAt(path, fields)
                 ?: return Parsed.Refused(text("service_error_filter_unknown_field").format(path, (fields.keys + ID).joinToString(", ")))
+            // A part of a date or an instant is a field of its own type, compared as one
+            val (part, field) = Conditions.partOf(filter)?.let { name ->
+                try { FieldPart.read(name, whole, path, text) } catch (e: IllegalArgumentException) { return Parsed.Refused(e.message!!) }
+            } ?: (null to whole)
             val allowed = if (path == ID) ID_OPERATORS else operatorsFor(field)
             val operator = FilterOperator.of(filter.optString(Conditions.OP))
                 ?.takeIf { it in allowed }
@@ -184,7 +189,11 @@ object EntryFilters {
                 ?: return Parsed.Refused(text("service_error_filter_value").format(
                     path, operator.key, value.toString(), text(expectedValueKey(field.type, operator))
                 ))
-            parsed.add(EntryFilter(path, operator, checked))
+            // A weekday is one of the seven days, written as a week's first day is
+            if (part == FieldPart.WEEKDAY && checked is List<*>) checked.firstOrNull { it !in FieldPart.DAYS }?.let {
+                return Parsed.Refused(text("field_part_error_day").format(path, it.toString(), FieldPart.DAYS.joinToString(", ")))
+            }
+            parsed.add(EntryFilter(path, operator, checked, part))
         }
         return Parsed.Ready(parsed)
     }
@@ -292,6 +301,30 @@ object EntryFilters {
         )
     }
 
+    /**
+     * A filter on a part of [field] (FieldPart) as SQL, computed row by row in the user's calendar:
+     * a weekday by `in` to the days kept, each bound as its number, 1 (Monday) to 7; a time of day
+     * in the order of the user's day. Its absence is the field's, found as for the whole of it.
+     */
+    private fun partCondition(filter: EntryFilter, field: FieldDefinition, calendar: TimeResolver): SqlCondition {
+        val (expr, args) = valueExpr(filter.field)
+        return when (filter.part!!) {
+            FieldPart.WEEKDAY -> {
+                val read = if (field.type == FieldType.DATE) calendar.weekdayOfDaySql(expr) else calendar.weekdaySql(expr)
+                val days = (filter.value as List<*>).map { FieldPart.DAYS.indexOf(it) + 1 }
+                SqlCondition("$read IN (${days.joinToString(", ") { "?" }})", args + days)
+            }
+            FieldPart.TIME -> {
+                val read = calendar.minuteOfDaySql(calendar.clockMinutesSql(expr))
+                fun bound(v: Any?): Int = calendar.minuteOfDay(v as String)!!
+                when (filter.operator) {
+                    FilterOperator.BETWEEN -> (filter.value as List<*>).let { (low, high) -> SqlCondition("$read BETWEEN ? AND ?", args + bound(low) + bound(high)) }
+                    else -> SqlCondition("$read ${filter.operator.key} ?", args + bound(filter.value))
+                }
+            }
+        }
+    }
+
     /** A time of day [sql] as the clock's minutes from midnight, read four times: « 9:05 » is stored as well as « 09:05 ». */
     private fun clockMinutes(sql: String) = "(CAST(substr($sql, 1, instr($sql, ':') - 1) AS INTEGER) * 60 + CAST(substr($sql, instr($sql, ':') + 1) AS INTEGER))"
 
@@ -312,6 +345,7 @@ object EntryFilters {
      * "no answer". The key is bound, never written into the SQL.
      */
     private fun condition(filter: EntryFilter, field: FieldDefinition, calendar: TimeResolver): SqlCondition {
+        if (filter.part != null && filter.operator !in PRESENCE) return partCondition(filter, field, calendar)
         val container = filter.field.substringBefore('.', "")
         val key = filter.field.substringAfter('.')
         val jsonPath = "$.\"$key\""

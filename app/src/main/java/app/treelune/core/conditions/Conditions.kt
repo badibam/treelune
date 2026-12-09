@@ -112,6 +112,22 @@ object Conditions {
             }
         }
 
+    /** The part of the field on the left of [condition] it reads (FieldPart), null when it reads the whole field. */
+    fun partOf(condition: JSONObject): String? =
+        condition.optJSONObject(LEFT)?.takeIf { it.has(FIELD) }?.optString(app.treelune.core.fields.FieldPart.KEY)?.takeIf { it.isNotEmpty() }
+
+    /**
+     * The field the left of [condition] reads among [fields]: the field at its path, or its part as
+     * a field of its own (FieldPart.of); null when its left is no field, or a field [fields] has not.
+     *
+     * @throws IllegalArgumentException for a part the field has not
+     */
+    fun leftField(condition: JSONObject, fields: Map<String, app.treelune.core.fields.FieldDefinition>, text: (String) -> String): app.treelune.core.fields.FieldDefinition? {
+        val path = fieldOf(condition) ?: return null
+        val field = fields[path] ?: return null
+        return partOf(condition)?.let { app.treelune.core.fields.FieldPart.read(it, field, path, text).second } ?: field
+    }
+
     /** The field on the left of [condition], null when its left is no field. */
     fun fieldOf(condition: JSONObject): String? =
         condition.optJSONObject(LEFT)?.optString(FIELD)?.takeIf { it.isNotEmpty() }
