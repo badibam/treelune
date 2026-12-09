@@ -142,4 +142,25 @@ class ConditionCheckTest {
         assertNull(check(criteria(criterion(filtered))))
         assertEquals("term_error_self", refuse(criteria(criterion(filtered))))
     }
+
+    @Test
+    fun aRelativeDate_mayStartFromAndMoveByValuesOfTheThingJudged() {
+        val judged = object : ConfigConditions.Sources by sources {
+            override suspend fun selfKeys(root: JSONObject, path: List<Any>) = if (path == listOf("criteria", 0))
+                app.treelune.core.terms.SelfTerms.SelfKeys("This criterion", listOf(
+                    app.treelune.core.terms.Term.Self("since") to field("since", FieldType.DATETIME),
+                    app.treelune.core.terms.Term.Self("back") to field("back", FieldType.NUMERIC),
+                    app.treelune.core.terms.Term.Self("name") to field("name", FieldType.TEXT))) else null
+        }
+        val check = { config: JSONObject -> runBlocking { ConditionCheck(judged) { it }.refuse(nodes, config) } }
+        fun since(relative: String) = criteria(criterion(condition("""{"self": "since"}""", "<", """{"constant": $relative}""")))
+        // Now moved by a number of the element, back when it is negative
+        assertNull(check(since("""{"relative": {"unit": "DAY", "offset": {"self": "back"}, "edge": "SAME"}}""")))
+        // From a date of the element
+        assertNull(check(since("""{"relative": {"unit": "DAY", "offset": {"self": "back"}, "edge": "SAME"}, "from": {"self": "since"}}""")))
+        // A value the element has not, or one of the wrong type, is refused
+        assertEquals("term_error_self_unknown", check(since("""{"relative": {"unit": "DAY", "offset": {"self": "until"}, "edge": "SAME"}}""")))
+        assertEquals("condition_error_self_in_date", check(since("""{"relative": {"unit": "DAY", "offset": {"self": "name"}, "edge": "SAME"}}""")))
+        assertEquals("condition_error_self_in_date", check(since("""{"relative": {"unit": "DAY", "offset": 1, "edge": "SAME"}, "from": {"self": "back"}}""")))
+    }
 }

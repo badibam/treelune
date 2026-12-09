@@ -49,12 +49,46 @@ class ConditionCheck(private val sources: ConfigConditions.Sources, private val 
             return e.message
         }
         val sides = listOf(condition.left) + condition.right
-        val fields = try {
-            sides.mapIndexed { i, side -> fieldOf(found, i, side) }
+        val (fields, written) = try {
+            sides.mapIndexed { i, side -> fieldOf(found, i, side) } to
+                sides.mapNotNull { ((it as? Condition.Side.Of)?.term as? Term.Constant)?.value?.let { value -> placed(value, found) } }
         } catch (e: IllegalArgumentException) {
             return e.message
         }
-        return refuseTyped(label, condition.op, fields, sides.mapNotNull { ((it as? Condition.Side.Of)?.term as? Term.Constant)?.value })
+        return refuseTyped(label, condition.op, fields, written)
+    }
+
+    /**
+     * [value] with the values of the thing judged its relative date reads (`"from": {"self": …}`,
+     * `"offset": {"self": …}`, docs/BRICKS.md « What the context supplies ») checked and put in
+     * their place as a value of their kind would be, for the date to be read as written: they are
+     * read on the element only when the condition is judged (SelfTerms.substituted). Any other
+     * value as it is.
+     *
+     * @throws IllegalArgumentException where nothing is judged, for a value the element has not,
+     *   and for a `from` that is no date or an `offset` that is no number
+     */
+    private suspend fun placed(value: Any, found: ConfigConditions.Found): Any {
+        val date = value as? Map<*, *> ?: return value
+        val relative = date[TimePoint.RELATIVE] as? Map<*, *>
+        val from = selfOf(date[TimePoint.FROM])
+        val offset = selfOf(relative?.get(OFFSET))
+        if (from == null && offset == null) return value
+        suspend fun checked(self: Term.Self, types: Set<FieldType>, key: String) {
+            val field = app.treelune.core.terms.SelfTerms.field(sources.selfKeys(found.root, found.path), self, found.label, text)
+            if (field.type !in types) throw IllegalArgumentException(text("condition_error_self_in_date").format(found.label, field.displayName, key))
+        }
+        from?.let { checked(it, setOf(FieldType.DATE, FieldType.DATETIME), TimePoint.FROM) }
+        offset?.let { checked(it, NUMBERS, OFFSET) }
+        return date.toMutableMap().apply {
+            if (from != null) put(TimePoint.FROM, 0L)
+            if (offset != null) put(TimePoint.RELATIVE, relative!!.toMutableMap().apply { put(OFFSET, 0) })
+        }
+    }
+
+    /** The value of the thing judged [raw] names, `{"self": …}` in its Kotlin form; null for any other. */
+    private fun selfOf(raw: Any?): Term.Self? = (raw as? Map<*, *>)?.takeIf { it.containsKey(Term.SELF) }?.let {
+        Term.Self(it[Term.SELF].toString(), it[Term.SELF_TYPE]?.toString())
     }
 
     /**
@@ -190,5 +224,8 @@ class ConditionCheck(private val sources: ConfigConditions.Sources, private val 
 
     private companion object {
         val NUMBERS = setOf(FieldType.NUMERIC, FieldType.SCALE)
+
+        /** The key of a relative date's offset, which a value of the thing judged may give. */
+        const val OFFSET = "offset"
     }
 }
