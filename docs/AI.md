@@ -665,7 +665,7 @@ internal fun PromptData.toClaudeJson(config: JSONObject, datetimeText: String): 
 internal fun JsonElement.toClaudeAIResponse(): AIResponse
 ```
 
-**Advantages**: testable separately, concise, complex logic isolated. The dated message (clock and strings) is built by the caller and passed as text, which keeps these functions pure: `ClaudeExtensionsTest` and `OpenAIExtensionsTest` cover them without network.
+**Advantages**: testable separately, concise, complex logic isolated. The dated message (clock and strings) is built by the caller and passed as text, which keeps these functions pure: `ClaudeExtensionsTest` and `OpenAIExtensionsTest` cover them without network. Its line of the current time (`CurrentDateLine`), the same one the connector puts at the head of each answer, gives the instant in ISO 8601, the timezone's name, the user's calendar (the hour a day starts, the first day of a week) and today in the user's days with its weekday: at 00:30 with days starting at 4:00, the AI reads that it is still the day before.
 
 ### Merging messages (general pattern)
 The provider merges consecutive USER/SYSTEM messages to respect the API's constraints.

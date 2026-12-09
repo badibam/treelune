@@ -58,8 +58,7 @@ internal fun PromptData.buildDatetimeMessage(context: android.content.Context): 
     val zone = app.treelune.core.utils.AppConfigManager.getDateTimeConfig().getZoneId()
     fun iso(timestamp: Long) = app.treelune.core.utils.DateTimeConverter.timestampToISO(timestamp, zone)
 
-    val now = System.currentTimeMillis()
-    val currentLine = s.shared("ai_prompt_current_datetime").format(iso(now))
+    val currentLine = app.treelune.core.ai.prompts.CurrentDateLine.at(System.currentTimeMillis()) { s.shared(it) }
 
     val scheduled = scheduledExecutionTime ?: return currentLine
     val scheduledLine = s.shared("ai_prompt_scheduled_datetime").format(iso(scheduled))

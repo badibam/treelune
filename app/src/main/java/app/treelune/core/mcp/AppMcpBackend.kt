@@ -15,8 +15,6 @@ import app.treelune.core.ai.prompts.toPromptSection
 import app.treelune.core.ai.providers.toPromptText
 import app.treelune.core.coordinator.Source
 import app.treelune.core.strings.Strings
-import app.treelune.core.utils.AppConfigManager
-import app.treelune.core.utils.DateTimeConverter
 import app.treelune.core.utils.JsonUtils
 import org.json.JSONObject
 import java.util.UUID
@@ -217,10 +215,7 @@ class AppMcpBackend(private val context: Context) : McpBackend {
         override fun lastSlice(from: Int, to: Int, total: Int) = s.shared("ai_mcp_read_last_slice").format(from, to, total)
     }
 
-    override fun dateLine(): String {
-        val zone = AppConfigManager.getDateTimeConfig().getZoneId()
-        return s.shared("ai_prompt_current_datetime").format(DateTimeConverter.timestampToISO(System.currentTimeMillis(), zone))
-    }
+    override fun dateLine(): String = app.treelune.core.ai.prompts.CurrentDateLine.at(System.currentTimeMillis()) { s.shared(it) }
 
     override fun text(key: String): String = s.shared(key)
 

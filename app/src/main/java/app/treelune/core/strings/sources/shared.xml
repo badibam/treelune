@@ -1160,7 +1160,7 @@
     <string name="ai_prompt_level3_zones_title">Zones</string>
     <string name="ai_prompt_level3_tools_title">Tool instances</string>
     <string name="ai_prompt_level3_routines_title">Routines</string>
-    <string name="ai_prompt_current_datetime">System message, not from the user. Current date and time: %1$s</string>
+    <string name="ai_prompt_current_datetime">System message, not from the user. Current date and time: %1$s, time zone %2$s. The user\'s calendar: a day starts at %3$s, before which it is still the day before; a week starts on %4$s. Today, in the user\'s days: %5$s, %6$s.</string>
     <string name="ai_prompt_scheduled_datetime">Date planned for this run: %1$s. Relative data (yesterday, this week) is resolved against that date, not against the current time. What you do or say stays in the present. If you write a piece of data that belongs to the planned date rather than to today, pass its timestamp explicitly: with no timestamp, the entry is dated from the moment this run happens.</string>
 
     <!-- AI TOKEN STATUS - Token status display (TokenCalculator) -->
