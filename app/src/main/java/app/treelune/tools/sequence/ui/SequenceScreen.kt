@@ -271,7 +271,7 @@ private fun Running(entry: SequenceEntry, run: SequenceRun, s: StringsContext, g
             if (step.images.isNotEmpty()) StepImages(step.images)
         }
     }
-    run.next?.let { UI.Text(s.tool("running_next").format(it.name), TextType.CAPTION) }
+    run.next?.let { UI.Text(s.tool("running_next").format(app.treelune.tools.sequence.SequenceSteps.lineOf(it)), TextType.CAPTION) }
     if (entry.background.isNotEmpty()) BackgroundVolume(entry, s)
 
     UI.Button(type = ButtonType.PRIMARY, onClick = { gesture(SequenceService.DONE) }) { UI.Text(s.tool("action_done"), TextType.LABEL) }

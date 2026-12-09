@@ -294,7 +294,7 @@ private fun ProgramsDialog(config: JSONObject, history: List<SequenceEntry>, s: 
 /**
  * The program [program] touched, before it starts: its name, its description, when it was played
  * last and how many times, its values of the fields [shown], each with its label, then
- * its steps as they will run, blocks unrolled, each with its length.
+ * its steps as they will run, blocks unrolled, each with its rounds and its length.
  * « Start » answers; back returns to the list.
  */
 @Composable
@@ -321,7 +321,7 @@ private fun ProgramPreview(program: JSONObject, shown: List<app.treelune.core.fi
                 val unfolds = hasDetail(step)
                 Row(modifier = Modifier.fillMaxWidth().then(if (unfolds) Modifier.clickable { open = !open } else Modifier),
                     horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) { UI.Text(step.name, TextType.BODY) }
+                    androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) { UI.Text(app.treelune.tools.sequence.SequenceSteps.lineOf(step), TextType.BODY) }
                     step.duration?.let { UI.Text(clockText(it), TextType.CAPTION) }
                     if (unfolds) UI.Icon(if (open) "chevron-up" else "chevron-down")
                 }

@@ -275,7 +275,9 @@ class SequenceRunService : Service() {
         if (run == null) return builder.setContentText(s.tool("notification_starting")).build()
         val now = System.currentTimeMillis()
         val step = run.current
-        builder.setContentText(if (run.isPaused) s.tool("notification_paused").format(step.name) else step.name)
+        // Its rounds too: on a locked screen, the notification is all that shows of the session
+        val line = SequenceSteps.lineOf(step)
+        builder.setContentText(if (run.isPaused) s.tool("notification_paused").format(line) else line)
         if (!run.isPaused) {
             val begins = run.stepBegins(now)
             val end = run.timerEnd()

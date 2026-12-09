@@ -44,6 +44,13 @@ object SequenceSteps {
     fun roundsOf(step: PlannedStep): String? = step.rounds.takeIf { it.isNotEmpty() }?.joinToString(" · ") { "${it.block} ${it.round} / ${it.of}" }
 
     /**
+     * [step] named as a list of steps names it, its rounds after its name: « Hold · Long bend 2 / 4 ».
+     * The list of a program before it starts and the step to come name it so, as the history does,
+     * so that two steps of the same name in different blocks or rounds read apart.
+     */
+    fun lineOf(step: PlannedStep): String = listOfNotNull(step.name, roundsOf(step)).joinToString(" · ")
+
+    /**
      * The steps of [finished]: those left, done or skipped, with the time from their start to the
      * next one's (to the end for the last of a completed session); the others not done, no time.
      */
