@@ -1,6 +1,7 @@
 package app.treelune.core.fields
 
 import app.treelune.core.conditions.Conditions
+import app.treelune.core.selection.TimeResolver
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -238,10 +239,11 @@ object EntryFilters {
     /**
      * The entries of [toolInstanceId] that pass [filters], in the order of [sort] (EntrySort),
      * newest first where it leaves them equal, [limit] of them from [offset] (no limit when null).
+     * A time of day is compared and sorted in the order of the user's day ([calendar]).
      */
-    fun select(toolInstanceId: String, filters: List<EntryFilter>, fields: Map<String, FieldDefinition>, limit: Int?, offset: Int, sort: List<SortKey> = emptyList()): SqlCondition {
-        val where = where(toolInstanceId, filters, fields)
-        val order = sort.map { orderBy(it, fields[it.field]!!) }
+    fun select(toolInstanceId: String, filters: List<EntryFilter>, fields: Map<String, FieldDefinition>, limit: Int?, offset: Int, calendar: TimeResolver, sort: List<SortKey> = emptyList()): SqlCondition {
+        val where = where(toolInstanceId, filters, fields, calendar)
+        val order = sort.map { orderBy(it, fields[it.field]!!, calendar) }
         val paging = if (limit != null) " LIMIT ? OFFSET ?" else ""
         return SqlCondition(
             "SELECT * FROM tool_data WHERE ${where.clause} ORDER BY ${(order.map { it.clause } + "timestamp DESC").joinToString(", ")}$paging",
@@ -252,9 +254,9 @@ object EntryFilters {
     /**
      * One key of a sort as SQL: the entries without a value after the others, whatever the
      * direction; a text without its case, a choice by its option's place, an option no longer
-     * listed after the listed ones.
+     * listed after the listed ones, a time of day in the order of the user's day.
      */
-    private fun orderBy(key: SortKey, field: FieldDefinition): SqlCondition {
+    private fun orderBy(key: SortKey, field: FieldDefinition, calendar: TimeResolver): SqlCondition {
         val (expr, args) = valueExpr(key.field)
         val direction = if (key.ascending) "ASC" else "DESC"
         return when (field.type) {
@@ -265,13 +267,14 @@ object EntryFilters {
                 SqlCondition("($expr IS NULL), $ranked $direction", args + (if (options.isEmpty()) emptyList() else args + options))
             }
             FieldType.TEXT -> SqlCondition("($expr IS NULL), $expr COLLATE NOCASE $direction", args + args)
+            FieldType.TIME -> SqlCondition("($expr IS NULL), ${calendar.minuteOfDaySql(clockMinutes(expr))} $direction", args + List(4) { args }.flatten())
             else -> SqlCondition("($expr IS NULL), $expr $direction", args + args)
         }
     }
 
     /** How many entries of [toolInstanceId] pass [filters]. */
-    fun count(toolInstanceId: String, filters: List<EntryFilter>, fields: Map<String, FieldDefinition>): SqlCondition {
-        val where = where(toolInstanceId, filters, fields)
+    fun count(toolInstanceId: String, filters: List<EntryFilter>, fields: Map<String, FieldDefinition>, calendar: TimeResolver): SqlCondition {
+        val where = where(toolInstanceId, filters, fields, calendar)
         return SqlCondition("SELECT COUNT(*) FROM tool_data WHERE ${where.clause}", where.args)
     }
 
@@ -289,14 +292,17 @@ object EntryFilters {
         )
     }
 
+    /** A time of day [sql] as the clock's minutes from midnight, read four times: « 9:05 » is stored as well as « 09:05 ». */
+    private fun clockMinutes(sql: String) = "(CAST(substr($sql, 1, instr($sql, ':') - 1) AS INTEGER) * 60 + CAST(substr($sql, instr($sql, ':') + 1) AS INTEGER))"
+
     /** A field's value as SQL, with the arguments it binds: a column, or a path read through json_extract. */
     private fun valueExpr(path: String): Pair<String, List<Any>> =
         if (path in COLUMNS) path to emptyList()
         else "json_extract(${path.substringBefore('.', "")}, ?)" to listOf("$.\"${path.substringAfter('.')}\"")
 
-    private fun where(toolInstanceId: String, filters: List<EntryFilter>, fields: Map<String, FieldDefinition>): SqlCondition {
+    private fun where(toolInstanceId: String, filters: List<EntryFilter>, fields: Map<String, FieldDefinition>, calendar: TimeResolver): SqlCondition {
         val conditions = listOf(SqlCondition("tool_instance_id = ?", listOf(toolInstanceId))) +
-            filters.map { condition(it, fieldAt(it.field, fields)!!) }
+            filters.map { condition(it, fieldAt(it.field, fields)!!, calendar) }
         return SqlCondition(conditions.joinToString(" AND ") { "(${it.clause})" }, conditions.flatMap { it.args })
     }
 
@@ -305,7 +311,7 @@ object EntryFilters {
      * gives a JSON true or false as 1 or 0 and a missing key as NULL, like a JSON null: both are
      * "no answer". The key is bound, never written into the SQL.
      */
-    private fun condition(filter: EntryFilter, field: FieldDefinition): SqlCondition {
+    private fun condition(filter: EntryFilter, field: FieldDefinition, calendar: TimeResolver): SqlCondition {
         val container = filter.field.substringBefore('.', "")
         val key = filter.field.substringAfter('.')
         val jsonPath = "$.\"$key\""
@@ -316,14 +322,14 @@ object EntryFilters {
         // The value as SQL, with the arguments it binds itself
         val (expr, exprArgs) = valueExpr(filter.field)
 
-        // An hour is compared as minutes since midnight: "9:05" is stored as well as "09:05"
-        fun minutes(sql: String) = "(CAST(substr($sql, 1, instr($sql, ':') - 1) AS INTEGER) * 60 + CAST(substr($sql, instr($sql, ':') + 1) AS INTEGER))"
+        // A time of day is compared in the order of the user's day, both sides alike: with days
+        // starting at 4:00, 1:30 is later than 23:00
         fun bound(v: Any): Any = when {
-            field.type == FieldType.TIME -> (v as String).split(":").let { it[0].toInt() * 60 + it[1].toInt() }
+            field.type == FieldType.TIME -> calendar.minuteOfDay(v as String)!!
             v is Boolean -> if (v) 1 else 0
             else -> v
         }
-        val compared = if (field.type == FieldType.TIME) minutes(expr) else expr
+        val compared = if (field.type == FieldType.TIME) calendar.minuteOfDaySql(clockMinutes(expr)) else expr
         // The minutes of an hour read its value four times, so its arguments come four times too
         val comparedArgs = if (field.type == FieldType.TIME) List(4) { exprArgs }.flatten() else exprArgs
 

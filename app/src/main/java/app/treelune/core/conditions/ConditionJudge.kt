@@ -15,8 +15,6 @@ import org.json.JSONArray
  */
 object ConditionJudge {
 
-    private val TIME_PATTERN = Regex("^([01]?[0-9]|2[0-3]):([0-5][0-9])$")
-
     /**
      * Whether [left] [op] [right] holds, compared as [field]; null when a value it needs is
      * missing: not knowing is not failing.
@@ -47,13 +45,13 @@ object ConditionJudge {
                 FieldType.REFERENCE -> ReferenceTarget.referenceOf(left)?.id == ReferenceTarget.referenceOf(values.single())?.id
                 FieldType.CHOICE -> list(left) == list(values.single())
                 FieldType.BOOLEAN, FieldType.TEXT -> left == values.single()
-                else -> compare(type, left!!, values.single()) == 0
+                else -> compare(type, left!!, values.single(), resolver) == 0
             }
-            FilterOperator.BETWEEN -> compare(type, left!!, values[0]) >= 0 && compare(type, left, values[1]) <= 0
-            FilterOperator.LESS -> compare(type, left!!, values.single()) < 0
-            FilterOperator.LESS_OR_EQUAL -> compare(type, left!!, values.single()) <= 0
-            FilterOperator.GREATER_OR_EQUAL -> compare(type, left!!, values.single()) >= 0
-            FilterOperator.GREATER -> compare(type, left!!, values.single()) > 0
+            FilterOperator.BETWEEN -> compare(type, left!!, values[0], resolver) >= 0 && compare(type, left, values[1], resolver) <= 0
+            FilterOperator.LESS -> compare(type, left!!, values.single(), resolver) < 0
+            FilterOperator.LESS_OR_EQUAL -> compare(type, left!!, values.single(), resolver) <= 0
+            FilterOperator.GREATER_OR_EQUAL -> compare(type, left!!, values.single(), resolver) >= 0
+            FilterOperator.GREATER -> compare(type, left!!, values.single(), resolver) > 0
             FilterOperator.ABSENT, FilterOperator.PRESENT -> error("answered above")
         }
     }
@@ -79,17 +77,17 @@ object ConditionJudge {
         else -> listOf(value)
     }
 
-    /** Two values of an ordered type: numbers as numbers, days as their ISO text, hours by the minute. */
-    private fun compare(type: FieldType, a: Any, b: Any): Int = when (type) {
+    /** Two values of an ordered type: numbers as numbers, days as their ISO text, times of day in the order of the user's day. */
+    private fun compare(type: FieldType, a: Any, b: Any, calendar: TimeResolver): Int = when (type) {
         FieldType.DATE -> a.toString().compareTo(b.toString())
-        FieldType.TIME -> minutes(a).compareTo(minutes(b))
+        FieldType.TIME -> minutes(a, calendar).compareTo(minutes(b, calendar))
         else -> number(a).compareTo(number(b))
     }
 
     private fun number(value: Any): Double = (value as? Number)?.toDouble()
         ?: throw IllegalArgumentException("not a number: $value")
 
-    private fun minutes(value: Any): Int = TIME_PATTERN.find(value.toString())?.destructured?.let { (h, m) -> h.toInt() * 60 + m.toInt() }
+    private fun minutes(value: Any, calendar: TimeResolver): Int = calendar.minuteOfDay(value.toString())
         ?: throw IllegalArgumentException("not a time of day: $value")
 
 }

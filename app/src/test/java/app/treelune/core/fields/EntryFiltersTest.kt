@@ -18,6 +18,9 @@ class EntryFiltersTest {
     private val text: (String) -> String = { it }
     private lateinit var db: Connection
 
+    /** A calendar whose days start at midnight, where the clock's order is the day's. */
+    private val midnight = app.treelune.core.selection.TimeResolver(0L, java.time.ZoneOffset.UTC, 0, "monday")
+
     private fun field(name: String, type: FieldType, config: Map<String, Any>? = null) =
         FieldDefinition(name, name, null, type, false, config)
 
@@ -78,10 +81,10 @@ class EntryFiltersTest {
 
     /** The ids of the entries of t1 the filters keep, newest first. */
     private fun ids(json: String, limit: Int? = null, offset: Int = 0): List<String> =
-        run(EntryFilters.select("t1", ready(json), fields, limit, offset))
+        run(EntryFilters.select("t1", ready(json), fields, limit, offset, midnight))
 
     private fun count(json: String): Int =
-        run(EntryFilters.count("t1", ready(json), fields)).single().toInt()
+        run(EntryFilters.count("t1", ready(json), fields, midnight)).single().toInt()
 
     @Test
     fun `no filter keeps every entry of the tool and none of another`() {
@@ -110,6 +113,18 @@ class EntryFiltersTest {
     fun `an hour compares by time of day, whether written 9_05 or 09_05`() {
         assertEquals(listOf("b"), ids("""[{"left": {"field": "data.bedtime"}, "op": "<", "right": {"constant": "10:00"}}]"""))
         assertEquals(listOf("a"), ids("""[{"left": {"field": "data.bedtime"}, "op": ">=", "right": {"constant": "21:00"}}]"""))
+    }
+
+    @Test
+    fun `an hour compares in the user's day, past midnight after the evening when days start later`() {
+        entry("d", 2500, null, """{"bedtime": "1:30"}""", null, null)
+        val fourOClock = app.treelune.core.selection.TimeResolver(0L, java.time.ZoneOffset.UTC, 4, "monday")
+        fun late(json: String) = run(EntryFilters.select("t1", ready(json), fields, null, 0, fourOClock))
+        assertEquals(listOf("d", "a"), late("""[{"left": {"field": "data.bedtime"}, "op": ">", "right": {"constant": "22:00"}}]"""))
+        assertEquals(listOf("d", "a"), late("""[{"left": {"field": "data.bedtime"}, "op": "between", "right": [{"constant": "22:00"}, {"constant": "2:00"}]}]"""))
+        assertEquals(listOf("b"), late("""[{"left": {"field": "data.bedtime"}, "op": "<", "right": {"constant": "22:00"}}]"""))
+        // Days starting at midnight, 1:30 is the day's earliest
+        assertEquals(listOf("a"), ids("""[{"left": {"field": "data.bedtime"}, "op": ">", "right": {"constant": "22:00"}}]"""))
     }
 
     @Test
@@ -153,7 +168,7 @@ class EntryFiltersTest {
 
     @Test
     fun `a field is compared through a bound key, never written into the SQL`() {
-        val query = EntryFilters.select("t1", ready("""[{"left": {"field": "extra.note"}, "op": "=", "right": {"constant": "x"}}]"""), fields, null, 0)
+        val query = EntryFilters.select("t1", ready("""[{"left": {"field": "extra.note"}, "op": "=", "right": {"constant": "x"}}]"""), fields, null, 0, midnight)
         assertTrue("note" !in query.clause)
     }
 

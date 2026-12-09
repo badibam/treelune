@@ -36,7 +36,7 @@ class UniqueNameTest {
 
     private fun ids(fields: Map<String, FieldDefinition>, json: String): List<String> {
         val filters = (EntryFilters.parse(JSONArray(json), fields) { it } as EntryFilters.Parsed.Ready).filters
-        val query = EntryFilters.select("t1", filters, fields, null, 0)
+        val query = EntryFilters.select("t1", filters, fields, null, 0, app.treelune.core.selection.TimeResolver(0L, java.time.ZoneOffset.UTC, 0, "monday"))
         val statement = db.prepareStatement(query.clause)
         query.args.forEachIndexed { i, arg -> statement.setObject(i + 1, arg) }
         val rows = statement.executeQuery()

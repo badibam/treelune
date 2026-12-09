@@ -91,17 +91,18 @@ object EntrySort {
     /**
      * [rows] put in the order of [keys] in memory, for entries no query reads (a variable's
      * series, computed): what the SQL does (EntryFilters.select), the entries without a value
-     * after the others, a text without its case, a choice by its option's place, the order given
-     * kept where the keys leave them equal.
+     * after the others, a text without its case, a choice by its option's place, a time of day in
+     * the order of the user's day ([calendar]), the order given kept where the keys leave them equal.
      */
-    fun ordered(rows: List<Map<String, Any?>>, keys: List<SortKey>, fields: Map<String, FieldDefinition>): List<Map<String, Any?>> {
+    fun ordered(rows: List<Map<String, Any?>>, keys: List<SortKey>, fields: Map<String, FieldDefinition>, calendar: app.treelune.core.selection.TimeResolver): List<Map<String, Any?>> {
         if (keys.isEmpty()) return rows
         val comparator = keys.map { key ->
             val field = fields[key.field]
             val rank: (Any) -> Comparable<Any> = when (field?.type) {
                 FieldType.TEXT -> { v -> (v as String).lowercase() as Comparable<Any> }
                 FieldType.BOOLEAN -> { v -> (v as Boolean) as Comparable<Any> }
-                FieldType.DATE, FieldType.TIME -> { v -> (v as String) as Comparable<Any> }
+                FieldType.DATE -> { v -> (v as String) as Comparable<Any> }
+                FieldType.TIME -> { v -> (calendar.minuteOfDay(v as String) ?: throw IllegalArgumentException("not a time of day: $v")) as Comparable<Any> }
                 FieldType.CHOICE -> {
                     val options = ChoiceSettings.fromConfig(field.config).options
                     ({ v -> options.indexOf(v as String).let { if (it < 0) options.size else it } as Comparable<Any> })

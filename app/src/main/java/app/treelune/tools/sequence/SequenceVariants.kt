@@ -55,7 +55,7 @@ object SequenceVariants {
         val fields = SequencePlayable.fields(context, config, s)
         val rows = SequencePlayable.rows(context, "", config, s).map { app.treelune.core.services.ToolDataEntries.toMap(it) }
         val byId = programs(config).associateBy { it.optString(PROGRAM_ID) }
-        return app.treelune.core.fields.EntrySort.ordered(rows, sort, fields).mapNotNull { byId[it["id"]] }
+        return app.treelune.core.fields.EntrySort.ordered(rows, sort, fields, app.treelune.core.selection.TimeResolver.at(System.currentTimeMillis())).mapNotNull { byId[it["id"]] }
     }
 
     /** The columns of the programs' rows [PROGRAM_SHOWN] names by their paths, in its order; one no longer defined left out. */

@@ -584,8 +584,10 @@ class ToolDataService(private val context: Context) : ExecutableService {
                 is app.treelune.core.fields.EntrySort.Parsed.Ready -> parsed.keys
             }
 
-            val select = EntryFilters.select(toolInstanceId, filters, sortFields, limit.takeIf { hasLimit }, offset, sort)
-            val count = EntryFilters.count(toolInstanceId, filters, fields)
+            // The user's calendar, in whose day a time of day is compared and sorted
+            val calendar = app.treelune.core.selection.TimeResolver.at(System.currentTimeMillis())
+            val select = EntryFilters.select(toolInstanceId, filters, sortFields, limit.takeIf { hasLimit }, offset, calendar, sort)
+            val count = EntryFilters.count(toolInstanceId, filters, fields, calendar)
             Pair(
                 dao.getFiltered(SimpleSQLiteQuery(select.clause, select.args.toTypedArray())),
                 dao.countFiltered(SimpleSQLiteQuery(count.clause, count.args.toTypedArray()))

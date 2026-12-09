@@ -35,6 +35,9 @@ class FieldReadingTest {
     private val mood = field("mood", FieldType.SCALE, mapOf("min" to 1, "max" to 10))
     private val bedtime = field("bedtime", FieldType.TIME)
 
+    /** A calendar whose days start at midnight, where the clock's order is the day's. */
+    private val midnight = TimeResolver(0L, ZoneId.of("UTC"), dayStartHour = 0, weekStartDay = "MONDAY")
+
     /** Entries newest first, as tool_data hands them out. */
     private fun entry(id: String, data: Map<String, Any?>) = mapOf("id" to id, "data" to data)
 
@@ -45,7 +48,7 @@ class FieldReadingTest {
     )
 
     private fun value(path: String?, field: FieldDefinition?, reduction: Reduction, rows: List<Map<String, Any?>> = entries): Any =
-        (FieldReading.reduce(rows, path, field, reduction, 0L) as ReadingResult.Value).value
+        (FieldReading.reduce(rows, path, field, reduction, 0L, midnight) as ReadingResult.Value).value
 
     @Test
     fun `the last is the newest, a sum and an average run over all`() {
@@ -59,7 +62,7 @@ class FieldReadingTest {
     fun `a duration stays whole milliseconds, a scale average keeps its scale`() {
         assertEquals(75_600_000L, value("data.sleep", sleep, Reduction.SUM))
         assertEquals(25_200_000L, value("data.sleep", sleep, Reduction.AVERAGE))
-        val average = FieldReading.reduce(entries, "data.mood", mood, Reduction.AVERAGE, 0L) as ReadingResult.Value
+        val average = FieldReading.reduce(entries, "data.mood", mood, Reduction.AVERAGE, 0L, midnight) as ReadingResult.Value
         assertEquals(7.0, average.value)
         assertEquals(mood, average.field)
     }
@@ -71,8 +74,17 @@ class FieldReadingTest {
     }
 
     @Test
+    fun `the latest time of day is the latest in the user's day, past midnight when days start later`() {
+        val nights = listOf(entry("a", mapOf("bedtime" to "23:30")), entry("b", mapOf("bedtime" to "1:30")), entry("c", mapOf("bedtime" to "9:05")))
+        val fourOClock = TimeResolver(0L, ZoneId.of("UTC"), dayStartHour = 4, weekStartDay = "MONDAY")
+        assertEquals("1:30", (FieldReading.reduce(nights, "data.bedtime", bedtime, Reduction.MAX, 0L, fourOClock) as ReadingResult.Value).value)
+        assertEquals("9:05", (FieldReading.reduce(nights, "data.bedtime", bedtime, Reduction.MIN, 0L, fourOClock) as ReadingResult.Value).value)
+        assertEquals("1:30", (FieldReading.reduce(nights, "data.bedtime", bedtime, Reduction.MIN, 0L, midnight) as ReadingResult.Value).value)
+    }
+
+    @Test
     fun `a count is a whole number, and zero without entries, as is a sum`() {
-        val count = FieldReading.reduce(entries, null, null, Reduction.COUNT, 0L) as ReadingResult.Value
+        val count = FieldReading.reduce(entries, null, null, Reduction.COUNT, 0L, midnight) as ReadingResult.Value
         assertEquals(3, count.value)
         assertEquals(FieldReading.COUNT_FIELD, count.field)
         assertEquals(0, value(null, null, Reduction.COUNT, emptyList()))
@@ -81,7 +93,7 @@ class FieldReadingTest {
 
     @Test
     fun `without an entry, anything but a sum or a count fails`() {
-        val failure = FieldReading.reduce(emptyList(), "data.weight", weight, Reduction.FIRST, 0L) as ReadingResult.Failure
+        val failure = FieldReading.reduce(emptyList(), "data.weight", weight, Reduction.FIRST, 0L, midnight) as ReadingResult.Failure
         assertEquals(FailureReason.NO_ENTRY, failure.reason)
         assertEquals("data.weight", failure.field)
     }
@@ -89,15 +101,15 @@ class FieldReadingTest {
     @Test
     fun `an entry without an answer fails the reading and is named`() {
         val rows = entries + entry("z", mapOf("mood" to 5)) + entry("y", mapOf("weight" to ""))
-        val failure = FieldReading.reduce(rows, "data.weight", weight, Reduction.SUM, 0L) as ReadingResult.Failure
+        val failure = FieldReading.reduce(rows, "data.weight", weight, Reduction.SUM, 0L, midnight) as ReadingResult.Failure
         assertEquals(FailureReason.MISSING_VALUE, failure.reason)
         assertEquals(listOf("z", "y"), failure.entries)
     }
 
     @Test
     fun `a reduction a type does not take is refused`() {
-        assertThrows(IllegalArgumentException::class.java) { FieldReading.reduce(entries, "data.mood", mood, Reduction.SUM, 0L) }
-        assertThrows(IllegalArgumentException::class.java) { FieldReading.reduce(entries, "data.bedtime", bedtime, Reduction.AVERAGE, 0L) }
+        assertThrows(IllegalArgumentException::class.java) { FieldReading.reduce(entries, "data.mood", mood, Reduction.SUM, 0L, midnight) }
+        assertThrows(IllegalArgumentException::class.java) { FieldReading.reduce(entries, "data.bedtime", bedtime, Reduction.AVERAGE, 0L, midnight) }
         assertTrue(Reduction.forField(FieldDefinition("r", "R", null, FieldType.RANGE, false, null)).isEmpty())
     }
 
@@ -133,6 +145,6 @@ class FieldReadingTest {
     @Test
     fun `a duration running counts up to the instant read`() {
         val running = mapOf("id" to "r", "data" to mapOf("sleep" to 3_600_000L), "state" to mapOf("running" to mapOf("data" to mapOf("sleep" to 10_000L))))
-        assertEquals(3_600_000L + 50_000L, (FieldReading.reduce(listOf(running), "data.sleep", sleep, Reduction.SUM, 60_000L) as ReadingResult.Value).value)
+        assertEquals(3_600_000L + 50_000L, (FieldReading.reduce(listOf(running), "data.sleep", sleep, Reduction.SUM, 60_000L, midnight) as ReadingResult.Value).value)
     }
 }

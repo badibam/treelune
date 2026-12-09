@@ -4,6 +4,7 @@ import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.FieldContainer
 import app.treelune.core.fields.FieldType
 import app.treelune.core.fields.RunningDurations
+import app.treelune.core.selection.TimeResolver
 import app.treelune.core.utils.JsonUtils
 
 /**
@@ -104,8 +105,9 @@ object FieldReading {
      * @param path The field's path ("data.weight", "extra.mood", "timestamp"), null to count
      * @param field Its definition, null to count
      * @param at The instant read at, up to which a running DURATION counts
+     * @param calendar The user's calendar, in whose day a time of day is the earliest or the latest
      */
-    fun reduce(entries: List<Map<String, Any?>>, path: String?, field: FieldDefinition?, reduction: Reduction, at: Long): ReadingResult {
+    fun reduce(entries: List<Map<String, Any?>>, path: String?, field: FieldDefinition?, reduction: Reduction, at: Long, calendar: TimeResolver): ReadingResult {
         require(reduction in Reduction.offered(field)) { "$reduction does not reduce a ${field?.type ?: "count"}" }
         if (reduction == Reduction.COUNT) return ReadingResult.Value(entries.size, COUNT_FIELD)
         path!!; field!!
@@ -127,8 +129,8 @@ object FieldReading {
             Reduction.SUM -> if (field.type == FieldType.DURATION) present.sumOf { (it as Number).toLong() } else present.sumOf { (it as Number).toDouble() }
             Reduction.AVERAGE -> present.map { (it as Number).toDouble() }.average()
                 .let { if (field.type == FieldType.DURATION) Math.round(it) else it }
-            Reduction.MIN -> present.minWith(order(field.type))
-            Reduction.MAX -> present.maxWith(order(field.type))
+            Reduction.MIN -> present.minWith(order(field.type, calendar))
+            Reduction.MAX -> present.maxWith(order(field.type, calendar))
             Reduction.COUNT -> error("counted above")
             Reduction.STREAK -> error("a streak is counted with its condition (Streaks)")
         }
@@ -155,10 +157,10 @@ object FieldReading {
 
     private fun zero(type: FieldType): Any = if (type == FieldType.DURATION) 0L else 0.0
 
-    /** How values of [type] compare: numbers as numbers, days as text, hours as minutes since midnight. */
-    private fun order(type: FieldType): Comparator<Any> = when (type) {
+    /** How values of [type] compare: numbers as numbers, days as text, times of day in the order of the user's day. */
+    private fun order(type: FieldType, calendar: TimeResolver): Comparator<Any> = when (type) {
         FieldType.DATE -> compareBy { it as String }
-        FieldType.TIME -> compareBy { (it as String).split(":").let { (h, m) -> h.toInt() * 60 + m.toInt() } }
+        FieldType.TIME -> compareBy { calendar.minuteOfDay(it as String) ?: throw IllegalArgumentException("not a time of day: $it") }
         else -> compareBy { (it as Number).toDouble() }
     }
 }

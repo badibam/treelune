@@ -46,6 +46,10 @@ class ConditionJudgeTest {
         assertEquals(true, holds(FieldType.TEXT, FilterOperator.CONTAINS, "Grande Marche", "marche"))
         assertEquals(true, holds(FieldType.BOOLEAN, FilterOperator.EQUAL, true, true))
         assertEquals(true, holds(FieldType.TIME, FilterOperator.LESS, "9:05", "10:00"))
+        // Days starting at 4:00, 1:30 comes after 23:00, and 22:00 to 2:00 holds it
+        assertEquals(true, holds(FieldType.TIME, FilterOperator.GREATER, "1:30", "23:00"))
+        assertEquals(true, holds(FieldType.TIME, FilterOperator.BETWEEN, "1:30", "22:00", "2:00"))
+        assertEquals(false, holds(FieldType.TIME, FilterOperator.LESS, "3:59", "4:00"))
     }
 
     @Test

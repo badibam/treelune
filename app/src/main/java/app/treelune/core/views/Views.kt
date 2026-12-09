@@ -105,7 +105,7 @@ object ViewRows {
     ): List<Map<String, Any?>> {
         val rows = view.rows(start, end, at)
         val kept = if (rows.isEmpty() || filters.length() == 0) rows else filtered(context, sourceId, rows, view.fields, filters, at, s)
-        val ordered = EntrySort.ordered(kept.map { ToolDataEntries.toMap(it) }, selection.sort, view.fields)
+        val ordered = EntrySort.ordered(kept.map { ToolDataEntries.toMap(it) }, selection.sort, view.fields, app.treelune.core.selection.TimeResolver.at(at))
         return selection.limit?.let { ordered.take(it) } ?: ordered
     }
 
@@ -129,7 +129,7 @@ object ViewRows {
             is EntryFilters.Parsed.Ready -> read.filters
         }
         // Every row judged as one of the same tool
-        val select = EntryFilters.select(sourceId, parsed, fields, null, 0)
+        val select = EntryFilters.select(sourceId, parsed, fields, null, 0, app.treelune.core.selection.TimeResolver.at(at))
         val dao = AppDatabase.getDatabase(context).toolDataDao()
         // In slices, the arguments of one query being bounded
         return rows.map { it.copy(toolInstanceId = sourceId) }.chunked(ROWS_PER_QUERY).flatMap { slice ->

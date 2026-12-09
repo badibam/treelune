@@ -175,7 +175,7 @@ class ReadingService(private val context: Context) : ExecutableService {
                 }
             }
             if (group == null) {
-                if (streak == null) return FieldReading.reduce(rows, path, field, reduction, at)
+                if (streak == null) return FieldReading.reduce(rows, path, field, reduction, at, calendar)
                 val right = rightOf(streak)!!
                 return ReadingResult.Value(app.treelune.core.reading.Streaks.count(rows.map { FieldReading.valueAt(it, path!!) }) { v ->
                     ConditionJudge.holds(field!!, streak.op, v, right, calendar) { s.shared(it) } == true

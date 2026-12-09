@@ -65,7 +65,7 @@ object EntryWrites {
             return false
         }
         val parsed = EntryFilters.parse(given, fields) { s.shared(it) } as? EntryFilters.Parsed.Ready ?: return false
-        val count = EntryFilters.count(toolInstanceId, parsed.filters, fields)
+        val count = EntryFilters.count(toolInstanceId, parsed.filters, fields, app.treelune.core.selection.TimeResolver.at(System.currentTimeMillis()))
         val columns = row.keys().asSequence().toList()
         // The copy, under the table's name, which the query reads in its place
         val copy = "WITH tool_data AS (SELECT ${columns.joinToString { "? AS `$it`" }}) "

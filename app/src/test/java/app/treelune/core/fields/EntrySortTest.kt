@@ -60,7 +60,7 @@ class EntrySortTest {
 
     private fun ids(sort: String): List<String> {
         val keys = (EntrySort.parse(JSONArray(sort), fields, text) as EntrySort.Parsed.Ready).keys
-        val query = EntryFilters.select("t1", emptyList(), fields, null, 0, keys)
+        val query = EntryFilters.select("t1", emptyList(), fields, null, 0, app.treelune.core.selection.TimeResolver(0L, java.time.ZoneOffset.UTC, 0, "monday"), keys)
         val statement = db.prepareStatement(query.clause)
         query.args.forEachIndexed { i, arg -> statement.setObject(i + 1, arg) }
         val rows = statement.executeQuery()

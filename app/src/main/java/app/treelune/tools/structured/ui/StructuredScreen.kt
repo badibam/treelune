@@ -195,7 +195,7 @@ fun StructuredScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfi
         (loadedSheets + kept.values.filter { k -> loadedSheets.none { it.id == k.id } })
             .let { list ->
                 val byId = list.associateBy { it.id }
-                app.treelune.core.fields.EntrySort.ordered(list.map { it.row }, sort, sortable).map { byId.getValue(it["id"] as String) }
+                app.treelune.core.fields.EntrySort.ordered(list.map { it.row }, sort, sortable, app.treelune.core.selection.TimeResolver.at(System.currentTimeMillis())).map { byId.getValue(it["id"] as String) }
             }
             .map { sheet -> kept[sheet.id]?.takeIf { loadedSheets.none { it.id == sheet.id } } ?: sheet }
     }

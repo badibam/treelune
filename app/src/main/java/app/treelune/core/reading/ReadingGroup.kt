@@ -156,12 +156,12 @@ object GroupedReading {
 
         // A streak: the units in a row holding its condition, from the latest back; one without a value breaks it
         if (group.reduction == Reduction.STREAK) {
-            val latestFirst = groups.entries.sortedByDescending { (it.key as Number).toLong() }.map { (_, rows) -> FieldReading.reduce(rows, path, field, reduction, at) }
+            val latestFirst = groups.entries.sortedByDescending { (it.key as Number).toLong() }.map { (_, rows) -> FieldReading.reduce(rows, path, field, reduction, at, calendar) }
             return ReadingResult.Value(Streaks.count(latestFirst.map { (it as? ReadingResult.Value)?.value }) { v -> v != null && streak(v) }, FieldReading.COUNT_FIELD)
         }
         val values = mutableListOf<Any>()
         for (rows in groups.values) {
-            when (val result = FieldReading.reduce(rows, path, field, reduction, at)) {
+            when (val result = FieldReading.reduce(rows, path, field, reduction, at, calendar)) {
                 is ReadingResult.Value -> if (group.keep == null || kept(result.value)) values.add(result.value)
                 // An entry without an answer fails the whole reading, as it would without groups
                 is ReadingResult.Failure -> if (result.reason != FailureReason.NO_ENTRY) return result
@@ -171,7 +171,7 @@ object GroupedReading {
         if (group.reduction == Reduction.COUNT) return ReadingResult.Value(values.size, FieldReading.COUNT_FIELD)
         // The groups' values reduced as entries holding them would be
         val rows = values.mapIndexed { i, v -> mapOf("id" to "$i", VALUE to v) }
-        return when (val result = FieldReading.reduce(rows, VALUE, value, group.reduction, at)) {
+        return when (val result = FieldReading.reduce(rows, VALUE, value, group.reduction, at, calendar)) {
             is ReadingResult.Value -> ReadingResult.Value(result.value, ReadingGroup.resultField(value, group.reduction))
             is ReadingResult.Failure -> ReadingResult.Failure(result.reason, path)
         }

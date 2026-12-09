@@ -95,6 +95,23 @@ data class TimeResolver(
     /** The day [millis] belongs to, as the user set days: with days starting at 4:00, 2:00 belongs to the day before. */
     fun dateOf(millis: Long): LocalDate = dayOf(normalizeTimestampWithConfig(millis, PeriodType.DAY, dayStartHour, weekStartDay, zone))
 
+    /**
+     * [time], a time of day « H:mm », in the order of the user's day: minutes from midnight, a time
+     * before the hour days start counted after the day's last (with days starting at 4:00, 2:00
+     * is 26 × 60, after 23:00), so that from [dayStartHour] the minutes only grow. What compares a
+     * time of day anywhere (a filter, a condition, a sort, the earliest and the latest, a chart's
+     * axis) compares this, never the clock's, which would cut the day at midnight. Its value
+     * modulo 24 × 60 is the clock's. Null for a text that is no time of day.
+     */
+    fun minuteOfDay(time: String): Int? = TIME_OF_DAY.find(time)?.destructured?.let { (h, m) -> inDayOrder(h.toInt() * 60 + m.toInt()) }
+
+    /** [minuteOfDay] in SQL, on [clockMinutes], an SQL expression worth the clock's minutes from midnight. */
+    fun minuteOfDaySql(clockMinutes: String): String = "((($clockMinutes) - $dayStartMinute + $DAY_MINUTES) % $DAY_MINUTES + $dayStartMinute)"
+
+    private val dayStartMinute get() = dayStartHour * 60
+
+    private fun inDayOrder(clockMinutes: Int): Int = (clockMinutes - dayStartMinute + DAY_MINUTES) % DAY_MINUTES + dayStartMinute
+
     /** The day of the app the reference is in: at 0:30, with days starting at 4:00, the day before. */
     fun today(): LocalDate = dateOf(reference)
 
@@ -118,6 +135,11 @@ data class TimeResolver(
     private fun dayOf(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
 
     companion object {
+        private const val DAY_MINUTES = 24 * 60
+
+        /** A time of day as a field stores it, « 9:05 » as well as « 09:05 ». */
+        private val TIME_OF_DAY = Regex("^([01]?[0-9]|2[0-3]):([0-5][0-9])$")
+
         /** Against [reference], with the calendar the user set, read in [zone]: the app's unless given. */
         fun at(reference: Long, zone: ZoneId = AppConfigManager.getDateTimeConfig().getZoneId()) = TimeResolver(
             reference = reference,

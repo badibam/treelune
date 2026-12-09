@@ -31,13 +31,15 @@ object ChartValues {
 
     /**
      * [value] as a number on a continuous axis: a quantity as it is (a duration in milliseconds),
-     * an instant in milliseconds, a day at the start of the user's day on it ([calendar]), an hour
-     * of the day in minutes, a RANGE by its start; null for none, or for a value that is no number.
+     * an instant in milliseconds, a day at the start of the user's day on it ([calendar]), a time
+     * of day in minutes in the order of the user's day (with days starting at 4:00, 1:30 above
+     * 23:00, its graduations the clock's modulo a day), a RANGE by its start; null for none, or
+     * for a value that is no number.
      */
     fun number(field: FieldDefinition, value: Any?, calendar: TimeResolver): Double? = when {
         value == null -> null
         field.type == FieldType.DATE -> (value as? String)?.let { runCatching { calendar.startOf(LocalDate.parse(it)).toDouble() }.getOrNull() }
-        field.type == FieldType.TIME -> (value as? String)?.split(":")?.takeIf { it.size == 2 }?.let { (h, m) -> h.toIntOrNull()?.let { hh -> m.toIntOrNull()?.let { mm -> hh * 60.0 + mm } } }
+        field.type == FieldType.TIME -> (value as? String)?.let { calendar.minuteOfDay(it) }?.toDouble()
         field.type == FieldType.RANGE -> rangeEnd(value, "start")
         else -> (value as? Number)?.toDouble()
     }

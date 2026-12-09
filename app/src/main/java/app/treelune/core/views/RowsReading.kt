@@ -40,7 +40,7 @@ object RowsReading {
             (start == null || (at != null && at >= start)) && (end == null || (at != null && at <= end)) &&
                 filters.all { (field, path, op, right) -> ConditionJudge.holds(field, op, valueAt(row, path), right, resolver, text) == true }
         }
-        val ordered = EntrySort.ordered(kept, selection.sort, fields)
+        val ordered = EntrySort.ordered(kept, selection.sort, fields, resolver)
         return selection.limit?.let { ordered.take(it) } ?: ordered
     }
 
@@ -58,7 +58,7 @@ object RowsReading {
             throw IllegalStateException(text("service_error_reading_reduction_type").format(
                 reduction.name, field?.type?.name ?: "-", Reduction.forField(field).joinToString(", ") { it.name }))
         }
-        return FieldReading.reduce(selected(rows, selection, fields, resolver, text), path, field, reduction, resolver.reference)
+        return FieldReading.reduce(selected(rows, selection, fields, resolver, text), path, field, reduction, resolver.reference, resolver)
     }
 
     /** The value at [path] of [row]: a column (`timestamp`, `name`, `id`), or a key under `data.`, `state.` or `extra.`. */
