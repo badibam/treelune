@@ -60,6 +60,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Une Séance média lue piste par piste : dans la fenêtre d'avant le lancement, les réponses de fin des séances précédentes sur cette entrée (un récit, daté), choisies par un second sélecteur sur les champs de la Séance elle-même ; peut-être une vue de la Séance, la bibliothèque avec les écoutes et les retours de chaque entrée.
 - Des manuels en PDF dans l'app : un type de fichier document, en mode lié, lu à l'écran.
 - Un filtre « seulement ce qui est sur le téléphone » dans « Que jouer ? », pour une bibliothèque sans ordre de progression où les présents sont épars.
+- Voir en paysage ce qui s'y prête : un Graphique, un Schéma, une image, une vidéo. Aujourd'hui l'app est bloquée en portrait (`screenOrientation="portrait"` dans le manifeste).
 - La carte de l'installation, seconde source de l'outil Schéma (`docs/design/schema.md`, « Ouvert ») : un dessin calculé de ce que lit, émet ou écoute chaque chose d'une zone, d'un groupe ou de l'app.
 
 ## Dette de code
