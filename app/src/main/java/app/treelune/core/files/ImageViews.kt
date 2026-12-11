@@ -109,6 +109,27 @@ fun ImageThumbnail(imageId: String, modifier: Modifier = Modifier, height: Dp = 
 }
 
 /**
+ * Image [imageId] the whole width, at its own proportions, however tall: decoded no larger than
+ * the screen's width needs. [onClick] on a touch; a missing file reads as such in its place.
+ */
+@Composable
+fun ImageWide(imageId: String, onClick: (() -> Unit)? = null) {
+    val context = LocalContext.current
+    val s = remember { Strings.`for`(context = context) }
+    val widthPx = with(LocalDensity.current) { androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.roundToPx() }
+    when (val load = rememberImage(imageId, widthPx)) {
+        ImageLoad.Loading -> Box(Modifier.height(IMAGE_THUMBNAIL_HEIGHT))
+        ImageLoad.Missing -> UI.Text(s.shared("ai_image_missing"), TextType.ERROR)
+        is ImageLoad.Loaded -> Image(
+            bitmap = load.bitmap.asImageBitmap(),
+            contentDescription = s.shared("ai_image_block"),
+            contentScale = ContentScale.FillWidth,
+            modifier = Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }
+        )
+    }
+}
+
+/**
  * Images [ids] over the whole screen, from the one at [start]: a swipe goes from one to the
  * next, a touch or back closes.
  */

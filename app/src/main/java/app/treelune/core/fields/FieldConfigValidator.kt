@@ -161,7 +161,8 @@ object FieldConfigValidator {
     /**
      * Validates FILE field config.
      * Config: {kinds (at least one, each among FileField.FIELD_KINDS, none twice), max? (a whole
-     * number, at least 1), storage? (copied, linked: then a sound or a video only)}
+     * number, at least 1), storage? (copied, linked: then a sound or a video only), list_size?
+     * (small, large: then a field taking images or videos)}
      */
     private fun validateFileConfig(config: Map<String, Any>?, s: app.treelune.core.strings.StringsContext): ValidationResult {
         val kinds = config?.get(FileField.KINDS) as? List<*>
@@ -177,6 +178,15 @@ object FieldConfigValidator {
             }
             else -> return ValidationResult(isValid = false, errorMessage = s.shared("field_validation_file_storage")
                 .format(config[FileField.STORAGE].toString(), listOf(FileField.COPIED, FileField.LINKED).joinToString(", ")))
+        }
+        when (config[FileField.LIST_SIZE]) {
+            null, FileField.SMALL -> {}
+            FileField.LARGE -> if (kinds.none { it in FileField.LARGE_KINDS.map { kind -> kind.name } }) {
+                return ValidationResult(isValid = false, errorMessage = s.shared("field_validation_file_list_size_kinds")
+                    .format(FileField.LARGE_KINDS.joinToString(", ") { it.name }))
+            }
+            else -> return ValidationResult(isValid = false, errorMessage = s.shared("field_validation_file_list_size")
+                .format(config[FileField.LIST_SIZE].toString(), listOf(FileField.SMALL, FileField.LARGE).joinToString(", ")))
         }
         val max = config[FileField.MAX] ?: return ValidationResult(isValid = true)
         if (max !is Number || max.toDouble() % 1.0 != 0.0 || max.toInt() < 1) {

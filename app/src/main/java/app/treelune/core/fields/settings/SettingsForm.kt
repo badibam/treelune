@@ -265,6 +265,7 @@ private fun List<SettingNode>.isPage(): Boolean = any { node ->
 internal fun List<SettingNode>.shown(config: JSONObject): List<SettingNode> = flatMap { node ->
     when (node) {
         is SettingNode.Section -> if (node.shownWith?.isChosenIn(config) == false) emptyList() else node.nodes.shown(config)
+        is SettingNode.Field -> if (node.shownWith?.isChosenIn(config) == false) emptyList() else listOf(node)
         is SettingNode.Variant -> {
             val chosen = config.optString(node.selector.definition.name).ifEmpty { node.selector.default?.toString() }
             listOf(node) + (node.cases[chosen] ?: emptyList()).shown(config)
@@ -669,6 +670,7 @@ private fun NodeForm(
     when (node) {
         is SettingNode.Field -> {
             if (node.systemWritten) return
+            if (node.shownWith?.isChosenIn(config) == false) return
             val name = node.definition.name
             val stored = config.opt(name)?.takeIf { it != JSONObject.NULL }
             val editor = editors[name]

@@ -24,6 +24,23 @@ object FileField {
     const val COPIED = "copied"
     const val LINKED = "linked"
 
+    /**
+     * The config key of how its files show in a list of entries (a card of Notes, of a List, of
+     * the Agenda…): [SMALL] (absent, the default), every file in a row at a thumbnail's height;
+     * or [LARGE], for a field taking images or videos, the first one the whole width at its own
+     * proportions, the others in a row under it. A tile, a table's column and the history keep
+     * the short form, inert (FileAbbreviation).
+     */
+    const val LIST_SIZE = "list_size"
+    const val SMALL = "small"
+    const val LARGE = "large"
+
+    /** The kinds [LARGE] is offered and accepted for: those that show the whole width. */
+    val LARGE_KINDS = listOf(FileKind.IMAGE, FileKind.VIDEO)
+
+    /** Whether a field of [config] shows large in a list: set so, and taking images or videos. */
+    fun large(config: Map<String, Any>?): Boolean = config?.get(LIST_SIZE) == LARGE && kinds(config).any { it in LARGE_KINDS }
+
     /** The kinds a field may take: those the field's input knows how to add and show. */
     val FIELD_KINDS = listOf(FileKind.IMAGE, FileKind.AUDIO, FileKind.VIDEO, FileKind.TEXT)
 

@@ -450,13 +450,20 @@ fun CustomFieldsDisplay(
             verticalArrangement = Arrangement.spacedBy(UI.Space.XS)
         ) {
             shown.forEach { field ->
-                Row(
+                // Large files go under their field's name, the whole width
+                if (field.type == FieldType.FILE && values[field.name] != null && FileField.large(field.config)) Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(UI.Space.XS)
+                ) {
+                    if (showLabels) UI.Text(s.shared("field_label_inline").format(field.displayName), TextType.SUBTITLE)
+                    ListFieldValue(field, values[field.name], context)
+                } else Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(UI.Space.S),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                 ) {
                     if (showLabels) UI.Text(s.shared("field_label_inline").format(field.displayName), TextType.SUBTITLE)
-                    Box(modifier = Modifier.weight(1f)) { FieldValue(field, values[field.name], context, oneLine = true) }
+                    Box(modifier = Modifier.weight(1f)) { ListFieldValue(field, values[field.name], context, oneLine = true) }
                 }
             }
         }
@@ -473,11 +480,21 @@ fun CustomFieldsDisplay(
                     verticalArrangement = Arrangement.spacedBy(UI.Space.XS)
                 ) {
                     if (showLabels) UI.Text(s.shared("field_label_inline").format(field.displayName), TextType.LABEL)
-                    FieldValue(field, values[field.name], context, short = true)
+                    ListFieldValue(field, values[field.name], context, short = true)
                 }
             }
         }
     }
+}
+
+/**
+ * A value as a list of entries shows it (a card): a FILE field's files as its config sets them
+ * there (FileField.LIST_SIZE, FileListView); any other value in its short form ([oneLine] or [short]).
+ */
+@Composable
+private fun ListFieldValue(field: FieldDefinition, value: Any?, context: Context, oneLine: Boolean = false, short: Boolean = false) {
+    if (field.type == FieldType.FILE && value != null) app.treelune.core.files.FileListView(FileField.ids(value), FileField.large(field.config))
+    else FieldValue(field, value, context, oneLine = oneLine, short = short)
 }
 
 /**

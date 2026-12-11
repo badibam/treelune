@@ -3641,6 +3641,12 @@
     <string name="file_error_link_in_copied">%1$s is a link to a file of the phone, and the field %2$s keeps copies: a link goes only into a field in linked mode.</string>
     <string name="file_error_copy_in_linked">%1$s is a file kept by the app, and the field %2$s links the phone\'s files: link a file of an authorized folder (LINK_FILE).</string>
     <string name="field_validation_file_linked_kinds">A field in linked mode takes only %1$s: an image or a text is copied.</string>
+    <string name="field_config_file_list_size">In the list</string>
+    <string name="field_type_file_list_size_description">How its files show in a list of entries (a card): small, every file in a row; or large, for a field taking images or videos, the first one the whole width at its own proportions, the others in a row under it. A tile, a table and the history keep the first one small</string>
+    <string name="field_config_file_list_size_small">Small</string>
+    <string name="field_config_file_list_size_large">Large</string>
+    <string name="field_validation_file_list_size">Unknown size in the list: %1$s. Expected: %2$s.</string>
+    <string name="field_validation_file_list_size_kinds">Large in the list is for a field taking images or videos (%1$s).</string>
     <string name="field_validation_file_storage">Unknown storage: %1$s. Expected: %2$s.</string>
     <string name="field_config_file_storage">Where the files are</string>
     <string name="field_type_file_storage_description">Copied into the app, or linked: a sound or a video stays in an authorized folder of the phone, read where it is, never in a backup</string>

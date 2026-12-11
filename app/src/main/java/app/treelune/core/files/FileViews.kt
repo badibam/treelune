@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -244,6 +245,74 @@ fun FileRow(ids: List<String>, modifier: Modifier = Modifier) {
         ids.forEach { id -> FileTile(id, onOpen = { found -> opened = open(id, found, ids.filter { kinds[it] == FileKind.IMAGE }) }) }
     }
     Shown(opened) { opened = null }
+}
+
+/**
+ * Files [ids] as a list of entries shows them (a card), the field [large] or small
+ * (FileField.LIST_SIZE). Small: every file in a row at a thumbnail's height (FileRow). Large: the
+ * first image or video the whole width at its own proportions, the others in a row under it; a
+ * value without an image or a video shows small. A touched file opens as in a row (an image whole
+ * among the images, a video playing, a sound playing in place); the rest of the card opens the entry.
+ */
+@Composable
+fun FileListView(ids: List<String>, large: Boolean) {
+    val context = LocalContext.current
+    if (!large) return FileRow(ids)
+    // The kind of each: the first image or video is the one shown wide
+    val kinds by produceState<Map<String, FileKind>?>(null, ids) {
+        value = withContext(Dispatchers.IO) { ids.mapNotNull { id -> Files.inspect(context, id)?.let { id to it.description.kind } }.toMap() }
+    }
+    val known = kinds ?: return Box(Modifier.height(IMAGE_THUMBNAIL_HEIGHT))
+    val wide = ids.firstOrNull { known[it] == FileKind.IMAGE || known[it] == FileKind.VIDEO } ?: return FileRow(ids)
+    var opened by remember(ids) { mutableStateOf<Opened?>(null) }
+    val images = ids.filter { known[it] == FileKind.IMAGE }
+    Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+        if (known[wide] == FileKind.IMAGE) ImageWide(wide) { opened = Opened.Images(images, images.indexOf(wide)) }
+        else VideoWide(wide) { uri -> opened = Opened.Video(uri) }
+        val rest = ids - wide
+        if (rest.isNotEmpty()) FileRow(rest)
+    }
+    Shown(opened) { opened = null }
+}
+
+/** The video [id] the whole width, its first frame at its own proportions, a play mark and its length under it; [onOpen] with its address on a touch. */
+@Composable
+private fun VideoWide(id: String, onOpen: (Uri) -> Unit) {
+    val context = LocalContext.current
+    val s = remember { Strings.`for`(context = context) }
+    when (val load = rememberFile(id)) {
+        FileLoad.Loading -> Box(Modifier.height(IMAGE_THUMBNAIL_HEIGHT))
+        FileLoad.Missing -> UI.Text(s.shared("file_missing"), TextType.ERROR)
+        FileLoad.Unreachable -> UI.Text(s.shared("file_link_unreachable"), TextType.ERROR)
+        is FileLoad.Loaded -> {
+            val uri = load.found.source.uri
+            val frame by produceState<Bitmap?>(initialValue = null, uri) {
+                value = withContext(Dispatchers.IO) {
+                    val retriever = MediaMetadataRetriever()
+                    try {
+                        retriever.setDataSource(context, uri)
+                        retriever.frameAtTime
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: RuntimeException) {
+                        LogManager.service("Video $id: no frame read: ${e.message}", "WARN")
+                        null
+                    } finally {
+                        retriever.release()
+                    }
+                }
+            }
+            Column(modifier = Modifier.clickable { onOpen(uri) }, verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
+                frame?.let { Image(it.asImageBitmap(), contentDescription = s.shared("file_kind_video"), contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth()) }
+                    ?: Box(Modifier.height(IMAGE_THUMBNAIL_HEIGHT)) { UI.Icon("video", contentDescription = s.shared("file_kind_video")) }
+                Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.XS), verticalAlignment = Alignment.CenterVertically) {
+                    UI.Icon("play", contentDescription = null)
+                    listOfNotNull(load.found.description.name, load.found.description.durationMs?.let(::clock)).takeIf { it.isNotEmpty() }
+                        ?.let { UI.Text(it.joinToString(" · "), TextType.CAPTION) }
+                }
+            }
+        }
+    }
 }
 
 /** What touching file [id], [found], opens: an image among [images], the row's, from itself. */

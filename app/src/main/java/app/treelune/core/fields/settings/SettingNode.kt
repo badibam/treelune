@@ -42,6 +42,9 @@ sealed class SettingNode {
      *   the app, it is [systemWritten] too, never shown
      * @property keyOf The key of an element of a list of the same config, chosen by its name among
      *   those there now, never typed
+     * @property shownWith The options of a setting beside it this one serves: the form shows it
+     *   only while one of them is chosen, its value kept as it is while it is hidden. The screen's
+     *   alone: the schema and the service know nothing of it
      */
     data class Field(
         val definition: FieldDefinition,
@@ -56,7 +59,8 @@ sealed class SettingNode {
         val fieldOfKinds: Set<app.treelune.core.files.FileKind> = emptySet(),
         val rowField: Boolean = false,
         val newId: Boolean = false,
-        val keyOf: KeyOf? = null
+        val keyOf: KeyOf? = null,
+        val shownWith: ShownWith? = null
     ) : SettingNode() {
         init {
             require(!newId || systemWritten) { "The id '${definition.name}' given by the form is written by the app: systemWritten" }
@@ -128,14 +132,16 @@ sealed class SettingNode {
     }
 
     /**
-     * An option of the setting [setting], beside the node that names it: chosen when the setting
-     * holds it, as its value or among its values when it takes several.
+     * Options of the setting [setting], beside the node that names them: chosen when the setting
+     * holds one of them, as its value or among its values when it takes several.
      */
-    data class ShownWith(val setting: String, val option: String) {
+    data class ShownWith(val setting: String, val options: Set<String>) {
+        constructor(setting: String, option: String) : this(setting, setOf(option))
+
         fun isChosenIn(config: org.json.JSONObject): Boolean = when (val value = config.opt(setting)) {
-            is org.json.JSONArray -> (0 until value.length()).any { value.opt(it)?.toString() == option }
+            is org.json.JSONArray -> (0 until value.length()).any { value.opt(it)?.toString() in options }
             null, org.json.JSONObject.NULL -> false
-            else -> value.toString() == option
+            else -> value.toString() in options
         }
     }
 

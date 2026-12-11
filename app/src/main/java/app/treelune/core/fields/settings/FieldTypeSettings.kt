@@ -194,7 +194,13 @@ object FieldTypeSettings {
             field(FileField.STORAGE, "field_config_file_storage", FieldType.CHOICE, text,
                 default = FileField.COPIED, description = "field_type_file_storage_description",
                 config = choice(listOf(FileField.COPIED, FileField.LINKED),
-                    mapOf(FileField.COPIED to text("field_config_file_storage_copied"), FileField.LINKED to text("field_config_file_storage_linked"))))
+                    mapOf(FileField.COPIED to text("field_config_file_storage_copied"), FileField.LINKED to text("field_config_file_storage_linked")))),
+            // Absent from the fields made before it: small; offered to a field taking images or videos
+            field(FileField.LIST_SIZE, "field_config_file_list_size", FieldType.CHOICE, text,
+                default = FileField.SMALL, description = "field_type_file_list_size_description",
+                config = choice(listOf(FileField.SMALL, FileField.LARGE),
+                    mapOf(FileField.SMALL to text("field_config_file_list_size_small"), FileField.LARGE to text("field_config_file_list_size_large"))))
+                .copy(shownWith = SettingNode.ShownWith(FileField.KINDS, FileField.LARGE_KINDS.map { it.name }.toSet()))
         )
     }
 

@@ -3641,6 +3641,12 @@
     <string name="file_error_link_in_copied">%1$s est un lien vers un fichier du téléphone, et le champ %2$s garde des copies : un lien ne va que dans un champ en mode lié.</string>
     <string name="file_error_copy_in_linked">%1$s est un fichier gardé par l\'app, et le champ %2$s lie les fichiers du téléphone : lie un fichier d\'un dossier autorisé (LINK_FILE).</string>
     <string name="field_validation_file_linked_kinds">Un champ en mode lié ne prend que %1$s : une image ou un texte se copie.</string>
+    <string name="field_config_file_list_size">Dans la liste</string>
+    <string name="field_type_file_list_size_description">Comment ses fichiers s\'affichent dans une liste d\'entrées (une carte) : en petit, tous les fichiers en rangée ; ou en grand, pour un champ qui prend des images ou des vidéos, la première sur toute la largeur à ses proportions, les autres en rangée dessous. Une tuile, un tableau et l\'historique gardent la première en petit</string>
+    <string name="field_config_file_list_size_small">En petit</string>
+    <string name="field_config_file_list_size_large">En grand</string>
+    <string name="field_validation_file_list_size">Taille dans la liste inconnue : %1$s. Attendu : %2$s.</string>
+    <string name="field_validation_file_list_size_kinds">« En grand » dans la liste est pour un champ qui prend des images ou des vidéos (%1$s).</string>
     <string name="field_validation_file_storage">Rangement inconnu : %1$s. Attendu : %2$s.</string>
     <string name="field_config_file_storage">Où sont les fichiers</string>
     <string name="field_type_file_storage_description">Copiés dans l\'app, ou liés : un son ou une vidéo reste dans un dossier autorisé du téléphone, lu là où il est, jamais dans une sauvegarde</string>
