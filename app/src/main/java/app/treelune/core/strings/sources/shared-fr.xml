@@ -1398,6 +1398,16 @@
     <string name="ai_provider_new_default_message">%1$s est le premier choix : les nouvelles conversations et les routines sans fournisseur à elles le prennent. Choisis le fournisseur qui prend sa place.</string>
     <string name="ai_provider_delete_routines">Ces routines seront éteintes, avec le choix des Réglages, jusqu\'à ce que tu les rallumes : %1$s</string>
     <string name="ai_provider_delete_confirm_routines">Supprimer %1$s ? Ces routines seront éteintes, avec le choix des Réglages, jusqu\'à ce que tu les rallumes : %2$s</string>
+    <string name="ai_provider_routines_title">Routines qui l\'appellent (%1$d)</string>
+    <string name="ai_provider_routines_help">Chacune garde son rôle. Celles qui suivent le choix des Réglages changent avec lui.</string>
+    <string name="ai_provider_routines_to">Passer à…</string>
+    <string name="ai_provider_routines_as_settings">Comme dans les Réglages</string>
+    <string name="ai_provider_routines_move">Passer les routines cochées</string>
+    <string name="ai_provider_routines_moved">%1$d routine(s) passée(s)</string>
+    <string name="ai_provider_move_error_same">Les routines appellent déjà ce fournisseur</string>
+    <string name="ai_provider_move_error_none">Aucune routine à passer</string>
+    <string name="ai_provider_move_error_routine">La routine « %1$s » n\'appelle pas ce fournisseur</string>
+    <string name="action_verbalize_ai_provider_move_routines">Routines passées de « %1$s » à « %2$s »</string>
     <string name="ai_prompt_level3_providers_title">Fournisseurs d\'IA</string>
     <string name="ai_provider_compatible_base_url">Adresse du serveur</string>
     <string name="ai_provider_compatible_schema_base_url">Adresse de base de l\'API compatible OpenAI du serveur, en https seulement (ex. https://openrouter.ai/api/v1)</string>

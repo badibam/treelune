@@ -34,6 +34,9 @@ import org.json.JSONObject
  * - .get (provider_id): one, its config with its secrets opened
  * - .create (kind, name, config), .update (provider_id, name, config)
  * - .delete (provider_id, new_default_id when it is the default and others remain): the routines left without it turned off
+ * - .move_routines (provider_id, routine_ids, to: another provider, or null for the settings' choice):
+ *   the routines named that call it, as first choice or as fallback, moved to [to], each keeping its
+ *   role; all or none, one step of the history, undone at once
  * - .set_default (provider_id), .set_fallback (provider_id, or none), .get_default
  */
 class AIProviderConfigService(private val context: Context) : ExecutableService {
@@ -58,6 +61,7 @@ class AIProviderConfigService(private val context: Context) : ExecutableService 
                     "create" -> createProvider(params)
                     "update" -> updateProvider(params)
                     "delete" -> deleteProvider(params)
+                    "move_routines" -> moveRoutines(params)
                     "set_default" -> setDefault(params)
                     "set_fallback" -> setFallback(params)
                     "get_default" -> getDefault()
@@ -108,6 +112,11 @@ class AIProviderConfigService(private val context: Context) : ExecutableService 
             "config" to JsonUtils.toMap(opened.settings),
             // The routines that would lose it, which its deletion's confirmation names
             "used_by_routines" to routinesStoppedBy(entity.id).map { it.name },
+            // The routines that name it, each with its roles, which its page moves to another
+            "calling_routines" to callingRoutines(entity.id).map { routine ->
+                mapOf("id" to routine.id, "name" to routine.name,
+                    FIRST_CHOICE to (routine.providerId == entity.id), FALLBACK to (routine.fallbackProviderId == entity.id))
+            },
             SecretSettings.UNREADABLE to opened.unreadable,
             "created_at" to entity.createdAt,
             "updated_at" to entity.updatedAt
@@ -177,6 +186,50 @@ class AIProviderConfigService(private val context: Context) : ExecutableService 
     private suspend fun routinesStoppedBy(providerId: String): List<app.treelune.core.ai.database.RoutineEntity> {
         val last = dao.getAllProviderConfigs().none { it.id != providerId }
         return dao.getAllRoutines().filter { it.providerId == providerId || (last && it.providerId == null && it.isEnabled) }
+    }
+
+    /**
+     * The routines that name [providerId] themselves, as first choice or as fallback; those that
+     * follow the settings' choice change with it, once for all, and are not among them.
+     */
+    private suspend fun callingRoutines(providerId: String): List<app.treelune.core.ai.database.RoutineEntity> =
+        dao.getAllRoutines().filter { it.providerId == providerId || it.fallbackProviderId == providerId }.sortedBy { it.name.lowercase() }
+
+    /**
+     * The routines `routine_ids` that name `provider_id` moved to `to`, another provider, or the
+     * settings' choice when null: each keeps its role, first choice or fallback, or both. Checked
+     * whole before anything is written; the writes, by the routines' service, are one step of the
+     * history, the operation's, undone at once. A write refused on the way puts back those done.
+     */
+    private suspend fun moveRoutines(params: JSONObject): OperationResult {
+        val from = stored(params) ?: return notFound(params)
+        if (!params.has("to")) return OperationResult.error(s.shared("service_error_missing_required_params").format("to"))
+        val to = params.optString("to").takeIf { !params.isNull("to") && it.isNotEmpty() }
+        if (to == from.id) return OperationResult.error(s.shared("ai_provider_move_error_same"))
+        if (to != null && dao.getProviderConfig(to) == null) return OperationResult.error(s.shared("ai_error_provider_not_found").format(to))
+        val ids = params.optJSONArray("routine_ids")?.let { array -> (0 until array.length()).map { array.getString(it) } }.orEmpty()
+        if (ids.isEmpty()) return OperationResult.error(s.shared("ai_provider_move_error_none"))
+        val calling = callingRoutines(from.id).associateBy { it.id }
+        ids.firstOrNull { it !in calling }?.let { return OperationResult.error(s.shared("ai_provider_move_error_routine").format(dao.getRoutineById(it)?.name ?: it)) }
+        val coordinator = app.treelune.core.coordinator.Coordinator(context)
+        val done = mutableListOf<app.treelune.core.ai.database.RoutineEntity>()
+        for (routine in ids.distinct().map { calling.getValue(it) }) {
+            val changed = coordinator.processUserAction("routines.update", buildMap {
+                put("routine_id", routine.id)
+                if (routine.providerId == from.id) put(app.treelune.core.ai.data.RoutineSettings.PROVIDER_ID, to)
+                if (routine.fallbackProviderId == from.id) put(app.treelune.core.ai.data.RoutineSettings.FALLBACK_PROVIDER_ID, to)
+            })
+            if (!changed.isSuccess) {
+                // Those already moved put back as they were: the move is all or none
+                for (back in done) coordinator.processUserAction("routines.update", mapOf("routine_id" to back.id,
+                    app.treelune.core.ai.data.RoutineSettings.PROVIDER_ID to back.providerId,
+                    app.treelune.core.ai.data.RoutineSettings.FALLBACK_PROVIDER_ID to back.fallbackProviderId))
+                return OperationResult.error(changed.error ?: routine.name)
+            }
+            done += routine
+        }
+        LogManager.aiService("Provider ${from.id}: ${done.size} routine(s) moved to ${to ?: "the settings' choice"}", "INFO")
+        return OperationResult.success(mapOf("moved" to done.size))
     }
 
     /**
@@ -266,9 +319,19 @@ class AIProviderConfigService(private val context: Context) : ExecutableService 
         return SecretSettings.seal(SecretSettings.names(kind.getConfigSettings(context)), config, SecretBox.of()).toString() to null
     }
 
-    /** AI provider configuration is not exposed to AI actions. */
+    /** AI provider configuration is not exposed to AI actions: said for the history alone, a move of routines by its two providers. */
     override suspend fun verbalize(operation: String, params: JSONObject, context: Context): String {
         val s = Strings.`for`(context = context)
-        return s.shared("action_verbalize_unknown")
+        if (operation != "move_routines") return s.shared("action_verbalize_unknown")
+        val from = params.optString("provider_id").let { dao.getProviderConfig(it)?.name ?: it }
+        val to = params.optString("to").takeIf { !params.isNull("to") && it.isNotEmpty() }?.let { dao.getProviderConfig(it)?.name ?: it }
+            ?: s.shared("ai_provider_routines_as_settings")
+        return s.shared("action_verbalize_ai_provider_move_routines").format(from, to)
+    }
+
+    private companion object {
+        /** The roles of a routine calling a provider, in `calling_routines`. */
+        const val FIRST_CHOICE = "first_choice"
+        const val FALLBACK = "fallback"
     }
 }

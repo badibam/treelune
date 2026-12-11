@@ -71,7 +71,8 @@ fun AIProviderConfigScreen(
     onSetFallback: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     deleteConfirmed: Boolean = false,
-    deleteMessage: String? = null
+    deleteMessage: String? = null,
+    below: (@Composable () -> Unit)? = null
 ) {
     // The header has no back button: the back key cancels, like the form's cancel button
     BackHandler(onBack = onCancel)
@@ -244,6 +245,8 @@ fun AIProviderConfigScreen(
                 onSetFallback?.let { UI.Button(type = ButtonType.SECONDARY, onClick = it) { UI.Text(s.shared(if (fallback) "ai_provider_unset_fallback" else "ai_provider_set_fallback"), TextType.BODY) } }
                 onDelete?.let { UI.ActionButton(action = ButtonAction.DELETE, requireConfirmation = !deleteConfirmed, confirmMessage = deleteMessage, onClick = it) }
             }
+            // What the stored provider's page shows under its actions: the routines that call it
+            below?.invoke()
         }
     }
 }

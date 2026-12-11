@@ -268,6 +268,67 @@ fun AIProviderScreen(editing: Place.AIProvider, onName: @Composable (String) -> 
         onSetFallback = id?.let { { onSetFallback(it.takeIf { !isFallback }) } },
         onDelete = id?.let { { if (needsNewDefault) choosingNewDefault = true else onDelete(it, null) } },
         deleteConfirmed = needsNewDefault,
-        deleteMessage = usedBy.takeIf { it.isNotEmpty() }?.let { s.shared("ai_provider_delete_confirm_routines").format(name, it.joinToString(", ")) }
+        deleteMessage = usedBy.takeIf { it.isNotEmpty() }?.let { s.shared("ai_provider_delete_confirm_routines").format(name, it.joinToString(", ")) },
+        below = id?.let { { ProviderRoutines(it, others) } }
     )
+}
+
+/**
+ * The routines that name the provider [providerId] themselves, as first choice or as fallback,
+ * each with its role, all checked at first; the checked ones moved at once to one of [others] or
+ * to the settings' choice (ai_provider_config.move_routines), each keeping its role, one step of
+ * the history. Nothing shows while no routine names it.
+ */
+@Composable
+private fun ProviderRoutines(providerId: String, others: List<Map<*, *>>) {
+    val context = LocalContext.current
+    val s = remember { Strings.`for`(context = context) }
+    val coordinator = remember { Coordinator(context) }
+    val scope = rememberCoroutineScope()
+    // Read again after each move
+    var version by remember { mutableStateOf(0) }
+    var routines by remember { mutableStateOf<List<Map<*, *>>>(emptyList()) }
+    var checked by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var target by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(providerId, version) {
+        val result = coordinator.processUserAction("ai_provider_config.get", mapOf("provider_id" to providerId))
+        if (result.status != CommandStatus.SUCCESS) return@LaunchedEffect
+        routines = (result.data?.get("calling_routines") as? List<*>).orEmpty().map { it as Map<*, *> }
+        checked = routines.map { it["id"] as String }.toSet()
+    }
+    if (routines.isEmpty()) return
+
+    // The settings' choice under its own name, beside the other providers
+    val asSettings = s.shared("ai_provider_routines_as_settings")
+    val targets = others.associate { providerLabel(it) to (it["id"] as String?) } + (asSettings to null)
+    UI.Card(type = CardType.DEFAULT, size = Size.M) {
+        Column(modifier = Modifier.fillMaxWidth().padding(UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
+            UI.Text(s.shared("ai_provider_routines_title").format(routines.size), TextType.SUBTITLE)
+            UI.Text(s.shared("ai_provider_routines_help"), TextType.CAPTION)
+            routines.forEach { routine ->
+                val id = routine["id"] as String
+                val roles = listOfNotNull(
+                    s.shared("ai_provider_first_choice").takeIf { routine["first_choice"] == true },
+                    s.shared("ai_provider_fallback_choice").takeIf { routine["fallback"] == true })
+                UI.Checkbox(checked = id in checked, onCheckedChange = { on -> checked = if (on) checked + id else checked - id },
+                    label = (listOf(routine["name"] as String) + roles).joinToString(" · "))
+            }
+            UI.FormSelection(label = s.shared("ai_provider_routines_to"), options = targets.keys.toList(),
+                selected = target ?: "", onSelect = { target = it }, required = true)
+            UI.Button(type = ButtonType.PRIMARY,
+                state = if (checked.isNotEmpty() && target != null) ComponentState.NORMAL else ComponentState.DISABLED,
+                onClick = {
+                    val chosen = target ?: return@Button
+                    scope.launch {
+                        val result = coordinator.processUserAction("ai_provider_config.move_routines",
+                            mapOf("provider_id" to providerId, "routine_ids" to routines.map { it["id"] as String }.filter { it in checked }, "to" to targets[chosen]))
+                        if (result.status == CommandStatus.SUCCESS) {
+                            UI.Toast(s.shared("ai_provider_routines_moved").format((result.data?.get("moved") as Number).toInt()), Duration.SHORT)
+                            target = null
+                            version++
+                        } else UI.Toast(result.error ?: s.shared("error_unknown"), Duration.LONG)
+                    }
+                }) { UI.Text(s.shared("ai_provider_routines_move"), TextType.BODY) }
+        }
+    }
 }
