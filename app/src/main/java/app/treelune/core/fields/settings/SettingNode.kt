@@ -103,6 +103,9 @@ sealed class SettingNode {
      * @property description What the list is, for the AI that reads its schema
      * @property hides The setting of the config's root that names, by its key, an element shown
      *   elsewhere (Section.element): the list on screen leaves it out. The screen's alone
+     * @property allWhenAbsent The label of a switch the form draws over the list, on while the
+     *   list is absent, which then means every element there could be; off, the list is stored,
+     *   empty included
      */
     data class ListOf(
         val name: String,
@@ -115,7 +118,8 @@ sealed class SettingNode {
         val summary: List<String> = emptyList(),
         val shownWith: ShownWith? = null,
         val description: String? = null,
-        val hides: String? = null
+        val hides: String? = null,
+        val allWhenAbsent: String? = null
     ) : SettingNode() {
         init {
             if (item is Item.Of) {
@@ -152,17 +156,25 @@ sealed class SettingNode {
      * the one it is to have (ElementKeys.named), which its tool type then fixes
      * (ToolTypeContract.settledDraft). [without], the setting of the root that names an element
      * left out. [beside], the lists are led to from the object holding the setting, not the root:
-     * a kind's default among its own states.
+     * a kind's default among its own states. [keyName] and [labelName], where an element holds
+     * its key and its name, other than `key` and `name`: a field definition of the user's fields,
+     * its `name` and its `display_name` ([FIELDS]), its key given at its save and never in advance.
      */
-    data class KeyOf(val path: List<String>, val without: String? = null, val beside: Boolean = false) {
+    data class KeyOf(val path: List<String>, val without: String? = null, val beside: Boolean = false,
+                     val keyName: String = "key", val labelName: String = "name") {
 
         /** The elements offered in [root] (the object holding the setting when [beside]), their keys and their names, each key once. */
         fun offered(root: org.json.JSONObject): List<Pair<String, String>> {
-            fun named(list: org.json.JSONArray?) = ElementKeys.named(ElementKeys.objects(list))
+            fun named(list: org.json.JSONArray?) = ElementKeys.objects(list).let { if (keyName == "key") ElementKeys.named(it) else it }
             val elements = path.drop(1).fold(named(root.optJSONArray(path.first()))) { above, list -> above.flatMap { named(it.optJSONArray(list)) } }
             val left = without?.let { root.optString(it) }
-            return elements.filter { it.optString("name").isNotBlank() && it.optString("key") != left }
-                .map { it.optString("key") to it.optString("name") }.distinctBy { it.first }
+            return elements.filter { it.optString(labelName).isNotBlank() && it.optString(keyName).isNotBlank() && it.optString(keyName) != left }
+                .map { it.optString(keyName) to it.optString(labelName) }.distinctBy { it.first }
+        }
+
+        companion object {
+            /** A field of the tool's user's fields, by its name. */
+            val FIELDS = KeyOf(listOf("extra_fields"), keyName = "name", labelName = "display_name")
         }
     }
 

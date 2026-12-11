@@ -123,6 +123,7 @@ class ToolDataService(private val context: Context) : ExecutableService {
         val sent = params.optJSONObject("data")?.let { JsonNulls.withoutNullKeys(it) } ?: JSONObject()
         val dataJson = (if (app.treelune.core.coordinator.calledByTheApp()) sent else SystemManagedFields.dropFromData(sent, target.schema.content)).toString()
         val extraJson = params.optJSONObject("extra")?.let { JsonNulls.withoutNullKeys(it) }?.takeIf { it.length() > 0 }?.toString()
+        userFieldsRefusal(target, JSONObject(dataJson), null, extraJson?.let { JSONObject(it) })?.let { return OperationResult.error(it) }
         // Milliseconds are the contract. An absent timestamp means now, which is a default
         // written into the contract; any number is taken as milliseconds, Int and Double
         // included, since JSON decides the width on its own. Anything else is refused.
@@ -426,6 +427,8 @@ class ToolDataService(private val context: Context) : ExecutableService {
         val mergedData = dataJson?.let { mergeObject(existingEntity.data, JSONObject(it)) ?: "{}" } ?: existingEntity.data
         val mergedExtra = mergeObject(existingEntity.extra, extraJson)
         val mergedState = mergeObject(existingEntity.state, stateJson)
+        userFieldsRefusal(target, JSONObject(mergedData), existingEntity.extra?.takeIf { it.isNotBlank() }?.let { JSONObject(it) }, extraJson)
+            ?.let { return OperationResult.error(it) }
 
         // A NUMERIC value holds the decimals its field says: rounded, not refused
         val updatedEntity = existingEntity.copy(
@@ -1325,6 +1328,17 @@ class ToolDataService(private val context: Context) : ExecutableService {
         if (!AiReadOnly.refuses(app.treelune.core.coordinator.currentOrigin())) return null
         val held = AiReadOnly.held(data, declaredFields(target)) + AiReadOnly.held(extra, userFields(target))
         return if (held.isEmpty()) null else s.shared("service_error_ai_read_only").format(AiReadOnly.named(held) { s.shared(it) })
+    }
+
+    /**
+     * The refusal of the user's fields [given] written by the AI, a routine or an outside client,
+     * as the tool type rules them (ToolTypeContract.refuseUserFields), the entry's data [data]
+     * and its user's fields [before] the write; null for any other write.
+     */
+    private suspend fun userFieldsRefusal(target: WriteTarget.Ready, data: JSONObject, before: JSONObject?, given: JSONObject?): String? {
+        if (given == null || given.length() == 0 || !AiReadOnly.refuses(app.treelune.core.coordinator.currentOrigin())) return null
+        val type = ToolTypeManager.getToolType(target.tool.tooltype) ?: return null
+        return type.refuseUserFields(target.config, JsonUtils.toMap(data), JsonUtils.toMap(before), JsonUtils.toMap(given), context)
     }
 
     /** The user's fields of [target], from its config's extra_fields. */

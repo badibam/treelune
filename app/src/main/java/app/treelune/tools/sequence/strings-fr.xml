@@ -276,6 +276,13 @@
     <string name="launch_program_steps">Étapes : %1$d</string>
     <string name="field_program_fields">Champs des programmes</string>
     <string name="schema_program_fields">Les champs que chaque programme remplit, pour choisir parmi eux au démarrage : un niveau, une durée, une partie du corps</string>
+    <string name="field_asked_fields">Champs à remplir</string>
+    <string name="field_asked_fields_all">Tous les champs</string>
+    <string name="field_asked_field">Champ</string>
+    <string name="schema_asked_field">Le nom d\'un champ de l\'utilisateur de l\'outil (extra_fields)</string>
+    <string name="schema_asked_fields">Les champs de l\'utilisateur que ses séances remplissent, par leurs noms ; absent, tous les champs, y compris ceux ajoutés plus tard ; vide, aucun. Ses séances se voient refuser une valeur pour un autre champ, sauf s\'il en a déjà une</string>
+    <string name="error_field_not_asked">Le programme « %2$s » ne demande pas %1$s. Il demande : %3$s</string>
+    <string name="asked_fields_none">aucun champ</string>
     <string name="field_program_values">Ses champs</string>
     <string name="schema_program_values">Les valeurs de ce programme pour les champs des programmes, par leur nom</string>
     <string name="field_program_sort">Ordre des programmes</string>

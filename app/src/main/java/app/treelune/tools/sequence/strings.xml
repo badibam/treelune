@@ -276,6 +276,13 @@
     <string name="launch_program_steps">Steps: %1$d</string>
     <string name="field_program_fields">Program fields</string>
     <string name="schema_program_fields">The fields every program fills in, to choose among them at start: a level, a length, a part of the body</string>
+    <string name="field_asked_fields">Fields to fill</string>
+    <string name="field_asked_fields_all">All the fields</string>
+    <string name="field_asked_field">Field</string>
+    <string name="schema_asked_field">The name of a user\'s field of the tool (extra_fields)</string>
+    <string name="schema_asked_fields">The user\'s fields its sessions fill in, by their names; absent, every field, one added later included; empty, none. Its sessions are refused a value for another field, unless it holds one already</string>
+    <string name="error_field_not_asked">The program “%2$s” does not ask %1$s. It asks: %3$s</string>
+    <string name="asked_fields_none">no field</string>
     <string name="field_program_values">Its fields</string>
     <string name="schema_program_values">This program\'s values of the program fields, by their names</string>
     <string name="field_program_sort">Order of the programs</string>

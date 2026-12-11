@@ -207,6 +207,11 @@ object SequenceToolType : ToolTypeContract {
                     SettingNode.Field(field(SequenceVariants.PROGRAM_NAME, text("field_program_name"), FieldType.TEXT, text("schema_program_name"), mapOf("length" to TextLength.SHORT.name)), required = true),
                     SettingNode.Field(field(SequenceVariants.PROGRAM_DESCRIPTION, text("field_program_description"), FieldType.TEXT, text("schema_program_description"), mapOf("length" to TextLength.LONG.name))),
                     SettingNode.FieldValues(SequenceVariants.PROGRAM_VALUES, text("field_program_values"), SequenceVariants.PROGRAM_FIELDS, text("schema_program_values")),
+                    // The user's fields its sessions fill in: all of them while absent
+                    SettingNode.ListOf(SequenceVariants.ASKED_FIELDS, text("field_asked_fields"),
+                        SettingNode.Item.Value(field("asked_field", text("field_asked_field"), FieldType.TEXT, text("schema_asked_field"), mapOf("length" to TextLength.SHORT.name)),
+                            keyOf = SettingNode.KeyOf.FIELDS),
+                        distinct = true, description = text("schema_asked_fields"), allWhenAbsent = text("field_asked_fields_all")),
                     steps(text)
                 ), description = text("schema_program_element")), required = true, minItems = 1,
                     summary = listOf(SequenceVariants.PROGRAM_NAME), description = text("schema_programs")),
@@ -391,7 +396,30 @@ object SequenceToolType : ToolTypeContract {
         app.treelune.core.fields.settings.ElementKeys.complete(SequenceVariants.programs(completed), SequenceVariants.PROGRAM_ID) {
             app.treelune.core.fields.settings.ElementKeys.keyOf("", it.optString(SequenceVariants.PROGRAM_NAME)).ifEmpty { "program" }
         }
+        // A field taken out of the tool leaves the programs' fields to fill
+        val names = (completed.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()).map { it.name }.toSet()
+        SequenceVariants.programs(completed).forEach { program ->
+            val asked = program.optJSONArray(SequenceVariants.ASKED_FIELDS) ?: return@forEach
+            program.put(SequenceVariants.ASKED_FIELDS, org.json.JSONArray((0 until asked.length()).map { asked.optString(it) }.filter { it in names }))
+        }
         return completed
+    }
+
+    /**
+     * A session's user's fields written by the AI or an outside client held to those its program
+     * asks (SequenceVariants.ASKED_FIELDS): one it does not ask is refused, unless it holds a value
+     * already, kept correctable; the refusal names those it asks.
+     */
+    override fun refuseUserFields(config: JSONObject, data: Map<String, Any?>, before: Map<String, Any?>, given: Map<String, Any?>, context: Context): String? {
+        val program = data[PROGRAM] as? String
+        val asked = SequenceVariants.askedFields(config, program) ?: return null
+        val refused = given.filter { (name, value) -> value != null && name !in asked && before[name] == null }.keys
+        if (refused.isEmpty()) return null
+        val fields = config.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()
+        fun named(names: Collection<String>) = names.joinToString(", ") { name -> fields.firstOrNull { it.name == name }?.let { "${it.displayName} ($name)" } ?: name }
+        val programName = SequenceVariants.program(config, program!!)?.optString(SequenceVariants.PROGRAM_NAME) ?: program
+        return s(context).tool("error_field_not_asked").format(named(refused), programName,
+            fields.filter { it.name in asked }.map { it.name }.ifEmpty { null }?.let { named(it) } ?: s(context).tool("asked_fields_none"))
     }
 
     override suspend fun refuseConfig(config: JSONObject, toolId: String?, context: Context): String? = when (SequenceVariants.of(config)) {

@@ -224,12 +224,13 @@ fun SequenceScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigu
         )
         val open = openId?.let { id -> loaded.find { it.id == id && it.stepsTotal != null } }
         when {
-            open != null -> SessionView(open, fields, s) { params -> call(SequenceService.CORRECT, mapOf("id" to open.id) + params) {} }
+            // The fields its program asks, and any holding a value already (SequenceVariants.ASKED_FIELDS)
+            open != null -> SessionView(open, app.treelune.tools.sequence.SequenceVariants.shownFields(loadedConfig, open.program, fields, open.extra), s) { params -> call(SequenceService.CORRECT, mapOf("id" to open.id) + params) {} }
             running != null && live == running.id -> Running(running, running.run!!, s) { op -> call(op, mapOf("id" to running.id)) }
             running != null -> Interrupted(s,
                 onResume = { call(SequenceService.RESUME_INTERRUPTED, mapOf("id" to running.id)) },
                 onStop = { call(SequenceService.STOP, mapOf("id" to running.id)) })
-            toFinish != null -> Closing(toFinish, fields, s) { extra -> call(SequenceService.FINISH, mapOf("id" to toFinish.id, "extra" to extra)) }
+            toFinish != null -> Closing(toFinish, app.treelune.tools.sequence.SequenceVariants.shownFields(loadedConfig, toFinish.program, fields, toFinish.extra), s) { extra -> call(SequenceService.FINISH, mapOf("id" to toFinish.id, "extra" to extra)) }
             else -> Idle(loadedConfig, loaded, s, ::call, onOpen = { openId = it }, openRow = openRow, onRowOpened = { openRow = null })
         }
     }

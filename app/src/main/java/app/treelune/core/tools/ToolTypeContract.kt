@@ -323,6 +323,14 @@ interface ToolTypeContract {
     fun refuseEntry(data: Map<String, Any?>, state: Map<String, Any?>, context: Context): String? = null
 
     /**
+     * Why the AI, a routine or an outside client may not write the user's fields [given] (their
+     * values as sent, null clearing one) of an entry of a tool of [config] whose data will be
+     * [data], its user's fields [before] the write; null when they may: a session's fields its
+     * program does not ask. ToolDataService asks it on their create and update alone.
+     */
+    fun refuseUserFields(config: JSONObject, data: Map<String, Any?>, before: Map<String, Any?>, given: Map<String, Any?>, context: Context): String? = null
+
+    /**
      * Why [entry] may not be deleted by an ordinary write, though it may change, or null when it
      * may: a calendar's occurrence of a series is removed by its own operation, a deletion making
      * the series give it again; a review of a deck goes only while it is its card's last. ToolDataService

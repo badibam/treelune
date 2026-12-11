@@ -103,6 +103,34 @@ object SequenceVariants {
     /** The program [id] of [config]; null when it has none of that id. */
     fun program(config: JSONObject, id: String): JSONObject? = programs(config).firstOrNull { it.optString(PROGRAM_ID) == id }
 
+    /**
+     * The key of a program's fields to fill, the names of user's fields of the tool: absent, every
+     * field, one added later included; a list, those alone, empty allowed. A field taken out of the
+     * tool leaves the lists (SequenceToolType.completeConfig).
+     */
+    const val ASKED_FIELDS = "asked_fields"
+
+    /**
+     * The names of the user's fields a session of the program [programId] of [config] fills in,
+     * in the tool's order; null when every field is asked (another variant, a program without the
+     * list, or one gone since).
+     */
+    fun askedFields(config: JSONObject, programId: String?): Set<String>? {
+        if (of(config) != PROGRAMS || programId == null) return null
+        val asked = program(config, programId)?.optJSONArray(ASKED_FIELDS) ?: return null
+        return (0 until asked.length()).map { asked.optString(it) }.toSet()
+    }
+
+    /**
+     * The user's fields [fields] a session of the program [programId] shows where it is filled:
+     * those its program asks, then any holding a value in [values] already, its history kept in
+     * sight and correctable; all of them when every field is asked.
+     */
+    fun shownFields(config: JSONObject, programId: String?, fields: List<app.treelune.core.fields.FieldDefinition>, values: Map<String, Any?>): List<app.treelune.core.fields.FieldDefinition> {
+        val asked = askedFields(config, programId) ?: return fields
+        return fields.filter { it.name in asked || values[it.name] != null }
+    }
+
     /** The steps of a session, or why it cannot start. */
     sealed interface Made {
         data class Steps(val steps: List<PlannedStep>) : Made

@@ -780,6 +780,14 @@ private fun NodeForm(
             (config.optJSONArray(node.name)?.length() ?: 0) > 0) {
             val editor = editors[node.name]
             if (editor != null) editor.Edit(config.optJSONArray(node.name)) { set(node.name, it) }
+            // Every element while absent, the switch on; off, the list stored, empty included
+            else if (node.allWhenAbsent != null) Titled(node.label) {
+                val all = !config.has(node.name) || config.isNull(node.name)
+                UI.Checkbox(checked = all, onCheckedChange = { on -> set(node.name, if (on) null else JSONArray()) }, label = node.allWhenAbsent)
+                if (!all) Into(node.name) {
+                    ListForm(node, config.optJSONArray(node.name) ?: JSONArray(), { set(node.name, it) }, context, config)
+                }
+            }
             else Titled(node.label) {
                 Into(node.name) {
                     ListForm(node, config.optJSONArray(node.name) ?: JSONArray(), { set(node.name, it.takeIf { a -> a.length() > 0 }) }, context, config)
