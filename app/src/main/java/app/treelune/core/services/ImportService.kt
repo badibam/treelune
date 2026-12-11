@@ -142,8 +142,8 @@ class ImportService(private val context: Context) : ExecutableService {
                 // The new fields, in the order of their columns, before the lines that fill them
                 val added = declarations.filter { it.target == ColumnTarget.NEW }
                 val newPaths = if (added.isEmpty()) emptyMap() else {
-                    val before = config.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()
-                    val extra = JSONArray().apply { before.forEach { put(it.toJson()) }; added.forEach { put(it.newField!!.toJson()) } }
+                    // The fields there kept as stored, what else an element holds included (a question's condition)
+                    val extra = JSONArray((config.optJSONArray("extra_fields") ?: JSONArray()).toString()).apply { added.forEach { put(it.newField!!.toJson()) } }
                     val updated = coordinator.processUserAction("tools.update", mapOf(
                         "tool_instance_id" to toolInstanceId,
                         "config" to JsonUtils.toMap(JSONObject(config.toString()).put("extra_fields", extra))

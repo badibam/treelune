@@ -56,6 +56,13 @@
     <string name="entry_state">Si la passation est à remplir, remplie ou ignorée, et quand elle a été remplie</string>
     <string name="field_notify">Prévenir</string>
     <string name="schema_notify">Une notification à chaque invitation</string>
+    <string name="field_ask_if">Seulement si</string>
+    <string name="ask_if_reference">le moment où vient la question</string>
+    <string name="operation_next">La prochaine question à poser dans un passage, après la question `after` (aucune : depuis le début, la première question posée sans réponse), la condition de chaque question (ask_if) jugée en arrivant à elle : répond `next`, absent une fois fini, et `done` ; les réponses des questions sautées en route sont effacées de l\'entrée, nommées sous `erased`. L\'appeler avant chaque question</string>
+    <string name="field_after">Après la question</string>
+    <string name="schema_after">Le nom de la question où en est le passage ; absent, depuis le début</string>
+    <string name="error_next_question">Le questionnaire n\'a pas de question %1$s</string>
+    <string name="verbalize_next">Question suivante d\'un passage</string>
     <string name="operation_invite">Invite à remplir le questionnaire maintenant, à côté de son planning : une entrée à remplir datée de maintenant, sa notification et son événement comme une invitation prévue</string>
     <string name="error_invite">L\'invitation n\'a pas été créée</string>
     <string name="verbalize_invite">Invitation à remplir maintenant</string>

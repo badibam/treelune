@@ -145,8 +145,10 @@ class ConfigConditions(private val sources: Sources, private val text: (String) 
                     val fields = sources.rowFields(root, path) ?: error("The condition '${node.name}' is put on each row, and its config's owner gives no RowFields")
                     obj.put(node.name, Conditions.mapComparisons(condition) { visit(Found(here, it, Kind.ON_ROW, fields, root = root, path = path)) })
                 } else {
+                    // Judged on an entry being filled, its sides also fields of that entry where the condition stands
+                    val fields = if (node.entry) sources.rowFields(root, path) ?: error("The condition '${node.name}' is judged on an entry, and its config's owner gives no RowFields") else emptyMap()
                     val turned = Conditions.mapComparisons(condition) { comparison ->
-                        visit(Found(here, comparison, Kind.ONCE, root = root, path = path)).also { turned ->
+                        visit(Found(here, comparison, Kind.ONCE, fields, root = root, path = path)).also { turned ->
                             sidesOf(turned).forEach { side -> reading(side, here, root, path, visit) }
                         }
                     }

@@ -70,7 +70,7 @@ object ToolConfigSettings {
                 text("tools_base_schema_config_show_field_labels"), default = toolType.getDefaultShowFieldLabels()),
             // What they are for in the type is the entry's first level (EntryDescription), which comes with this schema
             SettingNode.ListOf(EXTRA_FIELDS, text("custom_fields_list"),
-                SettingNode.Item.Of(FieldTypeSettings.definitionNodes(text)), fieldDefinitions = true,
+                SettingNode.Item.Of(FieldTypeSettings.definitionNodes(text) + toolType.userFieldNodes(context)), fieldDefinitions = true,
                 summary = listOf("display_name", "type"), description = text("tools_base_schema_config_extra_fields"))
         )))
     }

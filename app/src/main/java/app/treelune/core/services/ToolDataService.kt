@@ -604,8 +604,10 @@ class ToolDataService(private val context: Context) : ExecutableService {
 
             // The user's calendar, in whose day a time of day is compared and sorted
             val calendar = app.treelune.core.selection.TimeResolver.at(System.currentTimeMillis())
-            val select = EntryFilters.select(toolInstanceId, filters, sortFields, limit.takeIf { hasLimit }, offset, calendar, sort)
-            val count = EntryFilters.count(toolInstanceId, filters, fields, calendar)
+            // The entry whose own conditions are judged, left out (ExcludedEntry)
+            val excluded = app.treelune.core.reading.ExcludedEntry.current()
+            val select = EntryFilters.select(toolInstanceId, filters, sortFields, limit.takeIf { hasLimit }, offset, calendar, sort, excluded)
+            val count = EntryFilters.count(toolInstanceId, filters, fields, calendar, excluded)
             Pair(
                 dao.getFiltered(SimpleSQLiteQuery(select.clause, select.args.toTypedArray())),
                 dao.countFiltered(SimpleSQLiteQuery(count.clause, count.args.toTypedArray()))
@@ -1261,7 +1263,14 @@ class ToolDataService(private val context: Context) : ExecutableService {
             val added = ChoiceSettings.fromConfig(field.config).newOptionsIn(extraValues?.opt(field.name)?.let { plainValue(it) })
             if (added.isEmpty()) field else field.withOptionsAdded(added).also { grown = true }
         }
-        if (grown) config = JSONObject(config.toString()).put("extra_fields", grownFields.toJsonArray())
+        // Only the grown fields' config changes: what else an element holds stays (a question's condition)
+        if (grown) config = JSONObject(config.toString()).also { copy ->
+            val elements = copy.getJSONArray("extra_fields")
+            for (i in 0 until elements.length()) {
+                val element = elements.optJSONObject(i) ?: continue
+                grownFields.firstOrNull { it.name == element.optString("name") }?.config?.let { element.put("config", JsonUtils.toJSONObject(it)) }
+            }
+        }
 
         val toolType = ToolTypeManager.getToolType(target.tool.tooltype) ?: return if (grown) config else null
         val dataValues = JSONObject(dataJson)

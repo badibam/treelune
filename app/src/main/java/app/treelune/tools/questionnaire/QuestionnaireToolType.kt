@@ -73,6 +73,18 @@ object QuestionnaireToolType : ToolTypeContract {
         )
     }
 
+    /**
+     * Each question asked only if its condition holds (`ask_if`, QuestionnaireJudge), judged on
+     * arriving at it: « Only if » on its page; its sides the questions before it, the moment the
+     * answers are about and its parts, the app's data.
+     */
+    override fun userFieldNodes(context: Context): List<SettingNode> = listOf(
+        SettingNode.Condition(QuestionnaireJudge.ASK_IF, s(context).tool("field_ask_if"), reference = s(context).tool("ask_if_reference"), emptyPeriod = null, entry = true)
+    )
+
+    /** What a question's condition reads of the entry: the questions before it, the moment (QuestionnaireJudge.ROW_FIELDS). */
+    override fun getRowFields(): app.treelune.core.fields.settings.RowFields = QuestionnaireJudge.ROW_FIELDS
+
     /** An entry: no name, the moment it is about; the user's fields are the questions; its state. */
     override fun getEntryFields(config: JSONObject, context: Context): EntryFields {
         val s = s(context)
@@ -122,7 +134,9 @@ object QuestionnaireToolType : ToolTypeContract {
             ToolOperation("complete", s.tool("operation_complete"), listOf(id)),
             ToolOperation("ignore", s.tool("operation_ignore"), listOf(id)),
             ToolOperation("ignore_all", s.tool("operation_ignore_all"), emptyList()),
-            ToolOperation("invite", s.tool("operation_invite"), emptyList())
+            ToolOperation("invite", s.tool("operation_invite"), emptyList()),
+            ToolOperation("next", s.tool("operation_next"), listOf(id,
+                SettingNode.Field(FieldDefinition("after", s.tool("field_after"), s.tool("schema_after"), FieldType.TEXT, false, mapOf("length" to TextLength.SHORT.name)))))
         )
     }
 

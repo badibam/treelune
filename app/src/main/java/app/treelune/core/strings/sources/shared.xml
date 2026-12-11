@@ -231,6 +231,7 @@
     <string name="condition_remove">Remove this comparison</string>
     <string name="condition_nested">Comparisons combined inside one another: the assistant changes them, the screen joins one list.</string>
     <string name="condition_error_right">The condition of %1$s with %2$s takes %3$d side(s) on the right.</string>
+    <string name="condition_error_broken">The condition of %1$s does not read: %2$s</string>
     <string name="condition_error_untyped">The condition of %1$s compares two written values: one side must say what is compared, a field, a variable or a reading.</string>
     <string name="condition_error_operator">The condition of %1$s: %2$s does not compare %3$s (%4$s). It takes: %5$s.</string>
     <string name="condition_error_types">The condition of %1$s compares %2$s (%3$s) and %4$s (%5$s), which are not of one type.</string>
@@ -242,6 +243,7 @@
     <string name="condition_error_row_written">The condition of %1$s compares columns of the row or written values: a variable is read as a column of a grid.</string>
     <string name="condition_error_per_entry">The condition of %1$s reads a formula per entry, which only a variable reads.</string>
     <string name="condition_schema_description">A condition judged once: {\"left\": side, \"op\": ..., \"right\": side}, each side a term, {\"constant\": ...}, {\"variable\": \"id\"} or {\"reading\": {\"selection\", \"field\"?, \"reduction\", \"group\"?}}; right is a pair of sides for between, absent for absent and present. A constant is a value of the other side\'s type, a date or a duration as everywhere (Part E), never in milliseconds. Several combine: {\"all\": [conditions]} holds when each does, {\"any\": [conditions]} when one does, nestable.</string>
+    <string name="condition_schema_entry_description">Judged on the entry being filled: a side may also be one of its fields, {\"field\": \"extra.mood\"}, a date or an instant read whole or by a part, {\"field\": \"state.planned_at\", \"part\": \"TIME\"} (TIME, WEEKDAY).</string>
     <string name="condition_schema_row_description">A condition on each row drawn: {\"left\": side, \"op\": ..., \"right\": side}, each side a column of the row, {\"field\": \"kcal\"}, or a written value, {\"constant\": ...}, of the type of the column on the other side, a date or a duration as everywhere (Part E), never in milliseconds; right is a pair of sides for between, absent for absent and present. Several combine: {\"all\": [conditions]} holds when each does, {\"any\": [conditions]} when one does, nestable.</string>
     <string name="term_schema_description">A term, one key among: %1$s.</string>
     <string name="term_schema_constant">{\"constant\": ...}, a written value, a date or a duration as everywhere (Part E)</string>

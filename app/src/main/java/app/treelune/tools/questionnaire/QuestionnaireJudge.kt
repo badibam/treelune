@@ -1,0 +1,132 @@
+package app.treelune.tools.questionnaire
+
+import android.content.Context
+import app.treelune.core.conditions.Condition
+import app.treelune.core.conditions.ConditionJudge
+import app.treelune.core.conditions.Conditions
+import app.treelune.core.fields.FieldDefinition
+import app.treelune.core.fields.FieldPart
+import app.treelune.core.fields.FieldType
+import app.treelune.core.fields.toFieldDefinitions
+import app.treelune.core.selection.TimeResolver
+import app.treelune.core.terms.TermReader
+import org.json.JSONObject
+
+/**
+ * The one judge of a questionnaire's passing (docs/design/questionnaire-conditions.md), for the
+ * screen and the AI: from the question where the passing stands, the next to ask, each question's
+ * condition (`ask_if` in its element of `extra_fields`, always asked without one) judged on
+ * arriving at it. A condition false, or that cannot say (an answer before left empty, a reading
+ * without data), skips the question; a broken one (what it reads gone) is said, naming it. Its
+ * sides read the entry being filled by its fields (`extra.<question>`, `state.planned_at` and its
+ * parts) and the app's data by terms, read at the moment of judging.
+ */
+object QuestionnaireJudge {
+
+    /** The key of a question's condition, in its element of `extra_fields`. */
+    const val ASK_IF = "ask_if"
+
+    /** The path a condition reads the moment the answers are about by. */
+    const val PLANNED_AT = "state.${app.treelune.core.tools.PlannedTime.KEY}"
+
+    /** What the judge gives. */
+    sealed interface Judged {
+        /** The next question to ask, by its name, or null once the passing is over; [skipped] the questions passed on the way. */
+        data class Next(val question: String?, val skipped: List<String>) : Judged
+        /** A condition that does not read, in words. */
+        data class Broken(val error: String) : Judged
+    }
+
+    private class Stop(message: String) : Exception(message)
+
+    /**
+     * The next question of [config] after [after] (from the first when null, then the first
+     * without an answer among those asked: a passing resumed), the answers being [answers], the
+     * moment they are about [plannedAt], judged at [now].
+     */
+    suspend fun next(context: Context, config: JSONObject, answers: Map<String, Any?>, plannedAt: Long?, after: String?, now: Long): Judged {
+        val text = app.treelune.core.strings.Strings.`for`(tool = "questionnaire", context = context)
+        val elements = app.treelune.core.fields.settings.ElementKeys.objects(config.optJSONArray("extra_fields"))
+        val questions = config.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()
+        val start = if (after == null) 0 else questions.indexOfFirst { it.name == after }.takeIf { it >= 0 }?.plus(1)
+            ?: return Judged.Broken(text.tool("error_next_question").format(after))
+        val skipped = mutableListOf<String>()
+        for (i in start until questions.size) {
+            val question = questions[i]
+            val condition = elements.firstOrNull { it.optString("name") == question.name }?.optJSONObject(ASK_IF)
+            // An answer of a question skipped on the way is no answer the conditions read
+            val known = answers - skipped
+            val holds = try {
+                condition?.let { holds(context, it, question.displayName, questions, known, plannedAt, now) } ?: true
+            } catch (stop: Stop) {
+                return Judged.Broken(stop.message ?: "")
+            }
+            if (holds != true) { skipped += question.name; continue }
+            if (after == null && known[question.name] != null) continue
+            return Judged.Next(question.name, skipped)
+        }
+        return Judged.Next(null, skipped)
+    }
+
+    /** Whether [condition] of the question [label] holds, null for not knowing. */
+    private suspend fun holds(context: Context, condition: JSONObject, label: String, questions: List<FieldDefinition>,
+                              answers: Map<String, Any?>, plannedAt: Long?, now: Long): Boolean? {
+        val s = app.treelune.core.strings.Strings.`for`(context = context)
+        val text = { key: String -> s.shared(key) }
+        val calendar = TimeResolver.at(now)
+        val reader = TermReader(context)
+        return Conditions.holds(condition) { comparison ->
+            val read = try { Condition.fromJson(comparison, label, text) } catch (e: IllegalArgumentException) { throw Stop(e.message ?: "") }
+            val sides = (listOf(read.left) + read.right).map { side ->
+                when (side) {
+                    is Condition.Side.Field -> entryValue(side, questions, answers, plannedAt, calendar, label, text)
+                    is Condition.Side.Of -> when (val value = reader.read(side.term, now)) {
+                        is TermReader.Read.Value -> value.value to value.field
+                        // What it reads gone is said; data missing is not knowing
+                        is TermReader.Read.Failed -> if (value.broken) throw Stop(s.shared("condition_error_broken").format(label, value.message)) else return@holds null
+                    }
+                }
+            }
+            val field = sides.firstNotNullOfOrNull { it.second } ?: throw Stop(s.shared("condition_error_untyped").format(label))
+            try {
+                ConditionJudge.holds(field, read.op, sides[0].first, sides.drop(1).map { it.first }, calendar, text)
+            } catch (e: IllegalArgumentException) {
+                throw Stop(e.message ?: "")
+            }
+        }
+    }
+
+    /** A value of the entry being filled, and its field: an answer by `extra.<question>`, the moment by [PLANNED_AT], or a part of a date. */
+    private fun entryValue(side: Condition.Side.Field, questions: List<FieldDefinition>, answers: Map<String, Any?>, plannedAt: Long?,
+                           calendar: TimeResolver, label: String, text: (String) -> String): Pair<Any?, FieldDefinition> {
+        val (value, whole) = when {
+            side.path == PLANNED_AT -> plannedAt to FieldDefinition(PLANNED_AT, PLANNED_AT, null, FieldType.DATETIME, false, null)
+            side.path.startsWith("extra.") -> {
+                val name = side.path.removePrefix("extra.")
+                val question = questions.firstOrNull { it.name == name } ?: throw Stop(text("condition_error_field").format(label, side.path, questions.joinToString(", ") { "extra.${it.name}" }))
+                answers[name] to question
+            }
+            else -> throw Stop(text("condition_error_field").format(label, side.path, (questions.map { "extra.${it.name}" } + PLANNED_AT).joinToString(", ")))
+        }
+        val part = side.part ?: return value to whole
+        val (read, field) = try { FieldPart.read(part, whole, side.path, text) } catch (e: IllegalArgumentException) { throw Stop(e.message ?: "") }
+        return read.valueOf(value, whole.type, calendar) to field
+    }
+
+    /**
+     * The fields a question's condition reads of the entry, where it stands at [path] of [root]
+     * (`extra_fields`, its position): the questions before it, by `extra.<name>`, and the moment
+     * the answers are about.
+     */
+    val ROW_FIELDS = object : app.treelune.core.fields.settings.RowFields {
+        override suspend fun at(root: JSONObject, path: List<Any>, context: Context): Map<String, FieldDefinition> {
+            val index = path.getOrNull(1) as? Int
+            val before = (root.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()).let { all -> if (index == null) emptyList() else all.take(index) }
+            val label = app.treelune.core.strings.Strings.`for`(tool = "questionnaire", context = context).tool("field_planned_at")
+            return before.filter { it.name.isNotBlank() }.associate { "extra.${it.name}" to it } +
+                (PLANNED_AT to FieldDefinition(PLANNED_AT, label, null, FieldType.DATETIME, false, null))
+        }
+
+        override fun dependsOn(root: JSONObject, path: List<Any>): Any = root.optJSONArray("extra_fields").toString() + path
+    }
+}

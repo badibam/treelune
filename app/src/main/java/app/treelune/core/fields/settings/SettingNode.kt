@@ -227,6 +227,9 @@ sealed class SettingNode {
      * @property onRow Put on each row the config describes where it stands, not judged once: its
      *   sides are fields of the row (RowFields) or written values, `{"field": "kcal"}` and
      *   `{"constant": 2100}`; [reference] and [emptyPeriod] then say nothing
+     * @property entry Judged once on an entry being filled where it stands (a questionnaire's
+     *   question): its sides are terms, and fields of that entry too (RowFields, a part of a date
+     *   read: `{"field": "state.planned_at", "part": "TIME"}`)
      */
     data class Condition(
         val name: String,
@@ -234,8 +237,13 @@ sealed class SettingNode {
         val reference: String,
         val emptyPeriod: String?,
         val required: Boolean = false,
-        val onRow: Boolean = false
-    ) : SettingNode()
+        val onRow: Boolean = false,
+        val entry: Boolean = false
+    ) : SettingNode() {
+        init {
+            require(!(onRow && entry)) { "The condition '$name' is put on each row or judged on an entry, not both" }
+        }
+    }
 
     /**
      * A term stored under [name] (the Terme brick, docs/BRICKS.md): `{"constant"}`, `{"variable"}`

@@ -17,6 +17,12 @@ import org.json.JSONObject
  *   are written as any field before (tool_data.update), gaps allowed
  * - ignore: `id` — a gap chosen, which stays in the history
  * - ignore_all: every entry still to fill, back from an absence
+ * - next: `id` (an entry being filled) or, for a passing on demand, `answers` and `planned_at`
+ *   (the screen's alone), and `after`, the question where the passing stands (none: from the
+ *   start, the first question asked without an answer) — the next question to ask (`next`, absent
+ *   once over, `done`), each condition judged on arriving at its question (QuestionnaireJudge);
+ *   the answers of the questions skipped on the way erased from the entry, in one write, named
+ *   under `erased` (on demand, for the screen to drop them)
  */
 class QuestionnaireService(private val context: Context) : ExecutableService {
 
@@ -30,6 +36,7 @@ class QuestionnaireService(private val context: Context) : ExecutableService {
             "ignore" -> setStatus(params.optString("id"), QuestionnaireToolType.Status.IGNORED)
             "ignore_all" -> ignoreAll(params.optString("tool_instance_id"))
             "invite" -> invite(params.optString("tool_instance_id"))
+            "next" -> next(params)
             else -> OperationResult.error(s.shared("service_error_unknown_operation").format(operation))
         }
     }
@@ -52,6 +59,48 @@ class QuestionnaireService(private val context: Context) : ExecutableService {
         }
         val result = coordinator.processUserAction("tool_data.update", update)
         return if (result.isSuccess) OperationResult.success(mapOf("id" to id, "status" to status)) else OperationResult.error(result.error ?: "")
+    }
+
+    /** The next question of a passing, the answers of the questions skipped on the way erased (QuestionnaireJudge). */
+    private suspend fun next(params: JSONObject): OperationResult {
+        val toolInstanceId = params.optString("tool_instance_id").ifEmpty { return OperationResult.error(s.shared("service_error_missing_tool_instance_id")) }
+        val tool = coordinator.processUserAction("tools.get", mapOf("tool_instance_id" to toolInstanceId))
+        @Suppress("UNCHECKED_CAST")
+        val config = ((tool.data?.get("tool_instance") as? Map<*, *>)?.get("config") as? Map<String, Any?>)?.let { app.treelune.core.utils.JsonUtils.toJSONObject(it) }
+            ?: return OperationResult.error(tool.error ?: s.shared("service_error_tool_instance_not_found"))
+        val now = System.currentTimeMillis()
+        val after = params.optString("after").takeIf { it.isNotEmpty() && !params.isNull("after") }
+        val id = params.optString("id").takeIf { it.isNotEmpty() }
+        val judged = if (id != null) {
+            val entry = AppDatabase.getDatabase(context).toolDataDao().getById(id)?.takeIf { it.toolInstanceId == toolInstanceId }
+                ?: return OperationResult.error(s.shared("service_error_entry_not_found").format(id))
+            val answers = app.treelune.core.utils.JsonUtils.toMap(entry.extra?.takeIf { it.isNotBlank() })
+            // The moment it is about: its planned time once filled, its date while it waits
+            val plannedAt = entry.state?.let { JSONObject(it).opt(app.treelune.core.tools.PlannedTime.KEY) as? Number }?.toLong() ?: entry.timestamp
+            // Read by its fields, never by a reading: left out of the reads its conditions make
+            val result = app.treelune.core.reading.ExcludedEntry.around(id) { QuestionnaireJudge.next(context, config, answers, plannedAt, after, now) }
+            result to answers
+        } else {
+            val answers = params.optJSONObject("answers")?.let { app.treelune.core.utils.JsonUtils.toMap(it) }.orEmpty()
+            val plannedAt = (params.opt(app.treelune.core.tools.PlannedTime.KEY) as? Number)?.toLong() ?: now
+            QuestionnaireJudge.next(context, config, answers, plannedAt, after, now) to answers
+        }
+        val (result, answers) = judged
+        return when (result) {
+            is QuestionnaireJudge.Judged.Broken -> OperationResult.error(result.error)
+            is QuestionnaireJudge.Judged.Next -> {
+                val erased = result.skipped.filter { answers[it] != null }
+                if (id != null && erased.isNotEmpty()) {
+                    val written = coordinator.processUserAction("tool_data.update", mapOf("id" to id, "extra" to erased.associateWith { JSONObject.NULL }))
+                    if (!written.isSuccess) return OperationResult.error(written.error ?: "")
+                }
+                OperationResult.success(buildMap {
+                    result.question?.let { put("next", it) }
+                    put("done", result.question == null)
+                    put("erased", erased)
+                })
+            }
+        }
     }
 
     /** An invitation asked now, beside the schedule (QuestionnaireScheduler.invite): its id. */
@@ -83,6 +132,6 @@ class QuestionnaireService(private val context: Context) : ExecutableService {
 
     override suspend fun verbalize(operation: String, params: JSONObject, context: Context): String {
         val s = Strings.`for`(tool = "questionnaire", context = context)
-        return s.tool("verbalize_$operation").takeIf { operation in setOf("complete", "ignore", "ignore_all", "invite") } ?: s.shared("action_verbalize_unknown")
+        return s.tool("verbalize_$operation").takeIf { operation in setOf("complete", "ignore", "ignore_all", "invite", "next") } ?: s.shared("action_verbalize_unknown")
     }
 }

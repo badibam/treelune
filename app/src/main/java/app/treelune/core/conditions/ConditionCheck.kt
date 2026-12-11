@@ -132,6 +132,8 @@ class ConditionCheck(private val sources: ConfigConditions.Sources, private val 
             ConfigConditions.Kind.ONCE -> when {
                 // The field a streak or a group's keep compares stands on the left, whatever is stored there
                 index == 0 && found.entered != null -> found.entered
+                // Judged on an entry being filled (SettingNode.Condition.entry): a field of it where the condition stands
+                side is Condition.Side.Field && found.fields.isNotEmpty() -> namedField(found, side)
                 side is Condition.Side.Field -> throw IllegalArgumentException(text("condition_error_field_side").format(label, side.path))
                 else -> termField((side as Condition.Side.Of).term, found)
             }

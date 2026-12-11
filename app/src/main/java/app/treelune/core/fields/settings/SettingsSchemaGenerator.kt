@@ -170,7 +170,7 @@ object SettingsSchemaGenerator {
         .put("description", text(when {
             node.onRow -> "condition_schema_row_description"
             else -> "condition_schema_description"
-        }) + (if (node.onRow) "" else " " + text("reading_group_schema")))
+        }) + (if (node.onRow) "" else " " + text("reading_group_schema")) + (if (node.entry) " " + text("condition_schema_entry_description") else ""))
         .put("properties", JSONObject()
             .put("left", JSONObject().put("type", "object"))
             .put("op", JSONObject().put("type", "string").put("enum", JSONArray(app.treelune.core.fields.FilterOperator.entries.map { it.key })))

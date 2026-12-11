@@ -229,6 +229,13 @@ interface ToolTypeContract {
     fun getConfigSettings(context: Context): List<app.treelune.core.fields.settings.SettingNode>
 
     /**
+     * The settings the tool type adds to each of its user's fields, stored in the field's element
+     * of `extra_fields` beside its definition and shown on its page: a questionnaire's question's
+     * condition. Only the tool type reads them; none by default.
+     */
+    fun userFieldNodes(context: Context): List<app.treelune.core.fields.settings.SettingNode> = emptyList()
+
+    /**
      * The operations this tool type's service runs on its entries beside the generic writes
      * (ToolOperation). The AI receives them with a tool's entries schema and calls them with
      * TOOL_OPERATION; a type that declares none offers only the generic writes.

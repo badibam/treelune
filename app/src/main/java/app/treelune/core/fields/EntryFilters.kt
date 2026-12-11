@@ -250,8 +250,9 @@ object EntryFilters {
      * newest first where it leaves them equal, [limit] of them from [offset] (no limit when null).
      * A time of day is compared and sorted in the order of the user's day ([calendar]).
      */
-    fun select(toolInstanceId: String, filters: List<EntryFilter>, fields: Map<String, FieldDefinition>, limit: Int?, offset: Int, calendar: TimeResolver, sort: List<SortKey> = emptyList()): SqlCondition {
-        val where = where(toolInstanceId, filters, fields, calendar)
+    fun select(toolInstanceId: String, filters: List<EntryFilter>, fields: Map<String, FieldDefinition>, limit: Int?, offset: Int, calendar: TimeResolver, sort: List<SortKey> = emptyList(),
+               excluded: String? = null): SqlCondition {
+        val where = where(toolInstanceId, filters, fields, calendar, excluded)
         val order = sort.map { orderBy(it, fields[it.field]!!, calendar) }
         val paging = if (limit != null) " LIMIT ? OFFSET ?" else ""
         return SqlCondition(
@@ -282,8 +283,8 @@ object EntryFilters {
     }
 
     /** How many entries of [toolInstanceId] pass [filters]. */
-    fun count(toolInstanceId: String, filters: List<EntryFilter>, fields: Map<String, FieldDefinition>, calendar: TimeResolver): SqlCondition {
-        val where = where(toolInstanceId, filters, fields, calendar)
+    fun count(toolInstanceId: String, filters: List<EntryFilter>, fields: Map<String, FieldDefinition>, calendar: TimeResolver, excluded: String? = null): SqlCondition {
+        val where = where(toolInstanceId, filters, fields, calendar, excluded)
         return SqlCondition("SELECT COUNT(*) FROM tool_data WHERE ${where.clause}", where.args)
     }
 
@@ -333,8 +334,10 @@ object EntryFilters {
         if (path in COLUMNS) path to emptyList()
         else "json_extract(${path.substringBefore('.', "")}, ?)" to listOf("$.\"${path.substringAfter('.')}\"")
 
-    private fun where(toolInstanceId: String, filters: List<EntryFilter>, fields: Map<String, FieldDefinition>, calendar: TimeResolver): SqlCondition {
+    /** [excluded], an entry left out (ExcludedEntry). */
+    private fun where(toolInstanceId: String, filters: List<EntryFilter>, fields: Map<String, FieldDefinition>, calendar: TimeResolver, excluded: String? = null): SqlCondition {
         val conditions = listOf(SqlCondition("tool_instance_id = ?", listOf(toolInstanceId))) +
+            listOfNotNull(excluded?.let { SqlCondition("id != ?", listOf(it)) }) +
             filters.map { condition(it, fieldAt(it.field, fields)!!, calendar) }
         return SqlCondition(conditions.joinToString(" AND ") { "(${it.clause})" }, conditions.flatMap { it.args })
     }

@@ -851,7 +851,10 @@ private fun NodeForm(
             }
         } else WithSelf {
             val self = rememberSelfKeys()
-            app.treelune.core.ui.selectors.CombinedConditionSetting(node.label, config.optJSONObject(node.name), { set(node.name, it) },
+            // Judged on an entry being filled: its fields where it stands beside the terms, a date read by a part
+            val entryFields = if (node.entry) rowFields() else null
+            if (node.entry && entryFields == null) UI.LoadingIndicator()
+            else app.treelune.core.ui.selectors.CombinedConditionSetting(node.label, config.optJSONObject(node.name), { set(node.name, it) },
                 Strings.`for`(context = context)) { label, part, onPart ->
                 app.treelune.core.ui.selectors.ConditionSetting(
                     label = label,
@@ -859,7 +862,9 @@ private fun NodeForm(
                     entered = null,
                     onChange = onPart,
                     s = Strings.`for`(context = context),
-                    where = app.treelune.core.ui.selectors.ReadingContext(node.reference, node.emptyPeriod, perEntry = false, self = self)
+                    where = app.treelune.core.ui.selectors.ReadingContext(node.reference, node.emptyPeriod, perEntry = false, self = self),
+                    row = entryFields,
+                    parts = node.entry
                 )
             }
         }
