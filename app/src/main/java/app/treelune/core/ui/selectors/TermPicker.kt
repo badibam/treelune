@@ -30,14 +30,20 @@ import org.json.JSONObject
  * @param instants Whether a constant may also be a relative date, placed against the context's
  *   reference ([where]'s): a variable's formula, which subtracts instants (« bedtime − 22:00 of
  *   the day read »)
+ * @param row The fields of the thing judged, by path, a side of a condition may name
+ *   (`{"field": path}`): a row's (a chart's layer, a readout's colour), offered first; null where
+ *   there is none. A condition's side, never a term: Condition.Side.Field
+ * @param parts Whether a date or an instant of [row] may be read by a part of it (FieldPart)
  */
 @Composable
 fun TermPicker(term: JSONObject, constantField: FieldDefinition, onChange: (JSONObject) -> Unit, s: StringsContext, where: ReadingContext,
-               kinds: Set<Term.Kind> = Term.Kind.entries.toSet(), instants: Boolean = false) {
+               kinds: Set<Term.Kind> = Term.Kind.entries.toSet(), instants: Boolean = false,
+               row: Map<String, FieldDefinition>? = null, parts: Boolean = false) {
     val context = LocalContext.current
     val file = constantField.type == FieldType.FILE
     val self = where.self?.takeIf { Term.Kind.SELF in kinds && !file }
-    val offered = (listOf(READING to s.shared(if (file) "term_follow_field" else "variable_term_reading"), CONSTANT to s.shared("variable_term_constant"), VARIABLE to s.shared("variable_term_variable"))
+    val offered = listOfNotNull((FIELD to s.shared("condition_kind_field")).takeIf { !row.isNullOrEmpty() }) +
+        (listOf(READING to s.shared(if (file) "term_follow_field" else "variable_term_reading"), CONSTANT to s.shared("variable_term_constant"), VARIABLE to s.shared("variable_term_variable"))
         .filter { (key, _) -> kinds.any { it.key == key } } + listOfNotNull(self?.let { SELF to it.name }))
     val kind = offered.firstOrNull { term.has(it.first) }?.first ?: if (kinds.contains(Term.Kind.CONSTANT)) CONSTANT else offered.first().first
     if (offered.size > 1) UI.FormSelection(label = s.shared("variable_term_kind"), options = offered.map { it.second }, selected = offered.first { it.first == kind }.second, onSelect = { label ->
@@ -54,6 +60,7 @@ fun TermPicker(term: JSONObject, constantField: FieldDefinition, onChange: (JSON
         )
         VARIABLE -> VariableValuePicker(shown, s, onChange)
         SELF -> SelfValuePicker(shown, self!!, s, onChange)
+        FIELD -> RowFieldPicker(shown, row!!, parts, s, onChange)
         else -> if (file) FollowedField(shown.getJSONObject(READING), constantField, s) { onChange(JSONObject().put(READING, it)) }
             else ReadingPicker(shown.getJSONObject(READING), s, where) { onChange(JSONObject().put(READING, it)) }
     }
@@ -192,15 +199,47 @@ internal fun SelfValuePicker(term: JSONObject, keys: app.treelune.core.terms.Sel
     )
 }
 
+/**
+ * A field of the thing judged as a side (`{"field": path, "part"?}`), one of [row]; a date or an
+ * instant read whole, or with [parts] by its weekday or its time of day (FieldPart).
+ */
+@Composable
+private fun RowFieldPicker(side: JSONObject, row: Map<String, FieldDefinition>, parts: Boolean, s: StringsContext, onChange: (JSONObject) -> Unit) {
+    val path = side.optString(FIELD).takeIf { it.isNotEmpty() }
+    val part = side.optString(app.treelune.core.fields.FieldPart.KEY).takeIf { it.isNotEmpty() }
+    FieldPicker(
+        label = s.shared("pointer_filter_field"),
+        fields = row,
+        selected = path?.let { FieldPick.Path(it) },
+        onSelect = { pick -> onChange(JSONObject().put(FIELD, (pick as FieldPick.Path).path)) }
+    )
+    val whole = path?.let { row[it] } ?: return
+    val offered = if (parts) app.treelune.core.fields.FieldPart.offeredBy(whole.type) else emptyList()
+    if (offered.isEmpty()) return
+    val labels = listOf(s.shared("filter_part_whole")) + offered.map { s.shared("filter_part_${it.name.lowercase()}") }
+    UI.FormSelection(
+        label = s.shared("filter_part"),
+        options = labels,
+        selected = labels[part?.let { name -> offered.indexOfFirst { it.name == name } + 1 } ?: 0],
+        onSelect = { label ->
+            val chosen = offered.getOrNull(labels.indexOf(label) - 1)
+            onChange(JSONObject().put(FIELD, path).apply { chosen?.let { put(app.treelune.core.fields.FieldPart.KEY, it.name) } })
+        },
+        required = true
+    )
+}
+
 /** A term of [kind] with nothing chosen yet. */
 private fun fresh(kind: String): JSONObject = when (kind) {
     READING -> JSONObject().put(READING, JSONObject().put("selection", JSONObject()).put("reduction", Reduction.COUNT.name))
     VARIABLE -> JSONObject().put(VARIABLE, "")
     SELF -> JSONObject().put(SELF, "")
+    FIELD -> JSONObject().put(FIELD, "")
     else -> JSONObject().put(CONSTANT, JSONObject.NULL)
 }
 
 private const val READING = "reading"
+private const val FIELD = app.treelune.core.conditions.Conditions.FIELD
 private const val CONSTANT = "constant"
 private const val VARIABLE = "variable"
 private val SELF = Term.SELF

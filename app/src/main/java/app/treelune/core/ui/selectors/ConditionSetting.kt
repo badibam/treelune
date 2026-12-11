@@ -25,14 +25,21 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * A condition judged once, as a setting (SettingNode.Condition): its left side, the operators
- * its type takes, then the side or two on the right, each a term (TermPicker) whose constant is
- * entered as the left side's field.
+ * The Condition brick's selector, as a setting (SettingNode.Condition): its left side, the
+ * operators its type takes, then the side or two on the right, each picked among what the context
+ * offers (TermPicker) — a field of the thing judged ([row]), a constant entered as the left side's
+ * field, a variable, a reading, a value of the element ([where]'s `self`) — [kinds] the terms it
+ * takes. One selector for a condition judged once (a trigger, a Path's rule) and for one put on
+ * each row (a chart's layer, a readout's colour: [row] and constants alone), each writing the
+ * form its context reads.
  *
  * With [entered], the condition is put on that value, entered in each entry: its left side is not
  * chosen, the app writes it.
  *
  * @param condition Its stored form, null while none is set
+ * @param row The fields of the thing judged, by path; a side on the right names those of the left
+ *   side's type alone, the left one left out
+ * @param parts Whether a date or an instant of [row] may be read by a part of it (FieldPart)
  */
 @Composable
 fun ConditionSetting(
@@ -41,22 +48,28 @@ fun ConditionSetting(
     entered: FieldDefinition?,
     onChange: (JSONObject) -> Unit,
     s: StringsContext,
-    where: ReadingContext
+    where: ReadingContext,
+    kinds: Set<app.treelune.core.terms.Term.Kind> = app.treelune.core.terms.Term.Kind.entries.toSet(),
+    row: Map<String, FieldDefinition>? = null,
+    parts: Boolean = false
 ) {
     val current = condition ?: JSONObject()
+    // A left side not chosen yet: a field of the thing judged where there is one, a count otherwise
     val left = current.optJSONObject(Conditions.LEFT)?.takeIf { entered == null }
-        ?: JSONObject().put("reading", JSONObject().put("selection", JSONObject()).put("reduction", Reduction.COUNT.name))
+        ?: if (!row.isNullOrEmpty()) JSONObject().put(Conditions.FIELD, "")
+        else JSONObject().put("reading", JSONObject().put("selection", JSONObject()).put("reduction", Reduction.COUNT.name))
     fun with(change: JSONObject.() -> Unit) = onChange(JSONObject(current.toString()).apply(change))
 
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
         UI.Text(text = label, type = TextType.SUBTITLE)
         if (entered == null) {
+            // A constant has no type of its own to compare by: never on the left
             TermPicker(left, remember { FieldDefinition("left", label, null, FieldType.NUMERIC, false, null) }, { term ->
                 // Another left side is another type: its operator and right side start over
                 onChange(JSONObject().put(Conditions.LEFT, term))
-            }, s, where)
+            }, s, where, kinds = kinds - app.treelune.core.terms.Term.Kind.CONSTANT, row = row, parts = parts)
         }
-        val field = entered ?: rememberTermField(left, where.self) ?: return@Column
+        val field = entered ?: rememberTermField(left, where.self, row, s) ?: return@Column
 
         val ops = EntryFilters.operatorsFor(field).toList()
         val op = FilterOperator.of(current.optString(Conditions.OP))?.takeIf { it in ops }
@@ -80,13 +93,16 @@ fun ConditionSetting(
             required = true
         )
         val constantField = field.copy(displayName = s.shared("variable_value"))
+        // The fields a side on the right may name: those of the left side's type, the left one left out
+        val leftPath = left.optString(Conditions.FIELD).takeIf { it.isNotEmpty() && !left.has(app.treelune.core.fields.FieldPart.KEY) }
+        val others = row?.filter { (path, other) -> path != leftPath && other.type == field.type }
         when (val right = current.opt(Conditions.RIGHT)) {
-            is JSONObject -> TermPicker(right, constantField, { term -> with { put(Conditions.RIGHT, term) } }, s, where)
+            is JSONObject -> TermPicker(right, constantField, { term -> with { put(Conditions.RIGHT, term) } }, s, where, kinds = kinds, row = others)
             is JSONArray -> (0 until right.length()).forEach { i ->
                 UI.Text(text = s.shared(if (i == 0) "filter_low" else "filter_high"), type = TextType.LABEL)
                 TermPicker(right.optJSONObject(i) ?: constant(), constantField, { term ->
                     with { put(Conditions.RIGHT, JSONArray(right.toString()).put(i, term)) }
-                }, s, where)
+                }, s, where, kinds = kinds, row = others)
             }
             else -> Unit
         }
@@ -101,7 +117,8 @@ private fun constant() = JSONObject().put(Conditions.CONSTANT, JSONObject.NULL)
  * it is read.
  */
 @Composable
-fun rememberTermField(term: JSONObject, self: app.treelune.core.terms.SelfTerms.SelfKeys? = null): FieldDefinition? {
+fun rememberTermField(term: JSONObject, self: app.treelune.core.terms.SelfTerms.SelfKeys? = null,
+                      row: Map<String, FieldDefinition>? = null, s: StringsContext? = null): FieldDefinition? {
     val context = LocalContext.current
     val reading = term.optJSONObject("reading")
     // A tool's entries, or a view's rows (a variable's series)
@@ -126,109 +143,18 @@ fun rememberTermField(term: JSONObject, self: app.treelune.core.terms.SelfTerms.
             declared?.optJSONObject("config")?.let { JsonUtils.toMap(it).mapValues { v -> v.value!! } })
     }
     return when {
+        // A field of the thing judged, or a part of it read as a field of its own type
+        term.has(Conditions.FIELD) -> term.optString(Conditions.FIELD).takeIf { it.isNotEmpty() }?.let { path ->
+            val whole = row?.get(path) ?: return@let null
+            val part = term.optString(app.treelune.core.fields.FieldPart.KEY).takeIf { it.isNotEmpty() } ?: return@let whole
+            runCatching { app.treelune.core.fields.FieldPart.read(part, whole, path) { k -> s?.shared(k) ?: k }.second }.getOrNull()
+        }
         term.has(app.treelune.core.terms.Term.SELF) -> self?.fieldOf(app.treelune.core.terms.Term.Self(term.optString(app.treelune.core.terms.Term.SELF),
             term.optString(app.treelune.core.terms.Term.SELF_TYPE).takeIf { it.isNotEmpty() }))
         reading != null -> reading.optString("field").takeIf { it.isNotEmpty() }?.let { fields[it] }
             ?: FieldDefinition("count", "count", null, FieldType.NUMERIC, false, mapOf("decimals" to 0)).takeIf { !reading.has("field") }
         variableId != null -> variableField
         else -> null
-    }
-}
-
-/**
- * A condition put on each row a config describes, as a setting (SettingNode.Condition.onRow): a
- * field of the row on the left (FieldPicker), the operators its type takes, and on the right a
- * written value, entered as that field, or another field of the row of the same type
- * (« kcal > objectif_calorique »).
- *
- * @param condition Its stored form, null while none is set
- * @param fields The fields of the row, by name
- */
-@Composable
-fun RowConditionSetting(
-    label: String,
-    condition: JSONObject?,
-    fields: Map<String, FieldDefinition>,
-    onChange: (JSONObject) -> Unit,
-    s: StringsContext
-) {
-    val current = condition ?: JSONObject()
-    val path = Conditions.fieldOf(current)
-    val field = path?.let { fields[it] }
-    fun with(change: JSONObject.() -> Unit) = onChange(JSONObject(current.toString()).apply(change))
-
-    Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-        UI.Text(text = label, type = TextType.SUBTITLE)
-        FieldPicker(
-            label = s.shared("pointer_filter_field"),
-            fields = fields,
-            selected = path?.let { FieldPick.Path(it) },
-            // Another field is another type: its operator and right side start over
-            onSelect = { pick -> onChange(JSONObject().put(Conditions.LEFT, JSONObject().put(Conditions.FIELD, (pick as FieldPick.Path).path))) }
-        )
-        if (field == null) return@Column
-
-        val ops = EntryFilters.operatorsFor(field).toList()
-        val op = FilterOperator.of(current.optString(Conditions.OP))?.takeIf { it in ops }
-        UI.FormSelection(
-            label = s.shared("pointer_filter_condition"),
-            options = ops.map { PointerDescription.operator(it, s) },
-            selected = op?.let { PointerDescription.operator(it, s) } ?: "",
-            onSelect = { text ->
-                val next = ops.first { PointerDescription.operator(it, s) == text }
-                with {
-                    put(Conditions.OP, next.key)
-                    // The right side keeps its shape when the new operator takes the same
-                    when (next) {
-                        FilterOperator.ABSENT, FilterOperator.PRESENT -> remove(Conditions.RIGHT)
-                        FilterOperator.BETWEEN -> if (opt(Conditions.RIGHT) !is JSONArray) put(Conditions.RIGHT, JSONArray().put(constant()).put(constant()))
-                        else -> if (opt(Conditions.RIGHT) !is JSONObject) put(Conditions.RIGHT, constant())
-                    }
-                }
-            },
-            required = true
-        )
-        // The fields of the row a side may name beside a written value: those of the same type
-        val others = fields.filter { (name, other) -> name != path && other.type == field.type }
-        when (val right = current.opt(Conditions.RIGHT)) {
-            is JSONObject -> RowSide(right, field, others, s) { side -> with { put(Conditions.RIGHT, side) } }
-            is JSONArray -> (0 until right.length()).forEach { i ->
-                UI.Text(text = s.shared(if (i == 0) "filter_low" else "filter_high"), type = TextType.LABEL)
-                RowSide(right.optJSONObject(i) ?: constant(), field, others, s) { side ->
-                    with { put(Conditions.RIGHT, JSONArray(right.toString()).put(i, side)) }
-                }
-            }
-            else -> Unit
-        }
-    }
-}
-
-/** One side on the right of a condition on each row: a written value, or another field of the row. */
-@Composable
-private fun RowSide(side: JSONObject, field: FieldDefinition, others: Map<String, FieldDefinition>, s: StringsContext, onChange: (JSONObject) -> Unit) {
-    val context = LocalContext.current
-    val sideField = Conditions.fieldOf(JSONObject().put(Conditions.LEFT, side))
-    if (others.isNotEmpty()) {
-        FieldPicker(
-            label = s.shared("condition_side"),
-            fields = others,
-            selected = sideField?.let { FieldPick.Path(it) } ?: FieldPick.Other(Conditions.CONSTANT),
-            onSelect = { pick ->
-                onChange(when (pick) {
-                    is FieldPick.Path -> JSONObject().put(Conditions.FIELD, pick.path)
-                    is FieldPick.Other -> constant()
-                })
-            },
-            others = mapOf(Conditions.CONSTANT to s.shared("variable_term_constant"))
-        )
-    }
-    if (sideField == null) {
-        app.treelune.core.fields.FieldInput(
-            field.copy(displayName = s.shared("variable_value")),
-            JsonUtils.toValue(side.opt(Conditions.CONSTANT)?.takeIf { it != JSONObject.NULL }),
-            { value -> onChange(value?.let { app.treelune.core.terms.Term.Constant(it).toJson() } ?: constant()) },
-            context, required = true
-        )
     }
 }
 

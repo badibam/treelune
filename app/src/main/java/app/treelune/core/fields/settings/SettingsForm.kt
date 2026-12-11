@@ -837,12 +837,16 @@ private fun NodeForm(
             if (fields == null) UI.LoadingIndicator()
             else app.treelune.core.ui.selectors.CombinedConditionSetting(node.label, config.optJSONObject(node.name), { set(node.name, it) },
                 Strings.`for`(context = context)) { label, part, onPart ->
-                app.treelune.core.ui.selectors.RowConditionSetting(
+                // Put on each row: a field of the row on the left, a field of the same type or a written value on the right
+                app.treelune.core.ui.selectors.ConditionSetting(
                     label = label,
                     condition = part,
-                    fields = fields,
+                    entered = null,
                     onChange = onPart,
-                    s = Strings.`for`(context = context)
+                    s = Strings.`for`(context = context),
+                    where = app.treelune.core.ui.selectors.ReadingContext(node.reference),
+                    kinds = setOf(app.treelune.core.terms.Term.Kind.CONSTANT),
+                    row = fields
                 )
             }
         } else WithSelf {

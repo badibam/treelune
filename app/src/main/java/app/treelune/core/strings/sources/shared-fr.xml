@@ -78,7 +78,7 @@
     <string name="pointer_filter_field">Champ</string>
     <string name="pointer_filter_present_values">Valeurs déjà saisies</string>
     <string name="pointer_filter_condition">Condition</string>
-    <string name="condition_side">Comparé à</string>
+    <string name="condition_kind_field">Un champ</string>
     <string name="pointer_choose_fields">Choisir les champs</string>
     <string name="pointer_part_config">la config de %1$s</string>
     <string name="pointer_part_entries">les entrées de %1$s</string>

@@ -78,7 +78,7 @@
     <string name="pointer_filter_field">Field</string>
     <string name="pointer_filter_present_values">Values already entered</string>
     <string name="pointer_filter_condition">Condition</string>
-    <string name="condition_side">Compared with</string>
+    <string name="condition_kind_field">A field</string>
     <string name="pointer_choose_fields">Choose the fields</string>
     <string name="pointer_part_config">the config of %1$s</string>
     <string name="pointer_part_entries">the entries of %1$s</string>
