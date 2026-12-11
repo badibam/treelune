@@ -449,8 +449,8 @@ private fun TermEditor(
 @Composable
 private fun ValueTypeEditor(field: JSONObject?, deducible: Boolean, s: StringsContext, onChange: (JSONObject?) -> Unit) {
     val deduced = s.shared("variable_type_deduced")
-    // A time of day is written, never computed: offered to a constant alone
-    val types = listOf(FieldType.NUMERIC, FieldType.SCALE, FieldType.DURATION) + listOfNotNull(FieldType.TIME.takeIf { !deducible })
+    // A time of day: a constant, or a formula of one term reading a time (deduced as such)
+    val types = listOf(FieldType.NUMERIC, FieldType.SCALE, FieldType.DURATION, FieldType.TIME)
     val options = (if (deducible) listOf(deduced) else emptyList()) + types.map { s.shared("field_type_${it.name.lowercase()}_display_name") }
     val type = field?.optString("type")?.let { t -> types.firstOrNull { it.name == t } }
     UI.FormSelection(

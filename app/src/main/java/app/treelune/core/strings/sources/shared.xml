@@ -1723,11 +1723,11 @@
     <string name="variable_error_instant_misused">In “%1$s”, an instant is only subtracted from another instant, which gives the time between them: now() - last_meal.</string>
     <string name="variable_error_not_an_instant">“%1$s” reads a day, which a formula does not compute on: read a date and time instead.</string>
     <string name="variable_error_constant_time">The constant %1$s is no time of day: a time is written “22:00”.</string>
-    <string name="variable_error_time_formula">The value %1$s is a time of day, which a formula does not give: write it as a constant, “22:00”.</string>
+    <string name="variable_error_time_formula">The value %1$s is a time of day, which a formula gives only as one term alone reading a time of day with the first entry’s value (FIRST): write the term’s name alone, or the time as a constant, “22:00”.</string>
     <string name="variable_error_time_series">The value %1$s is a time of day, which a series does not hold: take the series off, or make the value a number.</string>
-    <string name="variable_error_time_reading">The term %1$s reads a time of day from entries, which a formula does not read: write the time as a variable’s Time value, placed in a day by day_at().</string>
+    <string name="variable_error_time_reading">The term %1$s reads a time of day from entries otherwise than by the first entry’s value (FIRST), or by group: a time a day places is one entry’s, the latest up to the instant read.</string>
     <string name="variable_error_time_misused">In “%1$s”, a time of day stands alone, which says no day: a formula reads it only placed in a day, %2$s(time, %3$s()) for the day read, which gives an instant.</string>
-    <string name="variable_error_time_expected">“%1$s” places a time of day in a day: give it a variable’s Time value first.</string>
+    <string name="variable_error_time_expected">“%1$s” places a time of day in a day: give it a time of day first, a variable’s Time value or a term reading a time with FIRST.</string>
     <string name="variable_error_day_expected">“%1$s” places a time of day in the day of an instant: give it an instant second, such as %2$s() for the day read, or a date read.</string>
     <string name="variable_error_day_at_per_entry">The term %1$s computes in each entry with %2$s(), which only a variable’s formula takes.</string>
     <string name="variable_error_time_elsewhere">“%1$s” reads a variable’s time of day alone, which says no day: a variable’s formula places it in a day with day_at(), as bedtime - day_at(expected.bedtime, now()), and a Task’s step with “A time on the day of”.</string>

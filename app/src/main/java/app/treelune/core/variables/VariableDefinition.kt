@@ -25,9 +25,10 @@ data class VariableDefinition(val terms: Map<String, Term>, val values: List<Val
      * One value: its [key], unique in its variable and never shown, by which everything that reads
      * it names it (`{var:ID.protein}`, `{"variable": ID, "value": "protein"}`); its [label], shown
      * when the variable has several (« Apports › Protéines »); its [field], NUMERIC, SCALE or
-     * DURATION, a formula reading numbers, or TIME, a time of day written as a constant only (the
-     * bedtime expected, « 22:00 »), which a formula reads through `day_at()` alone; what it is;
-     * and whether its tile shows it ([onTile]).
+     * DURATION, a formula reading numbers, or TIME, a time of day (the bedtime expected), written
+     * as a constant, « 22:00 », or a formula made of one term alone, reading a TIME field with
+     * FIRST (the latest entry up to the instant read), which a formula reads through `day_at()`
+     * alone; what it is; and whether its tile shows it ([onTile]).
      */
     data class Value(val key: String, val label: String?, val field: FieldDefinition, val expression: Expression, val onTile: Boolean = true)
 
@@ -75,7 +76,7 @@ data class VariableDefinition(val terms: Map<String, Term>, val values: List<Val
         /** The key of a variable's value until another is given: the one each variable got when values came (v124). */
         const val FIRST_KEY = "value"
 
-        /** The types a variable's value takes; a TIME as a constant only. */
+        /** The types a variable's value takes; a TIME as a constant, or one term reading a time (VariableService). */
         val VALUE_TYPES = setOf(FieldType.NUMERIC, FieldType.SCALE, FieldType.DURATION, FieldType.TIME)
 
         private val CLOCK = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
@@ -111,8 +112,6 @@ data class VariableDefinition(val terms: Map<String, Term>, val values: List<Val
                     // A time is written as its field stores it, « 22:00 »
                     value.has(CONSTANT) && time -> Expression.Constant((value.opt(CONSTANT) as? String)?.let { timeMillis(it) }
                         ?: throw IllegalArgumentException(text("variable_error_constant_time").format(value.opt(CONSTANT).toString())))
-                    // A formula computes numbers and durations; a time only comes written
-                    time -> throw IllegalArgumentException(text("variable_error_time_formula").format(key))
                     value.has(CONSTANT) -> Expression.Constant((value.opt(CONSTANT) as? Number)?.toDouble() ?: throw IllegalArgumentException(text("variable_error_constant_value")))
                     value.has(FORMULA) -> Expression.Computed(value.optString(FORMULA).takeIf { it.isNotBlank() } ?: throw IllegalArgumentException(text("variable_error_formula_missing")))
                     else -> throw IllegalArgumentException(text("variable_error_value_kind").format(key))

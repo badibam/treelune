@@ -23,12 +23,13 @@ class VariableDefinitionTest {
     }
 
     @Test
-    fun `a time of day is written, never computed nor held by a series, and reads as HH mm`() {
+    fun `a time of day reads as HH mm, never held by a series, a formula giving one left to the service`() {
         listOf(
             """{"values": [{"key": "bedtime", "field": $time, "constant": 22}]}""",
             """{"values": [{"key": "bedtime", "field": $time, "constant": "10pm"}]}""",
-            """{"values": [{"key": "bedtime", "field": $time, "formula": "x"}], "terms": {}}""",
             """{"values": [{"key": "bedtime", "field": $time, "constant": "22:00"}], "series": {"unit": "DAY"}}"""
         ).forEach { json -> assertThrows(json, IllegalArgumentException::class.java) { read(json) } }
+        // One term alone reading a time is checked by VariableService (TimeReadTest)
+        assertEquals(VariableDefinition.Expression.Computed("x"), read("""{"values": [{"key": "bedtime", "field": $time, "formula": "x"}], "terms": {}}""").values.single().expression)
     }
 }

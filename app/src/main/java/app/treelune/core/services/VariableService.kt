@@ -288,13 +288,23 @@ class VariableService(private val context: Context) : ExecutableService {
 
             // Its instants held to a difference between two, whatever field is given
             val leaves = leafFields(stored, definition.terms, others)
-            // A time comes from a variable's value, written; a reading of a time is not read yet
-            written.names().firstOrNull { (definition.terms[it] as? Term.Reading) != null && leaves[Formula.Name(it)]?.type == FieldType.TIME }
+            // A time read from entries is the latest one's (FIRST), of no group: what a time a day places is
+            written.names().firstOrNull { n -> (definition.terms[n] as? Term.Reading)?.let { it.reduction != app.treelune.core.reading.Reduction.FIRST || it.group != null } == true &&
+                leaves[Formula.Name(n)]?.type == FieldType.TIME }
                 ?.let { throw Refused(s.shared("variable_error_time_reading").format(it)) }
             val leaf = { node: Formula -> leaves[node]?.takeIf { f -> f.type in FORMULA_LEAF_TYPES } }
-            FormulaType.problem(stored, leaf)?.let { throw Refused(problemText(it, stored)) }
             val given = json.optJSONArray(VariableDefinition.VALUES)?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
                 ?.firstOrNull { it.optString(VariableDefinition.KEY) == value.key }?.has(VariableDefinition.FIELD) == true
+            // A time of day computed: one term alone reading a time, the time it reads; a formula
+            // reads it through day_at() alone, as it reads a time written
+            val lone = (stored as? Formula.Name)?.takeIf { (definition.terms[it.name] as? Term.Reading) != null && leaves[it]?.type == FieldType.TIME }
+            if (value.field.type == FieldType.TIME && given && lone == null) throw Refused(s.shared("variable_error_time_formula").format(value.key))
+            if (lone != null) {
+                if (given && value.field.type != FieldType.TIME) throw Refused(problemText(FormulaType.Problem.TimeMisused(stored), stored))
+                return@map value.copy(field = FieldDefinition(name, name, null, FieldType.TIME, false, null),
+                    expression = VariableDefinition.Expression.Computed(stored.text({ Formula.stored(it) })))
+            }
+            FormulaType.problem(stored, leaf)?.let { throw Refused(problemText(it, stored)) }
             val field = if (given) value.field else FormulaType.deduce(stored, leaf).let { FieldDefinition(name, name, null, it.type, false, it.config) }
             value.copy(field = field, expression = VariableDefinition.Expression.Computed(stored.text({ Formula.stored(it) })))
         }
@@ -637,7 +647,9 @@ class VariableService(private val context: Context) : ExecutableService {
                 return Outcome.Failed(listOf(Cause(f["reason"] as String, field = f["field"] as? String,
                     entries = (f["entries"] as? List<*>)?.map { it.toString() } ?: emptyList())))
             }
+            // A time of day read, « 22:00 », as milliseconds since midnight, which day_at() places
             return (answer["value"] as? Number)?.let { Outcome.Value(it.toDouble()) }
+                ?: (answer["value"] as? String)?.let { VariableDefinition.timeMillis(it) }?.let { Outcome.Value(it) }
                 ?: Outcome.Failed(listOf(Cause(Cause.NOT_A_NUMBER, field = term.field)))
         }
 
