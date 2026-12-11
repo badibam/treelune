@@ -55,9 +55,14 @@ object NotesToolType : ToolTypeContract {
             app.treelune.core.fields.settings.SettingNode.Field(
                 FieldDefinition(TITLES, s.tool("field_titles"), s.tool("schema_config_titles"), FieldType.BOOLEAN, false, null),
                 default = false
-            )
+            ),
+            app.treelune.core.tools.EntryGrouping.node(Strings.`for`(context = context)::shared)
         )
     }
+
+    /** The field its notes are grouped by kept a choice of a single answer (EntryGrouping). */
+    override suspend fun refuseConfig(config: JSONObject, toolId: String?, context: Context): String? =
+        app.treelune.core.tools.EntryGrouping.refusal(config, Strings.`for`(context = context)::shared)
 
     /** Whether the notes of a tool whose config is [config] take a title. */
     fun hasTitles(config: JSONObject, context: Context): Boolean =

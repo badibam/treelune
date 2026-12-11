@@ -834,6 +834,13 @@
 
     <!-- Custom Fields -->
     <string name="custom_fields_section_title">Extra fields</string>
+    <string name="group_by_label">Group by</string>
+    <string name="group_by_description">The name of a user\'s field of the tool, a choice of a single answer, its entries grouped by: a section per option, in the order of the options, those without a value last; absent, no grouping. Within a section, the manual order holds (position stays one for the whole tool)</string>
+    <string name="group_by_none">No grouping</string>
+    <string name="group_by_without">Without %1$s</string>
+    <string name="group_by_error_missing">The entries are grouped by the field “%1$s”, which is gone: choose another grouping, or none, first</string>
+    <string name="group_by_error_shape">The entries are grouped by “%1$s”, which must stay a choice of a single answer: choose another grouping, or none, first</string>
+    <string name="group_by_add">Add to this group</string>
     <string name="custom_fields_list">Fields</string>
     <string name="custom_fields_add">Add a field</string>
     <string name="custom_fields_display_name">Name of the field</string>

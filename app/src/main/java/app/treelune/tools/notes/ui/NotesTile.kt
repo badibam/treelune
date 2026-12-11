@@ -31,7 +31,7 @@ import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.LogManager
 
 /** A note as the tile shows it. */
-private data class TileNote(val id: String, val title: String?, val content: String, val position: Int, val timestamp: Long)
+private data class TileNote(val id: String, val title: String?, val content: String, val position: Int, val timestamp: Long, val group: Any? = null)
 
 /**
  * A notes tool's tile. The summary is a button that opens the tool on a new note, and how many
@@ -48,8 +48,11 @@ fun rememberNotesTile(tool: ToolInstance, open: (OpenAt) -> Unit): ToolTile {
     var version by remember { mutableIntStateOf(0) }
     val titles = remember(tool.config_json) { app.treelune.tools.notes.NotesToolType.hasTitles(org.json.JSONObject(tool.config_json), context) }
 
-    LaunchedEffect(tool.id, version, titles) {
-        val result = coordinator.processUserAction("tool_data.get", mapOf("tool_instance_id" to tool.id, "fields" to listOf("id", "name", "timestamp", "data.content", "state.position")))
+    // Grouped, the notes in the order of the page, section after section, without headers (EntryGrouping)
+    val groupField = remember(tool.config_json) { app.treelune.core.tools.EntryGrouping.field(org.json.JSONObject(tool.config_json)) }
+    LaunchedEffect(tool.id, version, titles, groupField) {
+        val result = coordinator.processUserAction("tool_data.get", mapOf("tool_instance_id" to tool.id,
+            "fields" to listOf("id", "name", "timestamp", "data.content", "state.position") + listOfNotNull(groupField?.let { "extra.${it.name}" })))
         if (!result.isSuccess) {
             LogManager.ui("Notes tile ${tool.id}: notes not read: ${result.error}", "ERROR")
             return@LaunchedEffect
@@ -60,9 +63,12 @@ fun rememberNotesTile(tool: ToolInstance, open: (OpenAt) -> Unit): ToolTile {
                 title = (it["name"] as? String)?.takeIf { name -> titles && name.isNotBlank() },
                 content = (it["data"] as? Map<*, *>)?.get("content") as? String ?: "",
                 position = ((it["state"] as? Map<*, *>)?.get("position") as? Number)?.toInt() ?: 0,
-                timestamp = (it["timestamp"] as Number).toLong()
+                timestamp = (it["timestamp"] as Number).toLong(),
+                group = groupField?.let { field -> (it["extra"] as? Map<*, *>)?.get(field.name) }
             )
-        }.sortedWith(compareBy<TileNote> { it.position }.thenBy { it.timestamp })
+        }.sortedWith(compareBy<TileNote> { it.position }.thenBy { it.timestamp }).let { sorted ->
+            groupField?.let { field -> app.treelune.core.tools.EntryGrouping.sections(field, sorted, { it.group }, s::shared).flatMap { it.items } } ?: sorted
+        }
     }
     LaunchedEffect(tool.id) {
         DataChangeNotifier.changes.collect { event ->

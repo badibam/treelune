@@ -834,6 +834,13 @@
 
     <!-- Custom Fields -->
     <string name="custom_fields_section_title">Champs supplémentaires</string>
+    <string name="group_by_label">Regrouper par</string>
+    <string name="group_by_description">Le nom d\'un champ de l\'utilisateur de l\'outil, un choix à réponse unique, par lequel ses entrées sont regroupées : une section par option, dans l\'ordre des options, celles sans valeur en dernier ; absent, aucun regroupement. Dans une section, l\'ordre manuel tient (position reste unique pour tout l\'outil)</string>
+    <string name="group_by_none">Aucun regroupement</string>
+    <string name="group_by_without">Sans %1$s</string>
+    <string name="group_by_error_missing">Les entrées sont regroupées par le champ « %1$s », qui n\'existe plus : choisis d\'abord un autre regroupement, ou aucun</string>
+    <string name="group_by_error_shape">Les entrées sont regroupées par « %1$s », qui doit rester un choix à réponse unique : choisis d\'abord un autre regroupement, ou aucun</string>
+    <string name="group_by_add">Ajouter à ce groupe</string>
     <string name="custom_fields_list">Champs</string>
     <string name="custom_fields_add">Ajouter un champ</string>
     <string name="custom_fields_display_name">Nom du champ</string>

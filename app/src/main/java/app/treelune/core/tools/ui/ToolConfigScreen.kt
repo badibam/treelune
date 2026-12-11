@@ -187,7 +187,9 @@ fun ToolConfigScreen(
     // Its icon, colour and texture, as every look's (Looks), shown on its type's icon for none
     val editors = app.treelune.core.look.ui.lookEditors(app.treelune.core.tools.ToolConfigSettings.look(toolType), config, s,
         app.treelune.core.gestures.PieceGestures.ofTool(tooltype, config, context)) { config = it } + mapOf(
-        "group" to groupEditor(groups, s.shared("label_group"))
+        "group" to groupEditor(groups, s.shared("label_group")),
+        // Among the fields of this draft, for a tool type that groups its entries
+        app.treelune.core.tools.EntryGrouping.KEY to app.treelune.core.tools.EntryGrouping.editor(config, s::shared)
     ) + ownSortEditors(nodes, toolType, config, s)
 
     val scroll = rememberScrollState()

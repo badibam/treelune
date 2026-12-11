@@ -49,8 +49,11 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
- * The screen of a list: the items left, reordered by their handle; the checked ones below, greyed, in the order they were checked, and
- * a button to uncheck them all; last, the form adding an item. A list set to remove what is
+ * The screen of a list: the items left, reordered by their handle, grouped by a field when the
+ * config says so (EntryGrouping), each moved within its section; the checked ones below, one
+ * section after every group, greyed, in the order they were checked, and a button to uncheck them
+ * all. Each « + » adds an item where it lands, through a window: first at the top, last at the
+ * bottom, at the head of a section on its header, its field filled. A list set to remove what is
  * checked deletes an item checked.
  *
  * Touching an item's name opens it, for its name and the list's own fields. In a list with due
@@ -76,11 +79,11 @@ fun ListScreen(
     var itemsVersion by remember { mutableIntStateOf(0) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    // What the user produced: the new item's name and fields, the item open
-    var typed by rememberSaveable { mutableStateOf("") }
-    var typedExtra by rememberSaveable(stateSaver = app.treelune.core.ui.FieldValuesSaver) { mutableStateOf<Map<String, Any?>>(emptyMap()) }
-    var typedDue by rememberSaveable { mutableStateOf<Long?>(null) }
+    // What the user opened: the item open, the place and group of the item being added
     var openItemId by rememberSaveable { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var addingPosition by rememberSaveable { mutableStateOf<Int?>(null) }
+    var addingGroup by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(toolInstanceId, configVersion) {
         val result = coordinator.processUserAction("tools.get", mapOf("tool_instance_id" to toolInstanceId))
@@ -139,6 +142,12 @@ fun ListScreen(
     val fields: List<FieldDefinition> = loadedConfig.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()
     val shown = ListItems.shown(loadedItems)
     val (checked, left) = shown.partition { it.isChecked }
+    val groupField = app.treelune.core.tools.EntryGrouping.field(loadedConfig)
+    fun add(position: Int?, group: String? = null) {
+        addingPosition = position
+        addingGroup = group
+        adding = true
+    }
 
     Column(
         modifier = Modifier
@@ -159,25 +168,39 @@ fun ListScreen(
         )
 
 
+        // Adding an item first
+        UI.ActionButton(action = ButtonAction.ADD, display = ButtonDisplay.ICON, onClick = { add(0) })
+
         if (shown.isEmpty()) UI.Text(s.tool("list_empty"), TextType.CAPTION)
 
-        // The items left, in the manual order: the position written is the one the service
-        // needs to put the item where it was dropped among them
-        UI.ReorderableColumn(
-            items = left,
-            key = { it.id },
-            spacing = UI.Space.XS,
-            onMove = { from, to ->
-                write({ ListItems.move(coordinator, left[from], ListItems.positionForMove(left, from, to)) })
+        // The items left, in the manual order, a section per group when grouped, its header adding
+        // an item at its head with its field filled: the position written is the one the service
+        // needs to put the item where it was dropped among those of its section
+        val sections = groupField?.let { field -> app.treelune.core.tools.EntryGrouping.sections(field, left, { it.extra[field.name] }, s::shared) }
+            ?: listOf(app.treelune.core.tools.EntryGrouping.Section(null, "", left))
+        sections.forEach { section ->
+            val inSection = section.items
+            if (groupField != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.weight(1f)) { UI.Text(section.title, TextType.SUBTITLE) }
+                UI.ActionButton(action = ButtonAction.ADD, display = ButtonDisplay.ICON, size = Size.S,
+                    onClick = { add(inSection.first().position, section.option) })
             }
-        ) { _, item ->
-            ItemRow(item, loadedConfig, now, onCheck = { write({ ListItems.setChecked(coordinator, item.id, it, removeWhenChecked) }) }, onOpen = { openItemId = item.id }) {
-                DragHandle()
+            UI.ReorderableColumn(
+                items = inSection,
+                key = { it.id },
+                spacing = UI.Space.XS,
+                onMove = { from, to ->
+                    write({ ListItems.move(coordinator, inSection[from], ListItems.positionForMove(inSection, from, to)) })
+                }
+            ) { _, item ->
+                ItemRow(item, loadedConfig, now, onCheck = { write({ ListItems.setChecked(coordinator, item.id, it, removeWhenChecked) }) }, onOpen = { openItemId = item.id }) {
+                    DragHandle()
+                }
             }
         }
 
-        // The checked items, greyed, in the order they were checked, parted from the others;
-        // not reordered
+        // The checked items, one section after every group, greyed, in the order they were
+        // checked, parted from the others; not reordered
         if (checked.isNotEmpty()) {
             if (left.isNotEmpty()) UI.Divider()
             Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
@@ -195,42 +218,21 @@ fun ListScreen(
             }
         }
 
-        // Adding an item, last, parted from the list by a line: its name and the list's fields,
-        // which start at their default values and go back to them once it is added
-        UI.Divider()
-        // The title, with the button adding the item on its line
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.weight(1f)) { UI.Text(s.tool("add_item_title"), TextType.SUBTITLE) }
-            UI.ActionButton(
-                action = ButtonAction.ADD,
-                display = ButtonDisplay.ICON,
-                size = Size.S,
-                enabled = typed.isNotBlank(),
-                onClick = {
-                    write({ ListItems.add(coordinator, toolInstanceId, typed, typedExtra, typedDue.takeIf { dueDates }) }) {
-                        typed = ""
-                        typedExtra = fields.defaultValues()
-                        typedDue = null
-                    }
-                }
-            )
-        }
-        UI.FormField(
-            label = s.tool("field_content"),
-            value = typed,
-            onChange = { typed = it },
-            fieldType = nameInput,
-            required = false
-        )
-        if (dueDates) DueAtInput(typedDue) { typedDue = it }
-        // A line between the content and the list's fields, as between two of those fields
-        if (fields.isNotEmpty()) UI.Divider()
-        app.treelune.core.fields.CustomFieldsInput(
-            customFieldsMetadata = fields,
-            values = typedExtra,
-            onValuesChange = { typedExtra = it },
-            context = context,
-            newEntry = true
+        // Adding an item last, where it lands
+        if (shown.isNotEmpty()) UI.ActionButton(action = ButtonAction.ADD, display = ButtonDisplay.ICON, onClick = { add(null) })
+    }
+
+    // The item being added, in a window that adds it and closes
+    if (adding) {
+        ListAddDialog(
+            fields = fields,
+            nameInput = nameInput,
+            dueDates = dueDates,
+            initialExtra = groupField?.let { field -> addingGroup?.let { mapOf(field.name to it) } } ?: emptyMap(),
+            onAdd = { name, extra, dueAt ->
+                write({ ListItems.add(coordinator, toolInstanceId, name, extra, dueAt.takeIf { dueDates }, addingPosition) }) { adding = false }
+            },
+            onCancel = { adding = false }
         )
     }
 

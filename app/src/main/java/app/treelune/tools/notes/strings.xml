@@ -7,8 +7,8 @@
     <!-- What the tool is for, what it already does and what it is not for: the AI's prompt, always in English, and the Guide -->
     <string name="usage">For keeping texts that are read again and reworked, each under its title: ideas, procedures, memos.\n## What it does\n- Notes are arranged by hand, in any order\n## Not made for\n- What is dated (Journal)\n- What is checked off (List)\n- Records that all have the same fields (Records)</string>
     <!-- The Guide's chapter, beside the usage: every setting of the config, every button of the screen (Markup) -->
-    <string name="guide_config">## The titles\n- Titles: each note may have a title above its text</string>
-    <string name="guide_screen">## The notes\n- {plus} Creates a note\nTouch a note to change it. To move it, drag it by the band at the top of the note.\n\n## Long press on a note\n- {plus} Adds a note above it\n- {copy} Copies its title and text\n- {trash} Deletes it</string>
+    <string name="guide_config">## The titles\n- Titles: each note may have a title above its text\n\n## The groups\n- Group by: a field of the tool with a single choice; a section per option, in the order of the options, those without a value last. Offered once the tool has such a field</string>
+    <string name="guide_screen">## The notes\n- {plus} Creates a note, at the top first, at the bottom last, on a group\'s title at its head, its field filled\nTouch a note to change it. To move it, drag it by the band at the top of the note, within its group; it changes group when its field changes.\n\n## Long press on a note\n- {plus} Adds a note above it\n- {copy} Copies its title and text\n- {trash} Deletes it</string>
     <!-- What the tool is for, said to the user: the README and the Guide -->
     <string name="tagline">Notes, each with its title, kept where they belong</string>
 

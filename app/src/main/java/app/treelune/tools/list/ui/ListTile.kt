@@ -150,8 +150,12 @@ fun rememberListTile(tool: ToolInstance): ToolTile {
                 val read = items ?: return
                 val loaded = read.entries
                 val now = System.currentTimeMillis()
-                // The late ones first, each part keeping the list's order: a stable sort
-                val left = ListItems.shown(loaded).filterNot { it.isChecked }.sortedBy { if (DueNotice.isLate(it, now)) 0 else 1 }
+                // In the order of the page, section after section without headers when grouped
+                // (EntryGrouping); the late ones first, each part keeping that order: a stable sort
+                val config = org.json.JSONObject(tool.config_json)
+                val left = app.treelune.core.tools.EntryGrouping.ordered(config, ListItems.shown(loaded).filterNot { it.isChecked },
+                    { item -> app.treelune.core.tools.EntryGrouping.field(config)?.let { item.extra[it.name] } }, s::shared)
+                    .sortedBy { if (DueNotice.isLate(it, now)) 0 else 1 }
                 TileGrid(room, left) { item ->
                     app.treelune.core.ui.components.TileItem(
                         item.name,

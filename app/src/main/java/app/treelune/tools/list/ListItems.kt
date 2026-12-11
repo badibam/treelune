@@ -81,14 +81,15 @@ object ListItems {
     }
 
     /**
-     * Adds an item named [name], with its due date when given; without a position, the service
-     * puts it last.
+     * Adds an item named [name], with its due date when given, at [position]; without a position,
+     * the service puts it last.
      */
-    suspend fun add(coordinator: Coordinator, toolInstanceId: String, name: String, extra: Map<String, Any?>, dueAt: Long? = null) =
+    suspend fun add(coordinator: Coordinator, toolInstanceId: String, name: String, extra: Map<String, Any?>, dueAt: Long? = null, position: Int? = null) =
         coordinator.processUserAction("tool_data.create", buildMap {
             put("tool_instance_id", toolInstanceId)
             put("tooltype", "list")
             put("name", name.trim())
+            if (position != null) put("state", JSONObject().put(ManualOrder.POSITION, position))
             if (dueAt != null) put("data", JSONObject().put(ListToolType.DUE_AT, dueAt))
             if (extra.isNotEmpty()) put("extra", JSONObject(extra))
         })

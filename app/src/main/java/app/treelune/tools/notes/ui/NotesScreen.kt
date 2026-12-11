@@ -72,6 +72,8 @@ fun NotesScreen(
     var dialogNoteId by rememberSaveable { mutableStateOf<String?>(null) }
     val dialogNote = dialogNoteId?.let { id -> notes.find { it.id == id } }
     var dialogPosition by rememberSaveable { mutableStateOf<Int?>(null) }
+    // The group a new note is added to, its field filled with it (EntryGrouping); null for none
+    var dialogGroup by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Load tool instance data
     LaunchedEffect(toolInstanceId) {
@@ -158,6 +160,8 @@ fun NotesScreen(
         JsonUtils.toJSONObject(toolInstance?.get("config") as? Map<String, Any?> ?: emptyMap())
     }
     val titles = remember(config) { toolInstance != null && app.treelune.tools.notes.NotesToolType.hasTitles(config, context) }
+    // The field its notes are grouped by, none by default
+    val groupField = remember(config) { app.treelune.core.tools.EntryGrouping.field(config) }
 
     // Helper functions for dialog management
     fun openEditDialog(note: NoteEntry) {
@@ -167,10 +171,11 @@ fun NotesScreen(
         showNoteDialog = true
     }
 
-    fun openCreateDialog(position: Int) {
+    fun openCreateDialog(position: Int, group: String? = null) {
         contextMenuNoteId = null // Close any open menu
         dialogNoteId = null // null = creation mode
         dialogPosition = position
+        dialogGroup = group
         showNoteDialog = true
     }
 
@@ -235,52 +240,65 @@ fun NotesScreen(
 
                 Spacer(modifier = Modifier.height(UI.Space.L))
 
-                // The notes, then the button adding one last, where the new note lands; alone
-                // while there is none. In the page, not floating: the chat's button floats at the
-                // bottom right (ChatButton)
-                if (notes.isEmpty()) {
-                    UI.ActionButton(action = ButtonAction.ADD, display = ButtonDisplay.ICON, onClick = { openCreateDialog(0) })
-                } else {
+                // The button adding a note first, the notes, then the one adding a note last:
+                // each « + » where the note it adds lands; one alone while there is none. In the
+                // page, not floating: the chat's button floats at the bottom right (ChatButton)
+                UI.ActionButton(action = ButtonAction.ADD, display = ButtonDisplay.ICON, onClick = { openCreateDialog(0) })
+                if (notes.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(UI.Space.L))
+                    // Grouped, a section per option, its header adding a note at its head with
+                    // its field filled; otherwise one section without a header
+                    val sections = groupField?.let { field ->
+                        app.treelune.core.tools.EntryGrouping.sections(field, notes, { it.extra[field.name] }, s::shared)
+                    } ?: listOf(app.treelune.core.tools.EntryGrouping.Section(null, "", notes))
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(UI.Space.L)
                     ) {
-                        // All existing notes. The service keeps the order: a note written at the
-                        // position of another goes before it, so a note moved up takes the position
-                        // of the one it lands on, and a note moved down the position after it. The
-                        // data change notification reloads the list.
-                        UI.ReorderableColumn(
-                            items = notes,
-                            key = { it.id },
-                            spacing = UI.Space.L,
-                            onMove = { from, to ->
-                                val note = notes[from]
-                                val position = if (to < from) notes[to].position else notes[to].position + 1
-                                coroutineScope.launch { moveNote(coordinator, note, position) }
+                        sections.forEach { section ->
+                            val inSection = section.items
+                            if (groupField != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(modifier = Modifier.weight(1f)) { UI.Text(section.title, TextType.SUBTITLE) }
+                                UI.ActionButton(action = ButtonAction.ADD, display = ButtonDisplay.ICON, size = Size.S,
+                                    onClick = { openCreateDialog(inSection.first().position, section.option) })
                             }
-                        ) { _, note ->
-                            NoteCard(
-                                note = note,
-                                toolInstanceId = toolInstanceId,
-                                config = config,
-                                titles = titles,
-                                showContextMenu = contextMenuNoteId == note.id,
-                                contextMenuNoteId = contextMenuNoteId,
-                                onNoteClick = { openEditDialog(note) },
-                                onContextMenuChanged = { showMenu ->
-                                    contextMenuNoteId = if (showMenu) note.id else null
-                                },
-                                dragHandle = { DragBar(null) },
-                                onAddAbove = {
-                                    openCreateDialog(note.position)
-                                },
-                                onDelete = {
-                                    coroutineScope.launch {
-                                        deleteNote(coordinator, note.id) { refreshTrigger++ }
-                                    }
+                            // The service keeps the order: a note written at the position of
+                            // another goes before it, so a note moved up takes the position of the
+                            // one it lands on, and a note moved down the position after it; moved
+                            // within its section alone. The data change notification reloads the list.
+                            UI.ReorderableColumn(
+                                items = inSection,
+                                key = { it.id },
+                                spacing = UI.Space.L,
+                                onMove = { from, to ->
+                                    val note = inSection[from]
+                                    val position = if (to < from) inSection[to].position else inSection[to].position + 1
+                                    coroutineScope.launch { moveNote(coordinator, note, position) }
                                 }
-                            )
+                            ) { _, note ->
+                                NoteCard(
+                                    note = note,
+                                    toolInstanceId = toolInstanceId,
+                                    config = config,
+                                    titles = titles,
+                                    showContextMenu = contextMenuNoteId == note.id,
+                                    contextMenuNoteId = contextMenuNoteId,
+                                    onNoteClick = { openEditDialog(note) },
+                                    onContextMenuChanged = { showMenu ->
+                                        contextMenuNoteId = if (showMenu) note.id else null
+                                    },
+                                    dragHandle = { DragBar(null) },
+                                    // In its group, as the note it goes above
+                                    onAddAbove = {
+                                        openCreateDialog(note.position, groupField?.let { note.extra[it.name]?.toString() })
+                                    },
+                                    onDelete = {
+                                        coroutineScope.launch {
+                                            deleteNote(coordinator, note.id) { refreshTrigger++ }
+                                        }
+                                    }
+                                )
+                            }
                         }
 
                         UI.ActionButton(
@@ -303,7 +321,7 @@ fun NotesScreen(
             initialTitle = dialogNote?.title ?: "",
             initialContent = dialogNote?.content ?: "",
             initialNoteId = dialogNote?.id,
-            initialCustomFields = dialogNote?.extra ?: emptyMap(),
+            initialCustomFields = dialogNote?.extra ?: groupField?.let { field -> dialogGroup?.let { mapOf(field.name to it) } } ?: emptyMap(),
             onConfirm = { title, content, position, customFields ->
                 val result = if (dialogNote == null) {
                     // Create new note
@@ -325,6 +343,7 @@ fun NotesScreen(
                 showNoteDialog = false
                 dialogNoteId = null
                 dialogPosition = null
+                dialogGroup = null
             }
         )
     }

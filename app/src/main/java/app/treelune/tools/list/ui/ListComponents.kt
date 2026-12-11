@@ -96,6 +96,7 @@ internal fun ListItemDialog(
  * fields at their default values. What is typed survives a rotation.
  *
  * @param nameInput The input of the name, at the length the config gives it (NameLength)
+ * @param initialExtra The list's fields already filled: the group it is added to (EntryGrouping)
  * @param onAdd The name, the values of the list's fields, emptied ones null (not given, which the service takes out), and the due date, null for none
  */
 @Composable
@@ -103,6 +104,7 @@ internal fun ListAddDialog(
     fields: List<FieldDefinition>,
     nameInput: FieldType,
     dueDates: Boolean,
+    initialExtra: Map<String, Any?> = emptyMap(),
     onAdd: (name: String, extra: Map<String, Any?>, dueAt: Long?) -> Unit,
     onCancel: () -> Unit
 ) {
@@ -110,7 +112,7 @@ internal fun ListAddDialog(
     val s = remember { Strings.`for`(tool = "list", context = context) }
 
     var name by rememberSaveable { mutableStateOf("") }
-    var extra by rememberSaveable(stateSaver = FieldValuesSaver) { mutableStateOf(fields.defaultValues()) }
+    var extra by rememberSaveable(stateSaver = FieldValuesSaver) { mutableStateOf(fields.filter { it.name !in initialExtra }.defaultValues() + initialExtra) }
     var dueAt by rememberSaveable { mutableStateOf<Long?>(null) }
 
     UI.Dialog(

@@ -87,8 +87,13 @@ object ListToolType : ToolTypeContract {
         val notify = app.treelune.core.fields.settings.SettingNode.Field(
             FieldDefinition(NOTIFY, s.tool("field_notify"), s.tool("schema_notify"), FieldType.BOOLEAN, false, null), required = true, default = true)
         return listOf(app.treelune.core.fields.NameLength.node(s.tool("field_name_length"), s.tool("schema_config_name_length"), context),
+            app.treelune.core.tools.EntryGrouping.node(Strings.`for`(context = context)::shared),
             switch(REMOVE_WHEN_CHECKED), switch(DUE_DATES), notify, app.treelune.core.events.EventPoints.node(Strings.`for`(context = context)::shared))
     }
+
+    /** The field its items are grouped by kept a choice of a single answer (EntryGrouping). */
+    override suspend fun refuseConfig(config: JSONObject, toolId: String?, context: Context): String? =
+        app.treelune.core.tools.EntryGrouping.refusal(config, Strings.`for`(context = context)::shared)
 
     /** Set to remove what is checked, a list removes the items checked before it was. */
     override fun entriesRemovedByConfig(previous: JSONObject, config: JSONObject, entries: List<ToolDataEntity>, context: Context): List<app.treelune.core.tools.RemovedByConfig> =
