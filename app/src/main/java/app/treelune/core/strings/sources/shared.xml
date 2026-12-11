@@ -2259,10 +2259,10 @@
     <string name="day_of_week_7">Sunday</string>
     <string name="field_part_weekday_of">%1$s › day of the week</string>
     <string name="field_part_time_of">%1$s › time of day</string>
-    <string name="field_part_error">« %1$s » has no part « %2$s »: its parts are %3$s.</string>
-    <string name="field_part_error_day">« %1$s »: « %2$s » is no day of the week; the days are %3$s.</string>
-    <string name="condition_error_part_row">%1$s: « %2$s » is compared whole on a row; a weekday or a time of day is read where entries are filtered.</string>
-    <string name="condition_error_self_in_date">%1$s: « %2$s » cannot be a relative date\'s `%3$s`: `from` takes a date or a date and time, `offset` a number.</string>
+    <string name="field_part_error">“%1$s” has no part “%2$s”: its parts are %3$s.</string>
+    <string name="field_part_error_day">“%1$s”: “%2$s” is no day of the week; the days are %3$s.</string>
+    <string name="condition_error_part_row">%1$s: “%2$s” is compared whole on a row; a weekday or a time of day is read where entries are filtered.</string>
+    <string name="condition_error_self_in_date">%1$s: “%2$s” cannot be a relative date\'s `%3$s`: `from` takes a date or a date and time, `offset` a number.</string>
     <string name="filter_part">Read</string>
     <string name="filter_part_whole">The whole date</string>
     <string name="filter_part_weekday">Its day of the week</string>
