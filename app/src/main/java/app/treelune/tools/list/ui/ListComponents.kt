@@ -33,12 +33,14 @@ import app.treelune.tools.list.ListToolType
  * What is typed survives a rotation, kept by the item's id; the dialog is only shown with the
  * item loaded, so it never saves over it from empty values.
  *
+ * @param nameInput The input of the name, at the length the config gives it (NameLength)
  * @param onSave The name, the values of the list's fields, emptied ones absent, and the due date, null for none
  */
 @Composable
 internal fun ListItemDialog(
     item: ListItem,
     fields: List<FieldDefinition>,
+    nameInput: FieldType,
     dueDates: Boolean,
     onSave: (name: String, extra: Map<String, Any?>, dueAt: Long?) -> Unit,
     onDelete: () -> Unit,
@@ -66,7 +68,7 @@ internal fun ListItemDialog(
                 label = s.tool("field_content"),
                 value = name,
                 onChange = { name = it },
-                fieldType = FieldType.TEXT,
+                fieldType = nameInput,
                 required = true
             )
             if (dueDates) DueAtInput(dueAt) { dueAt = it }
@@ -93,11 +95,13 @@ internal fun ListItemDialog(
  * A new item: its name, required, its due date in a list that has them, and the list's own
  * fields at their default values. What is typed survives a rotation.
  *
+ * @param nameInput The input of the name, at the length the config gives it (NameLength)
  * @param onAdd The name, the values of the list's fields, emptied ones null (not given, which the service takes out), and the due date, null for none
  */
 @Composable
 internal fun ListAddDialog(
     fields: List<FieldDefinition>,
+    nameInput: FieldType,
     dueDates: Boolean,
     onAdd: (name: String, extra: Map<String, Any?>, dueAt: Long?) -> Unit,
     onCancel: () -> Unit
@@ -124,7 +128,7 @@ internal fun ListAddDialog(
                 label = s.tool("field_content"),
                 value = name,
                 onChange = { name = it },
-                fieldType = FieldType.TEXT,
+                fieldType = nameInput,
                 required = true
             )
             if (dueDates) DueAtInput(dueAt) { dueAt = it }

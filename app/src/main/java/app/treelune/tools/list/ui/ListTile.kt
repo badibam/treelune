@@ -58,6 +58,7 @@ fun rememberListTile(tool: ToolInstance): ToolTile {
         ToolConfigSettings.read(ListToolType, JSONObject(tool.config_json), context).boolean(ListToolType.REMOVE_WHEN_CHECKED)
     }
     val dueDates = remember(tool.config_json) { ListToolType.hasDueDates(JSONObject(tool.config_json)) }
+    val nameInput = remember(tool.config_json) { app.treelune.core.fields.NameLength.read(ListToolType, JSONObject(tool.config_json), context).input }
 
     val fields = remember(tool.config_json) { JSONObject(tool.config_json).optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList() }
 
@@ -87,6 +88,7 @@ fun rememberListTile(tool: ToolInstance): ToolTile {
     if (adding) {
         ListAddDialog(
             fields = fields,
+            nameInput = nameInput,
             dueDates = dueDates,
             onAdd = { name, extra, dueAt ->
                 scope.launch {

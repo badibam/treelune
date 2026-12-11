@@ -132,6 +132,8 @@ fun ListScreen(
     val settings = ToolConfigSettings.read(ListToolType, loadedConfig, context)
     val removeWhenChecked = settings.boolean(ListToolType.REMOVE_WHEN_CHECKED)
     val dueDates = settings.boolean(ListToolType.DUE_DATES)
+    // An item's name takes the length the config gives it
+    val nameInput = app.treelune.core.fields.NameLength.read(ListToolType, loadedConfig, context).input
     // Late is read against the moment drawn: a due date coming is redrawn by the scheduler's mark
     val now = System.currentTimeMillis()
     val fields: List<FieldDefinition> = loadedConfig.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()
@@ -217,7 +219,7 @@ fun ListScreen(
             label = s.tool("field_content"),
             value = typed,
             onChange = { typed = it },
-            fieldType = FieldType.TEXT,
+            fieldType = nameInput,
             required = false
         )
         if (dueDates) DueAtInput(typedDue) { typedDue = it }
@@ -239,6 +241,7 @@ fun ListScreen(
         ListItemDialog(
             item = openItem,
             fields = fields,
+            nameInput = nameInput,
             dueDates = dueDates,
             onSave = { name, extra, dueAt -> write({ ListItems.update(coordinator, openItem, name, extra, dueDates, dueAt) }) { openItemId = null } },
             onDelete = { write({ ListItems.delete(coordinator, openItem) }) { openItemId = null } },

@@ -86,7 +86,8 @@ object ListToolType : ToolTypeContract {
         // A due date passed notifies, emits an event, or both
         val notify = app.treelune.core.fields.settings.SettingNode.Field(
             FieldDefinition(NOTIFY, s.tool("field_notify"), s.tool("schema_notify"), FieldType.BOOLEAN, false, null), required = true, default = true)
-        return listOf(switch(REMOVE_WHEN_CHECKED), switch(DUE_DATES), notify, app.treelune.core.events.EventPoints.node(Strings.`for`(context = context)::shared))
+        return listOf(app.treelune.core.fields.NameLength.node(s.tool("field_name_length"), s.tool("schema_config_name_length"), context),
+            switch(REMOVE_WHEN_CHECKED), switch(DUE_DATES), notify, app.treelune.core.events.EventPoints.node(Strings.`for`(context = context)::shared))
     }
 
     /** Set to remove what is checked, a list removes the items checked before it was. */
@@ -107,6 +108,7 @@ object ListToolType : ToolTypeContract {
         val s = Strings.`for`(tool = "list", context = context)
         return EntryFields(
             name = CoreFieldUsage.REQUIRED,
+            nameLength = app.treelune.core.fields.NameLength.read(this, config, context),
             timestamp = CoreFieldUsage.OPTIONAL,
             data = if (hasDueDates(config)) listOf(app.treelune.core.fields.FixedField(dueAtField(context))) else emptyList(),
             state = listOf(

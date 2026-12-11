@@ -29,18 +29,8 @@ object StructuredToolType : ToolTypeContract {
     /** How many of the user's fields the table shows as columns, after the name. */
     const val TABLE_COLUMNS = "table_columns"
 
-    /** How long a sheet's name may be: one of [NAME_LENGTHS], a few words by default. */
-    const val NAME_LENGTH = "name_length"
-
     /** The order its table opens in (the Sort brick): its keys, the name A to Z without them. */
     const val DEFAULT_SORT = "default_sort"
-
-    /** The lengths a name may take: a text field's, but those a name found by can hold. */
-    private val NAME_LENGTHS = listOf(app.treelune.core.fields.TextLength.SHORT, app.treelune.core.fields.TextLength.MEDIUM, app.treelune.core.fields.TextLength.LONG)
-
-    /** The length of a sheet's name in [config], its default when the config says none. */
-    fun nameLength(config: JSONObject, context: Context): app.treelune.core.fields.TextLength =
-        app.treelune.core.fields.TextLength.valueOf(app.treelune.core.tools.ToolConfigSettings.read(this, config, context).string(NAME_LENGTH)!!)
 
     override fun getDisplayName(context: Context): String =
         Strings.`for`(tool = "structured", context = context).tool("display_name")
@@ -64,14 +54,8 @@ object StructuredToolType : ToolTypeContract {
                 FieldType.NUMERIC, false, mapOf("min" to 0, "decimals" to 0)),
             required = true,
             default = 2
-        ), app.treelune.core.fields.settings.SettingNode.Field(
-            FieldDefinition(NAME_LENGTH, s.tool("field_name_length"), s.tool("schema_config_name_length"),
-                FieldType.CHOICE, false, mapOf("options" to app.treelune.core.fields.ChoiceSettings.storedOptions(
-                    NAME_LENGTHS.map { it.name },
-                    NAME_LENGTHS.associate { it.name to s.shared("text_length_${it.name.lowercase()}_display_name") }))),
-            required = true,
-            default = app.treelune.core.fields.TextLength.SHORT.name
-        ), app.treelune.core.fields.settings.SettingNode.Sort(DEFAULT_SORT, s.tool("field_default_sort"), s.tool("schema_config_default_sort")))
+        ), app.treelune.core.fields.NameLength.node(s.tool("field_name_length"), s.tool("schema_config_name_length"), context),
+        app.treelune.core.fields.settings.SettingNode.Sort(DEFAULT_SORT, s.tool("field_default_sort"), s.tool("schema_config_default_sort")))
     }
 
     /** Its table's order when it opens: the config's default sort, the name A to Z without one. */
@@ -93,7 +77,7 @@ object StructuredToolType : ToolTypeContract {
     override fun getEntryFields(config: JSONObject, context: Context): EntryFields = EntryFields(
         name = CoreFieldUsage.REQUIRED,
         nameUnique = true,
-        nameLength = nameLength(config, context),
+        nameLength = app.treelune.core.fields.NameLength.read(this, config, context),
         timestamp = CoreFieldUsage.ABSENT
     )
 

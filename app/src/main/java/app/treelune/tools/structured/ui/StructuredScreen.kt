@@ -284,7 +284,7 @@ fun StructuredScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfi
         } else if (editing) { item { Column(verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
             // The name takes the length the config gives it
             UI.FormField(label = s.shared("label_name"), value = draftName, onChange = { draftName = it },
-                fieldType = StructuredToolType.nameLength(loadedConfig, context).input, required = true)
+                fieldType = app.treelune.core.fields.NameLength.read(StructuredToolType, loadedConfig, context).input, required = true)
             CustomFieldsInput(customFieldsMetadata = fields, values = draftExtra, onValuesChange = { draftExtra = it }, context = context, newEntry = openId == "")
             app.treelune.core.ui.components.ButtonRow {
                 UI.Button(type = ButtonType.PRIMARY, state = if (draftName.isNotBlank()) app.treelune.core.ui.ComponentState.NORMAL else app.treelune.core.ui.ComponentState.DISABLED, onClick = {
