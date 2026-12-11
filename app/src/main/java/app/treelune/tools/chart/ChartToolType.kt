@@ -42,7 +42,7 @@ object ChartToolType : ToolTypeContract {
     override fun getGuideScreen(context: Context): String = Strings.`for`(tool = "chart", context = context).tool("guide_screen")
     override fun getUsage(context: Context): String = s(context).tool("usage")
     override fun getAIDetail(context: Context): String = s(context).tool("ai_detail")
-    override fun getFamily() = app.treelune.core.tools.ToolFamily.USE
+    override fun getFamily() = app.treelune.core.tools.ToolFamily.VISUALIZE
 
     override fun getDefaultTileSize(): app.treelune.core.look.TileSize = app.treelune.core.look.TileSize.of(4, 1)
 

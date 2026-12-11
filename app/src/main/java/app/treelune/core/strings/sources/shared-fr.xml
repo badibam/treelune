@@ -662,7 +662,8 @@
     <string name="add_title">Ajouter dans « %1$s »</string>
     <string name="add_family_note">Noter</string>
     <string name="add_family_plan">Planifier</string>
-    <string name="add_family_use">Tirer parti</string>
+    <string name="add_family_practice">Pratiquer</string>
+    <string name="add_family_visualize">Visualiser</string>
     <string name="add_section_link">Relier et automatiser</string>
     <string name="add_section_copy">Copier</string>
     <string name="add_copy_tool">Un outil</string>

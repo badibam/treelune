@@ -662,7 +662,8 @@
     <string name="add_title">Add to “%1$s”</string>
     <string name="add_family_note">Note</string>
     <string name="add_family_plan">Plan</string>
-    <string name="add_family_use">Draw on</string>
+    <string name="add_family_practice">Practice</string>
+    <string name="add_family_visualize">Visualize</string>
     <string name="add_section_link">Link and automate</string>
     <string name="add_section_copy">Copy</string>
     <string name="add_copy_tool">A tool</string>

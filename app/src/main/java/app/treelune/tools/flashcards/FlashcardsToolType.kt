@@ -55,7 +55,7 @@ object FlashcardsToolType : ToolTypeContract {
     override fun getGuideScreen(context: Context): String = s(context).tool("guide_screen")
     override fun getUsage(context: Context): String = s(context).tool("usage")
     override fun getAIDetail(context: Context): String = s(context).tool("ai_detail")
-    override fun getFamily() = app.treelune.core.tools.ToolFamily.USE
+    override fun getFamily() = app.treelune.core.tools.ToolFamily.PRACTICE
 
     override fun getDefaultTileSize(): app.treelune.core.look.TileSize = app.treelune.core.look.TileSize.of(4, 1)
     override fun getItemSpec(): app.treelune.core.look.ItemSpec? = app.treelune.core.look.ItemSpec.ONE_LINE

@@ -59,7 +59,7 @@ object ListToolType : ToolTypeContract {
     override fun getUsage(context: Context): String =
         Strings.`for`(tool = "list", context = context).tool("usage")
 
-    override fun getFamily() = app.treelune.core.tools.ToolFamily.NOTE
+    override fun getFamily() = app.treelune.core.tools.ToolFamily.PLAN
 
     override fun getDefaultTileSize(): app.treelune.core.look.TileSize = app.treelune.core.look.TileSize.of(4, 2)
     override fun getItemSpec(): app.treelune.core.look.ItemSpec? = app.treelune.core.look.ItemSpec(listOf(app.treelune.core.look.ItemWidth.HALVES, app.treelune.core.look.ItemWidth.FULL), app.treelune.core.look.ItemWidth.HALVES, 1..app.treelune.core.look.ItemLayout.MAX_LINES, 2)
