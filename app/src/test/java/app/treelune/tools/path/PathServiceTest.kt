@@ -202,6 +202,45 @@ class PathServiceTest {
     }
 
     @Test
+    fun `a plan or a change that would loop through links a rule reads is refused before it writes anything`() = runBlocking {
+        val zone = ok("zones.create", mapOf("name" to "Italian"))["zone_id"] as String
+        val after = """{"reading": {"selection": {"target": {"kind": "TOOL_INSTANCE", "id": "self"}, "view": "stages", "filters": [
+            {"left": {"field": "id"}, "op": "in", "right": {"self": "links", "type": "after"}},
+            {"left": {"field": "data.state"}, "op": "in", "right": {"constant": ["done"]}}]}, "reduction": "COUNT"}}"""
+        val config = json("""{"name": "Italian", "root_kind": "tree", "link_types": [{"key": "after", "name": "After"}], "kinds": [
+            {"name": "Tree", "key": "tree", "contains": ["place", "skill"], "states": [{"key": "open", "name": "Open"}], "default_state": "open"},
+            {"name": "Place", "key": "place", "contains": ["skill"], "states": [{"key": "open", "name": "Open"}], "default_state": "open"},
+            {"name": "Skill", "key": "skill", "states": [{"key": "done", "name": "Done", "manual": true},
+                {"key": "ready", "name": "Ready", "when": {"left": $after, "op": ">", "right": {"constant": 0}}}, {"key": "todo", "name": "To do"}], "default_state": "todo"}]}""")
+        val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to config))["tool_instance_id"] as String
+        begin(mapOf("tool_instance_id" to path, "name" to "Spring"))
+        suspend fun count() = PathRead.of(context, path)!!.stages.size
+        val before = count()
+
+        // Skills held in their place and linked from it: the place waits for them, they for it
+        val refused = coordinator.processUserAction("path.write_plan", mapOf("tool_instance_id" to path, "stages" to listOf(
+            mapOf("key" to "p", "kind" to "place", "name" to "Verbs"),
+            mapOf("key" to "a", "under" to "p", "kind" to "skill", "name" to "Present", "links" to listOf(mapOf("from" to "p", "type" to "after"))),
+            mapOf("key" to "b", "under" to "p", "kind" to "skill", "name" to "Past", "links" to listOf(mapOf("from" to "a", "type" to "after")))
+        )))
+        assertFalse(refused.isSuccess)
+        assertEquals("nothing written", before, count())
+
+        // A change that would loop is refused just as whole: the links stay as they were
+        val ids = ok("path.write_plan", mapOf("tool_instance_id" to path, "stages" to listOf(
+            mapOf("key" to "a", "kind" to "skill", "name" to "Present"),
+            mapOf("key" to "b", "kind" to "skill", "name" to "Past", "links" to listOf(mapOf("from" to "a", "type" to "after")))
+        )))["ids"] as Map<*, *>
+        val a = ids["a"] as String
+        val b = ids["b"] as String
+        assertFalse(coordinator.processUserAction("path.update_stage", mapOf("tool_instance_id" to path, "stage" to a,
+            "links" to listOf(mapOf("from" to b, "type" to "after")))).isSuccess)
+        val read = PathRead.of(context, path)!!
+        assertTrue(read.stage(a)!!.links.isEmpty())
+        assertEquals(listOf(Link(a, "after")), read.stage(b)!!.links)
+    }
+
+    @Test
     fun `a run reaching its end with confirm awaits its validation, the tile marked, until validated`() = runBlocking {
         val zone = ok("zones.create", mapOf("name" to "Running"))["zone_id"] as String
         val config = json("""{"name": "Week", "root_kind": "week", "confirm": true, "notify_validation": true, "run_lasts": 1, "kinds": [

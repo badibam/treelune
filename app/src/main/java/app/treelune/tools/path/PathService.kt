@@ -140,26 +140,44 @@ class PathService(private val context: Context) : ExecutableService {
             if (path.grammar.linkTypes.none { it.key == type }) throw Refused(s.tool("path_error_link_type").format(type, path.grammar.linkTypes.joinToString(", ") { it.key }))
             if (from !in keys && path.stage(from) == null) throw Refused(s.tool("path_error_link_from").format(stage.name, from))
         }
-        // Written in the order of the tree, a stage's parent before it; links once every id is known
+        // The plan as it would stand, judged for loops before anything is written: the stages of
+        // the send under ids of their own, which no stage bears
+        val planIds = placed.withIndex().associate { (i, stage) -> stage to "$PLANNED_ID$i" }
+        refuseLoop(path, path.stages + placed.map { stage ->
+            Stage(
+                id = planIds.getValue(stage), run = parent.run, kind = stage.kind,
+                parent = stage.under?.let { planIds.getValue(keys.getValue(it)) } ?: parent.id,
+                position = positions.getValue(stage), name = stage.name,
+                links = stage.links.map { (from, type) -> Link(keys[from]?.let { planIds.getValue(it) } ?: from, type) }
+            )
+        }, readTypes)
+        // Written in the order of the tree, a stage's parent before it; links once every id is known.
+        // A write refused on the way (a field's value its type refuses) takes back the stages
+        // already written, a plan refused writing nothing
         val ids = mutableMapOf<Planned, String>()
-        for (stage in placed) {
-            val parentOfIt = stage.under?.let { ids.getValue(keys.getValue(it)) } ?: parent.id
-            val position = positions.getValue(stage)
-            val result = coordinator.processUserAction("tool_data.create", mapOf(
-                "tool_instance_id" to path.toolId,
-                "name" to stage.name,
-                "data" to stage.fields,
-                "state" to PathStages.state(stage.kind, parentOfIt, position, emptyList(), emptyList(), icon = stage.icon)
-            ))
-            if (!result.isSuccess) throw Refused(result.error ?: "")
-            ids[stage] = result.data?.get("id") as String
+        try {
+            for (stage in placed) {
+                val parentOfIt = stage.under?.let { ids.getValue(keys.getValue(it)) } ?: parent.id
+                val position = positions.getValue(stage)
+                val result = coordinator.processUserAction("tool_data.create", mapOf(
+                    "tool_instance_id" to path.toolId,
+                    "name" to stage.name,
+                    "data" to stage.fields,
+                    "state" to PathStages.state(stage.kind, parentOfIt, position, emptyList(), emptyList(), icon = stage.icon)
+                ))
+                if (!result.isSuccess) throw Refused(result.error ?: "")
+                ids[stage] = result.data?.get("id") as String
+            }
+        } catch (e: Refused) {
+            // Content first, its parent last: the reverse of the order written
+            for (id in placed.mapNotNull { ids[it] }.reversed()) coordinator.processUserAction("tool_data.delete", mapOf("id" to id))
+            throw e
         }
         val linked = placed.filter { it.links.isNotEmpty() }
         for (stage in linked) {
             val links = stage.links.map { (from, type) -> Link(keys[from]?.let { ids.getValue(it) } ?: from, type) }
             setState(ids.getValue(stage), mapOf(PathStages.LINKS to links.map { mapOf("from" to it.from, "type" to it.type) }))
         }
-        refuseLoop(path.toolId, readTypes)
         return OperationResult.success(mapOf(
             "ids" to placed.mapNotNull { stage -> stage.key?.let { it to ids.getValue(stage) } }.toMap(),
             "written" to placed.size
@@ -188,18 +206,29 @@ class PathService(private val context: Context) : ExecutableService {
         }
         if (state.isNotEmpty()) update["state"] = state
         // Those leaving it are kept where they arrive: written on the stages they reach, in the same step
+        val reached = mutableMapOf<String, List<Link>>()
         params.optJSONArray("links_to")?.let { array ->
             val leaving = objects(array).map { it.optString("to") to it.optString("type") }
             leaving.firstOrNull { (_, type) -> path.grammar.linkTypes.none { it.key == type } }?.let { throw Refused(s.tool("path_error_link_type").format(it.second, path.grammar.linkTypes.joinToString(", ") { t -> t.key })) }
             leaving.firstOrNull { (to, _) -> path.stage(to)?.run != stage.run }?.let { throw Refused(s.tool("path_error_link_from").format(stage.name, it.first)) }
             for (other in path.stages.filter { it.run == stage.run && it.id != stage.id }) {
                 val links = other.links.filter { it.from != stage.id } + leaving.filter { it.first == other.id }.map { Link(stage.id, it.second) }
-                if (links != other.links) setState(other.id, mapOf(PathStages.LINKS to links.map { mapOf("from" to it.from, "type" to it.type) }))
+                if (links != other.links) reached[other.id] = links
             }
         }
+        // The plan as it would stand, judged for loops before anything is written
+        @Suppress("UNCHECKED_CAST")
+        val ownLinks = (state[PathStages.LINKS] as? List<Map<String, String>>)?.map { Link(it.getValue("from"), it.getValue("type")) }
+        refuseLoop(path, path.stages.map { other ->
+            when {
+                other.id == stage.id && ownLinks != null -> other.copy(links = ownLinks)
+                other.id in reached -> other.copy(links = reached.getValue(other.id))
+                else -> other
+            }
+        }, PathOrder.linkTypesRead(path.grammar))
+        for ((id, links) in reached) setState(id, mapOf(PathStages.LINKS to links.map { mapOf("from" to it.from, "type" to it.type) }))
         val result = coordinator.processUserAction("tool_data.update", update)
         if (!result.isSuccess) throw Refused(result.error ?: "")
-        refuseLoop(path.toolId, PathOrder.linkTypesRead(path.grammar))
         return OperationResult.success(mapOf("id" to stage.id))
     }
 
@@ -231,16 +260,20 @@ class PathService(private val context: Context) : ExecutableService {
         val siblings = path.stages.filter { it.parent == parent.id && it.id != stage.id }.sortedBy { it.position }.toMutableList()
         val at = (if (params.has("position")) params.optInt("position") else siblings.size).coerceIn(0, siblings.size)
         siblings.add(at, stage)
-        siblings.forEachIndexed { i, sibling ->
-            if (sibling.position != i || sibling.id == stage.id) setState(sibling.id, mapOf(PathStages.POSITION to i) + if (sibling.id == stage.id) mapOf(PathStages.PARENT to parent.id) else emptyMap())
-        }
+        val positions = mutableMapOf<String, Int>()
+        siblings.forEachIndexed { i, sibling -> if (sibling.position != i || sibling.id == stage.id) positions[sibling.id] = i }
         // The old siblings close the gap
         if (parent.id != stage.parent) {
             path.stages.filter { it.parent == stage.parent && it.id != stage.id }.sortedBy { it.position }.forEachIndexed { i, sibling ->
-                if (sibling.position != i) setState(sibling.id, mapOf(PathStages.POSITION to i))
+                if (sibling.position != i) positions[sibling.id] = i
             }
         }
-        refuseLoop(path.toolId, PathOrder.linkTypesRead(path.grammar))
+        // The plan as it would stand, judged for loops before anything is written
+        refuseLoop(path, path.stages.map { other ->
+            val moved = if (other.id == stage.id) other.copy(parent = parent.id) else other
+            positions[other.id]?.let { moved.copy(position = it) } ?: moved
+        }, PathOrder.linkTypesRead(path.grammar))
+        for ((id, position) in positions) setState(id, mapOf(PathStages.POSITION to position) + if (id == stage.id) mapOf(PathStages.PARENT to parent.id) else emptyMap())
         return OperationResult.success(mapOf("id" to stage.id, "parent" to parent.id, "position" to at))
     }
 
@@ -271,10 +304,13 @@ class PathService(private val context: Context) : ExecutableService {
         }
     }
 
-    /** Refuses the plan as now written when links of a type a rule reads make stages wait for one another. */
-    private suspend fun refuseLoop(toolId: String, readTypes: Set<String>) {
-        val path = PathRead.of(context, toolId) ?: return
-        for ((id, run) in path.stages.groupBy { it.run }) {
+    /**
+     * Refuses [stages], the plan of [path] as an operation would leave it, when links of a type a
+     * rule reads make stages wait for one another: judged before the operation writes anything,
+     * so that a plan refused leaves the Path as it was.
+     */
+    private fun refuseLoop(path: PathRead, stages: List<Stage>, readTypes: Set<String>) {
+        for ((id, run) in stages.groupBy { it.run }) {
             if (path.stage(id)?.let { path.isDone(it) } == true) continue
             val loop = PathOrder.of(run, readTypes) as? PathOrder.Result.Loop ?: continue
             throw Refused(s.tool("path_problem_loop").format(loop.stages.joinToString(", ") { it.name }))
@@ -608,6 +644,9 @@ class PathService(private val context: Context) : ExecutableService {
 
     companion object {
         /** Every operation, each verbalised by its own text. */
+        /** The prefix of the ids a plan sent bears while it is judged, before its stages are written. */
+        private const val PLANNED_ID = "planned:"
+
         val OPERATIONS = setOf("write_plan", "update_stage", "move_stage", "delete_stage", "note", "prepare", "start", "stop", "validate", "judge", "state")
 
         /** The operations that change the Path, after which the judge passes. */
