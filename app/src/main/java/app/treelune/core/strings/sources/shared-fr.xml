@@ -419,6 +419,11 @@
     <string name="action_verbalize_update_tool_config">Modification de la configuration de l\'outil « %1$s »</string>
     <string name="action_verbalize_delete_tool">Suppression de l\'outil « %1$s »</string>
     <string name="action_verbalize_create_data">Utilisation de l\'outil « %1$s » (zone « %2$s ») : ajout de %3$d entrée(s)</string>
+    <string name="text_edits_error_shape">Modification %1$d : chaque modification est {field, old_text, new_text}, old_text un texte non vide</string>
+    <string name="text_edits_error_field">Modification %1$d : « %2$s » n\'est pas un champ texte de data ou d\'extra (data.&lt;champ&gt; ou extra.&lt;champ&gt;)</string>
+    <string name="text_edits_error_sent_whole">« %1$s » est à la fois envoyé entier et modifié : envoie l\'un ou l\'autre</string>
+    <string name="text_edits_error_absent">Modification %1$d sur « %2$s » : le texte à remplacer est absent du champ tel qu\'il est à cette modification ; rien n\'a été changé</string>
+    <string name="text_edits_error_many">Modification %1$d sur « %2$s » : le texte à remplacer est présent %3$d fois ; donne assez du texte qui l\'entoure pour le trouver une seule fois. Rien n\'a été changé</string>
     <string name="action_verbalize_update_data">Utilisation de l\'outil « %1$s » (zone « %2$s ») : modification de %3$d entrée(s)</string>
     <string name="action_verbalize_start_duration">Utilisation de l\'outil « %1$s » (zone « %2$s ») : chronomètre démarré</string>
     <string name="action_verbalize_stop_duration">Utilisation de l\'outil « %1$s » (zone « %2$s ») : chronomètre arrêté</string>

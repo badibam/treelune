@@ -40,5 +40,7 @@ internal object BatchEntryParams {
             // As given: the single operation says what it refuses, a date not in milliseconds or on a tool without one
             if (entry.has("timestamp")) put("timestamp", entry.get("timestamp"))
             if (entry.has("name")) put("name", entry.getString("name"))
+            // The passages of its text fields changed in place, as given (TextEdits)
+            entry.optJSONArray(app.treelune.core.fields.TextEdits.PARAM)?.let { put(app.treelune.core.fields.TextEdits.PARAM, it) }
         }
 }

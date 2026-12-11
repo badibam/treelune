@@ -75,7 +75,37 @@ object ProposedEntries {
         if (!result.isSuccess || config == null || tooltype == null) {
             throw IllegalStateException("Tool $toolInstanceId not read for the entries it is written: ${result.error}")
         }
-        return of(action, tooltype, config, context)
+        return of(withEdits(action, tooltype, config, context), tooltype, config, context)
+    }
+
+    /**
+     * [action] with the passages its entries change in place (TextEdits) shown as the whole text
+     * they give, read on each entry as it is now; an edit the update would refuse is left out,
+     * the update saying why.
+     */
+    private suspend fun withEdits(action: DataCommand, tooltype: String, config: JSONObject, context: Context): DataCommand {
+        val entries = action.params["entries"] as? List<*> ?: return action
+        if (entries.none { (it as? Map<*, *>)?.get(app.treelune.core.fields.TextEdits.PARAM) != null }) return action
+        val toolType = ToolTypeManager.getToolType(tooltype) ?: return action
+        val dataFields = toolType.getEntryFields(config, context).data.map { it.definition }
+        val extraFields = config.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()
+        val s = Strings.`for`(context = context)
+        val coordinator = Coordinator(context)
+        val shown = entries.map { entry ->
+            val given = entry as? Map<*, *> ?: return@map entry
+            val edits = given[app.treelune.core.fields.TextEdits.PARAM] as? List<*> ?: return@map entry
+            val read = coordinator.processUserAction("tool_data.get_single", mapOf("entry_id" to given["id"]))
+            val stored = read.data?.get("entry") as? Map<*, *> ?: return@map entry
+            fun json(value: Any?) = (value as? Map<*, *>)?.let { JsonUtils.toJSONObject(it.mapKeys { (k, _) -> k.toString() }) }
+            val applied = app.treelune.core.fields.TextEdits.apply(JsonUtils.toJSONArray(edits), json(stored["data"]) ?: JSONObject(), json(stored["extra"]),
+                dataFields, extraFields, json(given["data"]), json(given["extra"]), s::shared) as? app.treelune.core.fields.TextEdits.Result.Applied
+                ?: return@map entry
+            given.toMutableMap().apply {
+                if (applied.data.isNotEmpty()) this["data"] = (given["data"] as? Map<*, *>).orEmpty() + applied.data
+                if (applied.extra.isNotEmpty()) this["extra"] = (given["extra"] as? Map<*, *>).orEmpty() + applied.extra
+            }
+        }
+        return action.copy(params = action.params + ("entries" to shown))
     }
 
     /** The values of one entry: the core's fields, then the tool type's, then the user's. */

@@ -578,9 +578,14 @@ Changes entries of one tool.
 **Parameters**:
 
 - `tool_instance_id` (string, **required**)
-- `entries` (array, **required**): the entries to change, each `{ id, name?, timestamp?, data?, extra? }`
+- `entries` (array, **required**): the entries to change, each `{ id, name?, timestamp?, data?, extra?, edits? }`
   - `id` is **required**: the entry to change
-  - Only what you give changes: the fields inside `data` and `extra` you leave out keep their values. Give just what changes]]></string>
+  - Only what you give changes: the fields inside `data` and `extra` you leave out keep their values. Give just what changes
+  - `edits`: to change a passage of a long text field without sending it whole, a list of `{ field, old_text, new_text }`, applied in order, all or none. `field` is a TEXT field by its path (`"data.content"`, `"extra.summary"`); `old_text` must occur exactly once in the field as it stands at that edit, spaces and line ends included, otherwise nothing is changed and the refusal says absent or present N times: then give more of the text around it. A field both sent whole in `data` or `extra` and edited is refused
+
+```json
+{ "type": "UPDATE_DATA", "params": { "tool_instance_id": "notes_journal_123", "entries": [ { "id": "entry_456", "edits": [ { "field": "data.content", "old_text": "the meeting is on Tuesday", "new_text": "the meeting moved to Thursday" } ] } ] } }
+```]]></string>
     <string name="ai_command_delete_data"><![CDATA[### DELETE_DATA
 
 Deletes entries of one tool.

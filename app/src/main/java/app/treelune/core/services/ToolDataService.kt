@@ -379,15 +379,30 @@ class ToolDataService(private val context: Context) : ExecutableService {
             is WriteTarget.Refused -> return OperationResult.error(loaded.error)
             is WriteTarget.Ready -> loaded
         }
-        aiReadOnlyRefusal(target, params.optJSONObject("data"), params.optJSONObject("extra"))?.let { return OperationResult.error(it) }
+        // A passage of a text field changed in place (TextEdits): the fields edited join those
+        // sent whole, as if sent so, all or none
+        var sentData = params.optJSONObject("data")
+        var sentExtra = params.optJSONObject("extra")
+        params.optJSONArray(app.treelune.core.fields.TextEdits.PARAM)?.let { edits ->
+            when (val applied = app.treelune.core.fields.TextEdits.apply(edits, JSONObject(existingEntity.data),
+                existingEntity.extra?.takeIf { it.isNotBlank() }?.let { JSONObject(it) }, declaredFields(target), userFields(target),
+                sentData, sentExtra, s::shared)) {
+                is app.treelune.core.fields.TextEdits.Result.Refused -> return OperationResult.error(applied.error)
+                is app.treelune.core.fields.TextEdits.Result.Applied -> {
+                    if (applied.data.isNotEmpty()) sentData = JSONObject(sentData?.toString() ?: "{}").apply { applied.data.forEach { (k, v) -> put(k, v) } }
+                    if (applied.extra.isNotEmpty()) sentExtra = JSONObject(sentExtra?.toString() ?: "{}").apply { applied.extra.forEach { (k, v) -> put(k, v) } }
+                }
+            }
+        }
+        aiReadOnlyRefusal(target, sentData, sentExtra)?.let { return OperationResult.error(it) }
 
         // Payloads arrive in milliseconds from every caller, so they are stored as they come.
         // Fields the schema marks system-managed are the app's to produce: kept from the app
         // itself, dropped from a screen or the AI.
         val byTheApp = app.treelune.core.coordinator.calledByTheApp()
-        val dataJson = params.optJSONObject("data")
+        val dataJson = sentData
             ?.let { (if (byTheApp) it else SystemManagedFields.dropFromData(it, target.schema.content)).toString() }
-        val extraJson = params.optJSONObject("extra")
+        val extraJson = sentExtra
         val stateJson = params.optJSONObject("state")
         // An entry's status follows its life, which its tool's operations and the app move on
         if (EntryStart.changesStatus(target.entryFields?.start, existingEntity.state, stateJson, byTheApp)) {
