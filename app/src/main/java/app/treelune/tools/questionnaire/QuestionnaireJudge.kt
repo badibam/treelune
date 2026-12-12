@@ -7,6 +7,7 @@ import app.treelune.core.conditions.Conditions
 import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.FieldPart
 import app.treelune.core.fields.FieldType
+import app.treelune.core.fields.toFieldDefinition
 import app.treelune.core.fields.toFieldDefinitions
 import app.treelune.core.selection.TimeResolver
 import app.treelune.core.terms.TermReader
@@ -56,7 +57,8 @@ object QuestionnaireJudge {
             // An answer of a question skipped on the way is no answer the conditions read
             val known = answers - skipped
             val holds = try {
-                condition?.let { holds(context, it, question.displayName, questions, known, plannedAt, now) } ?: true
+                // Null, for not knowing, stays null: it skips, as false does
+                if (condition == null) true else holds(context, condition, question.displayName, questions, known, plannedAt, now)
             } catch (stop: Stop) {
                 return Judged.Broken(stop.message ?: "")
             }
@@ -120,7 +122,10 @@ object QuestionnaireJudge {
     val ROW_FIELDS = object : app.treelune.core.fields.settings.RowFields {
         override suspend fun at(root: JSONObject, path: List<Any>, context: Context): Map<String, FieldDefinition> {
             val index = path.getOrNull(1) as? Int
-            val before = (root.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()).let { all -> if (index == null) emptyList() else all.take(index) }
+            val questions = root.optJSONArray("extra_fields")
+            // In a form's draft, a question still without its type or its label is none to read yet
+            val before = (0 until minOf(index ?: 0, questions?.length() ?: 0)).mapNotNull { questions?.optJSONObject(it) }
+                .filter { it.optString("type").isNotEmpty() && it.optString("display_name").isNotEmpty() }.map { it.toFieldDefinition() }
             val label = app.treelune.core.strings.Strings.`for`(tool = "questionnaire", context = context).tool("field_planned_at")
             return before.filter { it.name.isNotBlank() }.associate { "extra.${it.name}" to it } +
                 (PLANNED_AT to FieldDefinition(PLANNED_AT, label, null, FieldType.DATETIME, false, null))
