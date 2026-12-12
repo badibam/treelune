@@ -113,17 +113,17 @@ object VariableSeries {
         }
         val unit = definition.series ?: throw IllegalStateException(s.shared("variable_error_no_series").format(variable.label))
         val fields = fields(definition, variable.label) { s.shared(it) }
-        return object : app.treelune.core.views.View {
+        return object : app.treelune.core.views.SteppedView {
             override val fields = fields
             override val period = app.treelune.core.views.ViewPeriod.NEEDS_START
-            override suspend fun rows(start: Long?, end: Long?, at: Long): List<ToolDataEntity> {
-                val instants = instants(start!!, end, at, unit, TimeResolver.at(at))
-                if (instants.isEmpty()) return emptyList()
-                val result = Coordinator(context).processUserAction("variables.evaluate", mapOf("variable_id" to variableId, "at" to instants))
+            override fun steps(start: Long?, end: Long?, at: Long): List<Long> = instants(start!!, end, at, unit, TimeResolver.at(at))
+            override suspend fun rowsOf(steps: List<Long>): List<ToolDataEntity> {
+                if (steps.isEmpty()) return emptyList()
+                val result = Coordinator(context).processUserAction("variables.evaluate", mapOf("variable_id" to variableId, "at" to steps))
                 if (!result.isSuccess) throw IllegalStateException(result.error ?: "")
                 // Each instant's values by key, those computed alone
                 val byInstant = linkedMapOf<Long, MutableMap<String, Any>>()
-                instants.forEach { byInstant[it] = mutableMapOf() }
+                steps.forEach { byInstant[it] = mutableMapOf() }
                 (result.data?.get("results") as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().forEach { valueResult ->
                     val key = valueResult["key"] as String
                     (valueResult["values"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().forEach { step ->

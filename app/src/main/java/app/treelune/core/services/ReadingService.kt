@@ -124,11 +124,11 @@ class ReadingService(private val context: Context) : ExecutableService {
         }
         val toolInstanceId = entry?.get("tool_instance_id") as? String ?: selection.target.id!!
         val fields = view?.fields ?: ToolFields.filterable(toolInstanceId, context, s)
-        suspend fun entries(toolInstanceId: String, filters: org.json.JSONArray, at: Long): List<Map<String, Any?>> = when {
+        suspend fun entries(toolInstanceId: String, filters: org.json.JSONArray, at: Long, enough: ((List<Map<String, Any?>>) -> Boolean)? = null): List<Map<String, Any?>> = when {
             entry != null -> listOf(entry)
             view != null -> {
                 val (start, end) = selection.period.instants(TimeResolver.at(at))
-                app.treelune.core.views.ViewRows.read(context, view, toolInstanceId, selection, start, end, filters, at, s)
+                app.treelune.core.views.ViewRows.read(context, view, toolInstanceId, selection, start, end, filters, at, s, enough)
             }
             else -> readEntries(toolInstanceId, filters, at, selection)
         }
@@ -162,40 +162,52 @@ class ReadingService(private val context: Context) : ExecutableService {
         }
         app.treelune.core.terms.Term.ifNoneProblem(ifNone, field, reduction, group != null) { s.shared(it) }?.let { return OperationResult.error(it) }
 
-        /** The entries of one instant's period reduced: grouped, or all at once. */
-        suspend fun reduced(rows: List<Map<String, Any?>>, at: Long): ReadingResult {
+        // The values a condition compares with, read once at the instant
+        suspend fun rightOf(condition: Condition?, at: Long): List<Any?>? = condition?.right?.map { side ->
+            when (val read = TermReader(context).read((side as Condition.Side.Of).term, at)) {
+                is TermReader.Read.Value -> read.value
+                is TermReader.Read.Failed -> throw IllegalStateException(s.shared("reading_error_group_keep").format(read.message))
+            }
+        }
+
+        /** Whether a row holds the streak's condition, its right side read at [at]; null for a reading that is no streak of rows. */
+        suspend fun streakAt(at: Long): ((Map<String, Any?>) -> Boolean)? {
+            val right = rightOf(streak, at) ?: return null
+            val calendar = TimeResolver.at(at)
+            return { row -> ConditionJudge.holds(field!!, streak!!.op, FieldReading.valueAt(row, path!!), right, calendar) { s.shared(it) } == true }
+        }
+
+        /** The entries of one instant's period reduced: grouped, or all at once, a streak counted by [holds]. */
+        suspend fun reduced(rows: List<Map<String, Any?>>, at: Long, holds: ((Map<String, Any?>) -> Boolean)?): ReadingResult {
             // No entry, and the term says what that is worth: the instant read at
             if (ifNone == app.treelune.core.terms.Term.IfNone.NOW && rows.isEmpty()) return ReadingResult.Value(at, field!!)
             val calendar = TimeResolver.at(at)
-            // The values a condition compares with, read once at the instant
-            suspend fun rightOf(condition: Condition?): List<Any?>? = condition?.right?.map { side ->
-                when (val read = TermReader(context).read((side as Condition.Side.Of).term, at)) {
-                    is TermReader.Read.Value -> read.value
-                    is TermReader.Read.Failed -> throw IllegalStateException(s.shared("reading_error_group_keep").format(read.message))
-                }
-            }
             if (group == null) {
-                if (streak == null) return FieldReading.reduce(rows, path, field, reduction, at, calendar)
-                val right = rightOf(streak)!!
-                return ReadingResult.Value(app.treelune.core.reading.Streaks.count(rows.map { FieldReading.valueAt(it, path!!) }) { v ->
-                    ConditionJudge.holds(field!!, streak.op, v, right, calendar) { s.shared(it) } == true
-                }, FieldReading.COUNT_FIELD)
+                return if (holds == null) FieldReading.reduce(rows, path, field, reduction, at, calendar)
+                    else ReadingResult.Value(app.treelune.core.reading.Streaks.count(rows, holds), FieldReading.COUNT_FIELD)
             }
             val (start, end) = selection.period.instants(calendar)
-            val right = rightOf(keep)
-            val whileRight = rightOf(groupWhile)
+            val right = rightOf(keep, at)
+            val whileRight = rightOf(groupWhile, at)
             return GroupedReading.reduce(rows, path, field, reduction, group, fields.getValue(group.field),
                 GroupedReading.listed(group, fields.getValue(group.field), start, end ?: at, calendar), calendar,
                 { v -> ConditionJudge.holds(value, keep!!.op, v, right!!, calendar) { s.shared(it) } == true }, at,
                 { v -> ConditionJudge.holds(value, groupWhile!!.op, v, whileRight!!, calendar) { s.shared(it) } == true })
         }
 
+        /** The reading at one instant, its own entries read: a streak's read no further than the first that breaks it. */
+        suspend fun readAt(at: Long): ReadingResult {
+            val holds = streakAt(at)
+            val rows = entries(toolInstanceId, selection.storedFilters(fields, TimeResolver.at(at)) { s.shared(it) }, at,
+                if (holds == null) null else { read -> !read.all(holds) })
+            return reduced(rows, at, holds)
+        }
+
         if (instants == null) {
-            val rows = try { entries(toolInstanceId, selection.storedFilters(fields, TimeResolver.at(reference!!)) { s.shared(it) }, reference) }
-                catch (e: IllegalArgumentException) { return OperationResult.error(e.message ?: "") }
-                catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: IllegalStateException) { return OperationResult.error(e.message ?: "") }
             return try {
-                OperationResult.success(result(reduced(rows, reference)))
+                OperationResult.success(result(readAt(reference!!)))
+            } catch (e: IllegalArgumentException) {
+                OperationResult.error(e.message ?: "")
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: IllegalStateException) {
@@ -219,13 +231,13 @@ class ReadingService(private val context: Context) : ExecutableService {
                 val shared = app.treelune.core.selection.SharedRead.of(selection.period, instants)
                 val rows = entries(toolInstanceId, selection.copy(period = shared.union, filters = fixed).storedFilters(fields, TimeResolver.at(instants.first())) { s.shared(it) }, instants.first())
                 val judged = selection.copy(period = app.treelune.core.selection.EntryPeriod(), filters = moving, sort = emptyList())
-                instants.mapIndexed { i, at -> at to reduced(app.treelune.core.views.RowsReading.selected(shared.at(i, rows), judged, fields, TimeResolver.at(at)) { s.shared(it) }, at) }
+                instants.mapIndexed { i, at -> at to reduced(app.treelune.core.views.RowsReading.selected(shared.at(i, rows), judged, fields, TimeResolver.at(at)) { s.shared(it) }, at, streakAt(at)) }
             } else if (selection.filtersMove || view != null || selection.limit != null) {
-                instants.map { at -> at to reduced(entries(toolInstanceId, selection.storedFilters(fields, TimeResolver.at(at)) { s.shared(it) }, at), at) }
+                instants.map { at -> at to readAt(at) }
             } else {
                 val shared = app.treelune.core.selection.SharedRead.of(selection.period, instants)
                 val rows = entries(toolInstanceId, selection.copy(period = shared.union).storedFilters(fields, TimeResolver.at(instants.first())) { s.shared(it) }, instants.first())
-                instants.mapIndexed { i, at -> at to reduced(shared.at(i, rows), at) }
+                instants.mapIndexed { i, at -> at to reduced(shared.at(i, rows), at, streakAt(at)) }
             }
         } catch (e: IllegalArgumentException) {
             return OperationResult.error(e.message ?: "")

@@ -34,6 +34,25 @@ interface View {
     suspend fun rows(start: Long?, end: Long?, at: Long): List<ToolDataEntity>
 }
 
+/**
+ * A view whose rows are computed step by step, each at an instant known beforehand (a variable's
+ * series): a reading in the order of its dates computes no more of them than it needs (ViewRows).
+ */
+interface SteppedView : View {
+
+    /** The instants of its steps from [start] to [end] read at [at], the oldest first. */
+    fun steps(start: Long?, end: Long?, at: Long): List<Long>
+
+    /**
+     * The rows of [steps], their `timestamp` the step's instant, none for a step without a value.
+     *
+     * @throws IllegalStateException when they cannot be computed, with what to say
+     */
+    suspend fun rowsOf(steps: List<Long>): List<ToolDataEntity>
+
+    override suspend fun rows(start: Long?, end: Long?, at: Long): List<ToolDataEntity> = rowsOf(steps(start, end, at))
+}
+
 /** What a view does with a selection's period. */
 enum class ViewPeriod {
     /** A period is refused: its rows have no date of their own (a card, a brick). */

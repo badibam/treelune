@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.sqlite.db.SimpleSQLiteQuery
 import app.treelune.core.database.AppDatabase
 import app.treelune.core.database.entities.ToolDataEntity
+import app.treelune.core.fields.EntryFilter
 import app.treelune.core.fields.EntryFilters
 import app.treelune.core.fields.EntrySort
 import app.treelune.core.fields.FieldDefinition
@@ -81,6 +82,12 @@ object Views {
  * A view's rows as a selection reads them: computed at the instant read, kept by its filters —
  * judged by the SQL that judges a tool's entries, so that a filter means the same on a view as on
  * a tool —, in its sort, the first of its limit.
+ *
+ * A view computed step by step (SteppedView), read in the order of its dates, is computed no
+ * further than its result needs: by slices from the end the sort keeps, until the limit is reached
+ * or the reader has enough. A slice reads again all its steps read, which costs as much as some
+ * hundred steps (measured on a year of days): the first is no smaller than [FIRST_SLICE], and each
+ * is [GROWTH] times the one before, so that a filter that keeps next to nothing adds few slices.
  */
 object ViewRows {
 
@@ -90,6 +97,8 @@ object ViewRows {
      * entries are given (ToolDataEntries.toMap). [sourceId] stands for the tool the rows are
      * judged as rows of.
      *
+     * @param enough Whether the rows read so far, in order, settle what the reader makes of them
+     *   whatever comes after (a streak broken); null for a reader that needs them all
      * @throws IllegalStateException when they cannot be computed, or the filters do not read
      */
     suspend fun read(
@@ -101,12 +110,44 @@ object ViewRows {
         end: Long?,
         filters: JSONArray,
         at: Long,
-        s: StringsContext
+        s: StringsContext,
+        enough: ((List<Map<String, Any?>>) -> Boolean)? = null
     ): List<Map<String, Any?>> {
-        val rows = view.rows(start, end, at)
-        val kept = if (rows.isEmpty() || filters.length() == 0) rows else filtered(context, sourceId, rows, view.fields, filters, at, s)
-        val ordered = EntrySort.ordered(kept.map { ToolDataEntries.toMap(it) }, selection.sort, view.fields, app.treelune.core.selection.TimeResolver.at(at))
-        return selection.limit?.let { ordered.take(it) } ?: ordered
+        // The filters read once, at the first rows they judge, whatever the number of slices
+        var parsed: List<EntryFilter>? = null
+        suspend fun kept(rows: List<ToolDataEntity>): List<Map<String, Any?>> {
+            val passing = if (rows.isEmpty() || filters.length() == 0) rows
+                else filtered(context, sourceId, rows, view.fields, parsed ?: parsed(context, view.fields, filters, at, s).also { parsed = it }, at)
+            return EntrySort.ordered(passing.map { ToolDataEntries.toMap(it) }, selection.sort, view.fields, app.treelune.core.selection.TimeResolver.at(at))
+        }
+        val limit = selection.limit
+        // No two steps share a date: the first key alone orders them
+        val byDate = selection.sort.firstOrNull()?.takeIf { it.field == "timestamp" }
+        if (view !is SteppedView || byDate == null || (limit == null && enough == null)) {
+            val rows = kept(view.rows(start, end, at))
+            return limit?.let { rows.take(it) } ?: rows
+        }
+        val steps = view.steps(start, end, at).let { if (byDate.ascending) it else it.reversed() }
+        val rows = mutableListOf<Map<String, Any?>>()
+        var from = 0
+        var size = maxOf(limit ?: 0, FIRST_SLICE)
+        while (from < steps.size && (limit == null || rows.size < limit) && enough?.invoke(rows) != true) {
+            // Not from + size, which a huge limit would overflow
+            val slice = steps.subList(from, from + minOf(size, steps.size - from))
+            rows += kept(view.rowsOf(slice))
+            from += slice.size
+            size = minOf(size, steps.size) * GROWTH
+        }
+        return limit?.let { rows.take(it) } ?: rows
+    }
+
+    /** [filters] as SQL judges them, a side that is a variable or a reading read at [at]. */
+    private suspend fun parsed(context: Context, fields: Map<String, FieldDefinition>, filters: JSONArray, at: Long, s: StringsContext): List<EntryFilter> {
+        val given = FilterTerms.resolved(filters, at, context) { s.shared(it) }
+        return when (val read = EntryFilters.parse(given, fields) { s.shared(it) }) {
+            is EntryFilters.Parsed.Refused -> throw IllegalStateException(read.error)
+            is EntryFilters.Parsed.Ready -> read.filters
+        }
     }
 
     /**
@@ -119,17 +160,11 @@ object ViewRows {
         sourceId: String,
         rows: List<ToolDataEntity>,
         fields: Map<String, FieldDefinition>,
-        filters: JSONArray,
-        at: Long,
-        s: StringsContext
+        filters: List<EntryFilter>,
+        at: Long
     ): List<ToolDataEntity> {
-        val given = FilterTerms.resolved(filters, at, context) { s.shared(it) }
-        val parsed = when (val read = EntryFilters.parse(given, fields) { s.shared(it) }) {
-            is EntryFilters.Parsed.Refused -> throw IllegalStateException(read.error)
-            is EntryFilters.Parsed.Ready -> read.filters
-        }
         // Every row judged as one of the same tool
-        val select = EntryFilters.select(sourceId, parsed, fields, null, 0, app.treelune.core.selection.TimeResolver.at(at))
+        val select = EntryFilters.select(sourceId, filters, fields, null, 0, app.treelune.core.selection.TimeResolver.at(at))
         val dao = AppDatabase.getDatabase(context).toolDataDao()
         // In slices, the arguments of one query being bounded
         return rows.map { it.copy(toolInstanceId = sourceId) }.chunked(ROWS_PER_QUERY).flatMap { slice ->
@@ -141,6 +176,12 @@ object ViewRows {
 
     /** The columns of tool_data a row fills, in the order [filtered] binds them. */
     private val COLUMNS = listOf("id", "tool_instance_id", "tooltype", "timestamp", "name", "data", "created_at", "updated_at", "extra", "state")
+
+    /** The least steps of a first slice: a month of days. */
+    private const val FIRST_SLICE = 30
+
+    /** How many times a slice is the one before. */
+    private const val GROWTH = 4
 
     /** Rows per query: ten arguments each, far under SQLite's bound. */
     private const val ROWS_PER_QUERY = 500

@@ -160,4 +160,28 @@ class VariableSeriesServiceTest {
         val definition = (read["variable"] as Map<*, *>)["definition"] as Map<*, *>
         assertEquals(mapOf("unit" to "DAY"), definition["series"])
     }
+
+    @Test
+    fun `a limit and a streak read the series as the whole of it would`() = runBlocking {
+        val (meals, variable) = fast()
+        // Dinner at 20:00 every day; the first meal at 13:00 (17 h), but at 9:00 (13 h) 44 days before the last
+        for (back in 0L..50L) {
+            meal(meals, at(20, if (back == 44L) 9 else 13) - back * 24 * hour)
+            meal(meals, at(20, 20) - back * 24 * hour)
+        }
+        suspend fun read(reduction: String, more: Map<String, Any?> = emptyMap(), limit: Int? = null, filtered: Boolean = false) = (ok("readings.read", mapOf(
+            "selection" to mapOf("target" to mapOf("kind" to "VARIABLE", "id" to variable), "view" to "series",
+                "sort" to listOf(mapOf("field" to "timestamp", "direction" to "desc")), "period" to mapOf("start" to at(20, 12) - 49 * 24 * hour, "end" to at(20, 23))) +
+                (if (filtered) mapOf("filters" to listOf(mapOf("left" to mapOf("field" to "data.value"), "op" to "<", "right" to mapOf("constant" to 16 * hour)))) else emptyMap()) +
+                (limit?.let { mapOf("limit" to it) } ?: emptyMap()),
+            "reduction" to reduction, "reference" to at(20, 23)
+        ) + more)["value"] as Number).toLong()
+        val atLeast16 = mapOf("field" to "data.value", "while" to mapOf("op" to ">=", "right" to mapOf("constant" to 16 * hour)))
+        // Past the first slice, to the day that breaks it
+        assertEquals(44L, read("STREAK", atLeast16))
+        assertEquals(3L, read("STREAK", atLeast16, limit = 3))
+        // The one day kept is far from the end
+        assertEquals(1L, read("COUNT", limit = 2, filtered = true))
+        assertEquals(13 * hour, read("SUM", mapOf("field" to "data.value"), limit = 1, filtered = true))
+    }
 }
