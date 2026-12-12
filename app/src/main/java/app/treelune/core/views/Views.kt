@@ -86,8 +86,10 @@ object Views {
  * A view computed step by step (SteppedView), read in the order of its dates, is computed no
  * further than its result needs: by slices from the end the sort keeps, until the limit is reached
  * or the reader has enough. A slice reads again all its steps read, which costs as much as some
- * hundred steps (measured on a year of days): the first is no smaller than [FIRST_SLICE], and each
- * is [GROWTH] times the one before, so that a filter that keeps next to nothing adds few slices.
+ * hundred steps (measured on a year of days): the first is the limit's size, no smaller than
+ * [LEAST_SLICE]; the next ones what the share of steps kept so far says is missing (84 days kept of
+ * 90: the 6 missing), and for a filter that keeps next to nothing, or a streak, whose end nothing
+ * tells, [GROWTH] times the one before, so that they stay few.
  */
 object ViewRows {
 
@@ -130,13 +132,16 @@ object ViewRows {
         val steps = view.steps(start, end, at).let { if (byDate.ascending) it else it.reversed() }
         val rows = mutableListOf<Map<String, Any?>>()
         var from = 0
-        var size = maxOf(limit ?: 0, FIRST_SLICE)
+        var size = maxOf(limit ?: 0, LEAST_SLICE)
         while (from < steps.size && (limit == null || rows.size < limit) && enough?.invoke(rows) != true) {
             // Not from + size, which a huge limit would overflow
             val slice = steps.subList(from, from + minOf(size, steps.size - from))
             rows += kept(view.rowsOf(slice))
             from += slice.size
-            size = minOf(size, steps.size) * GROWTH
+            // At most every step left, which a huge limit would overflow
+            val grown = minOf(slice.size, steps.size) * GROWTH
+            size = if (limit == null || rows.isEmpty()) grown
+                else (((limit - rows.size).toLong() * from + rows.size - 1) / rows.size).coerceIn(LEAST_SLICE.toLong(), grown.toLong()).toInt()
         }
         return limit?.let { rows.take(it) } ?: rows
     }
@@ -177,10 +182,10 @@ object ViewRows {
     /** The columns of tool_data a row fills, in the order [filtered] binds them. */
     private val COLUMNS = listOf("id", "tool_instance_id", "tooltype", "timestamp", "name", "data", "created_at", "updated_at", "extra", "state")
 
-    /** The least steps of a first slice: a month of days. */
-    private const val FIRST_SLICE = 30
+    /** The least steps of a slice: a month of days. */
+    private const val LEAST_SLICE = 30
 
-    /** How many times a slice is the one before. */
+    /** How many times a slice is the one before, at most. */
     private const val GROWTH = 4
 
     /** Rows per query: ten arguments each, far under SQLite's bound. */

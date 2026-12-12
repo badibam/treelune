@@ -69,7 +69,7 @@ class SteppedReadTest {
 
         // A step without a value is not one of those kept: a slice of the limit's size falls short
         assertEquals(40, read(newest, 40).size)
-        assertEquals(listOf(40, 60), computed.map { it.size })
+        assertEquals(listOf(40, 30), computed.map { it.size })
     }
 
     @Test
