@@ -1,6 +1,5 @@
 package app.treelune.tools.questionnaire.ui
 
-import app.treelune.core.fields.defaultValues
 import app.treelune.core.ui.components.ButtonRow
 import app.treelune.core.ui.pageScroll
 import androidx.compose.foundation.clickable
@@ -15,7 +14,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,6 +39,7 @@ import app.treelune.core.tools.ToolConfigSettings
 import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.CardType
+import app.treelune.core.ui.ComponentState
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
@@ -45,7 +47,9 @@ import app.treelune.core.utils.DataChangeEvent
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.FormatUtils
 import app.treelune.core.utils.JsonUtils
+import app.treelune.tools.questionnaire.QuestionnaireJudge
 import app.treelune.tools.questionnaire.QuestionnaireToolType
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -133,22 +137,36 @@ fun QuestionnaireScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onCo
     val current = passing
     if (current != null) {
         val entry = loaded.find { it.id == current }
-        Passing(questions, entry, s, onCancel = { passing = null }, onAnswer = { key, value ->
-            if (entry != null) write({ coordinator.processUserAction("tool_data.update", mapOf("id" to entry.id, "extra" to mapOf(key to value))) })
-        }, onFinish = { answers ->
-            if (entry != null) write({ coordinator.processUserAction("questionnaire.complete", mapOf("tool_instance_id" to toolInstanceId, "id" to entry.id)) }) { passing = null }
-            else write({
-                val now = System.currentTimeMillis()
-                coordinator.processUserAction("tool_data.create", mapOf(
+        Passing(questions, entry, s, scope,
+            onCancel = { passing = null },
+            onError = { errorMessage = it },
+            // Planned, judged on the entry as it is stored; on demand, on the answers held here
+            next = { answers, startedAt, after ->
+                coordinator.processUserAction("questionnaire.next", buildMap {
+                    put("tool_instance_id", toolInstanceId)
+                    after?.let { put("after", it) }
+                    if (entry != null) put("id", entry.id)
+                    else { put("answers", answers); put(app.treelune.core.tools.PlannedTime.KEY, startedAt) }
+                })
+            },
+            save = { key, value ->
+                if (entry == null) null
+                else coordinator.processUserAction("tool_data.update", mapOf("id" to entry.id, "extra" to mapOf(key to value)))
+            },
+            onFinish = { answers, startedAt ->
+                val result = if (entry != null) coordinator.processUserAction("questionnaire.complete", mapOf("tool_instance_id" to toolInstanceId, "id" to entry.id))
+                else coordinator.processUserAction("tool_data.create", mapOf(
                     "tool_instance_id" to toolInstanceId,
-                    "timestamp" to now,
+                    // The moment its conditions were judged at, which the answers are about
+                    "timestamp" to startedAt,
                     "data" to emptyMap<String, Any>(),
                     "extra" to answers,
                     // The status alone: the tool type sets the rest (QuestionnaireToolType.START)
                     "state" to mapOf(QuestionnaireToolType.STATUS to QuestionnaireToolType.Status.FILLED)
                 ))
-            }) { passing = null }
-        })
+                if (result.isSuccess) { passing = null; version++ } else errorMessage = result.error ?: s.shared("message_error_simple")
+            }
+        )
         return
     }
 
@@ -231,39 +249,122 @@ fun QuestionnaireScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onCo
 }
 
 /**
- * The passing, one question per screen: « Next » moves on, a question passed stays without an
- * answer. Planned, each answer is saved as it is given ([onAnswer]) and the passing starts at the
- * first question without one; on demand, the answers stay here until the end ([onFinish]).
+ * The passing, one question per screen: « Next » saves the answer and asks the judge which
+ * question comes next (`questionnaire.next`), the questions whose condition does not hold skipped;
+ * a question passed stays without an answer. « Previous » goes back through the questions asked,
+ * never to one skipped. Planned, each answer is saved as it is given ([save]) and the passing
+ * starts at the first question asked without one; on demand, the answers stay here until the end
+ * ([onFinish]), judged as of the moment the passing started.
  */
 @Composable
 private fun Passing(
     questions: List<FieldDefinition>,
     entry: QuestionnaireEntry?,
     s: StringsContext,
+    scope: CoroutineScope,
     onCancel: () -> Unit,
-    onAnswer: (String, Any?) -> Unit,
-    onFinish: (Map<String, Any?>) -> Unit
+    onError: (String) -> Unit,
+    next: suspend (answers: Map<String, Any?>, startedAt: Long, after: String?) -> CommandResult,
+    save: suspend (String, Any?) -> CommandResult?,
+    onFinish: suspend (answers: Map<String, Any?>, startedAt: Long) -> Unit
 ) {
     val context = LocalContext.current
-    // A question without an answer yet proposes its default value, saved once the question is passed
-    var answers by rememberSaveable(stateSaver = app.treelune.core.ui.FieldValuesSaver) {
-        val given = entry?.answers.orEmpty()
-        mutableStateOf(questions.filter { it.name !in given }.defaultValues() + given)
+    val startedAt by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
+    // What was answered or typed; a question's default value joins it once the question is passed
+    var answers by rememberSaveable(stateSaver = app.treelune.core.ui.FieldValuesSaver) { mutableStateOf(entry?.answers.orEmpty()) }
+    // The question shown, null before the first judgement and once over; those asked before it
+    var asked by rememberSaveable { mutableStateOf<String?>(null) }
+    var before by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var over by rememberSaveable { mutableStateOf(false) }
+    // The first question cannot be told (a broken condition): said in the page, nothing else to show
+    var stuck by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    fun given() = answers.filterValues { it != null }
+
+    /** Moves on from the question [after], from the start for null; the question shown stays when the judge fails. */
+    suspend fun advance(after: String?) {
+        val result = next(given(), startedAt, after)
+        if (!result.isSuccess) {
+            val message = result.error ?: s.shared("message_error_simple")
+            if (after == null) stuck = message else onError(message)
+            return
+        }
+        val name = result.data?.get("next") as? String
+        val erased = (result.data?.get("erased") as? List<*>).orEmpty().map { it.toString() }
+        val place = if (name == null) questions.size else questions.indexOfFirst { it.name == name }
+        if (after == null) {
+            answers = answers - erased.toSet()
+            // Resumed: those before it that hold an answer were asked
+            before = questions.take(place).map { it.name }.filter { answers[it] != null }
+        } else {
+            // Those passed over were skipped, what was typed there without being saved dropped too
+            answers = answers - questions.subList(questions.indexOfFirst { it.name == after } + 1, place).map { it.name }.toSet()
+            before = before + after
+        }
+        asked = name
+        over = name == null
     }
-    var index by rememberSaveable { mutableIntStateOf(questions.indexOfFirst { entry?.answers?.get(it.name) == null }.coerceAtLeast(0)) }
+
+    fun run(action: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        scope.launch { try { action() } finally { busy = false } }
+    }
+
+    LaunchedEffect(Unit) { if (asked == null && !over && questions.isNotEmpty()) advance(null) }
+
+    val question = questions.firstOrNull { it.name == asked }
+    val conditional = questions.any { QuestionnaireJudge.ASK_IF in it.own }
+    val state = if (busy) ComponentState.DISABLED else ComponentState.NORMAL
+    val previous: @Composable () -> Unit = {
+        if (before.isNotEmpty()) UI.Button(type = ButtonType.SECONDARY, state = state, onClick = {
+            asked = before.last(); before = before.dropLast(1); over = false
+        }) { UI.Text(s.tool("action_previous"), TextType.LABEL) }
+    }
     Column(modifier = Modifier.fillMaxSize().pageScroll().padding(vertical = UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.L)) {
-        UI.PageHeader(title = s.tool("passing_title").format(index + 1, questions.size), leftButton = ButtonAction.BACK, onLeftClick = onCancel)
-        if (questions.isEmpty()) { UI.Text(s.tool("no_question"), TextType.CAPTION); return@Column }
-        val question = questions[index]
-        question.description?.let { UI.Text(it, TextType.CAPTION) }
-        FieldInput(question, answers[question.name], { answers = answers + (question.name to it) }, context, required = false)
-        app.treelune.core.ui.components.ButtonRow {
-            if (index > 0) UI.Button(type = ButtonType.SECONDARY, onClick = { index-- }) { UI.Text(s.tool("action_previous"), TextType.LABEL) }
-            val last = index == questions.size - 1
-            UI.Button(type = ButtonType.PRIMARY, onClick = {
-                onAnswer(question.name, answers[question.name])
-                if (last) onFinish(answers) else index++
-            }) { UI.Text(s.tool(if (last) "action_finish" else "action_next"), TextType.LABEL) }
+        UI.PageHeader(
+            title = when {
+                question == null -> s.tool("display_name")
+                // How many will be asked is not known before they are judged
+                conditional -> s.tool("passing_title_open").format(before.size + 1)
+                else -> s.tool("passing_title").format(questions.indexOf(question) + 1, questions.size)
+            },
+            leftButton = ButtonAction.BACK, onLeftClick = onCancel
+        )
+        val failure = stuck
+        when {
+            questions.isEmpty() -> UI.Text(s.tool("no_question"), TextType.CAPTION)
+            failure != null -> UI.Text(failure, TextType.BODY)
+            question != null -> {
+                question.description?.let { UI.Text(it, TextType.CAPTION) }
+                val value = if (question.name in answers) answers[question.name] else question.defaultValue
+                key(question.name) { FieldInput(question, value, { answers = answers + (question.name to it) }, context, required = false) }
+                ButtonRow {
+                    previous()
+                    // Nothing is left to judge after the last of the list
+                    val last = question == questions.last()
+                    UI.Button(type = ButtonType.PRIMARY, state = state, onClick = {
+                        run {
+                            answers = answers + (question.name to value)
+                            val saved = save(question.name, value)
+                            if (saved != null && !saved.isSuccess) onError(saved.error ?: s.shared("message_error_simple"))
+                            else if (last) onFinish(given(), startedAt) else advance(question.name)
+                        }
+                    }) { UI.Text(s.tool(if (last) "action_finish" else "action_next"), TextType.LABEL) }
+                }
+            }
+            over -> {
+                UI.Text(s.tool("passing_over"), TextType.BODY)
+                ButtonRow {
+                    previous()
+                    // On demand, a passing that asked nothing leaves nothing to keep
+                    if (entry != null || before.isNotEmpty()) UI.Button(type = ButtonType.PRIMARY, state = state, onClick = { run { onFinish(given(), startedAt) } }) {
+                        UI.Text(s.tool("action_finish"), TextType.LABEL)
+                    }
+                }
+            }
+            else -> UI.LoadingIndicator()
         }
     }
 }

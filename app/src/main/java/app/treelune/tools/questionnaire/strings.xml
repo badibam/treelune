@@ -40,6 +40,9 @@
     <string name="history">History</string>
     <string name="history_empty">Not answered yet</string>
     <string name="passing_title">Question %1$d / %2$d</string>
+    <!-- A questionnaire whose questions have conditions: how many come is not known -->
+    <string name="passing_title_open">Question %1$d</string>
+    <string name="passing_over">No more questions</string>
     <string name="no_question">This questionnaire has no question yet: add fields in its settings</string>
     <string name="action_previous">Previous</string>
     <string name="action_next">Next</string>
