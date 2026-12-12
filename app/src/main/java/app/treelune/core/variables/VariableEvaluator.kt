@@ -58,6 +58,9 @@ class VariableEvaluator(
     /** Each term of a variable read once per instant, shared by its values: by variable, term and instant. */
     private val termsRead = mutableMapOf<Triple<String, String, Long>, Outcome>()
 
+    /** Each formula read once for every instant. */
+    private val parsed = mutableMapOf<String, Formula.Parsed>()
+
     /** The value of [key] of [variable] at [at]. */
     suspend fun evaluate(variable: StoredVariable, key: String, at: Long): VariableValue = evaluate(variable, key, at, emptySet())
 
@@ -68,7 +71,7 @@ class VariableEvaluator(
         val value = variable.definition.value(key) ?: return VariableValue.Failed(listOf(Cause(Cause.UNKNOWN_VALUE, term = "${variable.name}.$key")))
         val outcome = when (val expression = value.expression) {
             is VariableDefinition.Expression.Constant -> Outcome.Value(expression.value)
-            is VariableDefinition.Expression.Computed -> when (val parsed = Formula.parse(expression.formula)) {
+            is VariableDefinition.Expression.Computed -> when (val parsed = parsed.getOrPut(expression.formula) { Formula.parse(expression.formula) }) {
                 is Formula.Parsed.Unreadable -> Outcome.Failed(listOf(Cause(Cause.UNREADABLE, term = variable.name)))
                 is Formula.Parsed.Read -> evaluateFormula(parsed.formula, variable, at, visiting + variable.id)
             }

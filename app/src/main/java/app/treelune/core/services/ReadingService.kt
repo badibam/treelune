@@ -57,7 +57,7 @@ class ReadingService(private val context: Context) : ExecutableService {
     override suspend fun execute(operation: String, params: JSONObject, token: CancellationToken): OperationResult {
         if (token.isCancelled) return OperationResult.cancelled()
         return when (operation) {
-            "read" -> read(params)
+            "read" -> app.treelune.core.reading.ReadingScope.around { read(params) }
             else -> OperationResult.error(s.shared("service_error_unknown_operation").format(operation))
         }
     }

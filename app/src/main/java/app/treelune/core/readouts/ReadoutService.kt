@@ -76,7 +76,7 @@ class ReadoutService(private val context: Context) : ExecutableService {
             "create" -> create(params)
             "update" -> update(params)
             "delete" -> delete(params)
-            "read" -> read(params)
+            "read" -> app.treelune.core.reading.ReadingScope.around { read(params) }
             else -> OperationResult.error(s.shared("service_error_unknown_operation").format(operation))
         }
     } catch (e: Refused) {

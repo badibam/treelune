@@ -27,7 +27,7 @@ sealed interface ChartReading {
             val now = System.currentTimeMillis()
             try {
                 val spec = ChartSpec.of(config, { s.shared(it) }, { s.tool(it) })
-                val tables = ChartSources(context).tables(spec, now)
+                val tables = app.treelune.core.reading.ReadingScope.around { ChartSources(context).tables(spec, now) }
                 // How long a chart takes to read, beside the time its layout takes (ChartView)
                 LogManager.ui("Chart read in ${System.currentTimeMillis() - now} ms, ${tables.sumOf { it.rows.size }} rows", "INFO")
                 Drawn(spec, tables, spec.period.instants(TimeResolver.at(now)), now)

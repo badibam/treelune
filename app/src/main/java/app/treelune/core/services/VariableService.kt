@@ -80,7 +80,7 @@ class VariableService(private val context: Context) : ExecutableService {
                 "get" -> get(params)
                 "list" -> OperationResult.success(mapOf("variables" to dao.getByZone(params.optString("zone_id")).map { describe(it) }))
                 "list_all" -> OperationResult.success(mapOf("variables" to dao.getAll().map { describe(it) }))
-                "evaluate" -> evaluate(params)
+                "evaluate" -> app.treelune.core.reading.ReadingScope.around { evaluate(params) }
                 else -> OperationResult.error(s.shared("service_error_unknown_operation").format(operation))
             }
         } catch (e: Refused) {
@@ -524,16 +524,16 @@ class VariableService(private val context: Context) : ExecutableService {
             ?: params.optString("name").takeIf { it.isNotEmpty() }?.let { n -> dao.getAll().firstOrNull { it.name == n } }
             ?: throw Refused(s.shared("variable_error_not_found").format(params.optString("variable_id").ifEmpty { params.optString("name") })))
         val key = params.optString("value").takeIf { it.isNotEmpty() && !params.has("variable_ids") }
-        // Inside a reading scope, what it already holds is not read again: the terms are read in
-        // one go at the instants still to compute alone (a series' new last step)
-        val scope = kotlin.coroutines.coroutineContext[app.treelune.core.reading.ReadingScope]
-        val pending = if (scope == null) at else at.filter { instant ->
-            asked.any { entity ->
-                val keys = try { stored(entity).definition.values.map { it.key } } catch (e: IllegalArgumentException) { return@any true }
-                keys.filter { key == null || it == key }.any { Triple(entity.id, it, instant) !in scope.values }
-            }
+        // What the reading scope already holds is not read again: the terms are read in one go at
+        // the instants still to compute alone (a series' new last step, the days a window has more
+        // than the one before)
+        val computed = kotlin.coroutines.coroutineContext[app.treelune.core.reading.ReadingScope]!!.values
+        val needed = asked.flatMap { entity ->
+            val keys = try { stored(entity).definition.values.map { it.key } } catch (e: IllegalArgumentException) { throw Refused(e.message ?: "") }
+            keys.filter { key == null || it == key }.map { entity.id to it }
         }
-        val evaluator = scope?.let { VariableEvaluator(Sources(pending), it.values) } ?: VariableEvaluator(Sources(at))
+        val pending = at.filter { instant -> needed.any { (id, value) -> Triple(id, value, instant) !in computed } }
+        val evaluator = VariableEvaluator(Sources(pending), computed)
         return try {
             if (params.has("variable_ids")) OperationResult.success(mapOf("variables" to asked.map { evaluated(it, at, evaluator, null) }))
             else OperationResult.success(evaluated(asked.single(), at, evaluator, key))
@@ -596,7 +596,11 @@ class VariableService(private val context: Context) : ExecutableService {
         private val goneRead = mutableMapOf<Pair<String, String>, Boolean>()
         private val readingsRead = mutableMapOf<String, Map<Long, Outcome>>()
 
-        override suspend fun variable(id: String): StoredVariable? = dao.getById(id)?.let { stored(it) }
+        private val variablesRead = mutableMapOf<String, StoredVariable?>()
+
+        // Read and decoded once for every instant. Not getOrPut: one gone is kept as null
+        override suspend fun variable(id: String): StoredVariable? =
+            if (id in variablesRead) variablesRead[id] else dao.getById(id)?.let { stored(it) }.also { variablesRead[id] = it }
 
         override fun instant(point: app.treelune.core.selection.TimePoint, at: Long): Long = app.treelune.core.selection.TimeResolver.at(at).instant(point)
 
