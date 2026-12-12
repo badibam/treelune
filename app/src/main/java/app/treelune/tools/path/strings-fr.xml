@@ -10,6 +10,7 @@
     <string name="path_error_self_view">L\'outil « self » est le Parcours lui-même, lu par ses vues stages et moves, pas %1$s.</string>
     <string name="path_problem_loop">Ces briques sont liées en boucle, et aucun état ne peut se calculer : %1$s.</string>
     <string name="path_problem_kind">Aucune sorte ne s\'appelle plus « %1$s ».</string>
+    <string name="path_problem_read_loop">Les règles de « %1$s » lisent un résultat calculé à partir de ces mêmes règles : ses états ne peuvent pas se calculer.</string>
     <string name="path_problem_ceiling">Le rejeu s\'est arrêté après %1$d mouvements donnés par des effets pour un seul mouvement : l\'effet de %2$s qui donne « %3$s » repart sans fin.</string>
     <string name="path_check_no_kind">Un Parcours déclare au moins une sorte de brique.</string>
     <string name="path_check_kind_twice">Deux sortes ont la clé « %1$s ».</string>

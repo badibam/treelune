@@ -309,26 +309,18 @@ class VariableService(private val context: Context) : ExecutableService {
             value.copy(field = field, expression = VariableDefinition.Expression.Computed(stored.text({ Formula.stored(it) })))
         }
 
-        // No variable reading itself through others
-        val reads = (values.flatMap { refsOf(it) }.map { it.id } + definition.terms.values.filterIsInstance<Term.Variable>().map { it.id } +
-            definition.terms.values.filterIsInstance<Term.Reading>().flatMap { it.keepTerms() }.filterIsInstance<Term.Variable>().map { it.id } +
-            definition.terms.values.filterIsInstance<Term.Reading>().flatMap { app.treelune.core.fields.FilterTerms.variablesRead(it.selection.filters) } +
-            // A term reading a variable's series reads that variable
-            definition.terms.values.filterIsInstance<Term.Reading>().mapNotNull { it.selection.target.takeIf { t -> t.kind == app.treelune.core.selection.ReferenceKind.VARIABLE }?.id }).distinct()
-        loop(id, reads, others)?.let { path -> throw Refused(s.shared("variable_error_loop").format((listOf(name) + path.map { p -> others.first { it.id == p }.name } + name).joinToString(" → "))) }
-
         // Stored with each function under its English name, a formula per entry too
         val terms = definition.terms.mapValues { (_, term) ->
             if (term is Term.Reading && term.perEntry != null) {
                 term.copy(perEntry = (Formula.parse(term.perEntry, aliases) as Formula.Parsed.Read).formula.text({ Formula.stored(it) }))
             } else term
         }
-        return definition.copy(terms = terms, values = values)
+        val checked = definition.copy(terms = terms, values = values)
+        // Never computed from itself, through other variables or a view it reads
+        app.treelune.core.views.ReadLoops.refusal(context, app.treelune.core.views.ReadLoops.Computed(app.treelune.core.selection.ReferenceKind.VARIABLE, id), name,
+            app.treelune.core.views.ReadLoops.ofVariable(checked.toJson()), s)?.let { throw Refused(it) }
+        return checked
     }
-
-    /** The variables' values a stored value's formula reads. */
-    private fun refsOf(value: VariableDefinition.Value): List<Formula.VariableRef> =
-        ((value.expression as? VariableDefinition.Expression.Computed)?.let { Formula.parse(it.formula) } as? Formula.Parsed.Read)?.formula?.variableRefs() ?: emptyList()
 
     /** The keys of a stored variable's values, in their order; none when its definition does not read. */
     private fun keysOf(variable: VariableEntity): List<String> = JSONObject(variable.definitionJson).optJSONArray(VariableDefinition.VALUES)
@@ -385,18 +377,6 @@ class VariableService(private val context: Context) : ExecutableService {
         TermFields.of(term, name, { s.shared(it) }, { target, view -> ToolFields.ofTarget(target, view, context, s) }) { _, _ -> null }
     } catch (e: IllegalArgumentException) {
         throw Refused(e.message ?: "")
-    }
-
-    /** The variables from [reads] back to [id], if one of them leads there; null when none does. */
-    private fun loop(id: String, reads: List<String>, others: List<VariableEntity>, path: List<String> = emptyList()): List<String>? {
-        for (next in reads) {
-            if (next == id) return path
-            if (next in path) continue
-            val variable = others.firstOrNull { it.id == next } ?: continue
-            val found = loop(id, readsOf(variable), others, path + next)
-            if (found != null) return found
-        }
-        return null
     }
 
     /** The variables a stored one reads, by id. */

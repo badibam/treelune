@@ -10,6 +10,7 @@
     <string name="path_error_self_view">The tool “self” is the Path itself, read by its views stages and moves, not %1$s.</string>
     <string name="path_problem_loop">These bricks are linked in a loop, and no state can be computed: %1$s.</string>
     <string name="path_problem_kind">No kind is called “%1$s” any more.</string>
+    <string name="path_problem_read_loop">The rules of “%1$s” read a result computed from these same rules: its states cannot be computed.</string>
     <string name="path_problem_ceiling">The replay stopped after %1$d moves given by effects for one move: the effect of %2$s that gives “%3$s” goes off again and again.</string>
     <string name="path_check_no_kind">A Path declares at least one kind of brick.</string>
     <string name="path_check_kind_twice">Two kinds have the key “%1$s”.</string>

@@ -277,7 +277,21 @@ object PathToolType : ToolTypeContract {
     }
 
     override suspend fun refuseConfig(config: JSONObject, toolId: String?, context: Context): String? =
-        PathCheck.refuse(config) { s(context).tool(it) } ?: toolId?.let { refuseLoops(context, it, config) ?: PathChange.refuse(context, it, config) }
+        PathCheck.refuse(config) { s(context).tool(it) } ?: toolId?.let {
+            app.treelune.core.views.ReadLoops.refusal(context, app.treelune.core.views.ReadLoops.Computed(app.treelune.core.selection.ReferenceKind.TOOL_INSTANCE, it),
+                config.optString("name"), viewReads(config), s(context)) ?: refuseLoops(context, it, config) ?: PathChange.refuse(context, it, config)
+        }
+
+    /**
+     * What its views' rows are computed from: the rules a replay judges — a state's `when`, a
+     * mark's, an effect's `on` and the stages it sets. Not a `record` state's, which the judge
+     * alone judges and writes as a move, nor `note_if`, judged when a state is noted.
+     */
+    override fun viewReads(config: JSONObject): Set<app.treelune.core.views.ReadLoops.Computed> = PathGrammar.fromJson(config).kinds.flatMap { kind ->
+        kind.states.filterNot { it.record }.mapNotNull { it.whenRule } + kind.marks.map { it.whenRule } + kind.effects.flatMap { listOf(it.on, it.setFilters) }
+    }.flatMap { app.treelune.core.views.ReadLoops.readBy(it) }
+        // Its own views, read in the replay under way
+        .filterNot { it.id == app.treelune.core.terms.Term.SELF_TOOL }.toSet()
 
     override suspend fun configConsequences(toolId: String, before: JSONObject, after: JSONObject, context: Context): List<String> =
         PathChange.consequences(context, toolId, before, after)

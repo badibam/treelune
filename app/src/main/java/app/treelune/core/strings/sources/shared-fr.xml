@@ -1709,7 +1709,7 @@
     <string name="variable_error_formula">La formule ne se lit pas au caractère %1$d : %2$s %3$s</string>
     <string name="variable_error_formula_missing">Une variable formule demande sa "formula".</string>
     <string name="variable_error_unknown_names">Inconnu dans la formule : %1$s. Connus : %2$s.</string>
-    <string name="variable_error_loop">Une variable se lirait elle-même : %1$s.</string>
+    <string name="read_loop_error">Ce calcul dépendrait de lui-même : %1$s.</string>
     <string name="variable_error_term">Le terme %1$s ne peut pas être lu.</string>
     <string name="term_error_relative">Le terme %1$s ne peut pas être lu : une date relative s\'écrit dans une constante, %2$s.</string>
     <string name="term_error_forms">Un terme est l\'un de {"reading": …}, {"constant": …}, {"variable": …, "value": …}, {"self": …}.</string>

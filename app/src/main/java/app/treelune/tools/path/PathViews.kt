@@ -27,7 +27,7 @@ object PathViews {
             override val fields = PathRows.stageFields(grammar)
             override val period = ViewPeriod.NONE
             override suspend fun rows(start: Long?, end: Long?, at: Long): List<ToolDataEntity> =
-                PathRead.of(context, toolInstanceId, config).replay(at).rows.map { entity(it) }
+                PathRead.of(context, toolInstanceId, config).viewed(at).rows.map { entity(it) }
         }
 
         override suspend fun fields(context: Context, config: JSONObject, s: StringsContext): Map<String, FieldDefinition> =
@@ -43,7 +43,7 @@ object PathViews {
             override val fields = PathRows.moveFields(PathGrammar.fromJson(config))
             override val period = ViewPeriod.OPTIONAL
             override suspend fun rows(start: Long?, end: Long?, at: Long): List<ToolDataEntity> =
-                PathRead.of(context, toolInstanceId, config).replay(at).moves
+                PathRead.of(context, toolInstanceId, config).viewed(at).moves
                     .filter { row -> (row["timestamp"] as Long).let { (start == null || it >= start) && (end == null || it <= end) } }
                     .map { entity(it) }
         }

@@ -380,6 +380,13 @@ interface ToolTypeContract {
     fun views(): List<app.treelune.core.views.ToolView> = emptyList()
 
     /**
+     * The things computed that its views' rows are computed from, for a tool whose config is
+     * [config] (a Path's rules reading a variable, another Path's bricks): what a loop is found
+     * through (ReadLoops). None for views computed from entries alone.
+     */
+    fun viewReads(config: JSONObject): Set<app.treelune.core.views.ReadLoops.Computed> = emptySet()
+
+    /**
      * The fields of the rows this tool type's config describes, where a setting chooses among
      * them (SettingNode.Field.rowField): a chart's columns, per layer. Null for a config without
      * rows, which then declares no such setting.

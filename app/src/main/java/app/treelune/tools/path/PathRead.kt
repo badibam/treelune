@@ -25,10 +25,30 @@ class PathRead private constructor(
 
     private val s = Strings.`for`(tool = PathRows.TOOLTYPE, context = context)
 
-    /** The replay at [now]; with [judge], the judge's records to write among what it gives. */
-    suspend fun replay(now: Long, judge: Boolean = false): PathReplay.Outcome {
-        return PathReplay(grammar, toolId, rules(), { TimeResolver.at(it) }, { s.shared(it) }, { s.tool(it) }).replay(stages, now, judge)
+    /**
+     * The replay at [now]; with [judge], the judge's records to write among what it gives. A rule
+     * that reads what is computed from it is one of its problems, and does not hold (Replaying).
+     *
+     * @throws IllegalStateException inside the same replay of the same Path
+     */
+    suspend fun replay(now: Long, judge: Boolean = false): PathReplay.Outcome = replayed(now, judge).first
+
+    /**
+     * The replay at [now] as the Path's views give it to whoever reads them.
+     *
+     * @throws IllegalStateException when its rules read what is computed from them: its states are not known
+     */
+    suspend fun viewed(now: Long): PathReplay.Outcome = replayed(now, judge = false).let { (outcome, looped) -> if (looped) throw loop() else outcome }
+
+    private suspend fun replayed(now: Long, judge: Boolean): Pair<PathReplay.Outcome, Boolean> {
+        val replaying = Replaying.enter(kotlin.coroutines.coroutineContext[Replaying], toolId, judge) ?: throw loop()
+        val outcome = kotlinx.coroutines.withContext(replaying) {
+            PathReplay(grammar, toolId, rules(), { TimeResolver.at(it) }, { s.shared(it) }, { s.tool(it) }).replay(stages, now, judge)
+        }
+        return outcome to replaying.looped
     }
+
+    private fun loop() = IllegalStateException(s.tool("path_problem_read_loop").format(config.optString("name")))
 
     /** The roots of its runs opened so far, the latest first. */
     fun runs(): List<Stage> = stages.filter { it.isRoot && it.status() != RunStatus.PREPARED }.sortedByDescending { startOf(it) }

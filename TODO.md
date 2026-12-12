@@ -38,7 +38,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Une question de questionnaire posée selon une condition : codée ; restent la suite complète, puis le téléphone (`docs/design/questionnaire-conditions.md`, « Reprise »).
 - Une Tâche ne lit pas une valeur stockée d'une entrée reçue par un événement : l'étape Assembler la rend lisible (le nom à la place de la référence), et `rendering` n'agit que sur un pointeur ; `{"received": {"value": "<entrée>.data.<champ>"}}` est refusé à l'écriture. Cas du 10/12 : recopier un champ Référence d'une brique de Parcours dans une entrée d'un autre outil, au toucher d'un état. La Tâche est écrite et éteinte en attendant.
 - Un état de Parcours qui émet un événement (`emit_event`) l'émet deux fois pour un seul toucher : le 10/12, une note sur une brique a lancé deux exécutions de la Tâche qui l'écoute, à 0,5 s d'écart. Une Tâche qui crée une entrée en créerait deux.
-- Une boucle entre une variable et le Parcours qu'elle lit (une règle de brique lit la variable, qui lit la vue `stages` du même Parcours) n'est pas refusée à l'enregistrement : le jugement tourne sans fin et l'app plante, à chaque relance, jusqu'à la suppression du Parcours (10/12, une brique colorée par une variable). La refuser à l'écriture, comme une boucle de liens. La trace du plantage, mémoire pleine : `tmp/inbox/83f0aa7b-468c-4564-be78-3b9d39ed88c1.txt`.
 
 ## À concevoir
 
