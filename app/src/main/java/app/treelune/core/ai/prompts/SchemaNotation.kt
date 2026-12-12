@@ -267,7 +267,7 @@ object SchemaNotation {
         val constraints = constraints(schema, required)
 
         if (schema.optBoolean(FIELD_DEFINITIONS)) {
-            return listOf("$head: list of field definitions (see Fields)$constraints$text")
+            return listOf("$head: list of field definitions (see Fields)$constraints$text") + ownFieldLines(schema, indent, path, definitions)
         }
         return when {
             schema.optString("type") == "array" -> {
@@ -288,6 +288,22 @@ object SchemaNotation {
             isObject(schema) -> listOf("$head:$constraints$text") + objectLines(schema, "$indent  ", path, definitions)
             else -> listOf("$head: ${kind(schema)}$constraints$text")
         }
+    }
+
+    /**
+     * The settings the tool type adds to each field of the list [schema] (FieldDefinition.own),
+     * alike whatever the field's type: what « Fields » does not say of an element.
+     */
+    private fun ownFieldLines(schema: JSONObject, indent: String, path: String, definitions: Definitions): List<String> {
+        val items = schema.optJSONObject("items") ?: return emptyList()
+        // One branch per type, each holding the same settings
+        val element = items.optJSONArray("oneOf")?.optJSONObject(0) ?: items
+        val properties = element.optJSONObject("properties") ?: return emptyList()
+        val own = properties.keys().asSequence().filter { it !in app.treelune.core.fields.FIELD_DEFINITION_KEYS }.toList()
+        if (own.isEmpty()) return emptyList()
+        val required = stringSet(element.optJSONArray("required"))
+        return listOf("$indent  each field also holds:") +
+            own.flatMap { valueLines(it, properties.getJSONObject(it), it in required, "$indent    ", "$path[].$it", definitions) }
     }
 
     /** An object written property by property; a reference is written as one value. */
