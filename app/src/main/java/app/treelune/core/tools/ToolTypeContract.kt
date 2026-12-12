@@ -229,6 +229,12 @@ interface ToolTypeContract {
     fun getConfigSettings(context: Context): List<app.treelune.core.fields.settings.SettingNode>
 
     /**
+     * What the user's fields are called in the config's form, where the type has a word of its
+     * own for them (a questionnaire's questions); null, the app's « Extra fields ».
+     */
+    fun getUserFieldsLabel(context: Context): String? = null
+
+    /**
      * The settings the tool type adds to each of its user's fields, stored in the field's element
      * of `extra_fields` beside its definition and shown on its page: a questionnaire's question's
      * condition. Only the tool type reads them; none by default.

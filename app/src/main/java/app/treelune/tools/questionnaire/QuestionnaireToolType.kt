@@ -51,6 +51,7 @@ object QuestionnaireToolType : ToolTypeContract {
     override fun getGuideConfig(context: Context): String = Strings.`for`(tool = "questionnaire", context = context).tool("guide_config")
     override fun getGuideScreen(context: Context): String = Strings.`for`(tool = "questionnaire", context = context).tool("guide_screen")
     override fun getUsage(context: Context): String = s(context).tool("usage")
+    override fun getAIDetail(context: Context): String = s(context).tool("ai_detail")
     override fun getFamily() = app.treelune.core.tools.ToolFamily.NOTE
 
     override fun getDefaultTileSize(): app.treelune.core.look.TileSize = app.treelune.core.look.TileSize.of(4, 1)
@@ -72,6 +73,9 @@ object QuestionnaireToolType : ToolTypeContract {
             app.treelune.core.tools.WaitingExpiry.node(shared::shared)
         )
     }
+
+    /** Its user's fields are its questions, named so in the config's form. */
+    override fun getUserFieldsLabel(context: Context): String = s(context).tool("questions")
 
     /**
      * Each question asked only if its condition holds (`ask_if`, QuestionnaireJudge), judged on

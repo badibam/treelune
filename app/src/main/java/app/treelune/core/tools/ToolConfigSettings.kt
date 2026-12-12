@@ -64,12 +64,13 @@ object ToolConfigSettings {
      */
     private fun extraFieldsNodes(toolType: ToolTypeContract, context: Context): List<SettingNode> {
         val text: (String) -> String = Strings.`for`(context = context)::shared
+        val ownLabel = toolType.getUserFieldsLabel(context)
         // One frame: the switch says how the fields of the list below it show
-        return listOf(SettingNode.Section(text("custom_fields_section_title"), listOf(
+        return listOf(SettingNode.Section(ownLabel ?: text("custom_fields_section_title"), listOf(
             field(SHOW_FIELD_LABELS, text("tools_config_label_show_field_labels"), FieldType.BOOLEAN,
                 text("tools_base_schema_config_show_field_labels"), default = toolType.getDefaultShowFieldLabels()),
             // What they are for in the type is the entry's first level (EntryDescription), which comes with this schema
-            SettingNode.ListOf(EXTRA_FIELDS, text("custom_fields_list"),
+            SettingNode.ListOf(EXTRA_FIELDS, ownLabel ?: text("custom_fields_list"),
                 SettingNode.Item.Of(FieldTypeSettings.definitionNodes(text) + toolType.userFieldNodes(context)), fieldDefinitions = true,
                 summary = listOf("display_name", "type"), description = text("tools_base_schema_config_extra_fields"))
         )))
