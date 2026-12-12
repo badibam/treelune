@@ -25,6 +25,9 @@ import org.json.JSONObject
  *   by the service on its own: an absent value means "no answer" (docs/DATA.md)
  * @property aiReadOnly Whether the AI only reads it: a write of the AI, a routine or an AI come
  *   through the MCP server that holds it is refused (AiReadOnly); the rest of the app writes it
+ * @property own The settings a tool type adds to its user's fields (ToolTypeContract.userFieldNodes),
+ *   by key, as stored: a question's condition. Read and written back with the rest, so a list of
+ *   fields rewritten keeps them; only the tool type that declares them reads them
  */
 data class FieldDefinition(
     val name: String,
@@ -34,11 +37,15 @@ data class FieldDefinition(
     val alwaysVisible: Boolean,
     val config: Map<String, Any>?,
     val defaultValue: Any? = null,
-    val aiReadOnly: Boolean = false
+    val aiReadOnly: Boolean = false,
+    val own: Map<String, Any> = emptyMap()
 )
 
 /** The key of FieldDefinition.aiReadOnly, in a field's definition and in the schema of its value. */
 const val AI_READ_ONLY = "ai_read_only"
+
+/** The keys of a field's definition itself; any other key of its element is its tool type's (FieldDefinition.own). */
+val FIELD_DEFINITION_KEYS = setOf("name", "display_name", "description", "type", "always_visible", "config", "default_value", AI_READ_ONLY)
 
 /**
  * Converts this FieldDefinition to a JSONObject for storage/transmission.
@@ -61,6 +68,7 @@ fun FieldDefinition.toJson(): JSONObject {
         }
         defaultValue?.let { put("default_value", JSONObject.wrap(it)) }
         if (aiReadOnly) put(AI_READ_ONLY, true)
+        own.forEach { (key, value) -> put(key, JSONObject.wrap(value)) }
     }
 }
 
@@ -85,7 +93,8 @@ fun JSONObject.toFieldDefinition(): FieldDefinition {
             alwaysVisible = optBoolean("always_visible", false),
             config = optJSONObject("config")?.toFieldConfig(),
             defaultValue = app.treelune.core.utils.JsonUtils.toValue(opt("default_value")?.takeIf { it != JSONObject.NULL }),
-            aiReadOnly = optBoolean(AI_READ_ONLY, false)
+            aiReadOnly = optBoolean(AI_READ_ONLY, false),
+            own = toFieldConfig().filterKeys { it !in FIELD_DEFINITION_KEYS }
         )
     } catch (e: ValidationException) {
         throw e

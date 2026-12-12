@@ -1263,14 +1263,7 @@ class ToolDataService(private val context: Context) : ExecutableService {
             val added = ChoiceSettings.fromConfig(field.config).newOptionsIn(extraValues?.opt(field.name)?.let { plainValue(it) })
             if (added.isEmpty()) field else field.withOptionsAdded(added).also { grown = true }
         }
-        // Only the grown fields' config changes: what else an element holds stays (a question's condition)
-        if (grown) config = JSONObject(config.toString()).also { copy ->
-            val elements = copy.getJSONArray("extra_fields")
-            for (i in 0 until elements.length()) {
-                val element = elements.optJSONObject(i) ?: continue
-                grownFields.firstOrNull { it.name == element.optString("name") }?.config?.let { element.put("config", JsonUtils.toJSONObject(it)) }
-            }
-        }
+        if (grown) config = JSONObject(config.toString()).put("extra_fields", grownFields.toJsonArray())
 
         val toolType = ToolTypeManager.getToolType(target.tool.tooltype) ?: return if (grown) config else null
         val dataValues = JSONObject(dataJson)

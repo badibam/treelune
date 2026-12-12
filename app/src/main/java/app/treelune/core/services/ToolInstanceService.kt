@@ -139,7 +139,7 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
         // has none. The interface takes that route, assigning names in its editor.
         // A setting left out takes its declared default, as in the screen that creates a tool
         val lists = fieldLists(toolType)
-        lists.firstNotNullOfOrNull { fieldsRefusal(configJson, it) }?.let { return OperationResult.error(it) }
+        lists.firstNotNullOfOrNull { fieldsRefusal(toolType, configJson, it) }?.let { return OperationResult.error(it) }
         val named = lists.fold(configJson) { config, list -> assignMissingFieldNames(config, list) }
         val namedConfigJson = ToolTypeManager.getToolType(toolType)?.let { type ->
             type.completeConfig(app.treelune.core.tools.ToolConfigSettings.withDefaults(type, JSONObject(named), context), null).toString()
@@ -268,6 +268,7 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
         // Process custom fields if config is being updated
         if (configJson.isNotBlank()) for (list in fieldLists(existingTool.tooltype)) {
             val processResult = processCustomFields(
+                tooltype = existingTool.tooltype,
                 oldConfigJson = existingTool.config_json,
                 newConfigJson = configJson,
                 list = list,
@@ -1238,23 +1239,25 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
         }
     }
 
+    /** The lists of field definitions a config of [tooltype] holds; the user's fields alone for a type unknown. */
+    private fun fieldLists(tooltype: String): List<String> = ToolTypeManager.getToolType(tooltype)
+        ?.let { app.treelune.core.tools.ToolConfigSettings.fieldLists(it, context) } ?: listOf(app.treelune.core.tools.ToolConfigSettings.EXTRA_FIELDS)
+
     /**
      * Why the user's fields of [configJson] (extra_fields) cannot be read, or null: each checked
      * against the schema of a field definition, before anything parses them. Parsed first, a
      * field without its display_name failed on an exception the caller got raw, naming neither
      * the field nor what to correct.
      */
-    /** The lists of field definitions a config of [tooltype] holds; the user's fields alone for a type unknown. */
-    private fun fieldLists(tooltype: String): List<String> = ToolTypeManager.getToolType(tooltype)
-        ?.let { app.treelune.core.tools.ToolConfigSettings.fieldLists(it, context) } ?: listOf(app.treelune.core.tools.ToolConfigSettings.EXTRA_FIELDS)
-
-    private fun fieldsRefusal(configJson: String, list: String): String? {
+    private fun fieldsRefusal(tooltype: String, configJson: String, list: String): String? {
         val fields = JSONObject(configJson).opt(list) ?: return null
+        // What the tool type adds to its user's fields, and to no other list of fields
+        val own = if (list == app.treelune.core.tools.ToolConfigSettings.EXTRA_FIELDS) ToolTypeManager.getToolType(tooltype)?.userFieldNodes(context).orEmpty() else emptyList()
         val schema = app.treelune.core.validation.Schema(
             id = list, displayName = s.shared("custom_fields_list"), description = "",
             category = app.treelune.core.validation.SchemaCategory.FIELD_TYPE,
             content = JSONObject().put("type", "object").put("properties", JSONObject().put(list,
-                JSONObject().put("type", "array").put("items", JSONObject(app.treelune.core.fields.settings.FieldTypeSchemas.anyDefinition(context))))).toString()
+                JSONObject().put("type", "array").put("items", JSONObject(app.treelune.core.fields.settings.FieldTypeSchemas.anyDefinition(context, own))))).toString()
         )
         val checked = SchemaValidator.validate(schema, mapOf(list to JsonUtils.toValue(fields)), context)
         if (!checked.isValid) return checked.errorMessage ?: s.shared("message_validation_error_simple")
@@ -1291,6 +1294,7 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
      *
      * What the change does to the entries is EntryMigration's, once the whole config is checked.
      *
+     * @param tooltype The tool's type, whose own settings a user's field may hold
      * @param oldConfigJson Previous configuration JSON
      * @param newConfigJson New configuration JSON (with custom_fields possibly modified)
      * @param list The list of field definitions processed (ToolConfigSettings.fieldLists)
@@ -1298,6 +1302,7 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
      * @return OperationResult with processed_config containing generated field names
      */
     private suspend fun processCustomFields(
+        tooltype: String,
         oldConfigJson: String,
         newConfigJson: String,
         list: String,
@@ -1317,7 +1322,7 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
             if (newFieldsArray == null || newFieldsArray.length() == 0) {
                 return OperationResult.success(mapOf("processed_config" to newConfigJson))
             }
-            fieldsRefusal(newConfigJson, list)?.let { return OperationResult.error(it) }
+            fieldsRefusal(tooltype, newConfigJson, list)?.let { return OperationResult.error(it) }
 
             // Parse field definitions
             val oldFields = if (oldFieldsArray != null) {

@@ -148,7 +148,7 @@ object FieldConfigComparator {
                 }
             }
 
-            // Check for cosmetic changes only (display_name, description, always_visible, ai_read_only)
+            // Check for cosmetic changes only (display_name, description, always_visible, ai_read_only, a tool type's own settings)
             if (isCosmeticChange(oldField, newField)) {
                 changes.add(FieldChange.CosmeticChange(name))
             }
@@ -230,6 +230,7 @@ object FieldConfigComparator {
      * - description
      * - alwaysVisible
      * - aiReadOnly (who writes it, not what it holds)
+     * - own (what its tool type does with it, not what it holds)
      *
      * Non-cosmetic properties (affect data structure/validation):
      * - name (identifier, cannot change)
@@ -248,7 +249,8 @@ object FieldConfigComparator {
         val cosmeticChanged = oldField.displayName != newField.displayName ||
                 oldField.description != newField.description ||
                 oldField.alwaysVisible != newField.alwaysVisible ||
-                oldField.aiReadOnly != newField.aiReadOnly
+                oldField.aiReadOnly != newField.aiReadOnly ||
+                oldField.own != newField.own
 
         // Check if structural properties unchanged
         val structuralUnchanged = oldField.name == newField.name &&

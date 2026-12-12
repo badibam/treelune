@@ -46,14 +46,13 @@ object QuestionnaireJudge {
      */
     suspend fun next(context: Context, config: JSONObject, answers: Map<String, Any?>, plannedAt: Long?, after: String?, now: Long): Judged {
         val text = app.treelune.core.strings.Strings.`for`(tool = "questionnaire", context = context)
-        val elements = app.treelune.core.fields.settings.ElementKeys.objects(config.optJSONArray("extra_fields"))
         val questions = config.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()
         val start = if (after == null) 0 else questions.indexOfFirst { it.name == after }.takeIf { it >= 0 }?.plus(1)
             ?: return Judged.Broken(text.tool("error_next_question").format(after))
         val skipped = mutableListOf<String>()
         for (i in start until questions.size) {
             val question = questions[i]
-            val condition = elements.firstOrNull { it.optString("name") == question.name }?.optJSONObject(ASK_IF)
+            val condition = (question.own[ASK_IF] as? Map<*, *>)?.let { app.treelune.core.utils.JsonUtils.toJSONObject(it.mapKeys { entry -> entry.key.toString() }) }
             // An answer of a question skipped on the way is no answer the conditions read
             val known = answers - skipped
             val holds = try {

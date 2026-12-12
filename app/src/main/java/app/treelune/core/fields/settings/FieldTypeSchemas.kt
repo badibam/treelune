@@ -30,9 +30,12 @@ object FieldTypeSchemas : SchemaProvider {
 
     override fun getAllSchemaIds(): List<String> = FieldType.entries.map { PREFIX + it.name }
 
-    /** The schema of any field definition, whatever its type: an element of a config's extra_fields. */
-    fun anyDefinition(context: Context): String {
+    /**
+     * The schema of any field definition, whatever its type: an element of a config's
+     * extra_fields, with the settings its tool type adds to it, [own] (ToolTypeContract.userFieldNodes).
+     */
+    fun anyDefinition(context: Context, own: List<SettingNode> = emptyList()): String {
         val s = Strings.`for`(context = context)
-        return SettingsSchemaGenerator.generate(FieldTypeSettings.definitionNodes(s::shared), s::shared).toString()
+        return SettingsSchemaGenerator.generate(FieldTypeSettings.definitionNodes(s::shared) + own, s::shared).toString()
     }
 }
