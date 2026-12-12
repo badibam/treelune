@@ -29,6 +29,8 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Pouvoir utiliser un fond custom pour une tuile. Avec les mêmes options qu'en css : fit cover etc. Le paramètre fond contiendrait une alternative texture ou image ? — UI — Idée
 - Thème métro, texte noir sur couleur: le contraste me semble faible. — UI — Amélioration — images : `tmp/inbox/8a587123-319e-4324-894c-e6c28f6f3bec.png`
 - On ne voit pas le mois, c'est pas clair — UI — Amélioration — images : `tmp/inbox/fbb3cbb9-afc9-4400-bf11-cc667b81f1a7.png`
+- Le dessin des cases sur la tuile n'est pas le bon. — UI — Amélioration — images : `tmp/inbox/8b60244a-9f87-4256-9df2-50f2d20ca6fc.png`
+- # Bug report (`tmp/inbox/83f0aa7b-468c-4564-be78-3b9d39ed88c1.txt`, à décoder par `./run retrace`) — Bug
 
 
 
