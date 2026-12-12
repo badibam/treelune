@@ -8,7 +8,7 @@
     <string name="ai_detail">The questions are the config\'s extra_fields, asked in their order. Each may hold `ask_if`, a Condition judged when its question comes: true, it is asked; false, or a value it needs missing, it is skipped. Absent, the question is always asked. A side reads a question placed before by {\"field\": \"extra.NAME\"} (NAME, its name), the moment the answers are about by {\"field\": \"state.planned_at\", \"part\": \"TIME\"} or \"WEEKDAY\" (never `timestamp`, the moment of filling), or the app\'s data by a variable or a reading; readings never count the entry being filled, so “not answered yet today” is a count of this questionnaire\'s entries where the field is present, equal to 0. “Ask when no or unanswered” is written {\"any\": [..., {\"left\": {\"field\": \"extra.NAME\"}, \"op\": \"absent\"}]}. Updating extra_fields, send back each question\'s ask_if: one left out is removed. Passing a questionnaire with the person, on an entry to fill: call questionnaire.next with its id, ask the question it names, write the answer (UPDATE_DATA), call next again with `after` that question, until `done`, then complete. Never decide yourself what to skip: next does, and erases the answers of the questions skipped.</string>
     <!-- The Guide's chapter, beside the usage: every setting of the config, every button of the screen (Markup) -->
     <string name="guide_config">## The questions\nYou add the questions one by one, and they are asked in the order of the list. Each has the type of its answer: a number, a choice, a text, or anything else.\n- Only if: to ask a question only in some cases, such as “Why?” when you answered no to the one before. The condition can read the questions placed before, the moment of the invitation, or what your other tools hold. Without a condition, the question is always asked\n- A question just added can be read by the others once the configuration is saved\n\n## The invitations\n- Invitations: the times the questionnaire is to be filled in, with a notification\n- Notify: unchecked, the invitations come without a notification\n- Active: unchecked, no invitation is created any more\n- Expires: when an invitation left to fill expires — never, at the next one (one alone is then left to fill), or after a delay</string>
-    <string name="guide_screen">## To fill\nThe invitations waiting.\n- Fill: the questions, one per screen, with Previous to go back. If you change an answer and a question is no longer asked, its answer is erased\n- Ignore: skip this time, keeping it in the history\n- Ignore all: skip all those that piled up\n\n## Without an invitation\n- Fill in now\n\n## The history\nEach time, filled or ignored.\n- Change: corrects the answers of that time</string>
+    <string name="guide_screen">## To fill\nThe invitations waiting.\n- Fill: the questions, one per screen, with Previous to go back. At the end, you read your answers again before touching Finish. If you change an answer and a question is no longer asked, its answer is erased\n- Ignore: skip this time, keeping it in the history\n- Ignore all: skip all those that piled up\n\n## Without an invitation\n- Fill in now\n\n## The history\nEach time, filled or ignored.\n- Change: corrects the answers of that time</string>
     <!-- What the tool is for, said to the user: the README and the Guide -->
     <string name="tagline">Questions asked one per screen, when you want or at planned times</string>
     <string name="field_schedule">Invitations</string>
@@ -41,10 +41,8 @@
     <string name="to_fill_empty">Nothing to fill</string>
     <string name="history">History</string>
     <string name="history_empty">Not answered yet</string>
-    <string name="passing_title">Question %1$d / %2$d</string>
-    <!-- A questionnaire whose questions have conditions: how many come is not known -->
-    <string name="passing_title_open">Question %1$d</string>
-    <string name="passing_over">No more questions</string>
+    <string name="passing_nothing_asked">No question to ask this time</string>
+    <string name="passing_no_answer">No answer given</string>
     <string name="no_question">This questionnaire has no question yet: add fields in its settings</string>
     <string name="action_previous">Previous</string>
     <string name="action_next">Next</string>

@@ -47,7 +47,6 @@ import app.treelune.core.utils.DataChangeEvent
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.FormatUtils
 import app.treelune.core.utils.JsonUtils
-import app.treelune.tools.questionnaire.QuestionnaireJudge
 import app.treelune.tools.questionnaire.QuestionnaireToolType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -137,7 +136,7 @@ fun QuestionnaireScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onCo
     val current = passing
     if (current != null) {
         val entry = loaded.find { it.id == current }
-        Passing(questions, entry, s, scope,
+        Passing(name, loadedConfig, questions, entry, s, scope,
             onCancel = { passing = null },
             onError = { errorMessage = it },
             // Planned, judged on the entry as it is stored; on demand, on the answers held here
@@ -252,12 +251,15 @@ fun QuestionnaireScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onCo
  * The passing, one question per screen: « Next » saves the answer and asks the judge which
  * question comes next (`questionnaire.next`), the questions whose condition does not hold skipped;
  * a question passed stays without an answer. « Previous » goes back through the questions asked,
- * never to one skipped. Planned, each answer is saved as it is given ([save]) and the passing
+ * never to one skipped. A gauge shows how far in the list the passing is. After the last question
+ * asked, the answers given are read again before « Finish ». Planned, each answer is saved as it is given ([save]) and the passing
  * starts at the first question asked without one; on demand, the answers stay here until the end
  * ([onFinish]), judged as of the moment the passing started.
  */
 @Composable
 private fun Passing(
+    name: String,
+    config: JSONObject,
     questions: List<FieldDefinition>,
     entry: QuestionnaireEntry?,
     s: StringsContext,
@@ -290,9 +292,9 @@ private fun Passing(
             if (after == null) stuck = message else onError(message)
             return
         }
-        val name = result.data?.get("next") as? String
+        val following = result.data?.get("next") as? String
         val erased = (result.data?.get("erased") as? List<*>).orEmpty().map { it.toString() }
-        val place = if (name == null) questions.size else questions.indexOfFirst { it.name == name }
+        val place = if (following == null) questions.size else questions.indexOfFirst { it.name == following }
         if (after == null) {
             answers = answers - erased.toSet()
             // Resumed: those before it that hold an answer were asked
@@ -302,8 +304,8 @@ private fun Passing(
             answers = answers - questions.subList(questions.indexOfFirst { it.name == after } + 1, place).map { it.name }.toSet()
             before = before + after
         }
-        asked = name
-        over = name == null
+        asked = following
+        over = following == null
     }
 
     fun run(action: suspend () -> Unit) {
@@ -315,7 +317,6 @@ private fun Passing(
     LaunchedEffect(Unit) { if (asked == null && !over && questions.isNotEmpty()) advance(null) }
 
     val question = questions.firstOrNull { it.name == asked }
-    val conditional = questions.any { QuestionnaireJudge.ASK_IF in it.own }
     val state = if (busy) ComponentState.DISABLED else ComponentState.NORMAL
     val previous: @Composable () -> Unit = {
         if (before.isNotEmpty()) UI.Button(type = ButtonType.SECONDARY, state = state, onClick = {
@@ -323,15 +324,9 @@ private fun Passing(
         }) { UI.Text(s.tool("action_previous"), TextType.LABEL) }
     }
     Column(modifier = Modifier.fillMaxSize().pageScroll().padding(vertical = UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.L)) {
-        UI.PageHeader(
-            title = when {
-                question == null -> s.tool("display_name")
-                // How many will be asked is not known before they are judged
-                conditional -> s.tool("passing_title_open").format(before.size + 1)
-                else -> s.tool("passing_title").format(questions.indexOf(question) + 1, questions.size)
-            },
-            leftButton = ButtonAction.BACK, onLeftClick = onCancel
-        )
+        UI.PageHeader(title = name, leftButton = ButtonAction.BACK, onLeftClick = onCancel)
+        // What is behind in the list, skipped questions included: full once over
+        if (question != null || over) UI.Gauge(if (question == null) 1f else questions.indexOf(question).toFloat() / questions.size)
         val failure = stuck
         when {
             questions.isEmpty() -> UI.Text(s.tool("no_question"), TextType.CAPTION)
@@ -342,20 +337,22 @@ private fun Passing(
                 key(question.name) { FieldInput(question, value, { answers = answers + (question.name to it) }, context, required = false) }
                 ButtonRow {
                     previous()
-                    // Nothing is left to judge after the last of the list
-                    val last = question == questions.last()
                     UI.Button(type = ButtonType.PRIMARY, state = state, onClick = {
                         run {
                             answers = answers + (question.name to value)
                             val saved = save(question.name, value)
                             if (saved != null && !saved.isSuccess) onError(saved.error ?: s.shared("message_error_simple"))
-                            else if (last) onFinish(given(), startedAt) else advance(question.name)
+                            else advance(question.name)
                         }
-                    }) { UI.Text(s.tool(if (last) "action_finish" else "action_next"), TextType.LABEL) }
+                    }) { UI.Text(s.tool("action_next"), TextType.LABEL) }
                 }
             }
             over -> {
-                UI.Text(s.tool("passing_over"), TextType.BODY)
+                when {
+                    before.isEmpty() -> UI.Text(s.tool("passing_nothing_asked"), TextType.BODY)
+                    given().isEmpty() -> UI.Text(s.tool("passing_no_answer"), TextType.BODY)
+                    else -> CustomFieldsDisplay(QuestionnaireToolType, config, given(), FieldsLayout.EXPANDED, context)
+                }
                 ButtonRow {
                     previous()
                     // On demand, a passing that asked nothing leaves nothing to keep
