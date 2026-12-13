@@ -541,9 +541,10 @@ private fun HomeScreenBody(zones: ZonesState) {
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val zoneGroups = zones.groups
 
-    // Every readout, for those raised to the home screen: its head, a group's head, a zone's tile
+    // Every readout, for those raised to the home screen: its head, a group's head, a zone's tile;
+    // what it last showed kept (Shown), as a zone's screen does, the page whole at once coming back
     val coordinator = remember { app.treelune.core.coordinator.Coordinator(context) }
-    var readouts by remember { mutableStateOf<List<app.treelune.core.readouts.ui.ReadoutRow>>(emptyList()) }
+    var readouts by app.treelune.core.ui.rememberShown<List<app.treelune.core.readouts.ui.ReadoutRow>>("home:readouts") { emptyList() }
     LaunchedEffect(Unit) {
         suspend fun read() = app.treelune.core.readouts.ui.ReadoutRow.all(coordinator).onSuccess { readouts = it }.onFailure { errorMessage = it.message }
         read()
@@ -551,7 +552,7 @@ private fun HomeScreenBody(zones: ZonesState) {
     }
     // The things of the zones whose tile shows parts of some, its pieces (docs/design/tile-display.md),
     // read again when the zones' tools, routines, Tasks, variables or readouts change
-    var pieceTiles by remember { mutableStateOf<Map<String, List<app.treelune.core.ui.components.SectionTile>>>(emptyMap()) }
+    var pieceTiles by app.treelune.core.ui.rememberShown<Map<String, List<app.treelune.core.ui.components.SectionTile>>>("home:pieces") { emptyMap() }
     val listing = zones.list.filter { zone -> app.treelune.core.look.TileParts.read(zone.tile_parts).any { it.thing != null } }.map { it.id }
     LaunchedEffect(listing) {
         suspend fun read() {
