@@ -12,10 +12,12 @@ import app.treelune.core.selection.TimeResolver
  * the entry, its data then its extra; `ref.field` reads through a REFERENCE to an entry, one step;
  * `now()` is the instant computed at. Anything missing fails it, naming the field and the entry.
  *
+ * @param variable A variable's value the formula reads, for the entry computed; refused where none may be read
  * @param entry One entry by its id, for a reference read through; null when it no longer exists
  * @param calendar The user's calendar at an instant
  */
-class EntryFormula(private val entry: suspend (String) -> Map<String, Any?>?, private val calendar: (Long) -> TimeResolver) {
+class EntryFormula(private val entry: suspend (String) -> Map<String, Any?>?, private val calendar: (Long) -> TimeResolver,
+                   private val variable: (suspend (Formula.VariableRef, Map<String, Any?>) -> Outcome)? = null) {
 
     /** [formula] computed on the entry [row] at [at]; its causes name [term], what computes it. */
     suspend fun evaluate(formula: Formula, row: Map<String, Any?>, at: Long, term: String): Outcome {
@@ -26,6 +28,7 @@ class EntryFormula(private val entry: suspend (String) -> Map<String, Any?>?, pr
             leaf is Formula.Call && leaf.function.betweenDays -> between(leaf.function, leaf.arguments.map { day ->
                 if (day is Formula.Name) value(row, day, term, day = calendar(at)) else day.evaluate { leaves.getValue(it) }
             }, calendar(at))
+            leaf is Formula.VariableRef && variable != null -> variable(leaf, row)
             else -> value(row, leaf, term)
         }
         return formula.evaluate { leaves.getValue(it) }

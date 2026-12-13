@@ -285,10 +285,18 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
                 renames.refusal(entryFields(type, JSONObject(existingTool.config_json)), entryFields(type, JSONObject(configJson)), s)
             }?.let { return OperationResult.error(it) }
         }
-        if (configJson.isNotBlank()) configJson = try {
-            withComputedFields(existingTool.tooltype, JSONObject(configJson)).toString()
-        } catch (e: IllegalArgumentException) {
-            return OperationResult.error(e.message ?: "")
+        if (configJson.isNotBlank()) {
+            val checked = try {
+                withComputedFields(existingTool.tooltype, JSONObject(configJson))
+            } catch (e: IllegalArgumentException) {
+                return OperationResult.error(e.message ?: "")
+            }
+            configJson = checked.toString()
+            // A variable one of them reads, which reads this one back
+            val reads = app.treelune.core.views.ReadLoops.ofComputedFields(checked)
+            if (reads.isNotEmpty()) app.treelune.core.views.ReadLoops.refusal(context,
+                app.treelune.core.views.ReadLoops.Computed(app.treelune.core.selection.ReferenceKind.TOOL_INSTANCE, existingTool.id), checked.optString("name"), reads, s)
+                ?.let { return OperationResult.error(it) }
         }
 
         // Its look checked against the icon the tool will have: removing the icon of an ICON

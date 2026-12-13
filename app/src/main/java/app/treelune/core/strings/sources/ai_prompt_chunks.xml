@@ -276,7 +276,7 @@ Retrieves the entries of one tool.
   - **The entry\'s own**: `"id"`, `"timestamp"`, `"name"`, `"created_at"`, `"updated_at"`, `"tool_instance_id"`, `"tooltype"`
   - **The tool type\'s fields**: `"data.value"`, `"data.content"`, and so on (the data schema of the tool lists them)
   - **The user\'s extra fields**: `"extra.mood"`, `"extra.notes"`, and so on
-  - **The computed fields**: `"computed.age"`, what the tool\'s config computes on the other fields (`computed_fields`), read only, never filtered nor sorted on
+  - **The computed fields**: `"computed.age"`, what the tool\'s config computes on the other fields (`computed_fields`), read only; it sorts, and a reading or a chart reduces it as any field, but no filter takes it
   - **State**: `"state.read"`, `"state.running"`, and so on: what the app and its actions wrote on the entry. `state.running` holds the start of each DURATION field running now
   - **No wildcard**: each field is listed on its own
   - **Refused**: `"data"`, `"extra"` and `"state"` alone. They are containers: name a field inside one (`"data.value"`). A path one level deeper is refused too: a field holding an object or a list is asked for whole (`"extra.sleep"`, not `"extra.sleep.start"`)

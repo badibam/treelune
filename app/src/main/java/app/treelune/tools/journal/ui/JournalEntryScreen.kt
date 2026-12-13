@@ -102,7 +102,7 @@ fun JournalEntryScreen(
             "entry_id" to entryId
         )
 
-        val result = coordinator.processUserAction("tool_data.get_single", params)
+        val result = coordinator.processUserAction("tool_data.get_single", params + (app.treelune.core.fields.ComputedFields.KEY to true))
 
         if (result?.isSuccess == true) {
             val entryData = result.data?.get("entry") as? Map<*, *>

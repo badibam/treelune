@@ -70,7 +70,7 @@ object StructuredToolType : ToolTypeContract {
         val sort = config.optJSONArray(DEFAULT_SORT)?.takeIf { it.length() > 0 } ?: return null
         val s = Strings.`for`(tool = "structured", context = context)
         val fields = app.treelune.core.fields.EntryFilters.sortableFields(getEntryFields(config, context),
-            config.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()) { s.shared(it) }
+            config.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()) { s.shared(it) } + app.treelune.core.fields.ComputedFields.byPath(config)
         return (app.treelune.core.fields.EntrySort.parse(sort, fields) { s.shared(it) } as? app.treelune.core.fields.EntrySort.Parsed.Refused)
             ?.let { s.shared("settings_count").format(s.tool("field_default_sort"), it.error) }
     }

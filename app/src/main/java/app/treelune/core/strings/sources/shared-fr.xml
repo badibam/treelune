@@ -847,7 +847,11 @@
     <string name="computed_fields_title">Champs calculés</string>
     <string name="computed_fields_description">Des champs que personne ne remplit : chacun une formule sur les autres champs de l\'entrée, calculée à chaque lecture, jamais stockée ni envoyée ; lus dans une entrée sous computed.&lt;nom&gt;</string>
     <string name="computed_formula">Formule</string>
-    <string name="computed_formula_description">Sur les champs de l\'entrée par leur nom, les siens ou ceux de l\'utilisateur, avec + - * /, parenthèses, hours(), minutes(), seconds(), min(), max(), now() (le moment de la lecture), years(de, à) et days(de, à) entre deux dates ; ref.champ lit à travers une Référence vers une entrée : quantite * aliment.kcal_100_g / 100, years(naissance, now()). Un champ qui manque ne laisse aucune valeur</string>
+    <string name="computed_formula_description">Sur les champs de l\'entrée par leur nom, les siens ou ceux de l\'utilisateur, avec + - * /, parenthèses, hours(), minutes(), seconds(), min(), max(), now() (le moment de la lecture), years(de, à) et days(de, à) entre deux dates ; ref.champ lit à travers une Référence vers une entrée : quantite * aliment.kcal_100_g / 100, years(naissance, now()). La valeur d\'une variable se nomme comme dans la formule d\'une variable : nom, ou nom.clé pour une à plusieurs valeurs. Un champ qui manque ne laisse aucune valeur</string>
+    <string name="computed_variables_at">Ses variables se lisent</string>
+    <string name="computed_variables_at_entry">Au moment de l\'entrée</string>
+    <string name="computed_variables_at_now">Au moment où je regarde</string>
+    <string name="computed_variables_at_description">Quand se lisent les variables de sa formule : à la date de l\'entrée (ENTRY, par défaut : un repas passé garde la part de la cible de son jour), ou au moment de la lecture (NOW : une fiche comparée à la cible d\'aujourd\'hui)</string>
     <string name="computed_type">Ce qu\'elle donne</string>
     <string name="computed_type_description">Comment sa valeur se montre : un nombre, ou une durée, ce que donne une formule sur des durées (une allure : temps / distance)</string>
     <string name="computed_schema_entry">Les champs calculés sur les autres, en lecture seule : demandés sous computed.&lt;nom&gt; ; absents quand un champ dont ils ont besoin est vide</string>

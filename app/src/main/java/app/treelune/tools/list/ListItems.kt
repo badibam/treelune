@@ -62,7 +62,7 @@ object ListItems {
 
     /** Every item of the tool, as the service hands them out. */
     suspend fun load(coordinator: Coordinator, toolInstanceId: String): List<ListItem>? {
-        val result = coordinator.processUserAction("tool_data.get", mapOf("tool_instance_id" to toolInstanceId))
+        val result = coordinator.processUserAction("tool_data.get", mapOf("tool_instance_id" to toolInstanceId, app.treelune.core.fields.ComputedFields.KEY to true))
         if (!result.isSuccess) return null
         val entries = result.data?.get("entries") as? List<*> ?: return null
         return entries.map { entry ->

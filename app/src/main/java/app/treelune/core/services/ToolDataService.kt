@@ -55,7 +55,7 @@ class ToolDataService(private val context: Context) : ExecutableService {
 
     companion object {
         /** The parameters of tool_data.get. */
-        private val GET_PARAMS = setOf("tool_instance_id", "fields", "filters", "sort", "limit", "page", "running", "reference")
+        private val GET_PARAMS = setOf(app.treelune.core.fields.ComputedFields.KEY, "tool_instance_id", "fields", "filters", "sort", "limit", "page", "running", "reference")
         private val VALUES_PARAMS = setOf("tool_instance_id", "field", "limit")
         /** How many values a text field offers at most, the most frequent. */
         private const val VALUES_LIMIT = 20
@@ -568,6 +568,11 @@ class ToolDataService(private val context: Context) : ExecutableService {
         // Only the entries with a DURATION field running, for a screen to show and stop them
         val running = params.optBoolean("running", false)
 
+        // The instant the entries are read at, which a reading gives: what a computed field is computed at
+        val reference = (params.opt("reference") as? Number)?.toLong() ?: System.currentTimeMillis()
+        // The page, when an order by a computed field was made here
+        var ordered: List<Map<String, Any?>>? = null
+
         val (entries, totalCount) = if (running) {
             val data = dao.getRunning(toolInstanceId)
             Pair(data, data.size)
@@ -596,7 +601,7 @@ class ToolDataService(private val context: Context) : ExecutableService {
                 is EntryFilters.Parsed.Ready -> parsed.filters
             }
             // The order, newest first without one (EntrySort); a manual position orders, never filters
-            val sortFields = EntryFilters.sortableFields(declared, userFields(target)) { s.shared(it) }
+            val sortFields = EntryFilters.sortableFields(declared, userFields(target)) { s.shared(it) } + app.treelune.core.fields.ComputedFields.byPath(target.config)
             val sort = when (val parsed = app.treelune.core.fields.EntrySort.parse(params.optJSONArray("sort") ?: JSONArray(), sortFields) { s.shared(it) }) {
                 is app.treelune.core.fields.EntrySort.Parsed.Refused -> return OperationResult.error(parsed.error)
                 is app.treelune.core.fields.EntrySort.Parsed.Ready -> parsed.keys
@@ -606,7 +611,18 @@ class ToolDataService(private val context: Context) : ExecutableService {
             val calendar = app.treelune.core.selection.TimeResolver.at(System.currentTimeMillis())
             // The entry whose own conditions are judged, left out (ExcludedEntry)
             val excluded = app.treelune.core.reading.ExcludedEntry.current()
-            val select = EntryFilters.select(toolInstanceId, filters, sortFields, limit.takeIf { hasLimit }, offset, calendar, sort, excluded)
+            // An order by a computed field, which the base does not hold: every entry the filters keep
+            // computed, ordered here, then the page taken
+            val byComputed = app.treelune.core.fields.ComputedFields.named(sort.map { it.field })
+            if (byComputed.isNotEmpty()) {
+                val every = EntryFilters.select(toolInstanceId, filters, sortFields, null, 0, calendar, emptyList(), excluded)
+                val rows = withComputed(dao.getFiltered(SimpleSQLiteQuery(every.clause, every.args.toTypedArray())).map { ToolDataEntries.toMap(it) }, toolInstanceId, byComputed, reference)
+                ordered = app.treelune.core.fields.EntrySort.ordered(rows, sort, sortFields, calendar).let { if (hasLimit) it.drop(offset).take(limit) else it }
+                    .map { it - app.treelune.core.fields.ComputedFields.KEY - app.treelune.core.fields.ComputedFields.MISSING }
+            }
+            // The page read here already
+            val select = EntryFilters.select(toolInstanceId, filters, sortFields, if (byComputed.isNotEmpty()) 0 else limit.takeIf { hasLimit }, if (byComputed.isNotEmpty()) 0 else offset, calendar,
+                if (byComputed.isNotEmpty()) emptyList() else sort, excluded)
             val count = EntryFilters.count(toolInstanceId, filters, fields, calendar, excluded)
             Pair(
                 dao.getFiltered(SimpleSQLiteQuery(select.clause, select.args.toTypedArray())),
@@ -632,9 +648,9 @@ class ToolDataService(private val context: Context) : ExecutableService {
             return OperationResult.error(s.shared("ai_error_field_invalid_pattern").format(path))
         }
 
-        // The fields computed on each entry: all of them in an entry read whole, those asked for otherwise
-        val wanted = fieldsFilter?.let { FieldPatternGrammar.parse(it).inside[app.treelune.core.fields.ComputedFields.KEY].orEmpty().toSet() }
-        val full = entries.map { ToolDataEntries.toMap(it) }.let { if (wanted?.isEmpty() == true) it else withComputed(it, toolInstanceId, wanted) }
+        // The fields computed on each entry, those asked for alone: by their paths, or by `computed`
+        val wanted = wantedComputed(params, fieldsFilter)
+        val full = (ordered ?: entries.map { ToolDataEntries.toMap(it) }).let { if (wanted?.isEmpty() == true) it else withComputed(it, toolInstanceId, wanted, reference) }
 
         return OperationResult.success(
             data = mapOf(
@@ -741,13 +757,31 @@ class ToolDataService(private val context: Context) : ExecutableService {
         val entity = dao.getById(entryId)
             ?: return OperationResult.error(s.shared("service_error_entry_not_found").format(entryId))
 
-        return OperationResult.success(data = mapOf("entry" to withComputed(listOf(ToolDataEntries.toMap(entity)), entity.toolInstanceId, null).single()))
+        return OperationResult.success(data = mapOf("entry" to ToolDataEntries.toMap(entity).let { entry ->
+            val wanted = wantedComputed(params, null)
+            if (wanted?.isEmpty() == true) entry else withComputed(listOf(entry), entity.toolInstanceId, wanted, System.currentTimeMillis()).single()
+        }))
     }
 
-    /** [entries] of the tool [toolInstanceId] with their computed fields, those of [wanted] alone when given (ComputedFields). */
-    private suspend fun withComputed(entries: List<Map<String, Any?>>, toolInstanceId: String, wanted: Set<String>?): List<Map<String, Any?>> {
+    /**
+     * The computed fields a read asks for: those its [fields] name, or by `computed` every one
+     * (true, a screen that shows them) or a list of names (a reading); null for every one. None
+     * otherwise: a read that does not look at them does not pay for them, nor can a variable that
+     * one of them reads come back to itself by counting the tool's entries.
+     */
+    private fun wantedComputed(params: JSONObject, fields: List<String>?): Set<String>? {
+        val named = app.treelune.core.fields.ComputedFields.named(fields.orEmpty())
+        return when (val asked = params.opt(app.treelune.core.fields.ComputedFields.KEY)) {
+            true -> null
+            is JSONArray -> named + (0 until asked.length()).map { asked.getString(it) }
+            else -> named
+        }
+    }
+
+    /** [entries] of the tool [toolInstanceId] with their computed fields at [at], those of [wanted] alone when given (ComputedFields). */
+    private suspend fun withComputed(entries: List<Map<String, Any?>>, toolInstanceId: String, wanted: Set<String>?, at: Long): List<Map<String, Any?>> {
         val tool = AppDatabase.getDatabase(context).toolInstanceDao().getToolInstanceById(toolInstanceId) ?: return entries
-        return app.treelune.core.fields.ComputedFields.add(entries, JSONObject(tool.config_json), wanted, context)
+        return app.treelune.core.fields.ComputedFields.add(entries, JSONObject(tool.config_json), wanted, context, at)
     }
 
     /**

@@ -51,7 +51,7 @@ class ChartSources(private val context: Context) {
     /** The columns a source gives, before any transform. */
     suspend fun sourceColumns(source: Source): Map<String, FieldDefinition> = when (source) {
         is Source.Entries -> {
-            val fields = drawable(ToolFields.filterable(source.selection.target.id ?: error("a selection's tool"), context, s))
+            val fields = drawable(ToolFields.readable(source.selection.target.id ?: error("a selection's tool"), context, s))
             source.selection.fields?.let { kept -> fields.filterKeys { it in kept || it == TIMESTAMP } } ?: fields
         }
         is Source.Grid -> gridColumns() + source.columns.associate { it.name to columnField(it) }
@@ -118,13 +118,14 @@ class ChartSources(private val context: Context) {
 
     private suspend fun entries(source: Source.Entries, period: EntryPeriod, now: Long): ChartTable {
         val toolId = source.selection.target.id ?: error("a selection's tool")
-        val fields = ToolFields.filterable(toolId, context, s)
+        val fields = ToolFields.readable(toolId, context, s)
         val columns = drawable(source.selection.fields?.let { kept -> fields.filterKeys { it in kept || it == TIMESTAMP } } ?: fields)
         // Entries without a date are all shown: the period says when, and they are of no time
         val selection = source.selection.copy(period = if (TIMESTAMP in fields) period else EntryPeriod())
         val result = coordinator.processUserAction("tool_data.get", mapOf(
             "tool_instance_id" to toolId,
-            "filters" to JsonUtils.toList(selection.storedFilters(fields, TimeResolver.at(now)) { s.shared(it) })
+            "filters" to JsonUtils.toList(selection.storedFilters(fields, TimeResolver.at(now)) { s.shared(it) }),
+            app.treelune.core.fields.ComputedFields.KEY to app.treelune.core.fields.ComputedFields.named(columns.keys).toList()
         // Its order and its count: the first entries of that order, within the period shown
         ) + selection.orderParams())
         if (!result.isSuccess) throw IllegalStateException(result.error ?: s.shared("service_error_operation_failed"))

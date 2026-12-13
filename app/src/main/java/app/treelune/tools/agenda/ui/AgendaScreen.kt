@@ -112,7 +112,7 @@ fun AgendaScreen(
         config = JsonUtils.toJSONObject(tool["config"] as Map<String, Any?>)
     }
     LaunchedEffect(toolInstanceId, eventsVersion) {
-        val result = coordinator.processUserAction("tool_data.get", mapOf("tool_instance_id" to toolInstanceId))
+        val result = coordinator.processUserAction("tool_data.get", mapOf("tool_instance_id" to toolInstanceId, app.treelune.core.fields.ComputedFields.KEY to true))
         if (!result.isSuccess) { loadFailed = true; errorMessage = result.error; return@LaunchedEffect }
         events = (result.data?.get("entries") as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { AgendaEvent.of(it) }
     }

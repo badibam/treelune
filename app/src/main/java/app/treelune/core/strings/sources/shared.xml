@@ -847,7 +847,11 @@
     <string name="computed_fields_title">Computed fields</string>
     <string name="computed_fields_description">Fields nobody fills in: each a formula on the other fields of the entry, computed at each read, never stored and never sent; read in an entry as computed.&lt;name&gt;</string>
     <string name="computed_formula">Formula</string>
-    <string name="computed_formula_description">On the fields of the entry by their name, its own or the user\'s, with + - * /, parentheses, hours(), minutes(), seconds(), min(), max(), now() (the moment of the read), years(from, to) and days(from, to) between two dates; ref.field reads through a Reference to an entry: quantity * food.kcal_100_g / 100, years(birth, now()). A field missing leaves no value</string>
+    <string name="computed_formula_description">On the fields of the entry by their name, its own or the user\'s, with + - * /, parentheses, hours(), minutes(), seconds(), min(), max(), now() (the moment of the read), years(from, to) and days(from, to) between two dates; ref.field reads through a Reference to an entry: quantity * food.kcal_100_g / 100, years(birth, now()). A variable\'s value is named as in a variable\'s formula: name, or name.key for one of several values. A field missing leaves no value</string>
+    <string name="computed_variables_at">Its variables are read</string>
+    <string name="computed_variables_at_entry">At the entry\'s moment</string>
+    <string name="computed_variables_at_now">As of now</string>
+    <string name="computed_variables_at_description">When the variables its formula reads are read: at the entry\'s own date (ENTRY, the default: a past meal keeps the share of that day\'s target), or at the moment of the read (NOW: a sheet compared with today\'s target)</string>
     <string name="computed_type">What it gives</string>
     <string name="computed_type_description">How its value shows: a number, or a duration, which a formula on durations gives (a pace: time / distance)</string>
     <string name="computed_schema_entry">The fields computed on the others, read only: asked for as computed.&lt;name&gt;; absent when a field they need is empty</string>

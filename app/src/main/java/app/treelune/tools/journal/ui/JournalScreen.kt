@@ -121,7 +121,7 @@ fun JournalScreen(
                 "limit" to 100
             )
 
-            val result = coordinator.processUserAction("tool_data.get", params)
+            val result = coordinator.processUserAction("tool_data.get", params + (app.treelune.core.fields.ComputedFields.KEY to true))
 
             if (result?.isSuccess == true) {
                 val entriesData = result.data?.get("entries") as? List<*> ?: emptyList<Any>()

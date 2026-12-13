@@ -16,11 +16,12 @@ import org.json.JSONObject
  * through a view whose rows depend on it (a Path's bricks, whose states its rules give), or two
  * Paths whose rules read each other. Followed on what is stored, never on the data: the variables
  * a variable reads, the views it reads, and what computes a view (ToolTypeContract.viewReads). A
- * tool's entries are no computation: reading them leads nowhere.
+ * tool's entries are no computation: reading them leads nowhere, but for a field computed on them
+ * (ComputedFields), whose formula may read variables.
  */
 object ReadLoops {
 
-    /** A thing computed: a variable, or a tool's views. */
+    /** A thing computed: a variable, or a tool's views and computed fields. */
     data class Computed(val kind: ReferenceKind, val id: String)
 
     /** The things computed that [value] reads, a term, a condition or any JSON holding some, however deep. */
@@ -36,7 +37,11 @@ object ReadLoops {
                 else -> null
             }
             val variable = (value.opt(Term.Kind.VARIABLE.key) as? String)?.takeIf { it.isNotEmpty() }?.let { Computed(ReferenceKind.VARIABLE, it) }
-            listOfNotNull(direct, variable).toSet() + value.keys().asSequence().toList().flatMap { readBy(value.opt(it)) }
+            // A reading of a computed field, as its value or as what its groups stand on
+            val source = value.optJSONObject("selection")?.optJSONObject("target")?.takeIf { it.optString("kind") == ReferenceKind.TOOL_INSTANCE.name }?.optString("id")?.takeIf { it.isNotEmpty() }
+            val computed = source?.takeIf { app.treelune.core.fields.ComputedFields.named(listOf(value.optString("field"), value.optJSONObject("group")?.optString("field"))).isNotEmpty() }
+                ?.let { Computed(ReferenceKind.TOOL_INSTANCE, it) }
+            listOfNotNull(direct, variable, computed).toSet() + value.keys().asSequence().toList().flatMap { readBy(value.opt(it)) }
         }
         is JSONArray -> (0 until value.length()).flatMap { readBy(value.opt(it)) }.toSet()
         else -> emptySet()
@@ -50,6 +55,9 @@ object ReadLoops {
             formulas.mapNotNull { (Formula.parse(it) as? Formula.Parsed.Read)?.formula }.flatMap { it.variableIds() }.map { Computed(ReferenceKind.VARIABLE, it) }
     }
 
+    /** The variables the computed fields of a tool's [config] read. */
+    fun ofComputedFields(config: JSONObject): Set<Computed> = app.treelune.core.fields.ComputedFields.variables(config).map { Computed(ReferenceKind.VARIABLE, it) }.toSet()
+
     /**
      * Why [written], named [name], cannot be stored when it reads [reads]: the loop it would
      * close, each thing on it by its name; null when there is none.
@@ -62,7 +70,7 @@ object ReadLoops {
 
         fun readsOf(thing: Computed): Set<Computed> = when (thing.kind) {
             ReferenceKind.VARIABLE -> variables[thing.id]?.let { ofVariable(JSONObject(it.definitionJson)) }
-            else -> tools[thing.id]?.let { tool -> ToolTypeManager.getToolType(tool.tooltype)?.viewReads(JSONObject(tool.config_json)) }?.minus(thing)
+            else -> tools[thing.id]?.let { tool -> JSONObject(tool.config_json).let { ToolTypeManager.getToolType(tool.tooltype)?.viewReads(it).orEmpty() + ofComputedFields(it) } }?.minus(thing)
         }.orEmpty()
 
         /** The things from [from] back to [written], in order; null when none leads there. */

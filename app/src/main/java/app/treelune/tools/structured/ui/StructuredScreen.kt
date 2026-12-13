@@ -151,7 +151,7 @@ fun StructuredScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfi
     LaunchedEffect(toolInstanceId, sheetsVersion, search, filters) {
         val all = JSONArray(filters)
         if (search.isNotBlank()) all.put(app.treelune.core.conditions.Conditions.onField("name", "contains", search.trim()))
-        val result = coordinator.processUserAction("tool_data.get", mapOf("tool_instance_id" to toolInstanceId, "filters" to JsonUtils.toList(all)))
+        val result = coordinator.processUserAction("tool_data.get", mapOf("tool_instance_id" to toolInstanceId, "filters" to JsonUtils.toList(all), app.treelune.core.fields.ComputedFields.KEY to true))
         if (!result.isSuccess) { errorMessage = result.error; return@LaunchedEffect }
         sheets = (result.data?.get("entries") as? List<*> ?: emptyList<Any>()).filterIsInstance<Map<*, *>>().map { Sheet.of(it) }
     }

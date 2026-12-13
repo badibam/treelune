@@ -64,6 +64,10 @@ object FieldTypeSettings {
             description = "field_type_schema_display_name_description", config = mapOf("length" to TextLength.SHORT.name)),
         field(app.treelune.core.fields.ComputedFields.FORMULA, "computed_formula", FieldType.TEXT, text, required = true,
             description = "computed_formula_description", config = mapOf("length" to TextLength.MEDIUM.name)).copy(entryFormula = true),
+        field(app.treelune.core.fields.ComputedFields.VARIABLES_AT, "computed_variables_at", FieldType.CHOICE, text, default = app.treelune.core.fields.ComputedFields.ENTRY,
+            description = "computed_variables_at_description",
+            config = choice(listOf(app.treelune.core.fields.ComputedFields.ENTRY, app.treelune.core.fields.ComputedFields.NOW),
+                mapOf(app.treelune.core.fields.ComputedFields.ENTRY to text("computed_variables_at_entry"), app.treelune.core.fields.ComputedFields.NOW to text("computed_variables_at_now")))).copy(withVariable = true),
         SettingNode.Variant(
             selector = field("type", "computed_type", FieldType.CHOICE, text, required = true, default = FieldType.NUMERIC.name,
                 description = "computed_type_description",

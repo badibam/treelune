@@ -139,6 +139,22 @@ private fun WithSelf(content: @Composable () -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.selectors.LocalSelfTool provides own) { content() }
 }
 
+/** Whether [formula], as it is being typed, names a variable of the app; a name that is also a field of the entry reads the field. */
+@Composable
+private fun readsVariable(formula: String): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val place = LocalPlace.current
+    val s = remember { Strings.`for`(context = context) }
+    var variables by remember { mutableStateOf<app.treelune.core.fields.ComputedFields.Variables?>(null) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { variables = app.treelune.core.fields.ComputedFields.Variables.read(context) }
+    val known = variables ?: return false
+    return remember(formula, known) {
+        val own = place?.root?.optJSONArray("extra_fields")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("name") } }.orEmpty().toSet()
+        val read = app.treelune.core.variables.Formula.parse(formula, app.treelune.core.variables.Formula.Function.localized { s.shared(it) })
+        (read as? app.treelune.core.variables.Formula.Parsed.Read)?.formula?.let { f -> f.variableRefs().isNotEmpty() || f.names().any { it.substringBefore('.') !in own && known.ref(it) != null } } == true
+    }
+}
+
 /**
  * A formula on the fields of an entry of the tool configured (ComputedFields): typed, the names it
  * may read and its functions under it, each a button that adds it at the end.
@@ -753,6 +769,7 @@ private fun NodeForm(
                     app.treelune.core.ui.components.IconSelector(current = current, label = node.definition.displayName,
                         onChange = { set(name, it) }, onClear = current?.let { { set(name, null) } })
                 }
+                node.withVariable && !readsVariable(config.optString(app.treelune.core.fields.ComputedFields.FORMULA)) -> Unit
                 node.entryFormula -> EntryFormulaInput(node.definition.displayName, stored?.toString() ?: "", node.required) { set(name, it.ifEmpty { null }) }
                 node.address -> UI.FormField(
                     label = node.definition.displayName,

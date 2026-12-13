@@ -478,8 +478,11 @@ class VariableService(private val context: Context) : ExecutableService {
             direct.add(tool)
             // What its groups are compared with is read too
             keepTerms(terms.getJSONObject(key)).filterIsInstance<Term.Reading>().mapNotNullTo(direct) { it.selection.target.id }
-            if (reading.optString("per_entry").isEmpty()) continue
+            // A formula in each entry, or the field one computes, reads what its references lead to
+            val computed = app.treelune.core.fields.ComputedFields.named(listOf(reading.optString("field"), reading.optJSONObject("group")?.optString("field")))
+            if (reading.optString("per_entry").isEmpty() && computed.isEmpty()) continue
             val config = AppDatabase.getDatabase(context).toolInstanceDao().getToolInstanceById(tool)?.config_json?.let { JSONObject(it) } ?: continue
+            app.treelune.core.fields.ComputedFields.variables(config, computed).mapNotNull { all[it] }.forEach { direct.addAll(toolsRead(it, all, seen)) }
             config.optJSONArray("extra_fields")?.toFieldDefinitions()?.filter { it.type == app.treelune.core.fields.FieldType.REFERENCE }?.forEach { field ->
                 val target = app.treelune.core.fields.ReferenceTarget.fromConfig(field.config)
                 if (target.toolInstances.isEmpty()) direct.add(ANY_TOOL) else direct.addAll(target.toolInstances)

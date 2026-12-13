@@ -123,14 +123,17 @@ class ReadingService(private val context: Context) : ExecutableService {
             else -> {}
         }
         val toolInstanceId = entry?.get("tool_instance_id") as? String ?: selection.target.id!!
-        val fields = view?.fields ?: ToolFields.filterable(toolInstanceId, context, s)
+        val fields = view?.fields ?: ToolFields.readable(toolInstanceId, context, s)
+        // The computed fields the value and the groups are read of: those alone are computed, at the instant read
+        val computed = if (view != null) emptySet() else app.treelune.core.fields.ComputedFields.named(listOf(params.optString("field"), params.optJSONObject("group")?.optString("field")))
+        val config = if (computed.isEmpty()) null else app.treelune.core.database.AppDatabase.getDatabase(context).toolInstanceDao().getToolInstanceById(toolInstanceId)?.let { org.json.JSONObject(it.config_json) }
         suspend fun entries(toolInstanceId: String, filters: org.json.JSONArray, at: Long, enough: ((List<Map<String, Any?>>) -> Boolean)? = null): List<Map<String, Any?>> = when {
-            entry != null -> listOf(entry)
+            entry != null -> if (config == null) listOf(entry) else app.treelune.core.fields.ComputedFields.add(listOf(entry), config, computed, context, at)
             view != null -> {
                 val (start, end) = selection.period.instants(TimeResolver.at(at))
                 app.treelune.core.views.ViewRows.read(context, view, toolInstanceId, selection, start, end, filters, at, s, enough)
             }
-            else -> readEntries(toolInstanceId, filters, at, selection)
+            else -> readEntries(toolInstanceId, filters, at, selection, computed)
         }
 
         val path = params.optString("field").takeIf { it.isNotEmpty() }
@@ -221,18 +224,20 @@ class ReadingService(private val context: Context) : ExecutableService {
         // keep read at once, that filter judged at each instant in memory, as a view's rows are
         // (RowsReading), rather than a read per instant — a variable's series of 180 days read
         // 180 times. Otherwise each instant reads its own
+        // A computed field that follows the instant (an age) is computed at each, its entries read there
         val byMove = selection.filtersByMove()
+        val moves = config != null && app.treelune.core.fields.ComputedFields.moves(config, computed)
         val values = try {
             // A view moves with the instant too: its rows are computed at it (a series' last step).
             // A count is one of each instant's own period, never of the periods read together.
             // In memory, the rows keep the order the base gave them: no sort of its own there
-            if (selection.filtersMove && byMove != null && view == null && entry == null && selection.limit == null) {
+            if (!moves && selection.filtersMove && byMove != null && view == null && entry == null && selection.limit == null) {
                 val (fixed, moving) = byMove
                 val shared = app.treelune.core.selection.SharedRead.of(selection.period, instants)
                 val rows = entries(toolInstanceId, selection.copy(period = shared.union, filters = fixed).storedFilters(fields, TimeResolver.at(instants.first())) { s.shared(it) }, instants.first())
                 val judged = selection.copy(period = app.treelune.core.selection.EntryPeriod(), filters = moving, sort = emptyList())
                 instants.mapIndexed { i, at -> at to reduced(app.treelune.core.views.RowsReading.selected(shared.at(i, rows), judged, fields, TimeResolver.at(at)) { s.shared(it) }, at, streakAt(at)) }
-            } else if (selection.filtersMove || view != null || selection.limit != null) {
+            } else if (moves || selection.filtersMove || view != null || selection.limit != null) {
                 instants.map { at -> at to readAt(at) }
             } else {
                 val shared = app.treelune.core.selection.SharedRead.of(selection.period, instants)
@@ -254,15 +259,16 @@ class ReadingService(private val context: Context) : ExecutableService {
 
     /**
      * The entries of [toolInstanceId] the stored [filters] keep, in [selection]'s order and count,
-     * a filter's variable or reading read at [at] (FilterTerms).
+     * a filter's variable or reading read at [at] (FilterTerms), with their [computed] fields.
      *
      * @throws IllegalStateException when they cannot be read
      */
-    private suspend fun readEntries(toolInstanceId: String, filters: org.json.JSONArray, at: Long, selection: EntrySelection): List<Map<String, Any?>> {
+    private suspend fun readEntries(toolInstanceId: String, filters: org.json.JSONArray, at: Long, selection: EntrySelection, computed: Set<String>): List<Map<String, Any?>> {
         val entries = Coordinator(context).processUserAction("tool_data.get", mapOf(
             "tool_instance_id" to toolInstanceId,
             "filters" to JsonUtils.toList(filters),
-            "reference" to at
+            "reference" to at,
+            app.treelune.core.fields.ComputedFields.KEY to computed.toList()
         ) + selection.orderParams())
         if (!entries.isSuccess) throw IllegalStateException(entries.error ?: "")
         return (entries.data?.get("entries") as? List<*> ?: emptyList<Any>()).filterIsInstance<Map<String, Any?>>()

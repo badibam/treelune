@@ -77,7 +77,8 @@ fun ConditionPicker(
 
     FieldPicker(
         label = s.shared("pointer_filter_field"),
-        fields = fields,
+        // Computed at each read, no query can filter on them
+        fields = fields.filterKeys { !it.startsWith("${app.treelune.core.fields.ComputedFields.KEY}.") },
         selected = path?.let { FieldPick.Path(it) },
         onSelect = { pick -> onDraft(JSONObject().put(Conditions.LEFT, JSONObject().put(Conditions.FIELD, (pick as FieldPick.Path).path))) }
     )
