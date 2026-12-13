@@ -23,7 +23,7 @@ sealed interface VariableValue {
 interface VariableSources {
     suspend fun variable(id: String): StoredVariable?
 
-    /** A term's field reading at [at]: a number (a duration in milliseconds), or why not. */
+    /** A term's field reading at [at]: a number (a duration in milliseconds, a day the instant it starts at), or why not. */
     suspend fun read(term: Term.Reading, at: Long): Outcome
 
     /** The entries a term's selection gives at [at], newest first; null when its tool no longer exists. */
@@ -34,6 +34,9 @@ interface VariableSources {
 
     /** [point], a relative date, placed against [at] on the user's calendar (TimeResolver), in milliseconds. */
     fun instant(point: app.treelune.core.selection.TimePoint, at: Long): Long
+
+    /** The user's calendar, in whose days `years()` and `days()` count. */
+    fun calendar(at: Long): app.treelune.core.selection.TimeResolver
 }
 
 /**
@@ -97,7 +100,7 @@ class VariableEvaluator(
                 is Formula.VariableRef -> other(leaf.id, leaf.key, at, visiting, null)
                 // The instant the variable is read at, not the clock: read yesterday, it is yesterday
                 is Formula.Now -> Outcome.Value(at.toDouble())
-                is Formula.Call -> {
+                is Formula.Call -> if (leaf.function.betweenDays) between(leaf.function, leaf.arguments.map { day -> day.evaluate { leaves.getValue(it) } }, at) else {
                     val time = leaf.arguments[0].evaluate { leaves.getValue(it) }
                     val day = leaf.arguments[1].evaluate { leaves.getValue(it) }
                     if (time is Outcome.Value && day is Outcome.Value) {
@@ -117,6 +120,25 @@ class VariableEvaluator(
      */
     private fun placed(time: Double, day: Long, offset: Int): Long =
         sources.instant(app.treelune.core.selection.TimePoint.DayTime(offset, java.time.LocalTime.ofSecondOfDay((time / 1000).toLong()), from = day), day)
+
+    /**
+     * The whole years or days between two instants, each taken at the user's day it is in
+     * ([function]); below 0 when the second day comes first. A year is complete on the day of the
+     * first date, the 28th of February for a 29th in a year without one (YearlyDays).
+     */
+    private fun between(function: Formula.Function, days: List<Outcome>, at: Long): Outcome {
+        val failed = days.filterIsInstance<Outcome.Failed>()
+        if (failed.isNotEmpty()) return Outcome.Failed(failed.flatMap { it.causes })
+        val calendar = sources.calendar(at)
+        val (from, to) = days.map { calendar.dateOf((it as Outcome.Value).number.toLong()) }
+        fun years(from: java.time.LocalDate, to: java.time.LocalDate): Int =
+            (to.year - from.year).let { if (from.plusYears(it.toLong()) > to) it - 1 else it }
+        return Outcome.Value(when {
+            function == Formula.Function.DAYS -> java.time.temporal.ChronoUnit.DAYS.between(from, to).toDouble()
+            from <= to -> years(from, to).toDouble()
+            else -> (-years(to, from)).toDouble()
+        })
+    }
 
     /** One term of a variable read at [at]. */
     private suspend fun readTerm(term: Term, name: String, at: Long, visiting: Set<String>): Outcome = when (term) {
@@ -138,9 +160,9 @@ class VariableEvaluator(
         is Formula.Number -> emptySet()
         is Formula.Negate -> leavesOf(formula.operand)
         is Formula.Binary -> leavesOf(formula.left) + leavesOf(formula.right)
-        // A time placed in a day is a leaf, after the leaves of its arguments; its offset is a
-        // number written there, no leaf
-        is Formula.Call -> formula.arguments.flatMap { leavesOf(it) }.toSet() + listOfNotNull(formula.takeIf { it.function == Formula.Function.DAY_AT })
+        // What needs the calendar is a leaf, after the leaves of its arguments; the offset of a
+        // time placed in a day is a number written there, no leaf
+        is Formula.Call -> formula.arguments.flatMap { leavesOf(it) }.toSet() + listOfNotNull(formula.takeIf { it.function.onCalendar })
     }
 
     /** Another variable's value at the same instant; its causes named by it. */
@@ -174,7 +196,14 @@ class VariableEvaluator(
         for (entry in entries) {
             val id = entry["id"] as String
             val leaves = mutableMapOf<Formula, Outcome>()
-            for (leaf in leavesOf(formula)) leaves[leaf] = if (leaf is Formula.Now) Outcome.Value(at.toDouble()) else entryValue(entry, id, leaf, name)
+            for (leaf in leavesOf(formula)) leaves[leaf] = when {
+                leaf is Formula.Now -> Outcome.Value(at.toDouble())
+                // Between two days, a name may read a day without a time, which nothing else reads
+                leaf is Formula.Call && leaf.function.betweenDays -> between(leaf.function, leaf.arguments.map { day ->
+                    if (day is Formula.Name) entryValue(entry, id, day, name, day = sources.calendar(at)) else day.evaluate { leaves.getValue(it) }
+                }, at)
+                else -> entryValue(entry, id, leaf, name)
+            }
             when (val outcome = formula.evaluate { leaves.getValue(it) }) {
                 is Outcome.Value -> numbers.add(outcome.number)
                 is Outcome.Failed -> causes.addAll(outcome.causes)
@@ -201,7 +230,8 @@ class VariableEvaluator(
         })
     }
 
-    private suspend fun entryValue(entry: Map<String, Any?>, id: String, leaf: Formula, term: String): Outcome {
+    /** The number [leaf] reads in [entry]; with [day], a day without a time too, as the instant it starts at. */
+    private suspend fun entryValue(entry: Map<String, Any?>, id: String, leaf: Formula, term: String, day: app.treelune.core.selection.TimeResolver? = null): Outcome {
         val path = (leaf as? Formula.Name)?.name ?: return Outcome.Failed(listOf(Cause(Cause.UNKNOWN_NAME, term = term)))
         val value = if ('.' in path) {
             val reference = ReferenceTarget.referenceOf(fieldOf(entry, path.substringBefore('.')))
@@ -210,6 +240,7 @@ class VariableEvaluator(
             fieldOf(target, path.substringAfter('.'))
         } else fieldOf(entry, path)
         return (value as? Number)?.let { Outcome.Value(it.toDouble()) }
+            ?: day?.let { (value as? String)?.let { text -> Outcome.Value(it.startOf(java.time.LocalDate.parse(text)).toDouble()) } }
             ?: Outcome.Failed(listOf(Cause(FailureReason.MISSING_VALUE.name, term, path, listOf(id))))
     }
 

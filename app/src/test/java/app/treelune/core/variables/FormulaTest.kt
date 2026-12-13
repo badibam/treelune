@@ -15,7 +15,7 @@ class FormulaTest {
 
     /** The French names of the functions, as the screen gives them in French. */
     private val french = mapOf("heures" to Formula.Function.HOURS, "minutes" to Formula.Function.MINUTES, "secondes" to Formula.Function.SECONDS,
-        "maintenant" to Formula.Function.NOW, "jour_a" to Formula.Function.DAY_AT)
+        "maintenant" to Formula.Function.NOW, "jour_a" to Formula.Function.DAY_AT, "annees" to Formula.Function.YEARS, "jours" to Formula.Function.DAYS)
 
     private fun read(text: String): Formula = (Formula.parse(text, french) as Formula.Parsed.Read).formula
 
@@ -139,6 +139,22 @@ class FormulaTest {
             assertEquals(text, Formula.Problem.ARGUMENTS, unreadable(text).problem)
         }
         assertEquals(-1, Formula.dayOffset(read("-1")))
+    }
+
+    @Test
+    fun `a day without a time is read by years() and days() alone, which give a whole number`() {
+        assertEquals("years(jour, now())", read("annees(jour, maintenant())").text({ Formula.stored(it) }))
+        assertEquals(null, problem("annees(jour, maintenant())"))
+        assertEquals(null, problem("days(repas, jour) + 1"))
+        assertEquals(FormulaType.Deduced(FieldType.NUMERIC, mapOf("decimals" to 0)), deduce("years(jour, now())", mapOf("jour" to day)))
+        listOf("jour", "maintenant() - jour", "heures(jour)", "min(jour, jour)").forEach { text ->
+            assertTrue(text, problem(text) is FormulaType.Problem.NotAnInstant)
+        }
+        listOf("years(3, now())", "days(temps, now())", "days(now(), now() - repas)").forEach { text ->
+            assertTrue(text, problem(text) is FormulaType.Problem.DateExpected)
+        }
+        listOf("years(jour)", "days(jour, jour, 1)").forEach { text -> assertEquals(text, Formula.Problem.ARGUMENTS, unreadable(text).problem) }
+        assertEquals(2, read("1 + years(jour, now())").dayArguments().size)
     }
 
     @Test

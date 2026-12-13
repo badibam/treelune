@@ -35,19 +35,29 @@ sealed interface Formula {
      * late past the bedtime expected), by the rule of TimePoint.DayTime: its first argument the
      * time, its second the instant whose day it is placed in, its third, optional, a whole number
      * of days away from that day, written in the formula (`day_at(attendus.coucher, now(), -1)`,
-     * the day before's), 0 when absent. [canonical] is its name as stored and as the AI writes it.
+     * the day before's), 0 when absent; [YEARS] and [DAYS] the whole years and the whole days from a
+     * day to another, each a day read or the app's day of an instant, below 0 when the second comes
+     * first (`years(naissance, now())`, an age). [canonical] is its name as stored and as the AI writes it.
      */
     enum class Function(val canonical: String, val millis: Double?) {
         HOURS("hours", 3_600_000.0), MINUTES("minutes", 60_000.0), SECONDS("seconds", 1_000.0),
-        NOW("now", null), MIN("min", null), MAX("max", null), DAY_AT("day_at", null);
+        NOW("now", null), MIN("min", null), MAX("max", null), DAY_AT("day_at", null),
+        YEARS("years", null), DAYS("days", null);
 
         /** Whether it takes two arguments or more, rather than one. */
         val several: Boolean get() = this == MIN || this == MAX
+
+        /** Whether it counts from a day to another, the one place a day without a time is read. */
+        val betweenDays: Boolean get() = this == YEARS || this == DAYS
+
+        /** Whether it needs the user's calendar, which the evaluator holds: a leaf of its own. */
+        val onCalendar: Boolean get() = this == DAY_AT || betweenDays
 
         /** Whether [count] arguments are what it takes. */
         fun takes(count: Int): Boolean = when (this) {
             MIN, MAX -> count > 1
             DAY_AT -> count == 2 || count == 3
+            YEARS, DAYS -> count == 2
             else -> count == 1
         }
 
@@ -66,8 +76,8 @@ sealed interface Formula {
         is Number -> Outcome.Value(value)
         is Name, is VariableRef, is Now -> leaf(this)
         is Negate -> when (val o = operand.evaluate(leaf)) { is Outcome.Value -> Outcome.Value(-o.number); is Outcome.Failed -> o }
-        // A time placed in a day needs the calendar, which the evaluator holds: a leaf of its own
-        is Call -> if (function == Function.DAY_AT) leaf(this) else {
+        // What needs the calendar, which the evaluator holds, is a leaf of its own
+        is Call -> if (function.onCalendar) leaf(this) else {
             val values = arguments.map { it.evaluate(leaf) }
             val failed = values.filterIsInstance<Outcome.Failed>()
             when {
@@ -104,6 +114,14 @@ sealed interface Formula {
         is Negate -> operand.calls(function)
         is Binary -> left.calls(function) || right.calls(function)
         is Call -> this.function == function || arguments.any { it.calls(function) }
+    }
+
+    /** Every argument of `years()` and `days()` in the formula, a day each. */
+    fun dayArguments(): List<Formula> = when (this) {
+        is Number, is Name, is VariableRef, is Now -> emptyList()
+        is Negate -> operand.dayArguments()
+        is Binary -> left.dayArguments() + right.dayArguments()
+        is Call -> (if (function.betweenDays) arguments else emptyList()) + arguments.flatMap { it.dayArguments() }
     }
 
     /** Every name the formula reads, in order of appearance. */
@@ -272,7 +290,8 @@ private class Parser(private val text: String, private val aliases: Map<String, 
         if (peek() != ')') throw Stop(open, Formula.Problem.MISSING_CLOSING)
         at++
         // min and max compare two values or more; a unit converts one; day_at places a time in
-        // the day of an instant, so many days away, a whole number written there
+        // the day of an instant, so many days away, a whole number written there; years and days
+        // count from one day to another
         if (!function.takes(arguments.size)) throw Stop(start, Formula.Problem.ARGUMENTS, name)
         if (function == Formula.Function.DAY_AT && arguments.size == 3 && Formula.dayOffset(arguments[2]) == null) throw Stop(start, Formula.Problem.ARGUMENTS, name)
         return Formula.Call(function, arguments)

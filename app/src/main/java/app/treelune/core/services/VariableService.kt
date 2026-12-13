@@ -344,7 +344,10 @@ class VariableService(private val context: Context) : ExecutableService {
                 if (term.perEntry != null) when (val parsed = Formula.parse(term.perEntry, aliases)) {
                     is Formula.Parsed.Unreadable -> throw Refused(s.shared("variable_error_term").format(name))
                     // An entry's fields hold no time a day places: day_at() is the variable's formula's
-                    is Formula.Parsed.Read -> if (parsed.formula.calls(Formula.Function.DAY_AT)) throw Refused(s.shared("variable_error_day_at_per_entry").format(name, s.shared("formula_function_day_at")))
+                    is Formula.Parsed.Read -> {
+                        if (parsed.formula.calls(Formula.Function.DAY_AT)) throw Refused(s.shared("variable_error_day_at_per_entry").format(name, s.shared("formula_function_day_at")))
+                        checkDays(parsed.formula, term)
+                    }
                 }
                 // Its filters held to the operators and values their fields take, as the filters
                 // of any config are (ConditionCheck): the term stands as a config's term would
@@ -353,6 +356,23 @@ class VariableService(private val context: Context) : ExecutableService {
                     .refuse(listOf(node), JSONObject().put(name, term.toJson()))?.let { throw Refused(it) }
             }
         }
+    }
+
+    /**
+     * The fields a formula per entry counts years or days between, refused when one of the entry's
+     * own is no date: its number would be read as an instant of 1970. One read through a reference
+     * is known only with the entry it leads to.
+     */
+    private suspend fun checkDays(formula: Formula, term: Term.Reading) {
+        val days = formula.dayArguments().filter { it !is Formula.Now }
+        if (days.isEmpty()) return
+        val fields = ToolFields.ofTarget(term.selection.target, term.selection.view, context, s)
+        days.firstOrNull { day ->
+            val name = (day as? Formula.Name)?.name ?: return@firstOrNull true
+            if ('.' in name) return@firstOrNull false
+            val type = (fields["data.$name"] ?: fields["extra.$name"])?.type
+            type != null && type != FieldType.DATE && type != FieldType.DATETIME
+        }?.let { throw Refused(s.shared("variable_error_date_expected").format(it.text({ ref -> Formula.stored(ref) }, { f -> s.shared("formula_function_${f.canonical}") }), s.shared("formula_function_now"))) }
     }
 
     /**
@@ -407,7 +427,8 @@ class VariableService(private val context: Context) : ExecutableService {
         fun written(part: Formula) = part.text({ writtenRef(it, all) }, { f -> s.shared("formula_function_${f.canonical}") })
         return when (problem) {
             is FormulaType.Problem.InstantMisused -> s.shared("variable_error_instant_misused").format(written(problem.part))
-            is FormulaType.Problem.NotAnInstant -> s.shared("variable_error_not_an_instant").format(written(problem.part))
+            is FormulaType.Problem.NotAnInstant -> s.shared("variable_error_not_an_instant").format(written(problem.part), s.shared("formula_function_years"), s.shared("formula_function_days"))
+            is FormulaType.Problem.DateExpected -> s.shared("variable_error_date_expected").format(written(problem.part), s.shared("formula_function_now"))
             is FormulaType.Problem.TimeMisused -> s.shared("variable_error_time_misused").format(written(problem.part), s.shared("formula_function_day_at"), s.shared("formula_function_now"))
             is FormulaType.Problem.TimeExpected -> s.shared("variable_error_time_expected").format(written(problem.part))
             is FormulaType.Problem.DayExpected -> s.shared("variable_error_day_expected").format(written(problem.part), s.shared("formula_function_now"))
@@ -604,6 +625,8 @@ class VariableService(private val context: Context) : ExecutableService {
 
         override fun instant(point: app.treelune.core.selection.TimePoint, at: Long): Long = app.treelune.core.selection.TimeResolver.at(at).instant(point)
 
+        override fun calendar(at: Long) = app.treelune.core.selection.TimeResolver.at(at)
+
         override suspend fun read(term: Term.Reading, at: Long): Outcome {
             // An instant of the evaluation: the term read at them all once; another (a series'
             // step, a variable read elsewhere), alone
@@ -634,6 +657,9 @@ class VariableService(private val context: Context) : ExecutableService {
             // A time of day read, « 22:00 », as milliseconds since midnight, which day_at() places
             return (answer["value"] as? Number)?.let { Outcome.Value(it.toDouble()) }
                 ?: (answer["value"] as? String)?.let { VariableDefinition.timeMillis(it) }?.let { Outcome.Value(it) }
+                // A day read, « 2026-12-13 », as the instant it starts at, which years() and days() count from
+                ?: (answer["value"] as? String)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+                    ?.let { Outcome.Value(app.treelune.core.selection.TimeResolver.at(System.currentTimeMillis()).startOf(it).toDouble()) }
                 ?: Outcome.Failed(listOf(Cause(Cause.NOT_A_NUMBER, field = term.field)))
         }
 

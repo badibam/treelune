@@ -19,11 +19,18 @@ import app.treelune.core.fields.FieldType
  * A time of day (a variable's TIME value, « 22:00 ») enters only as the first argument of
  * `day_at()`, which places it in the day of the instant its second argument gives and gives an
  * instant: a time alone says no day, and anything else done with it would have to choose one.
+ *
+ * A day without a time (a DATE field read) enters only as an argument of `years()` or `days()`,
+ * which take instants too and give a whole number: subtracted as an instant is, it would give
+ * hours nobody noted.
  */
 object FormulaType {
 
     /** A bare number: a NUMERIC with two decimals and no unit. */
     val BARE = Deduced(FieldType.NUMERIC, mapOf("decimals" to 2))
+
+    /** What `years()` and `days()` give: a whole number without a unit. */
+    private val WHOLE = Deduced(FieldType.NUMERIC, mapOf("decimals" to 0))
 
     /** A type and its settings, as a field carries them. */
     data class Deduced(val type: FieldType, val config: Map<String, Any>?)
@@ -34,7 +41,7 @@ object FormulaType {
         data class InstantMisused(val part: Formula) : Problem
         /** The whole is an instant, which no variable holds. */
         data object InstantResult : Problem
-        /** A day read, which is no instant and no number. */
+        /** A day read anywhere but in `years()` or `days()`: it is no instant and no number. */
         data class NotAnInstant(val part: Formula) : Problem
         /** A time of day anywhere but as the first argument of `day_at()`, the whole included. */
         data class TimeMisused(val part: Formula) : Problem
@@ -42,6 +49,8 @@ object FormulaType {
         data class TimeExpected(val part: Formula) : Problem
         /** `day_at()` given anything but an instant to place the time in the day of. */
         data class DayExpected(val part: Formula) : Problem
+        /** `years()` or `days()` given anything but a day or an instant. */
+        data class DateExpected(val part: Formula) : Problem
     }
 
     /**
@@ -76,6 +85,10 @@ object FormulaType {
     /** [shape], refused as a time of day standing in [node]. */
     private fun noTime(shape: Deduced?, node: Formula): Deduced? = shape.also { if (time(it)) throw Stop(Problem.TimeMisused(node)) }
 
+    /** Whether [node] reads a day without a time. */
+    private fun leafDay(node: Formula, leaf: (Formula) -> FieldDefinition?): Boolean =
+        (node is Formula.Name || node is Formula.VariableRef) && leaf(node)?.type == FieldType.DATE
+
     /** Null for a number written in the formula, which takes the type of what it meets. */
     private fun shape(node: Formula, leaf: (Formula) -> FieldDefinition?): Deduced? = when (node) {
         is Formula.Number -> null
@@ -91,6 +104,9 @@ object FormulaType {
             if (!time(shape(node.arguments[0], leaf))) throw Stop(Problem.TimeExpected(node))
             if (!instant(shape(node.arguments[1], leaf))) throw Stop(Problem.DayExpected(node))
             Deduced(FieldType.DATETIME, null)
+        } else if (node.function.betweenDays) {
+            node.arguments.forEach { day -> if (leafDay(day, leaf) || instant(shape(day, leaf))) Unit else throw Stop(Problem.DateExpected(node)) }
+            WHOLE
         } else if (!node.function.several) BARE.also { if (instant(noTime(shape(node.arguments.single(), leaf), node))) throw Stop(Problem.InstantMisused(node)) } else {
             // The smallest or the largest keeps what its arguments share, as a sum does; of
             // instants, the earliest or the latest, an instant itself

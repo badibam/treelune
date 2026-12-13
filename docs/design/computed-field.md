@@ -1,6 +1,6 @@
 # Un champ calculé
 
-Proposé le 2026-12-13, rien n'est codé. Un champ qu'on ne remplit pas : une formule sur les autres champs de l'entrée, à travers une référence aussi, calculée à chaque lecture, jamais stockée. Cas réels du 2026-12-12 : l'âge d'une personne depuis sa naissance, les kcal de chaque aliment noté (la même formule vit aujourd'hui dans cinq variables, une par nutriment), les jours avant une péremption, une allure.
+Conçu le 2026-12-13 ; codée, la première étape seule. Un champ qu'on ne remplit pas : une formule sur les autres champs de l'entrée, à travers une référence aussi, calculée à chaque lecture, jamais stockée. Cas réels du 2026-12-12 : l'âge d'une personne depuis sa naissance, les kcal de chaque aliment noté (la même formule vit aujourd'hui dans cinq variables, une par nutriment), les jours avant une péremption, une allure.
 
 ## Ce qui existe
 
@@ -8,14 +8,9 @@ Proposé le 2026-12-13, rien n'est codé. Un champ qu'on ne remplit pas : une fo
 - Le calcul sur une entrée (`VariableEvaluator.perEntry`) : un nom lit `data.<nom>`, sinon `extra.<nom>` ; `aliment.kcal_100_g` suit une référence, un pas. Il n'y lit ni variable ni date sans heure, et tout champ manquant est un échec qui nomme l'entrée.
 - Les filtres, le tri et les pages d'une lecture se font en SQL (`EntryFilters.select`) ; un tri en mémoire existe (`EntrySort.ordered`), pour les séries d'une variable.
 
-## À trancher
-
-1. **Où il se range.**
-   - (a) Dans une liste à part de la config, `computed_fields`, lue sous `computed.<nom>`. *Proposé.* Tout ce qui remplit, vérifie, migre ou écrit un champ lit `extra_fields` (formulaires, import, questionnaire, IA) : aucun n'a à apprendre qu'un champ ne se remplit pas. Limite : il se montre après les autres champs, sans pouvoir s'intercaler.
-   - (b) Dans `extra_fields`, avec une clé `formula`. Il se place où l'on veut parmi les autres, mais chaque lecteur de la liste doit l'écarter, et un oubli le rend remplissable ou obligatoire.
-
 ## Décidé
 
+- **Il se range dans une liste à part de la config**, `computed_fields`, lue sous `computed.<nom>` (2026-12-13) : tout ce qui remplit, vérifie, migre ou écrit un champ lit `extra_fields` (formulaires, import, questionnaire, IA), et aucun n'a à apprendre qu'un champ ne se remplit pas. Limite acceptée : il se montre après les autres champs ; un réglage de place pourra s'ajouter. Écarté : une clé `formula` dans `extra_fields`, que chaque lecteur de la liste devrait écarter.
 - **L'instant où une variable de la formule se lit est un réglage du champ calculé** (2026-12-13) : au moment de l'entrée (`timestamp`), par défaut, ou au moment où l'on regarde. Un repas garde la part de la cible de son jour ; une fiche (une personne, un aliment), dont la date n'est souvent que celle de sa création, se compare à la cible d'aujourd'hui. Un seul réglage pour toute la formule, montré seulement quand elle lit une variable. Limite : une cible écrite en dur dans la variable n'a pas d'ancienne valeur, les deux choix donnent alors la même.
 - Le reste ne dépend pas de ce réglage : un champ de l'entrée est celui noté, un champ à travers une référence celui de la fiche aujourd'hui (corriger un aliment corrige les repas passés), `now()` le moment où l'on regarde.
 
@@ -32,7 +27,7 @@ Proposé le 2026-12-13, rien n'est codé. Un champ qu'on ne remplit pas : une fo
 
 ## Dans l'ordre
 
-1. `years` et `days`, dans les formules des variables aussi : utiles seules, testables seules.
+1. `years` et `days`, dans les formules des variables aussi. **Fait le 2026-12-13**, `annees` et `jours` à l'écran.
 2. `computed_fields` : la config, son contrôle, le calcul dans `tool_data.get`, l'entrée, la table.
 3. Le tri.
 4. Une variable dans la formule.

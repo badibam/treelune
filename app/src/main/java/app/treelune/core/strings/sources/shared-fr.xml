@@ -1723,7 +1723,8 @@
     <string name="variable_constant_number">Nombre</string>
     <string name="variable_constant_instant">Date</string>
     <string name="variable_error_instant_misused">Dans « %1$s », un instant ne se soustrait qu\'à un autre instant, ce qui donne le temps entre les deux : maintenant() - dernier_repas.</string>
-    <string name="variable_error_not_an_instant">« %1$s » lit un jour, sur lequel une formule ne calcule pas : lis plutôt une date et heure.</string>
+    <string name="variable_error_not_an_instant">« %1$s » lit un jour sans heure, qu\'une formule ne sait que compter, avec %2$s() et %3$s() : sers-toi de l\'une des deux, ou lis une date et heure.</string>
+    <string name="variable_error_date_expected">« %1$s » compte d\'un jour à un autre : donne-lui deux dates, lues ou données par %2$s().</string>
     <string name="variable_error_constant_time">La constante %1$s n\'est pas une heure : une heure s\'écrit « 22:00 ».</string>
     <string name="variable_error_time_formula">La valeur %1$s est une heure, qu\'une formule ne donne que faite d\'un seul terme qui lit une heure avec la valeur de la première entrée (FIRST) : écris le nom du terme seul, ou l\'heure comme une constante, « 22:00 ».</string>
     <string name="variable_error_time_series">La valeur %1$s est une heure, qu\'une série ne garde pas : retire la série, ou fais de la valeur un nombre.</string>
@@ -1751,7 +1752,7 @@
     <string name="formula_problem_missing_operand">une valeur manque</string>
     <string name="formula_problem_unknown_function">fonction inconnue</string>
     <string name="formula_problem_bad_number">nombre illisible</string>
-    <string name="formula_problem_arguments">min et max comparent deux valeurs ou plus, séparées par des virgules ; jour_a prend une heure, un instant et, au besoin, un nombre entier de jours, -1 pour la veille ; les autres fonctions en prennent une</string>
+    <string name="formula_problem_arguments">min et max comparent deux valeurs ou plus, séparées par des virgules ; jour_a prend une heure, un instant et, au besoin, un nombre entier de jours, -1 pour la veille ; annees et jours prennent deux dates ; les autres fonctions prennent une seule valeur</string>
     <string name="formula_function_hours">heures</string>
     <string name="formula_function_minutes">minutes</string>
     <string name="formula_function_seconds">secondes</string>
@@ -1759,6 +1760,8 @@
     <string name="formula_function_min">min</string>
     <string name="formula_function_max">max</string>
     <string name="formula_function_day_at">jour_a</string>
+    <string name="formula_function_years">annees</string>
+    <string name="formula_function_days">jours</string>
     <string name="diagram_icon_size">Taille des icônes</string>
     <string name="diagram_icon_size_small">Petite, devant le texte</string>
     <string name="diagram_icon_size_medium">Moyenne, au-dessus du texte</string>
@@ -3595,6 +3598,7 @@
     <string name="readout_error_gauge_names">La jauge lit %1$s, qui n\'est aucune de ses valeurs (%2$s)</string>
     <string name="readout_error_gauge_instant">Dans la jauge, « %1$s » calcule avec une date ou une heure, qui ne donne un nombre que comme le temps entre deux instants : maintenant() - dernier_repas</string>
     <string name="readout_error_gauge_day_at">Dans la jauge, %1$s() ne place rien : une heure placée dans un jour est l\'affaire de la formule d\'une variable. Calcule l\'écart dans une variable, et lis-le ici.</string>
+    <string name="readout_error_gauge_days">Dans la jauge, %1$s() ne compte rien : les jours se comptent dans la formule d\'une variable. Calcule-les dans une variable, et lis-la ici.</string>
     <string name="readout_error_gauge_failed">La jauge ne calcule rien : %1$s</string>
     <string name="readout_error_core_or_gauge">Un Repère montre un cœur, une jauge ou les deux : donne l\'un des deux</string>
     <string name="readout_error_text_without_core">Une phrase place le cœur avec {} : donne un cœur, ou pas de phrase</string>

@@ -39,7 +39,8 @@ class VariableEvaluatorTest {
         override suspend fun entries(selection: EntrySelection, at: Long) = entries[selection.target.id!!]
         override suspend fun entry(id: String) = sheets[id]
         override fun instant(point: app.treelune.core.selection.TimePoint, at: Long) =
-            app.treelune.core.selection.TimeResolver(at, paris, dayStartHour = 4, weekStartDay = "MONDAY").instant(point)
+            calendar(at).instant(point)
+        override fun calendar(at: Long) = app.treelune.core.selection.TimeResolver(at, paris, dayStartHour = 4, weekStartDay = "MONDAY")
     })
 
     private fun formula(name: String, text: String, terms: Map<String, Term>, type: FieldType = FieldType.NUMERIC) =
@@ -56,6 +57,41 @@ class VariableEvaluatorTest {
 
     private val paris = java.time.ZoneId.of("Europe/Paris")
     private fun paris(day: Int, hour: Int, minute: Int) = java.time.LocalDateTime.of(2026, 9, day, hour, minute).atZone(paris).toInstant().toEpochMilli()
+
+    /** The instant [day], « 2026-12-13 », starts at, as a day read reaches a formula. */
+    private fun day(day: String) = app.treelune.core.selection.TimeResolver(0L, paris, 4, "MONDAY").startOf(java.time.LocalDate.parse(day))
+
+    @Test
+    fun `years() and days() count whole years and days from one of the user's days to another`() {
+        fun between(function: String, from: String, at: Long): Any {
+            readings["meals"] = Outcome.Value(day(from).toDouble())
+            return value(formula("$function $from $at", "$function(born, now())", mapOf("born" to Term.Reading(meals, "extra.born", Reduction.FIRST))), at)
+        }
+        // An age: complete on the birthday, not the day before, nor at 1:30 that night, still the day before for the app
+        assertEquals(35.0, between("years", "1990-09-16", paris(15, 23, 0)))
+        assertEquals(35.0, between("years", "1990-09-16", paris(16, 1, 30)))
+        assertEquals(36.0, between("years", "1990-09-16", paris(16, 12, 0)))
+        // Born a 29 February: the 28th in a year without one
+        assertEquals(22.0, between("years", "2004-02-29", day("2027-02-27")))
+        assertEquals(23.0, between("years", "2004-02-29", day("2027-02-28")))
+        assertEquals(23.0, between("years", "2004-02-29", day("2028-02-28")))
+        // Whole days, across a change of hour, below 0 once past
+        assertEquals(10.0, between("days", "2026-09-06", paris(16, 12, 0)))
+        assertEquals(31.0, between("days", "2026-10-01", day("2026-11-01")))
+        assertEquals(-4.0, between("days", "2026-09-20", paris(16, 12, 0)))
+        assertEquals(-1.0, between("years", "2027-09-16", paris(16, 12, 0)))
+        assertEquals(0.0, between("years", "2027-09-15", paris(16, 12, 0)))
+    }
+
+    @Test
+    fun `a formula per entry counts the days to a day it reads, and names the entry without one`() {
+        entries["meals"] = listOf(mapOf("id" to "a", "extra" to mapOf("expiry" to "2026-09-20")), mapOf("id" to "b", "extra" to mapOf("expiry" to "2026-09-18")))
+        val left = formula("left", "left", mapOf("left" to Term.Reading(meals, null, Reduction.MIN, perEntry = "days(now(), expiry)")))
+        assertEquals(2.0, value(left, at = paris(16, 12, 0)))
+        entries["sport"] = listOf(mapOf("id" to "a", "extra" to mapOf("expiry" to "2026-09-20")), mapOf("id" to "b", "extra" to emptyMap<String, Any>()))
+        val missing = formula("missing", "left", mapOf("left" to Term.Reading(sport, null, Reduction.MIN, perEntry = "days(now(), expiry)")))
+        assertEquals(listOf("b"), causes(missing).single().entries)
+    }
 
     /**
      * « Bedtime − 22:00 of the day read », read after midnight (still Tuesday for the app, days

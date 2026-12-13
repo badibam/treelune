@@ -72,4 +72,27 @@ class TimeReadTest {
         assertFalse(create("as_number", "bedtime_read", mapOf("type" to "NUMERIC", "config" to mapOf("decimals" to 0))).isSuccess)
         assertFalse(create("latest", "bedtime_read", reduction = "MAX").isSuccess)
     }
+
+    @Test
+    fun `an age and the days left, from dates without a time, in a formula and in each entry`() = runBlocking<Unit> {
+        val zone = ok("zones.create", mapOf("name" to "People"))["zone_id"] as String
+        val sheets = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to "notes", "config" to mapOf("name" to "Sheets", "extra_fields" to listOf(
+            mapOf("name" to "born", "display_name" to "Born", "type" to "DATE"),
+            mapOf("name" to "weight", "display_name" to "Weight", "type" to "NUMERIC", "config" to mapOf("decimals" to 0))))))["tool_instance_id"] as String
+        ok("tool_data.create", mapOf("tool_instance_id" to sheets, "timestamp" to at(1, 9), "data" to mapOf("content" to "Someone"), "extra" to mapOf("born" to "1990-09-16", "weight" to 70)))
+        val selection = mapOf("target" to mapOf("kind" to "TOOL_INSTANCE", "id" to sheets))
+        suspend fun create(name: String, formula: String, reading: Map<String, Any?>) = coordinator.processUserAction("variables.create", mapOf("zone_id" to zone, "name" to name, "label" to name,
+            "definition" to mapOf("terms" to mapOf("read" to mapOf("reading" to mapOf("selection" to selection) + reading)), "values" to listOf(mapOf("formula" to formula, "field" to mapOf("type" to "NUMERIC", "config" to mapOf("decimals" to 0)))))))
+        val born = mapOf("field" to "extra.born", "reduction" to "FIRST")
+        suspend fun values(result: app.treelune.core.commands.CommandResult): List<Int> {
+            assertTrue(result.error, result.isSuccess)
+            val read = ok("variables.evaluate", mapOf("variable_id" to result.data!!["variable_id"], "at" to listOf(at(15, 12), at(16, 12))))
+            return (((read["results"] as List<*>).single() as Map<*, *>)["values"] as List<*>).map { ((it as Map<*, *>)["value"] as Number).toInt() }
+        }
+        assertEquals(listOf(35, 36), values(create("age", "years(read, now())", born)))
+        assertEquals(listOf(35, 36), values(create("oldest", "read", mapOf("per_entry" to "years(born, now())", "reduction" to "MAX"))))
+        // A day in a calculation, and a number taken for a date: refused
+        assertFalse(create("since", "now() - read", born).isSuccess)
+        assertFalse(create("wrong", "read", mapOf("per_entry" to "years(weight, now())", "reduction" to "MAX")).isSuccess)
+    }
 }

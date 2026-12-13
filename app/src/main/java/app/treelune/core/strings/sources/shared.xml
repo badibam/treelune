@@ -1723,7 +1723,8 @@
     <string name="variable_constant_number">Number</string>
     <string name="variable_constant_instant">Date</string>
     <string name="variable_error_instant_misused">In “%1$s”, an instant is only subtracted from another instant, which gives the time between them: now() - last_meal.</string>
-    <string name="variable_error_not_an_instant">“%1$s” reads a day, which a formula does not compute on: read a date and time instead.</string>
+    <string name="variable_error_not_an_instant">“%1$s” reads a day without a time, which a formula only counts from or to with %2$s() and %3$s(): use one of them, or read a date and time.</string>
+    <string name="variable_error_date_expected">“%1$s” counts from one day to another: give it two dates, read or given by %2$s().</string>
     <string name="variable_error_constant_time">The constant %1$s is no time of day: a time is written “22:00”.</string>
     <string name="variable_error_time_formula">The value %1$s is a time of day, which a formula gives only as one term alone reading a time of day with the first entry’s value (FIRST): write the term’s name alone, or the time as a constant, “22:00”.</string>
     <string name="variable_error_time_series">The value %1$s is a time of day, which a series does not hold: take the series off, or make the value a number.</string>
@@ -1751,7 +1752,7 @@
     <string name="formula_problem_missing_operand">a value is missing</string>
     <string name="formula_problem_unknown_function">unknown function</string>
     <string name="formula_problem_bad_number">unreadable number</string>
-    <string name="formula_problem_arguments">min and max compare two values or more, separated by commas; day_at takes a time, an instant, and if needed a whole number of days, -1 for the day before; the other functions take one</string>
+    <string name="formula_problem_arguments">min and max compare two values or more, separated by commas; day_at takes a time, an instant, and if needed a whole number of days, -1 for the day before; years and days take two dates; the other functions take one</string>
     <string name="formula_function_hours">hours</string>
     <string name="formula_function_minutes">minutes</string>
     <string name="formula_function_seconds">seconds</string>
@@ -1759,6 +1760,8 @@
     <string name="formula_function_min">min</string>
     <string name="formula_function_max">max</string>
     <string name="formula_function_day_at">day_at</string>
+    <string name="formula_function_years">years</string>
+    <string name="formula_function_days">days</string>
     <string name="diagram_icon_size">Icon size</string>
     <string name="diagram_icon_size_small">Small, before the text</string>
     <string name="diagram_icon_size_medium">Medium, above the text</string>
@@ -3595,6 +3598,7 @@
     <string name="readout_error_gauge_names">The gauge reads %1$s, which is none of its values (%2$s)</string>
     <string name="readout_error_gauge_instant">In the gauge, “%1$s” computes with a date or a time, which gives a number only as the time between two instants: now() - last_meal</string>
     <string name="readout_error_gauge_day_at">In the gauge, %1$s() places nothing: a time placed in a day is a variable’s formula’s. Compute the gap in a variable, and read it here.</string>
+    <string name="readout_error_gauge_days">In the gauge, %1$s() counts nothing: days are counted in a variable’s formula. Compute it in a variable, and read it here.</string>
     <string name="readout_error_gauge_failed">The gauge computes nothing: %1$s</string>
     <string name="readout_error_core_or_gauge">A readout shows a core, a gauge or both: give one</string>
     <string name="readout_error_text_without_core">A sentence places the core with {}: give a core, or no sentence</string>
