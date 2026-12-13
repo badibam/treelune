@@ -13,10 +13,11 @@ Proposé le 2026-12-13, rien n'est codé. Un champ qu'on ne remplit pas : une fo
 1. **Où il se range.**
    - (a) Dans une liste à part de la config, `computed_fields`, lue sous `computed.<nom>`. *Proposé.* Tout ce qui remplit, vérifie, migre ou écrit un champ lit `extra_fields` (formulaires, import, questionnaire, IA) : aucun n'a à apprendre qu'un champ ne se remplit pas. Limite : il se montre après les autres champs, sans pouvoir s'intercaler.
    - (b) Dans `extra_fields`, avec une clé `formula`. Il se place où l'on veut parmi les autres, mais chaque lecteur de la liste doit l'écarter, et un oubli le rend remplissable ou obligatoire.
-2. **Une variable dans la formule se lit à quel instant ?**
-   - (a) Au moment de l'entrée (`timestamp`). *Proposé.* La part d'une cible d'un repas de la semaine dernière reste celle de la cible d'alors.
-   - (b) Au moment où l'on regarde : changer la cible change toutes les parts passées.
-   - `now()`, lui, est toujours le moment où l'on regarde : un âge, des jours restants.
+
+## Décidé
+
+- **L'instant où une variable de la formule se lit est un réglage du champ calculé** (2026-12-13) : au moment de l'entrée (`timestamp`), par défaut, ou au moment où l'on regarde. Un repas garde la part de la cible de son jour ; une fiche (une personne, un aliment), dont la date n'est souvent que celle de sa création, se compare à la cible d'aujourd'hui. Un seul réglage pour toute la formule, montré seulement quand elle lit une variable. Limite : une cible écrite en dur dans la variable n'a pas d'ancienne valeur, les deux choix donnent alors la même.
+- Le reste ne dépend pas de ce réglage : un champ de l'entrée est celui noté, un champ à travers une référence celui de la fiche aujourd'hui (corriger un aliment corrige les repas passés), `now()` le moment où l'on regarde.
 
 ## Proposé
 
