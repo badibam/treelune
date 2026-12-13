@@ -173,4 +173,13 @@ class AgendaRulesTest {
         val moved = AgendaRules.settleReminded(sent.copy(timestamp = at(2026, 10, 20, 19)))!!
         assertTrue(!JSONObject(moved.state!!).has(AgendaToolType.REMINDED_FOR))
     }
+
+    /** A tile's date says its month when it is not today's, the same month of another year included. */
+    @Test
+    fun shortPattern_saysTheMonthOutsideTodays() {
+        val today = java.time.LocalDate.of(2026, 12, 8)
+        assertEquals("EEE d", AgendaDays.shortPattern(java.time.LocalDate.of(2026, 12, 30), today))
+        assertEquals("EEE d MMM", AgendaDays.shortPattern(java.time.LocalDate.of(2027, 1, 6), today))
+        assertEquals("EEE d MMM", AgendaDays.shortPattern(java.time.LocalDate.of(2027, 12, 8), today))
+    }
 }

@@ -118,7 +118,7 @@ private fun coming(events: List<AgendaEvent>, now: Long): List<AgendaEvent> {
 private fun images(event: AgendaEvent, fields: List<FieldDefinition>): List<String> =
     fields.filter { it.type == FieldType.FILE }.flatMap { field -> event.extra[field.name]?.let { FileField.ids(it) }.orEmpty() }
 
-/** When an event is, for the summary: « going on », « in 2 h », « tomorrow 14:30 », « Thu 23 ». */
+/** When an event is, for the summary: « going on », « in 2 h », « tomorrow 14:30 », « Thu 23 », « Wed 6 Jan » in another month. */
 private fun whenLabel(event: AgendaEvent, now: Long, s: StringsContext): String {
     val zone = AgendaToolType.zone()
     if (event.isOngoing(now, zone)) return s.tool("ongoing").lowercase()
@@ -132,11 +132,11 @@ private fun whenLabel(event: AgendaEvent, now: Long, s: StringsContext): String 
         }
         day == today -> s.tool("day_today").lowercase()
         day == today.plusDays(1) -> listOfNotNull(s.tool("day_tomorrow").lowercase(), time).joinToString(" ")
-        else -> listOfNotNull(DateUtils.format(event.start, "EEE d", zone), time).joinToString(" ")
+        else -> listOfNotNull(DateUtils.format(event.start, AgendaDays.shortPattern(day, today), zone), time).joinToString(" ")
     }
 }
 
-/** When an event is, at the start of its line: « 14:30 » today, « Tom. », « Thu 23 ». */
+/** When an event is, at the start of its line: « 14:30 » today, « Tom. », « Thu 23 », « Wed 6 Jan » in another month. */
 private fun shortWhen(event: AgendaEvent, now: Long, s: StringsContext): String {
     val zone = AgendaToolType.zone()
     val today = AgendaDays.dayOfInstant(now, zone)
@@ -144,6 +144,6 @@ private fun shortWhen(event: AgendaEvent, now: Long, s: StringsContext): String 
     return when {
         day <= today -> if (event.allDay) s.tool("all_day_short") else DateUtils.formatTimeForDisplay(event.start, zone)
         day == today.plusDays(1) -> s.tool("day_tomorrow_short")
-        else -> DateUtils.format(event.start, "EEE d", zone)
+        else -> DateUtils.format(event.start, AgendaDays.shortPattern(day, today), zone)
     }
 }

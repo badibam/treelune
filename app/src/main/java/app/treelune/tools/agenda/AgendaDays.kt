@@ -26,6 +26,13 @@ object AgendaDays {
     fun dayStart(start: Long, allDay: Boolean, zone: ZoneId): Long =
         if (allDay) start else normalizeTimestampWithConfig(start, PeriodType.DAY, zone = zone)
 
+    /**
+     * The pattern a tile writes [day] in, [today] being the user's: « Thu 23 » in today's month,
+     * « Wed 6 Jan » in any other, which its number alone does not say.
+     */
+    fun shortPattern(day: LocalDate, today: LocalDate): String =
+        if (day.year == today.year && day.month == today.month) "EEE d" else "EEE d MMM"
+
     /** The days an event is shown on: its start's, or each of a whole day's. */
     private fun datesOf(event: AgendaEvent, zone: ZoneId): List<LocalDate> =
         if (event.allDay) {
