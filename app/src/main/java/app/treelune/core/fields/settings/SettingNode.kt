@@ -45,6 +45,8 @@ sealed class SettingNode {
      * @property shownWith The options of a setting beside it this one serves: the form shows it
      *   only while one of them is chosen, its value kept as it is while it is hidden. The screen's
      *   alone: the schema and the service know nothing of it
+     * @property entryFormula A formula on the fields of an entry of the tool configured
+     *   (ComputedFields), entered with the names it may read offered under it
      */
     data class Field(
         val definition: FieldDefinition,
@@ -60,7 +62,8 @@ sealed class SettingNode {
         val rowField: Boolean = false,
         val newId: Boolean = false,
         val keyOf: KeyOf? = null,
-        val shownWith: ShownWith? = null
+        val shownWith: ShownWith? = null,
+        val entryFormula: Boolean = false
     ) : SettingNode() {
         init {
             require(!newId || systemWritten) { "The id '${definition.name}' given by the form is written by the app: systemWritten" }

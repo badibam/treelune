@@ -116,6 +116,19 @@ sealed interface Formula {
         is Call -> this.function == function || arguments.any { it.calls(function) }
     }
 
+    /**
+     * What the formula reads, looked up before it is computed: its names, its variables, `now()`,
+     * and what needs the calendar, after the leaves of its arguments; the offset of a time placed
+     * in a day is a number written there, no leaf.
+     */
+    fun leaves(): Set<Formula> = when (this) {
+        is Name, is VariableRef, is Now -> setOf(this)
+        is Number -> emptySet()
+        is Negate -> operand.leaves()
+        is Binary -> left.leaves() + right.leaves()
+        is Call -> arguments.flatMap { it.leaves() }.toSet() + listOfNotNull(this.takeIf { function.onCalendar })
+    }
+
     /** Every argument of `years()` and `days()` in the formula, a day each. */
     fun dayArguments(): List<Formula> = when (this) {
         is Number, is Name, is VariableRef, is Now -> emptyList()

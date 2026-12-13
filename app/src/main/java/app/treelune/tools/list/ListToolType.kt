@@ -30,6 +30,8 @@ import org.json.JSONObject
  */
 object ListToolType : ToolTypeContract {
 
+    override fun showsComputedFields(): Boolean = true
+
     /** The state key of the instant an item was checked, absent while it is not. */
     const val CHECKED_AT = "checked_at"
 

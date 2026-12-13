@@ -29,7 +29,7 @@ object BaseSchemas {
     fun getEntrySchema(toolType: ToolTypeContract, config: org.json.JSONObject, context: Context): String {
         val s = Strings.`for`(context = context)
         val extra = config.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()
-        return EntrySchemaGenerator.generate(toolType.getEntryFields(config, context), extra, s::shared)
+        return EntrySchemaGenerator.generate(toolType.getEntryFields(config, context), extra, app.treelune.core.fields.ComputedFields.definitions(config), s::shared)
     }
 
     /**

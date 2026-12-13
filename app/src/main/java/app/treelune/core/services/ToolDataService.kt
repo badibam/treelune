@@ -632,10 +632,13 @@ class ToolDataService(private val context: Context) : ExecutableService {
             return OperationResult.error(s.shared("ai_error_field_invalid_pattern").format(path))
         }
 
+        // The fields computed on each entry: all of them in an entry read whole, those asked for otherwise
+        val wanted = fieldsFilter?.let { FieldPatternGrammar.parse(it).inside[app.treelune.core.fields.ComputedFields.KEY].orEmpty().toSet() }
+        val full = entries.map { ToolDataEntries.toMap(it) }.let { if (wanted?.isEmpty() == true) it else withComputed(it, toolInstanceId, wanted) }
+
         return OperationResult.success(
             data = mapOf(
-                "entries" to entries.map { entity ->
-                    val fullEntry = ToolDataEntries.toMap(entity)
+                "entries" to full.map { fullEntry ->
 
                     // Apply fields filter if provided
                     if (fieldsFilter != null) {
@@ -738,7 +741,13 @@ class ToolDataService(private val context: Context) : ExecutableService {
         val entity = dao.getById(entryId)
             ?: return OperationResult.error(s.shared("service_error_entry_not_found").format(entryId))
 
-        return OperationResult.success(data = mapOf("entry" to ToolDataEntries.toMap(entity)))
+        return OperationResult.success(data = mapOf("entry" to withComputed(listOf(ToolDataEntries.toMap(entity)), entity.toolInstanceId, null).single()))
+    }
+
+    /** [entries] of the tool [toolInstanceId] with their computed fields, those of [wanted] alone when given (ComputedFields). */
+    private suspend fun withComputed(entries: List<Map<String, Any?>>, toolInstanceId: String, wanted: Set<String>?): List<Map<String, Any?>> {
+        val tool = AppDatabase.getDatabase(context).toolInstanceDao().getToolInstanceById(toolInstanceId) ?: return entries
+        return app.treelune.core.fields.ComputedFields.add(entries, JSONObject(tool.config_json), wanted, context)
     }
 
     /**

@@ -76,6 +76,14 @@ object ToolConfigSettings {
         )))
     }
 
+    /** The fields computed on an entry's others (ComputedFields), after the fields they read. */
+    private fun computedFieldsNodes(context: Context): List<SettingNode> {
+        val text: (String) -> String = Strings.`for`(context = context)::shared
+        return listOf(SettingNode.Section(text("computed_fields_title"), listOf(
+            SettingNode.ListOf(app.treelune.core.fields.ComputedFields.LIST, text("computed_fields_title"), SettingNode.Item.Of(FieldTypeSettings.computedNodes(text)),
+                summary = listOf("display_name", "formula"), description = text("computed_fields_description")))))
+    }
+
     /** The list of the user's fields every tool's entries can have. */
     const val EXTRA_FIELDS = "extra_fields"
 
@@ -113,7 +121,8 @@ object ToolConfigSettings {
         // its name and icon through it on every drawing (a chart's takes some 150 ms to build)
         declarations.getOrPut(toolType to context.resources.configuration.locales[0]) {
             generalNodes(toolType, context) + typeNodes(toolType, context) +
-                (if (toolType.takesUserFields()) extraFieldsNodes(toolType, context) else emptyList())
+                (if (toolType.takesUserFields()) extraFieldsNodes(toolType, context) else emptyList()) +
+                (if (toolType.showsComputedFields()) computedFieldsNodes(context) else emptyList())
         }
 
     /**

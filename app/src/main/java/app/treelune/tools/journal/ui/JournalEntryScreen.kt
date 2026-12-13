@@ -72,6 +72,8 @@ fun JournalEntryScreen(
     // Custom fields values state (definitions loaded automatically by CustomFieldsInput/Display)
     var customFieldsValues by rememberSaveable(stateSaver = FieldValuesSaver) { mutableStateOf<Map<String, Any?>>(emptyMap()) }
     // The user's fields as stored, for a save to clear those emptied since
+    // What its computed fields give (ComputedFields.shown), as the entry was last read
+    var computed by remember { mutableStateOf<Map<String, Any?>>(emptyMap()) }
     var storedCustomFields by rememberSaveable(stateSaver = FieldValuesSaver) { mutableStateOf<Map<String, Any?>>(emptyMap()) }
 
     // The tool's config, reloaded, never saved: how the user's fields show
@@ -120,6 +122,7 @@ fun JournalEntryScreen(
                 @Suppress("UNCHECKED_CAST")
                 customFieldsValues = (data["extra"] as? Map<String, Any?>) ?: emptyMap()
                 storedCustomFields = customFieldsValues
+                computed = app.treelune.core.fields.ComputedFields.shown(data)
                 LogManager.ui("Loaded ${customFieldsValues.size} custom field values")
 
                 LogManager.ui("Successfully loaded entry: title=$title")
@@ -464,7 +467,8 @@ fun JournalEntryScreen(
                             config = config,
                             values = customFieldsValues,
                             layout = app.treelune.core.fields.FieldsLayout.EXPANDED,
-                            context = context
+                            context = context,
+                            computed = computed
                         )
                     }
                 }

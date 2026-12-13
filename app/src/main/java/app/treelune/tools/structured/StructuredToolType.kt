@@ -26,6 +26,8 @@ import org.json.JSONObject
  */
 object StructuredToolType : ToolTypeContract {
 
+    override fun showsComputedFields(): Boolean = true
+
     /** How many of the user's fields the table shows as columns, after the name. */
     const val TABLE_COLUMNS = "table_columns"
 

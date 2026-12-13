@@ -139,6 +139,40 @@ private fun WithSelf(content: @Composable () -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.selectors.LocalSelfTool provides own) { content() }
 }
 
+/**
+ * A formula on the fields of an entry of the tool configured (ComputedFields): typed, the names it
+ * may read and its functions under it, each a button that adds it at the end.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun EntryFormulaInput(label: String, value: String, required: Boolean, onChange: (String) -> Unit) {
+    val place = LocalPlace.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val s = remember { Strings.`for`(context = context) }
+    var names by remember { mutableStateOf<Map<String, app.treelune.core.fields.FieldDefinition>>(emptyMap()) }
+    androidx.compose.runtime.LaunchedEffect(place?.tooltype, place?.root?.optJSONArray("extra_fields")?.toString()) {
+        val type = place?.tooltype?.let { app.treelune.core.tools.ToolTypeManager.getToolType(it) } ?: return@LaunchedEffect
+        names = try {
+            app.treelune.core.fields.ComputedFields.readable(type, place.root, context)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A field still being written does not read yet: the names come once it does
+            app.treelune.core.utils.LogManager.ui("EntryFormulaInput: ${e.message}", "DEBUG")
+            emptyMap()
+        }
+    }
+    UI.FormField(label = label, value = value, onChange = onChange, fieldType = app.treelune.core.ui.FieldType.TEXT, required = required)
+    val functions = listOf(app.treelune.core.variables.Formula.Function.YEARS, app.treelune.core.variables.Formula.Function.DAYS, app.treelune.core.variables.Formula.Function.HOURS,
+        app.treelune.core.variables.Formula.Function.MINUTES, app.treelune.core.variables.Formula.Function.NOW)
+        .map { s.shared("formula_function_${it.canonical}") + if (it == app.treelune.core.variables.Formula.Function.NOW) "()" else "(" }
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(UI.Space.XS), verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
+        (names.keys.toList() + functions + listOf("+", "-", "×", "÷", "(", ")", ",")).forEach { piece ->
+            UI.Button(type = app.treelune.core.ui.ButtonType.DEFAULT, size = Size.S, onClick = { onChange((value.trimEnd() + " " + piece).trim()) }) { UI.Text(piece, TextType.CAPTION) }
+        }
+    }
+}
+
 /** [content] drawn one step further into the config: a group's name, a list's name and a position. */
 @Composable
 private fun Into(vararg steps: Any, content: @Composable () -> Unit) {
@@ -719,6 +753,7 @@ private fun NodeForm(
                     app.treelune.core.ui.components.IconSelector(current = current, label = node.definition.displayName,
                         onChange = { set(name, it) }, onClear = current?.let { { set(name, null) } })
                 }
+                node.entryFormula -> EntryFormulaInput(node.definition.displayName, stored?.toString() ?: "", node.required) { set(name, it.ifEmpty { null }) }
                 node.address -> UI.FormField(
                     label = node.definition.displayName,
                     value = stored?.toString() ?: "",

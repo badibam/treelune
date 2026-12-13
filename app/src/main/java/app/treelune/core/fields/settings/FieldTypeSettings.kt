@@ -54,6 +54,29 @@ object FieldTypeSettings {
     )
 
     /**
+     * A computed field (ComputedFields): its label, its formula, and how what it gives shows, a
+     * number with its unit and its decimals or a duration in its units.
+     */
+    fun computedNodes(text: (String) -> String): List<SettingNode> = listOf(
+        field("name", "label_name", FieldType.TEXT, text, description = "field_type_schema_name_description",
+            config = mapOf("length" to TextLength.SHORT.name)).copy(systemWritten = true),
+        field("display_name", "custom_fields_display_name", FieldType.TEXT, text, required = true,
+            description = "field_type_schema_display_name_description", config = mapOf("length" to TextLength.SHORT.name)),
+        field(app.treelune.core.fields.ComputedFields.FORMULA, "computed_formula", FieldType.TEXT, text, required = true,
+            description = "computed_formula_description", config = mapOf("length" to TextLength.MEDIUM.name)).copy(entryFormula = true),
+        SettingNode.Variant(
+            selector = field("type", "computed_type", FieldType.CHOICE, text, required = true, default = FieldType.NUMERIC.name,
+                description = "computed_type_description",
+                config = choice(app.treelune.core.fields.ComputedFields.TYPES.map { it.name }, app.treelune.core.fields.ComputedFields.TYPES.associate { it.name to text("field_type_${it.name.lowercase()}_display_name") })),
+            cases = app.treelune.core.fields.ComputedFields.TYPES.associate { type ->
+                type.name to listOf(SettingNode.Group("config", text("field_config_section_title").format(text("field_type_${type.name.lowercase()}_display_name")),
+                    if (type == FieldType.NUMERIC) listOf(unit(text), wholeNumber("decimals", "field_config_decimals", text, default = 0, required = true)) else configNodes(type, text),
+                    required = type == FieldType.NUMERIC, labelForModel = false))
+            }
+        )
+    )
+
+    /**
      * What a field of [type] adds to its definition: its settings, if the type has any. A number
      * or a range the user adds measures in one unit, set with the field.
      */

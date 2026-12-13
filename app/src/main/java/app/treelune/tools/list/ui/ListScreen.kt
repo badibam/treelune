@@ -284,7 +284,7 @@ private fun ItemRow(
         ) {
             UI.Text(item.name, TextType.SUBTITLE)
             DueAtLine(item, now)
-            app.treelune.core.fields.CustomFieldsDisplay(ListToolType, config, item.extra, app.treelune.core.fields.FieldsLayout.COMPACT, context)
+            app.treelune.core.fields.CustomFieldsDisplay(ListToolType, config, item.extra, app.treelune.core.fields.FieldsLayout.COMPACT, context, item.computed)
         }
         trailing()
     }

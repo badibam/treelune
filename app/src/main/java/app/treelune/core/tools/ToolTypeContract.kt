@@ -374,6 +374,12 @@ interface ToolTypeContract {
     fun takesUserFields(): Boolean = keepsEntries()
 
     /**
+     * Whether a tool of this type offers fields computed on its entries (ComputedFields): one whose
+     * screens show them with the user's fields.
+     */
+    fun showsComputedFields(): Boolean = false
+
+    /**
      * The views a tool of this type computes besides its entries (core/views): rows read as
      * entries, which a selection names by its `view` (a deck's cards). None by default.
      */

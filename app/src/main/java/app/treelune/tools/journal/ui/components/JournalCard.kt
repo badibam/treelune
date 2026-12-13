@@ -25,6 +25,7 @@ import app.treelune.tools.journal.utils.DateFormatUtils
  * @param content Entry content text
  * @param config The tool's config, for how its fields show
  * @param extra The entry's values of the user's fields
+ * @param computed What its computed fields give (ComputedFields.shown)
  * @param onClick Callback when card is clicked
  */
 @Composable
@@ -35,6 +36,7 @@ fun JournalCard(
     content: String,
     config: org.json.JSONObject,
     extra: Map<String, Any?>,
+    computed: Map<String, Any?>,
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -89,14 +91,15 @@ fun JournalCard(
 
         // The user's fields, one per line under a line parting them from the text: a summary,
         // where they are read at a glance
-        if (app.treelune.core.fields.shownCustomFields(config, extra).isNotEmpty()) {
+        if (app.treelune.core.fields.shownCustomFields(config, extra + computed.filterValues { it !is app.treelune.core.fields.ComputedFields.Missing }).isNotEmpty()) {
             UI.Divider()
             app.treelune.core.fields.CustomFieldsDisplay(
                 toolType = app.treelune.tools.journal.JournalToolType,
                 config = config,
                 values = extra,
                 layout = app.treelune.core.fields.FieldsLayout.LINE,
-                context = context
+                context = context,
+                computed = computed
             )
         }
     }

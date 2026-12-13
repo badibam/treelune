@@ -22,7 +22,9 @@ data class ListItem(
     val checkedAt: Long?,
     val extra: Map<String, Any?>,
     val dueAt: Long? = null,
-    val dueNotified: Long? = null
+    val dueNotified: Long? = null,
+    /** What its computed fields give (ComputedFields.shown) */
+    val computed: Map<String, Any?> = emptyMap()
 ) {
     val isChecked: Boolean get() = checkedAt != null
 }
@@ -74,6 +76,7 @@ object ListItems {
                 position = (state[ManualOrder.POSITION] as? Number)?.toInt() ?: Int.MAX_VALUE,
                 checkedAt = (state[ListToolType.CHECKED_AT] as? Number)?.toLong(),
                 extra = map["extra"] as? Map<String, Any?> ?: emptyMap(),
+                computed = app.treelune.core.fields.ComputedFields.shown(map),
                 dueAt = (data[ListToolType.DUE_AT] as? Number)?.toLong(),
                 dueNotified = (state[ListToolType.DUE_NOTIFIED] as? Number)?.toLong()
             )

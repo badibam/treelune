@@ -34,7 +34,9 @@ data class NoteEntry(
     val content: String,
     val timestamp: Long,
     val position: Int = 0,
-    val extra: Map<String, Any?> = emptyMap()
+    val extra: Map<String, Any?> = emptyMap(),
+    /** What its computed fields give (ComputedFields.shown) */
+    val computed: Map<String, Any?> = emptyMap()
 )
 
 /**
@@ -121,7 +123,7 @@ fun NotesScreen(
                         val customFields = (map["extra"] as? Map<String, Any?>) ?: emptyMap()
 
                         LogManager.ui("Parsing note: id=$id, timestamp=$timestamp, content=$content, position=$position, customFields=${customFields.size}")
-                        NoteEntry(id, title, content, timestamp, position, customFields)
+                        NoteEntry(id, title, content, timestamp, position, customFields, app.treelune.core.fields.ComputedFields.shown(map))
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
                     } catch (e: Exception) {

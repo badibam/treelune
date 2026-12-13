@@ -397,7 +397,7 @@ private fun EventRow(event: AgendaEvent, config: JSONObject, now: Long, onOpen: 
             UI.Text(name, if (event.isPlanned) TextType.STRONG else TextType.CAPTION)
             AgendaDays.lengthLabel(event, s)?.let { UI.Text(it, TextType.CAPTION) }
             if (event.isOngoing(now, zone) && event.isPlanned) UI.Text(s.tool("ongoing"), TextType.STRONG)
-            CustomFieldsDisplay(AgendaToolType, config, event.extra, FieldsLayout.COMPACT, context)
+            CustomFieldsDisplay(AgendaToolType, config, event.extra, FieldsLayout.COMPACT, context, event.computed)
         }
         if (event.series != null) UI.Icon("repeat", size = 16.dp)
     }

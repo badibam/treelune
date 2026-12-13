@@ -30,7 +30,7 @@ class FieldValueReadingTest {
 
     /** The schema of the field [f] as the generated entry schema holds it, among the user's fields. */
     private fun schemaOf(f: FieldDefinition): JSONObject =
-        JSONObject(EntrySchemaGenerator.generate(EntryFields(), listOf(f), text))
+        JSONObject(EntrySchemaGenerator.generate(EntryFields(), listOf(f), text = text))
             .getJSONObject("properties").getJSONObject("extra").getJSONObject("properties").getJSONObject("f")
 
     @Test

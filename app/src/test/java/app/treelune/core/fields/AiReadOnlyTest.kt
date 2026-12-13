@@ -117,7 +117,7 @@ class AiReadOnlyTest {
     /** What the AI reads of an entry marks the field, and an entry holding it is still a valid entry. */
     @Test
     fun theAiReadsTheMark() {
-        val schema = EntrySchemaGenerator.generate(EntryFields(), listOf(mood, notes), text)
+        val schema = EntrySchemaGenerator.generate(EntryFields(), listOf(mood, notes), text = text)
         val extra = JSONObject(schema).getJSONObject("properties").getJSONObject("extra").getJSONObject("properties")
         assertTrue(extra.getJSONObject("mood").optBoolean(AI_READ_ONLY))
         assertFalse(extra.getJSONObject("notes").has(AI_READ_ONLY))

@@ -39,6 +39,8 @@ import org.json.JSONObject
  */
 object AgendaToolType : ToolTypeContract {
 
+    override fun showsComputedFields(): Boolean = true
+
     object Status {
         const val PLANNED = "planned"
         const val CANCELLED = "cancelled"

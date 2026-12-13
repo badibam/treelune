@@ -425,15 +425,7 @@ class VariableService(private val context: Context) : ExecutableService {
     private suspend fun problemText(problem: FormulaType.Problem, formula: Formula): String {
         val all = dao.getAll().associateBy { it.id }
         fun written(part: Formula) = part.text({ writtenRef(it, all) }, { f -> s.shared("formula_function_${f.canonical}") })
-        return when (problem) {
-            is FormulaType.Problem.InstantMisused -> s.shared("variable_error_instant_misused").format(written(problem.part))
-            is FormulaType.Problem.NotAnInstant -> s.shared("variable_error_not_an_instant").format(written(problem.part), s.shared("formula_function_years"), s.shared("formula_function_days"))
-            is FormulaType.Problem.DateExpected -> s.shared("variable_error_date_expected").format(written(problem.part), s.shared("formula_function_now"))
-            is FormulaType.Problem.TimeMisused -> s.shared("variable_error_time_misused").format(written(problem.part), s.shared("formula_function_day_at"), s.shared("formula_function_now"))
-            is FormulaType.Problem.TimeExpected -> s.shared("variable_error_time_expected").format(written(problem.part))
-            is FormulaType.Problem.DayExpected -> s.shared("variable_error_day_expected").format(written(problem.part), s.shared("formula_function_now"))
-            FormulaType.Problem.InstantResult -> s.shared("variable_error_instant_result")
-        }
+        return app.treelune.core.variables.FormulaProblems.text(problem, s, ::written)
     }
 
     /** A variable's value as the user and the AI write it: the variable's name, followed by `.key` when it has several values. */

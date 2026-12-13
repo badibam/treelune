@@ -415,6 +415,7 @@ enum class FieldsLayout {
  * @param config The tool's config: its fields and whether they show their names
  * @param values The entry's values of the user's fields
  * @param layout Chosen by the screen, by the room it has
+ * @param computed What the entry's computed fields give (ComputedFields.shown)
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -423,9 +424,14 @@ fun CustomFieldsDisplay(
     config: org.json.JSONObject,
     values: Map<String, Any?>,
     layout: FieldsLayout,
-    context: Context
+    context: Context,
+    computed: Map<String, Any?> = emptyMap()
 ) {
-    val shown = shownCustomFields(config, values)
+    // The computed fields after the others, their names never one of theirs
+    @Suppress("NAME_SHADOWING") val values = values + computed.filterValues { it !is ComputedFields.Missing }
+    // What one lacks is said where the entry is read in full, where the field missing can be filled in
+    val missing = if (layout == FieldsLayout.EXPANDED) computed.filterValues { it is ComputedFields.Missing }.mapValues { (it.value as ComputedFields.Missing).field } else emptyMap()
+    val shown = shownCustomFields(config, values, missing.keys)
     if (shown.isEmpty()) return
     val showLabels = app.treelune.core.tools.ToolConfigSettings.read(toolType, config, context)
         .boolean(app.treelune.core.tools.ToolConfigSettings.SHOW_FIELD_LABELS)
@@ -440,7 +446,9 @@ fun CustomFieldsDisplay(
             shown.forEach { field ->
                 Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
                     if (showLabels) UI.Text(text = field.displayName, type = TextType.SUBTITLE, fillMaxWidth = true)
-                    FieldValue(field, values[field.name], context)
+                    val lacking = missing[field.name]
+                    if (lacking == null) FieldValue(field, values[field.name], context)
+                    else UI.Text(s.shared("computed_missing").format(missingLabel(config, lacking)), TextType.CAPTION)
                 }
             }
         } }
@@ -499,11 +507,20 @@ private fun ListFieldValue(field: FieldDefinition, value: Any?, context: Context
 
 /**
  * The user's fields CustomFieldsDisplay shows for [values]: those holding a value and those set
- * to show always. For a screen that draws something around them only when there are some.
+ * to show always, then the computed ones that have a value, or of [missing]. For a screen that
+ * draws something around them only when there are some.
  */
-fun shownCustomFields(config: org.json.JSONObject, values: Map<String, Any?>): List<FieldDefinition> =
+fun shownCustomFields(config: org.json.JSONObject, values: Map<String, Any?>, missing: Set<String> = emptySet()): List<FieldDefinition> =
     (config.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList())
-        .filter { values[it.name] != null || it.alwaysVisible }
+        .filter { values[it.name] != null || it.alwaysVisible } +
+        ComputedFields.definitions(config).filter { values[it.name] != null || it.name in missing }
+
+/** The field [path] a computed one lacks, as the user named it; through a reference, the reference then the field's name. */
+private fun missingLabel(config: org.json.JSONObject, path: String): String {
+    val own = path.substringBefore('.')
+    val label = config.optJSONArray("extra_fields")?.toFieldDefinitions()?.firstOrNull { it.name == own }?.displayName ?: own
+    return listOfNotNull(label, path.substringAfter('.', "").takeIf { it.isNotEmpty() }).joinToString(" › ")
+}
 
 /**
  * Resolves field definitions from the appropriate metadata source.

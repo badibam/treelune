@@ -88,7 +88,8 @@ fun NoteCard(
                             config = config,
                             values = note.extra,
                             layout = app.treelune.core.fields.FieldsLayout.COMPACT,
-                            context = context
+                            context = context,
+                            computed = note.computed
                         )
                     }
                 }

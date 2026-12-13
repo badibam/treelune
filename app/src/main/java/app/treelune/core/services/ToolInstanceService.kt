@@ -146,7 +146,7 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
         } ?: named
 
         // Its look checked and brought to its stored form (Looks)
-        val lookConfig = JSONObject(namedConfigJson)
+        val lookConfig = try { withComputedFields(toolType, JSONObject(namedConfigJson)) } catch (e: IllegalArgumentException) { return OperationResult.error(e.message ?: "") }
         // A selection written without its order gets its default, stored whole (SelectionOrder)
         completeSorts(toolType, lookConfig)
         val iconCheck = when (val checked = lookCheck(toolType, lookConfig, null)) {
@@ -284,6 +284,11 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
             ToolTypeManager.getToolType(existingTool.tooltype)?.let { type ->
                 renames.refusal(entryFields(type, JSONObject(existingTool.config_json)), entryFields(type, JSONObject(configJson)), s)
             }?.let { return OperationResult.error(it) }
+        }
+        if (configJson.isNotBlank()) configJson = try {
+            withComputedFields(existingTool.tooltype, JSONObject(configJson)).toString()
+        } catch (e: IllegalArgumentException) {
+            return OperationResult.error(e.message ?: "")
         }
 
         // Its look checked against the icon the tool will have: removing the icon of an ICON
@@ -1238,6 +1243,10 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
             }
         }
     }
+
+    /** [config] with its computed fields checked and in their stored form (ComputedFields.checked), throwing IllegalArgumentException on one that does not compute. */
+    private suspend fun withComputedFields(tooltype: String, config: JSONObject): JSONObject =
+        ToolTypeManager.getToolType(tooltype)?.let { app.treelune.core.fields.ComputedFields.checked(it, config, context) } ?: config
 
     /** The lists of field definitions a config of [tooltype] holds; the user's fields alone for a type unknown. */
     private fun fieldLists(tooltype: String): List<String> = ToolTypeManager.getToolType(tooltype)

@@ -25,6 +25,8 @@ import org.json.JSONObject
  */
 object NotesToolType : ToolTypeContract {
 
+    override fun showsComputedFields(): Boolean = true
+
     override fun getDisplayName(context: Context): String {
         val s = Strings.`for`(tool = "notes", context = context)
         return s.tool("display_name")

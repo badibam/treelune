@@ -1,6 +1,6 @@
 # Un champ calculé
 
-Conçu le 2026-12-13 ; codée, la première étape seule. Un champ qu'on ne remplit pas : une formule sur les autres champs de l'entrée, à travers une référence aussi, calculée à chaque lecture, jamais stockée. Cas réels du 2026-12-12 : l'âge d'une personne depuis sa naissance, les kcal de chaque aliment noté (la même formule vit aujourd'hui dans cinq variables, une par nutriment), les jours avant une péremption, une allure.
+Conçu le 2026-12-13 ; codées, les deux premières étapes. Un champ qu'on ne remplit pas : une formule sur les autres champs de l'entrée, à travers une référence aussi, calculée à chaque lecture, jamais stockée. Cas réels du 2026-12-12 : l'âge d'une personne depuis sa naissance, les kcal de chaque aliment noté (la même formule vit aujourd'hui dans cinq variables, une par nutriment), les jours avant une péremption, une allure.
 
 ## Ce qui existe
 
@@ -28,7 +28,7 @@ Conçu le 2026-12-13 ; codée, la première étape seule. Un champ qu'on ne remp
 ## Dans l'ordre
 
 1. `years` et `days`, dans les formules des variables aussi. **Fait le 2026-12-13**, `annees` et `jours` à l'écran.
-2. `computed_fields` : la config, son contrôle, le calcul dans `tool_data.get`, l'entrée, la table.
+2. `computed_fields` : la config, son contrôle, le calcul dans `tool_data.get`, l'entrée, la table. **Fait le 2026-12-13**, pas vu sur le téléphone : Fiche, Suivi, Liste, Notes, Journal, Agenda (`showsComputedFields`) ; la table d'une Fiche trie déjà dessus, en mémoire. Son type se choisit (Nombre, Durée) au lieu de se déduire : une durée déclarée en nombre est refusée. Les tuiles ne le montrent pas.
 3. Le tri.
 4. Une variable dans la formule.
 5. Une lecture qui le prend comme un autre champ (somme, moyenne, graphique) : les cinq formules de nutriments ne vivent alors plus que sur l'aliment noté.

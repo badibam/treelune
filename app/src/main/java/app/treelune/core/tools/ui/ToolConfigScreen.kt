@@ -99,7 +99,7 @@ fun ToolConfigScreen(
             return@rememberLoadOnce false
         }
         // Each option marked with its value as read, to tell a rename from a removal (OptionOrigins)
-        config = app.treelune.core.fields.settings.OptionOrigins.tagged(JsonUtils.toJSONObject(loaded))
+        config = app.treelune.core.fields.settings.OptionOrigins.tagged(app.treelune.core.fields.ComputedFields.localized(JsonUtils.toJSONObject(loaded), s))
         true
     }
 

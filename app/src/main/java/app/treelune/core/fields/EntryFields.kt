@@ -275,10 +275,11 @@ object EntrySchemaGenerator {
     /**
      * @param declared What the tool type declares
      * @param extra The user's fields, from the tool instance's config
+     * @param computed The fields computed on the others (ComputedFields), read and never sent
      * @param text The shared string of a key (s::shared), for the descriptions the AI reads
      * @return The JSON schema of one entry
      */
-    fun generate(declared: EntryFields, extra: List<FieldDefinition>, text: (String) -> String): String {
+    fun generate(declared: EntryFields, extra: List<FieldDefinition>, computed: List<FieldDefinition> = emptyList(), text: (String) -> String): String {
         val properties = JSONObject()
         val required = mutableListOf("tool_instance_id", "tooltype")
 
@@ -315,6 +316,11 @@ object EntrySchemaGenerator {
             required = emptyList(),
             description = null
         ))
+
+        // Those computed on them, the app's alone
+        if (computed.isNotEmpty()) properties.put(ComputedFields.KEY, objectOf(
+            fields = computed.associate { it.name to FieldValueSchema.forReader(it, text) }, required = emptyList(), description = text("computed_schema_entry")
+        ).put("system_managed", true))
 
         // The entry's state, and the DURATION fields running now. Written by the app, but for the
         // status an entry is created with where the tool type lets its creator give one (EntryStart),

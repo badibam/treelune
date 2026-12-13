@@ -3,13 +3,14 @@ package app.treelune.core.validation
 /**
  * Single source for the grammar of the field paths a TOOL_DATA query asks for.
  *
- * A query names its fields one by one, with no wildcard. Four shapes exist:
+ * A query names its fields one by one, with no wildcard. Five shapes exist:
  * - a root field, with no dot: "id", "timestamp", "name", "created_at"
  * - a field of the tool type: "data.value", "data.unit"
  * - a field of the user: "extra.notes", "extra.mood"
  * - a key of the entry's state: "state.read", "state.running"
+ * - a field computed on the others, never stored: "computed.age"
  *
- * "data", "extra" and "state" on their own are refused: they are containers, and asking for
+ * "data", "extra", "state" and "computed" on their own are refused: they are containers, and asking for
  * the container instead of a field inside it is the mistake this grammar exists to name.
  * Any other path carrying a dot is refused too, since nothing would know where to read it.
  * So is a path one level deeper, like "extra.sleep.start": the filter keeps whole keys
@@ -27,7 +28,7 @@ package app.treelune.core.validation
 object FieldPatternGrammar {
 
     /** The objects of an entry a path can point inside, by their key. */
-    val CONTAINERS = listOf("data", "extra", "state")
+    val CONTAINERS = listOf("data", "extra", "state", "computed")
 
     /**
      * Requested paths sorted by where they point, plus the ones that point nowhere.

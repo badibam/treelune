@@ -60,6 +60,8 @@ fun TrackingHistory(
     val s = remember { Strings.`for`(tool = "tracking", context = context) }
     
     // State
+    // What each entry's computed fields give (ComputedFields.shown), by its id, beside the rows as stored
+    var computed by app.treelune.core.ui.rememberShown<Map<String, Map<String, Any?>>>("page:${toolInstanceId}:computed") { emptyMap() }
     var trackingData by app.treelune.core.ui.rememberShown<List<ToolDataEntity>>("page:${toolInstanceId}:history") { emptyList() }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -147,6 +149,7 @@ fun TrackingHistory(
                             currentPage = (pagination["current_page"] as? Number)?.toInt() ?: 1
                         }
                         
+                        computed = entriesData.filterIsInstance<Map<*, *>>().associate { (it["id"] as? String ?: "") to app.treelune.core.fields.ComputedFields.shown(it) }
                         trackingData = entriesData.mapNotNull { entryMap ->
                             if (entryMap is Map<*, *>) {
                                 try {
@@ -385,6 +388,7 @@ fun TrackingHistory(
             trackingData.forEach { entry ->
                 TrackingHistoryCard(
                     entry = entry,
+                    computed = computed[entry.id].orEmpty(),
                     valueField = valueField,
                     config = toolConfig,
                     onEdit = {
@@ -447,6 +451,7 @@ fun TrackingHistory(
 @Composable
 private fun TrackingHistoryCard(
     entry: ToolDataEntity,
+    computed: Map<String, Any?>,
     valueField: FieldDefinition?,
     config: JSONObject?,
     onEdit: () -> Unit,
@@ -490,7 +495,8 @@ private fun TrackingHistoryCard(
                     config = config,
                     values = entry.extra?.let { JsonUtils.toMap(JSONObject(it)) } ?: emptyMap(),
                     layout = app.treelune.core.fields.FieldsLayout.COMPACT,
-                    context = context
+                    context = context,
+                    computed = computed
                 )
             }
 

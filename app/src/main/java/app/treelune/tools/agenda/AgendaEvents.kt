@@ -35,7 +35,9 @@ data class AgendaEvent(
     val seriesAt: Long?,
     val remindedUntil: Long?,
     val remindedFor: Long?,
-    val extra: Map<String, Any?>
+    val extra: Map<String, Any?>,
+    /** What its computed fields give (ComputedFields.shown) */
+    val computed: Map<String, Any?> = emptyMap()
 ) {
     val isPlanned get() = status == AgendaToolType.Status.PLANNED
     val isRemoved get() = status == AgendaToolType.Status.REMOVED
@@ -80,7 +82,8 @@ data class AgendaEvent(
                 seriesAt = (state[AgendaToolType.SERIES_AT] as? Number)?.toLong(),
                 remindedUntil = (state[AgendaToolType.REMINDED_UNTIL] as? Number)?.toLong(),
                 remindedFor = (state[AgendaToolType.REMINDED_FOR] as? Number)?.toLong(),
-                extra = (entry["extra"] as? Map<String, Any?>) ?: emptyMap()
+                extra = (entry["extra"] as? Map<String, Any?>) ?: emptyMap(),
+                computed = app.treelune.core.fields.ComputedFields.shown(entry)
             )
         }
 

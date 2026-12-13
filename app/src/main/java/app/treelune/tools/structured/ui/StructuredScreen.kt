@@ -60,9 +60,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** One sheet: its id, its name, the user's fields it holds, when it was created and last changed. */
-data class Sheet(val id: String, val name: String, val extra: Map<String, Any?>, val createdAt: Long, val updatedAt: Long) {
+data class Sheet(val id: String, val name: String, val extra: Map<String, Any?>, val createdAt: Long, val updatedAt: Long,
+                 /** What its computed fields give (ComputedFields.shown) */
+                 val computed: Map<String, Any?> = emptyMap()) {
     /** As the entry sort reads it, by path (EntrySort.ordered): name, created_at, updated_at, extra.<field>. */
-    val row: Map<String, Any?> get() = mapOf("id" to id, "name" to name, "created_at" to createdAt, "updated_at" to updatedAt, "extra" to extra)
+    val row: Map<String, Any?> get() = mapOf("id" to id, "name" to name, "created_at" to createdAt, "updated_at" to updatedAt, "extra" to extra,
+        "computed" to computed.filterValues { it !is app.treelune.core.fields.ComputedFields.Missing })
 
     companion object {
         fun of(map: Map<*, *>) = Sheet(
@@ -70,7 +73,8 @@ data class Sheet(val id: String, val name: String, val extra: Map<String, Any?>,
             name = map["name"] as? String ?: "",
             extra = (map["extra"] as? Map<*, *>)?.entries?.associate { it.key.toString() to it.value } ?: emptyMap(),
             createdAt = (map["created_at"] as Number).toLong(),
-            updatedAt = (map["updated_at"] as Number).toLong()
+            updatedAt = (map["updated_at"] as Number).toLong(),
+            computed = app.treelune.core.fields.ComputedFields.shown(map)
         )
     }
 }
@@ -179,10 +183,13 @@ fun StructuredScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfi
     }
     val settings = ToolConfigSettings.read(StructuredToolType, loadedConfig, context)
     val fields: List<FieldDefinition> = loadedConfig.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()
-    val columns = fields.take((settings.number(StructuredToolType.TABLE_COLUMNS)?.toInt() ?: 2).coerceAtLeast(0))
+    // The user's fields then the computed ones, as a sheet shows them
+    val computed = app.treelune.core.fields.ComputedFields.definitions(loadedConfig)
+    val columns = (fields.map { "extra.${it.name}" to it } + computed.map { "computed.${it.name}" to it }).take((settings.number(StructuredToolType.TABLE_COLUMNS)?.toInt() ?: 2).coerceAtLeast(0))
 
     // The order asked (the Sort brick): the one chosen for the visit, the config's default otherwise
-    val sortable = remember(filterable) { app.treelune.core.fields.EntrySort.sortableFields(filterable) }
+    // In memory, where the computed fields sort too
+    val sortable = remember(filterable, computed) { app.treelune.core.fields.EntrySort.sortableFields(filterable) + computed.associateBy { "computed.${it.name}" } }
     val sort = remember(chosenSort, loadedConfig) {
         chosenSort?.let { app.treelune.core.fields.EntrySort.read(JSONArray(it)) { k -> s.shared(k) } }
             ?: StructuredToolType.defaultSort(loadedConfig) { k -> s.shared(k) }
@@ -362,7 +369,7 @@ fun StructuredScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfi
 /** The table: the names of its columns once, in the header, then one line of values per sheet, each an item of the list. */
 private fun LazyListScope.sheetsTable(
     sheets: List<Sheet>,
-    columns: List<FieldDefinition>,
+    columns: List<Pair<String, FieldDefinition>>,
     sort: List<app.treelune.core.fields.SortKey>,
     sortable: Map<String, FieldDefinition>,
     empty: Boolean,
@@ -375,7 +382,7 @@ private fun LazyListScope.sheetsTable(
         item { UI.Text(s.tool(if (empty) "table_empty" else "no_match"), TextType.CAPTION) }
         return
     }
-    val keys = listOf(NAME to s.shared("label_name")) + columns.map { "extra.${it.name}" to it.displayName }
+    val keys = listOf(NAME to s.shared("label_name")) + columns.map { (path, field) -> path to field.displayName }
     // The first key's direction beside its column, when it is one of them
     val first = sort.firstOrNull()
     // Sorted by a system date, each sheet says it under its name: no column of its own, which a phone held upright has no room for
@@ -397,9 +404,9 @@ private fun LazyListScope.sheetsTable(
                 UI.Text(sheet.name, TextType.BODY, maxLines = if (date != null) 2 else 3)
                 date?.let { (path, field) -> UI.Text(field.formatValue(sheet.row[path], context), TextType.CAPTION, maxLines = 1) }
             }
-            columns.forEach { field ->
+            columns.forEach { (path, field) ->
                 Box(modifier = Modifier.weight(1f)) {
-                    sheet.extra[field.name]?.let { FieldValue(field, it, context, oneLine = true) }
+                    app.treelune.core.reading.FieldReading.valueAt(sheet.row, path)?.let { FieldValue(field, it, context, oneLine = true) }
                 }
             }
         }
@@ -435,6 +442,6 @@ private fun SheetView(sheet: Sheet, config: JSONObject, context: android.content
             UI.ActionButton(action = ButtonAction.RIGHT, display = ButtonDisplay.ICON, size = Size.S, enabled = onNext != null, onClick = { onNext?.invoke() })
         }
         UI.Text(sheet.name, TextType.STRONG)
-        CustomFieldsDisplay(StructuredToolType, config, sheet.extra, FieldsLayout.EXPANDED, context)
+        CustomFieldsDisplay(StructuredToolType, config, sheet.extra, FieldsLayout.EXPANDED, context, sheet.computed)
     }
 }

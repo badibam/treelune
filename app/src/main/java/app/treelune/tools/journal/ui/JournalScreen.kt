@@ -31,7 +31,9 @@ data class JournalEntry(
     val title: String,  // name field
     val content: String,
     val timestamp: Long,
-    val extra: Map<String, Any?> = emptyMap()
+    val extra: Map<String, Any?> = emptyMap(),
+    /** What its computed fields give (ComputedFields.shown) */
+    val computed: Map<String, Any?> = emptyMap()
 )
 
 /**
@@ -142,7 +144,7 @@ fun JournalScreen(
                         val extra = (map["extra"] as? Map<String, Any?>) ?: emptyMap()
 
                         LogManager.ui("Parsing journal entry: id=$id, title=$title, timestamp=$timestamp")
-                        JournalEntry(id, title, content, timestamp, extra)
+                        JournalEntry(id, title, content, timestamp, extra, app.treelune.core.fields.ComputedFields.shown(map))
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -290,6 +292,7 @@ fun JournalScreen(
                                     content = entry.content,
                                     config = config,
                                     extra = entry.extra,
+                                    computed = entry.computed,
                                     onClick = {
                                         navigateToEntryId = entry.id
                                         navigateIsCreating = false

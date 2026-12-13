@@ -59,7 +59,7 @@ class SchemaNotationTest {
                 state = listOf(StateField(field("read", FieldType.BOOLEAN), filterable = true))
             ),
             everyType,
-            text
+            text = text
         )
         val settings = listOf(
             SettingNode.Field(field("api_key", FieldType.TEXT), required = true, secret = true),

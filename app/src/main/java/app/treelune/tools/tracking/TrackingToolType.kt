@@ -31,6 +31,8 @@ import org.json.JSONObject
  * Provides static metadata for tracking tool instances
  */
 object TrackingToolType : ToolTypeContract {
+
+    override fun showsComputedFields(): Boolean = true
     
     override fun getDisplayName(context: Context): String {
         val s = Strings.`for`(tool = "tracking", context = context)
