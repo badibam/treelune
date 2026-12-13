@@ -93,14 +93,15 @@ fun TilePartsLayout(width: Int, rows: Int?, parts: List<TileParts.Part>, ruled: 
             val nominal = grows.height * pitch - gapPx
             val grown = partMeasurables[growing].measure(Constraints(minWidth = w(grows), maxWidth = w(grows))).let { it to maxOf(it.height, nominal) }
             val extra = grown.second - nominal
-            fun rowTop(r: Int) = r * pitch + if (r >= grows.y + grows.height) extra else 0
+            fun rowTop(r: Int) = TileBands.followingTop(r, pitch, grows.y + grows.height, extra)
             val placeables = partMeasurables.mapIndexed { i, measurable ->
                 if (i == growing) grown.first else {
                     val part = parts[i]
                     measurable.measure(Constraints.fixed(w(part), (rowTop(part.y + part.height - 1) + rowPx - rowTop(part.y)).coerceAtLeast(0)))
                 }
             }
-            val length = rowTop(count - 1) + rowPx
+            // To the row after the last: the body's growth counts when nothing lies under it too
+            val length = rowTop(count) - gapPx
             layout(constraints.maxWidth, length) {
                 placeables.forEachIndexed { i, placeable -> placeable.place(x(parts[i]), rowTop(parts[i].y)) }
             }

@@ -34,6 +34,13 @@ object TileBands {
     /** The content's length of [count] bands each [pitch] long with its rule, as a tile that follows its content has them ([bands]). */
     fun followingLength(count: Int, pitch: Int, before: Int, after: Int, rule: Int): Int = count * pitch - rule - before - after
 
+    /**
+     * Where [row] starts in a tile that follows its content, its rows [pitch] apart, the part that
+     * grows ending above the row [grownEnd] and [extra] taller than its rows: every row from there
+     * down moved by as much, the one after the last included, which gives the tile's length.
+     */
+    fun followingTop(row: Int, pitch: Int, grownEnd: Int, extra: Int): Int = row * pitch + if (row >= grownEnd) extra else 0
+
     /** A box of a zone tile's inside on its bands and columns: the header, or a piece's place; [first] to [last], its bands. */
     data class Box(val column: Int, val width: Int, val first: Int, val last: Int) {
         /** The column after it. */

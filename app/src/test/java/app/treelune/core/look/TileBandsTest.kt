@@ -18,6 +18,17 @@ class TileBandsTest {
     }
 
     @Test
+    fun followingTop_countsTheGrowth_whetherOrNotSomethingLiesUnderTheBody() {
+        // Rows 100 apart, a header on the first, the body on the second, 250 taller than its row
+        assertEquals(0, TileBands.followingTop(0, 100, grownEnd = 2, extra = 250))
+        assertEquals(100, TileBands.followingTop(1, 100, grownEnd = 2, extra = 250))
+        // The body last: the tile's end, where a third row would start, moves down by its growth
+        assertEquals(450, TileBands.followingTop(2, 100, grownEnd = 2, extra = 250))
+        // A part under the body starts as much lower, and the tile ends after it
+        assertEquals(550, TileBands.followingTop(3, 100, grownEnd = 2, extra = 250))
+    }
+
+    @Test
     fun rules_boxEachPiece_theFreeSpaceStaysOpen() {
         // The Cuisine of 2026-11-29: the header beside two pieces on a row, one piece under, a row empty
         val boxes = listOf(TileBands.Box(0, 2, 0, 0), TileBands.Box(2, 1, 0, 0), TileBands.Box(3, 1, 0, 0), TileBands.Box(0, 1, 1, 1))
