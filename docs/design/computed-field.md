@@ -1,0 +1,42 @@
+# Un champ calculé
+
+Proposé le 2026-12-13, rien n'est codé. Un champ qu'on ne remplit pas : une formule sur les autres champs de l'entrée, à travers une référence aussi, calculée à chaque lecture, jamais stockée. Cas réels du 2026-12-12 : l'âge d'une personne depuis sa naissance, les kcal de chaque aliment noté (la même formule vit aujourd'hui dans cinq variables, une par nutriment), les jours avant une péremption, une allure.
+
+## Ce qui existe
+
+- Le langage et son calcul (`Formula`, `FormulaType`) : `+ - × ÷`, `hours`, `minutes`, `seconds`, `now`, `min`, `max`, `day_at`.
+- Le calcul sur une entrée (`VariableEvaluator.perEntry`) : un nom lit `data.<nom>`, sinon `extra.<nom>` ; `aliment.kcal_100_g` suit une référence, un pas. Il n'y lit ni variable ni date sans heure, et tout champ manquant est un échec qui nomme l'entrée.
+- Les filtres, le tri et les pages d'une lecture se font en SQL (`EntryFilters.select`) ; un tri en mémoire existe (`EntrySort.ordered`), pour les séries d'une variable.
+
+## À trancher
+
+1. **Où il se range.**
+   - (a) Dans une liste à part de la config, `computed_fields`, lue sous `computed.<nom>`. *Proposé.* Tout ce qui remplit, vérifie, migre ou écrit un champ lit `extra_fields` (formulaires, import, questionnaire, IA) : aucun n'a à apprendre qu'un champ ne se remplit pas. Limite : il se montre après les autres champs, sans pouvoir s'intercaler.
+   - (b) Dans `extra_fields`, avec une clé `formula`. Il se place où l'on veut parmi les autres, mais chaque lecteur de la liste doit l'écarter, et un oubli le rend remplissable ou obligatoire.
+2. **Une variable dans la formule se lit à quel instant ?**
+   - (a) Au moment de l'entrée (`timestamp`). *Proposé.* La part d'une cible d'un repas de la semaine dernière reste celle de la cible d'alors.
+   - (b) Au moment où l'on regarde : changer la cible change toutes les parts passées.
+   - `now()`, lui, est toujours le moment où l'on regarde : un âge, des jours restants.
+
+## Proposé
+
+- **Son type** : déduit de la formule comme pour une variable (`FormulaType.deduce`), corrigeable (une unité, des décimales, une allure en durée).
+- **Une valeur manquante** : rien d'affiché, jamais 0 ni un résultat partiel ; la fiche de l'entrée dit quel champ manque.
+- **Deux fonctions sur des jours**, qui acceptent une date sans heure comme un instant (pris à son jour dans le calendrier de l'utilisateur) : `years(de, à)`, les années révolues, et `days(de, à)`, les jours entiers, négatifs si la seconde est avant. `years(naissance, now())`, `days(now(), peremption)`. Partout ailleurs, une date sans heure reste refusée. Une naissance un 29 février compte le 28 les années sans 29, comme `YearlyDays`.
+- **Où il se calcule** : dans `tool_data.get`, les références d'une page lues ensemble, pas une par entrée. Seulement si on le demande, s'il se montre ou s'il trie.
+- **Trier dessus** : les entrées filtrées toutes lues, calculées, ordonnées en mémoire, puis la page prise. Le coût croît avec le nombre d'entrées de l'outil : à mesurer sur le plus gros outil réel avant de l'offrir partout.
+- **Écrire dedans** : refusé, à l'utilisateur comme à l'IA, en disant qu'il se calcule. Son schéma le dit à l'IA, en lecture seule.
+- **Un champ lu par une formule ne se supprime pas** tant qu'elle le lit : refusé en nommant le champ calculé, comme une condition de questionnaire.
+- **Une formule ne lit pas un autre champ calculé** au premier pas : pas d'ordre ni de boucle à gérer. Les cinq nutriments n'en ont pas besoin.
+
+## Dans l'ordre
+
+1. `years` et `days`, dans les formules des variables aussi : utiles seules, testables seules.
+2. `computed_fields` : la config, son contrôle, le calcul dans `tool_data.get`, l'entrée, la table.
+3. Le tri.
+4. Une variable dans la formule.
+5. Une lecture qui le prend comme un autre champ (somme, moyenne, graphique) : les cinq formules de nutriments ne vivent alors plus que sur l'aliment noté.
+
+## Hors de portée
+
+- Filtrer ou poser une condition dessus ; une formule qui lit un autre outil (le dernier contact d'une personne).
