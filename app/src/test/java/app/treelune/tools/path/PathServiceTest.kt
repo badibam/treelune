@@ -2,6 +2,7 @@ package app.treelune.tools.path
 
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -410,5 +411,36 @@ class PathServiceTest {
         assertTrue(spec.parts && spec.nodes.any { it.parts })
         val graph = spec.inGraph()
         assertTrue(!graph.parts && graph.nodes.none { it.parts })
+    }
+
+    @Test
+    fun `a state entered emits its event once, however many judges pass at the same time`() = runBlocking {
+        val zone = ok("zones.create", mapOf("name" to "Contacts"))["zone_id"] as String
+        val event = ok("events.create", mapOf("zone_id" to zone, "name" to "Contacted"))["event_id"] as String
+        val task = ok("tasks.create", mapOf("zone_id" to zone, "name" to "Listener",
+            "triggers" to listOf(mapOf("kind" to app.treelune.core.triggers.Triggers.EVENT, "event" to mapOf("kind" to "EVENT", "id" to event)))))["task_id"] as String
+        val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to json("""{"name": "People", "root_kind": "circle", "kinds": [
+            {"name": "Circle", "key": "circle", "contains": ["person"], "states": [{"key": "ongoing", "name": "Ongoing"}], "default_state": "ongoing"},
+            {"name": "Person", "key": "person", "states": [
+                {"key": "contacted", "name": "Contacted", "manual": true, "emit_event": {"kind": "EVENT", "id": "$event"}},
+                {"key": "waiting", "name": "Waiting"}], "default_state": "waiting"}]}""")))["tool_instance_id"] as String
+        begin(mapOf("tool_instance_id" to path, "name" to "Autumn"))
+        val person = (ok("path.write_plan", mapOf("tool_instance_id" to path, "stages" to listOf(mapOf("key" to "p", "kind" to "person", "name" to "Someone"))))["ids"] as Map<*, *>)["p"] as String
+        val database = app.treelune.core.database.AppDatabase.getDatabase(context)
+        suspend fun runs() = database.taskDao().getRuns(task, 100).size
+
+        ok("path.note", mapOf("tool_instance_id" to path, "stage" to person, "state" to "contacted"))
+        assertEquals(1, runs())
+
+        // The state untold again, several judges passing at once, each from its own dispatcher as the
+        // screen's and the scheduler's are (one dispatcher runs its calls in turn): one of them tells it
+        repeat(5) { round ->
+            val row = database.toolDataDao().getById(person)!!
+            database.toolDataDao().update(row.copy(state = JSONObject(row.state!!).put(PathStages.TOLD, "waiting").toString()))
+            kotlinx.coroutines.coroutineScope {
+                repeat(6) { launch(kotlinx.coroutines.Dispatchers.IO) { assertTrue(Coordinator(context).processScheduledTask("path.judge", mapOf("tool_instance_id" to path)).isSuccess) } }
+            }
+            assertEquals("round $round", round + 2, runs())
+        }
     }
 }

@@ -569,18 +569,25 @@ class PathService(private val context: Context) : ExecutableService {
      * whose state is not the one last told, its state's notification and event, if it has them;
      * the state told noted on the stage, out of the history. A stage seen for the first time
      * tells the state it is in. [replayed] is the replay of [path] at [now], when it is known.
+     *
+     * Two judges may pass at once (an operation's own and the background's, each from its own
+     * dispatcher): the state is noted before it is told, by the one that finds the stage as it read
+     * it (claim). The other, whose reading is then behind, reads the Path again and tells what is
+     * left, so that an older state is never told after a newer one.
      */
     private suspend fun tell(path: PathRead, now: Long, replayed: PathReplay.Outcome? = null) {
         val tellers = path.grammar.kinds.filter { kind -> kind.states.any { it.notify || it.emitEvent != null } }.map { it.key }.toSet()
         if (tellers.isEmpty()) return
         val outcome = replayed ?: path.replay(now)
         val title = path.config.optString("name").ifEmpty { s.tool("display_name") }
+        var behind = false
         for (stage in path.stages.filter { it.kind in tellers }) {
             val root = path.stage(stage.run) ?: continue
             if (path.isDone(root)) continue
             val state = outcome.states[stage.id]?.state ?: continue
-            val told = path.entity(stage.id)?.state?.let { JSONObject(it).optString(PathStages.TOLD).takeIf { t -> t.isNotEmpty() } }
+            val told = toldIn(path.entity(stage.id)?.state)
             if (state == told) continue
+            if (!claim(stage.id, told, state)) { behind = true; continue }
             val rule = path.grammar.kind(stage.kind)?.state(state)
             if (rule?.notify == true) {
                 val sent = coordinator.processUserAction("notifications.send", mapOf(
@@ -593,8 +600,24 @@ class PathService(private val context: Context) : ExecutableService {
                 if (!sent.isSuccess) app.treelune.core.utils.LogManager.service("Path ${path.toolId}: ${stage.name} not notified: ${sent.error}", "ERROR")
             }
             rule?.emitEvent?.let { app.treelune.core.events.EventPoints.emit(context, app.treelune.core.events.EventPoints.stored(it), stage.id) }
-            setState(stage.id, mapOf(PathStages.TOLD to state))
         }
+        // Only another judge's note leaves this one behind: each turn, one of them went forward
+        if (behind) PathRead.of(context, path.toolId)?.let { tell(it, System.currentTimeMillis()) }
+    }
+
+    /** The state last told of a stage whose stored state is [stored]; null when none was. */
+    private fun toldIn(stored: String?): String? = stored?.let { JSONObject(it).optString(PathStages.TOLD).takeIf { told -> told.isNotEmpty() } }
+
+    /**
+     * Notes [state] as told on the stage [id], if it still says [told] as this judge read it: true
+     * for the one judge that may tell it. False when another noted one meanwhile; a stage deleted
+     * meanwhile has nothing to tell.
+     */
+    private suspend fun claim(id: String, told: String?, state: String): Boolean = telling.withLock {
+        val stored = AppDatabase.getDatabase(context).toolDataDao().getById(id) ?: return@withLock false
+        if (toldIn(stored.state) != told) return@withLock false
+        setState(id, mapOf(PathStages.TOLD to state))
+        true
     }
 
     private suspend fun state(path: PathRead): OperationResult {
@@ -654,6 +677,9 @@ class PathService(private val context: Context) : ExecutableService {
 
         /** Held while the rhythm opens a run, read again under it, so that no two judges open the same one. */
         private val rhythm = kotlinx.coroutines.sync.Mutex()
+
+        /** Held while a judge notes the state it is about to tell, never while it tells it: what an event starts may judge again. */
+        private val telling = kotlinx.coroutines.sync.Mutex()
 
         /** Guards the walk through a schedule's starts. */
         private const val MAX_STEPS = 10_000
