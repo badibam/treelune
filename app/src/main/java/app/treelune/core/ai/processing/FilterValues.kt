@@ -41,9 +41,9 @@ object FilterValues {
         text: (String) -> String
     ): List<Any?> = filters.map { raw ->
         val filter = (raw as? Map<*, *>)?.let { map -> JsonUtils.toJSONObject(map.entries.associate { it.key.toString() to it.value }) } ?: return@map raw
-        val field = Conditions.fieldOf(filter)?.let { fields[it] } ?: return@map raw
-        // A part of a date is a weekday or a time of day, written as the app stores it
-        if (Conditions.partOf(filter) != null) return@map raw
+        // A part of a date is a weekday or a time of day, written as the app stores it, or a day of
+        // the year, compared with days; one that does not read is the service's to refuse
+        val field = try { Conditions.leftField(filter, fields, text) } catch (e: IllegalArgumentException) { null } ?: return@map raw
         // Each written value apart, each bound of a between included
         val stored = when (field.type) {
             FieldType.DATETIME, FieldType.DATE -> Conditions.withValues(filter) { date(field.type, JsonUtils.toValue(it), resolver, text) }

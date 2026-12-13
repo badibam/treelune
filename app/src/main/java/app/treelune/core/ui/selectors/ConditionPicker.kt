@@ -41,7 +41,8 @@ import org.json.JSONObject
  * period picker: its start and its end, relative to [reference] when the context has one. A text
  * field also offers the values its entries hold, the most frequent first. A date or an instant may
  * be read whole or by a part of it (FieldPart): its weekday, chosen among the days, or its time of
- * day, each then compared as a field of that type. A number or a duration
+ * day, each then compared as a field of that type, or its day of the year, given a period as a
+ * whole date is, both its bounds set (« tomorrow », « the next 7 days »). A number or a duration
  * compared may be compared with a variable or a reading instead (TermPicker), read once where the
  * entries are read (FilterTerms).
  *
@@ -111,7 +112,7 @@ fun ConditionPicker(
         },
         onSelect = { label ->
             onDraft(
-                if (label == periodLabel) JSONObject().put(Conditions.LEFT, JSONObject().put(Conditions.FIELD, path)).put(PERIOD, EntryPeriod().toJson())
+                if (label == periodLabel) Conditions.onField(path, "", null, part).apply { remove(Conditions.OP) }.put(PERIOD, EntryPeriod().toJson())
                 else Conditions.onField(path, ops.first { PointerDescription.operator(it, s) == label }.key, null, part)
             )
         },
@@ -156,7 +157,7 @@ fun ConditionPicker(
 fun conditions(draft: JSONObject, fields: Map<String, FieldDefinition>, text: (String) -> String): JSONArray? {
     val path = Conditions.fieldOf(draft) ?: return null
     draft.optJSONObject(PERIOD)?.let { json ->
-        return periodConditions(path, EntryPeriod.fromJson(json, text)).takeIf { it.length() > 0 }
+        return periodConditions(path, EntryPeriod.fromJson(json, text), Conditions.partOf(draft)).takeIf { it.length() > 0 }
     }
     val op = FilterOperator.of(draft.optString(Conditions.OP)) ?: return null
     val single = JSONArray().put(draft)
@@ -197,8 +198,17 @@ private fun readsTerm(field: FieldDefinition, op: FilterOperator): Boolean =
 /** The key of a date field's period in the condition being written. */
 private const val PERIOD = "period"
 
-/** A period on the date field [path] as conditions: ">=" its start and "<=" its end, each only when set. */
-internal fun periodConditions(path: String, period: EntryPeriod): JSONArray = JSONArray().apply {
+/**
+ * A period on the date field [path] as conditions: ">=" its start and "<=" its end, each only when
+ * set; on its day of the year ([part]), one `between` both, none until both are set.
+ */
+internal fun periodConditions(path: String, period: EntryPeriod, part: String? = null): JSONArray = JSONArray().apply {
+    if (part != null) {
+        val start = period.start ?: return@apply
+        val end = period.end ?: return@apply
+        put(Conditions.onField(path, Conditions.BETWEEN, JSONArray().put(start.toJson()).put(end.toJson()), part))
+        return@apply
+    }
     period.start?.let { put(Conditions.onField(path, ">=", it.toJson())) }
     period.end?.let { put(Conditions.onField(path, "<=", it.toJson())) }
 }

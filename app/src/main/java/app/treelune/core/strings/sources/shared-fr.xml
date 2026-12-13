@@ -243,7 +243,7 @@
     <string name="condition_error_row_written">La condition de %1$s compare des colonnes de la ligne ou des valeurs écrites : une variable se lit comme une colonne d\'une grille.</string>
     <string name="condition_error_per_entry">La condition de %1$s lit une formule par entrée, que seule une variable lit.</string>
     <string name="condition_schema_description">Une condition jugée une fois : {\"left\": côté, \"op\": ..., \"right\": côté}, chaque côté un terme, {\"constant\": ...}, {\"variable\": \"id\"} ou {\"reading\": {\"selection\", \"field\"?, \"reduction\", \"group\"?}} ; right est une paire de côtés pour between, absent pour absent et present. Une constante est une valeur du type de l\'autre côté, une date ou une durée comme partout (partie E), jamais en millisecondes. Plusieurs se combinent : {\"all\": [conditions]} est vraie quand chacune l\'est, {\"any\": [conditions]} quand l\'une l\'est, imbricables.</string>
-    <string name="condition_schema_entry_description">Jugée sur l\'entrée en train d\'être remplie : un côté peut aussi être un de ses champs, {\"field\": \"extra.humeur\"}, une date ou un instant lu en entier ou par une partie, {\"field\": \"state.planned_at\", \"part\": \"TIME\"} (TIME, WEEKDAY).</string>
+    <string name="condition_schema_entry_description">Jugée sur l\'entrée en train d\'être remplie : un côté peut aussi être un de ses champs, {\"field\": \"extra.humeur\"}, une date ou un instant lu en entier ou par une partie, {\"field\": \"state.planned_at\", \"part\": \"TIME\"} (TIME, WEEKDAY, MONTH_DAY).</string>
     <string name="condition_schema_row_description">Une condition sur chaque ligne dessinée : {\"left\": côté, \"op\": ..., \"right\": côté}, chaque côté une colonne de la ligne, {\"field\": \"kcal\"}, ou une valeur écrite, {\"constant\": ...}, du type de la colonne d\'en face, une date ou une durée comme partout (partie E), jamais en millisecondes ; right est une paire de côtés pour between, absent pour absent et present. Plusieurs se combinent : {\"all\": [conditions]} est vraie quand chacune l\'est, {\"any\": [conditions]} quand l\'une l\'est, imbricables.</string>
     <string name="term_schema_description">Un terme, une clé parmi : %1$s.</string>
     <string name="term_schema_constant">{\"constant\": ...}, une valeur écrite, une date ou une durée comme partout (partie E)</string>
@@ -2278,6 +2278,7 @@
     <string name="day_of_week_7">Dimanche</string>
     <string name="field_part_weekday_of">%1$s › jour de la semaine</string>
     <string name="field_part_time_of">%1$s › heure</string>
+    <string name="field_part_month_day_of">%1$s › jour de l\'année</string>
     <string name="field_part_error">« %1$s » n\'a pas de partie « %2$s » : ses parties sont %3$s.</string>
     <string name="field_part_error_day">« %1$s » : « %2$s » n\'est pas un jour de la semaine ; les jours sont %3$s.</string>
     <string name="condition_error_part_row">%1$s : « %2$s » se compare entier sur une ligne ; un jour de la semaine ou une heure se lit là où l\'on filtre des entrées.</string>
@@ -2286,6 +2287,7 @@
     <string name="filter_part_whole">La date entière</string>
     <string name="filter_part_weekday">Son jour de la semaine</string>
     <string name="filter_part_time">Son heure</string>
+    <string name="filter_part_month_day">Son jour de l\'année (un anniversaire)</string>
 
     <!-- Days of week (short names for compact display) -->
     <string name="day_of_week_short_1">Lun</string>

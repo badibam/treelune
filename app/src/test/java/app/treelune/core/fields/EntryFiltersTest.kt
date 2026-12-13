@@ -157,6 +157,59 @@ class EntryFiltersTest {
     }
 
     @Test
+    fun `a day of the year is met whatever the year, across the new year, a 29 February on the 28th without one`() {
+        fun born(id: String, day: String) = entry(id, 0, null, "{}", """{"due": "$day"}""", null, tool = "people")
+        born("dec", "1984-12-30"); born("jan", "2001-01-02"); born("leap", "1992-02-29"); born("mar", "1970-03-01")
+        entry("none", 0, null, "{}", "{}", null, tool = "people")
+        val part = """"left": {"field": "extra.due", "part": "MONTH_DAY"}"""
+        fun kept(json: String) = run(EntryFilters.select("people", ready(json), fields, null, 0, midnight)).sorted()
+        fun on(day: String) = kept("""[{$part, "op": "=", "right": {"constant": "$day"}}]""")
+        fun within(low: String, high: String) = kept("""[{$part, "op": "between", "right": [{"constant": "$low"}, {"constant": "$high"}]}]""")
+        assertEquals(listOf("dec"), on("2026-12-30"))
+        assertEquals(emptyList<String>(), on("2026-12-31"))
+        assertEquals(listOf("leap"), on("2027-02-28"))
+        assertEquals(emptyList<String>(), on("2028-02-28"))
+        assertEquals(listOf("leap"), on("2028-02-29"))
+        assertEquals(listOf("dec", "jan"), within("2026-12-28", "2027-01-03"))
+        assertEquals(listOf("leap", "mar"), within("2027-02-20", "2027-03-01"))
+        assertEquals(listOf("mar"), within("2027-03-01", "2027-03-05"))
+        assertEquals(listOf("dec", "jan", "leap", "mar"), within("2026-12-13", "2027-12-13"))
+        assertEquals(emptyList<String>(), within("2027-01-03", "2026-12-28"))
+        assertEquals(listOf("none"), kept("""[{$part, "op": "absent"}]"""))
+        assertTrue(refused("""[{$part, "op": "<", "right": {"constant": "2026-12-30"}}]""").startsWith("service_error_filter_operator"))
+
+        // An instant, by the user's day it falls in: 1 January at 1:30 is still 31 December's, days starting at 4:00
+        entry("eve", java.time.OffsetDateTime.parse("2020-01-01T01:30:00+01:00").toInstant().toEpochMilli(), null, "{}", null, null, tool = "nights")
+        entry("old", java.time.OffsetDateTime.parse("1965-07-14T12:00:00+01:00").toInstant().toEpochMilli(), null, "{}", null, null, tool = "nights")
+        val paris = app.treelune.core.selection.TimeResolver(0L, java.time.ZoneId.of("Europe/Paris"), 4, "monday")
+        fun night(day: String) = run(EntryFilters.select("nights", ready("""[{"left": {"field": "timestamp", "part": "MONTH_DAY"}, "op": "=", "right": {"constant": "$day"}}]"""), fields, null, 0, paris))
+        assertEquals(listOf("eve"), night("2026-12-31"))
+        assertEquals(emptyList<String>(), night("2026-01-01"))
+        assertEquals(listOf("old"), night("2026-07-14"))
+    }
+
+    @Test
+    fun `a day of the year is judged once as it is filtered, a relative date resolved first`() {
+        // Sunday 13 December 2026
+        val now = java.time.OffsetDateTime.parse("2026-12-13T10:00:00Z").toInstant().toEpochMilli()
+        val calendar = app.treelune.core.selection.TimeResolver(now, java.time.ZoneOffset.UTC, 0, "monday")
+        fun relative(offset: Int) = """{"constant": {"relative": {"unit": "DAY", "offset": $offset, "edge": "START"}}}"""
+        val (_, field) = FieldPart.read("MONTH_DAY", fields.getValue("extra.due"), "extra.due", text)
+        fun judged(day: String, op: FilterOperator, vararg offsets: Int) = app.treelune.core.conditions.ConditionJudge.holds(field, op, day,
+            offsets.map { app.treelune.core.utils.JsonUtils.toMap(relative(it))["constant"] }, calendar, text)
+        assertEquals(true, judged("1990-12-14", FilterOperator.EQUAL, 1))
+        assertEquals(false, judged("1990-12-13", FilterOperator.EQUAL, 1))
+        assertEquals(true, judged("1990-01-04", FilterOperator.BETWEEN, 0, 30))
+        assertEquals(false, judged("1990-02-04", FilterOperator.BETWEEN, 0, 30))
+
+        // A selection's relative dates become days before the query, as on a whole date
+        val selection = app.treelune.core.selection.EntrySelection.fromJson(org.json.JSONObject(
+            """{"target": {"kind": "TOOL_INSTANCE", "id": "t1"}, "filters": [{"left": {"field": "extra.due", "part": "MONTH_DAY"}, "op": "=", "right": ${relative(1)}}]}"""), text)
+        val stored = selection.storedFilters(fields, calendar, text).getJSONObject(0)
+        assertEquals("2026-12-14", stored.getJSONObject("right").getString("constant"))
+    }
+
+    @Test
     fun `a part is refused where the field has none, and a day that is no day`() {
         assertTrue(refused("""[{"left": {"field": "extra.due", "part": "TIME"}, "op": "<", "right": {"constant": "12:00"}}]""").startsWith("field_part_error"))
         assertTrue(refused("""[{"left": {"field": "data.weight", "part": "WEEKDAY"}, "op": "in", "right": {"constant": ["MONDAY"]}}]""").startsWith("field_part_error"))

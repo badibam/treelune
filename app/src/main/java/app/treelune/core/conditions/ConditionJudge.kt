@@ -4,6 +4,7 @@ import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.FieldType
 import app.treelune.core.fields.FilterOperator
 import app.treelune.core.fields.ReferenceTarget
+import app.treelune.core.fields.YearlyDays
 import app.treelune.core.selection.TimePoint
 import app.treelune.core.selection.TimeResolver
 import org.json.JSONArray
@@ -31,6 +32,8 @@ object ConditionJudge {
         if (isEmpty(left) || right.isEmpty() || right.any { it == null }) return null
         val type = field.type
         val values = right.map { resolved(type, it!!, resolver, text) }
+        // A date whatever its year: the same day, or within the span of two dates
+        if (YearlyDays.isYearly(field)) return YearlyDays.of(values.first().toString(), values.last().toString()).holds(left.toString())
         return when (op) {
             FilterOperator.IN -> if (type == FieldType.REFERENCE) {
                 // A multiple reference holds one of the references, by its id

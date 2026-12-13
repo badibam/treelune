@@ -168,8 +168,9 @@ data class EntrySelection(
         period.timestampFilters(resolver).forEach { stored.put(JSONObject(it)) }
         for (i in 0 until filters.length()) {
             val filter = filters.getJSONObject(i)
-            // A part of a date (its weekday, its time) holds no date to resolve
-            val type = Conditions.fieldOf(filter)?.takeIf { Conditions.partOf(filter) == null }?.let { fields[it]?.type }
+            // What the left reads: a part of a date is a weekday or a time, with no date to resolve, or a
+            // day of the year, compared with dates; a part that does not read is the service's to refuse
+            val type = try { Conditions.leftField(filter, fields, text)?.type } catch (e: IllegalArgumentException) { null }
             stored.put(
                 if (type == FieldType.DATE || type == FieldType.DATETIME) Conditions.withValues(filter) { value ->
                     if (TimePoint.isRelative(value)) resolver.resolve(TimePoint.read(value!!, text), type) else value

@@ -131,6 +131,11 @@ data class TimeResolver(
     /** The day of the week, 1 (Monday) to 7, of a day « 2026-12-08 » in SQL; [day] is read once. */
     fun weekdayOfDaySql(day: String): String = "((CAST(strftime('%w', $day) AS INTEGER) + 6) % 7 + 1)"
 
+    /** The day and the month, « 12-08 », of the user's day the instant [millis] belongs to, in SQL, as [weekdaySql] finds that day; [millis] is read once. */
+    fun monthDaySql(millis: String): String =
+        "(SELECT strftime('%m-%d', (shifted.at - ((shifted.at % $DAY_MILLIS) + $DAY_MILLIS) % $DAY_MILLIS) / 1000, 'unixepoch') " +
+            "FROM (SELECT instant.at + ${zoneOffsetSql("instant.at")} - ${dayStartHour * HOUR_MILLIS} AS at FROM (SELECT $millis AS at) AS instant) AS shifted)"
+
     /** The clock's minutes from midnight of the instant [millis] in the zone, in SQL, as [minuteOfDaySql] takes them; [millis] is read once. */
     fun clockMinutesSql(millis: String): String =
         "(SELECT (((instant.at + ${zoneOffsetSql("instant.at")}) % $DAY_MILLIS + $DAY_MILLIS) % $DAY_MILLIS) / 60000 FROM (SELECT $millis AS at) AS instant)"

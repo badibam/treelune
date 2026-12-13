@@ -90,6 +90,8 @@ object EntryFilters {
      */
     fun operatorsFor(field: FieldDefinition): Set<FilterOperator> =
         if (field.type == FieldType.REFERENCE && ReferenceTarget.isMultiple(field.config)) setOf(FilterOperator.IN) + PRESENCE
+        // Whatever its year, a day is neither before nor after another: on it, or within a span
+        else if (YearlyDays.isYearly(field)) setOf(FilterOperator.EQUAL, FilterOperator.BETWEEN) + PRESENCE
         else operatorsFor(field.type)
 
     /** The conditions a field of [type] can be filtered with. */
@@ -305,7 +307,8 @@ object EntryFilters {
     /**
      * A filter on a part of [field] (FieldPart) as SQL, computed row by row in the user's calendar:
      * a weekday by `in` to the days kept, each bound as its number, 1 (Monday) to 7; a time of day
-     * in the order of the user's day. Its absence is the field's, found as for the whole of it.
+     * in the order of the user's day; a day of the year within the span of two dates (YearlyDays).
+     * Its absence is the field's, found as for the whole of it.
      */
     private fun partCondition(filter: EntryFilter, field: FieldDefinition, calendar: TimeResolver): SqlCondition {
         val (expr, args) = valueExpr(filter.field)
@@ -314,6 +317,11 @@ object EntryFilters {
                 val read = if (field.type == FieldType.DATE) calendar.weekdayOfDaySql(expr) else calendar.weekdaySql(expr)
                 val days = (filter.value as List<*>).map { FieldPart.DAYS.indexOf(it) + 1 }
                 SqlCondition("$read IN (${days.joinToString(", ") { "?" }})", args + days)
+            }
+            FieldPart.MONTH_DAY -> {
+                val read = if (field.type == FieldType.DATE) "substr($expr, 6)" else calendar.monthDaySql(expr)
+                val (low, high) = (filter.value as? List<*>) ?: listOf(filter.value, filter.value)
+                YearlyDays.of(low as String, high as String).sql(read, args)
             }
             FieldPart.TIME -> {
                 val read = calendar.minuteOfDaySql(calendar.clockMinutesSql(expr))
