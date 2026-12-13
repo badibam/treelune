@@ -237,7 +237,7 @@ private fun Modifier.shownAt(scale: Float): Modifier = if (scale == 1f) this els
  * A schema laid out for where it shows: none on a tile it cannot fit even in dots; [log] says how
  * it was chosen. On a tile, the [detail] it holds at and the [scale] it shows at.
  */
-private data class Shown(val scene: DiagramScene?, val log: String = "", val detail: DiagramDetail? = null, val scale: Float = 0f)
+internal data class Shown(val scene: DiagramScene?, val log: String = "", val detail: DiagramDetail? = null, val scale: Float = 0f)
 
 /**
  * A tile's drawing at the richest level of detail that holds (docs/design/progression.md): one
@@ -252,13 +252,22 @@ private data class Shown(val scene: DiagramScene?, val log: String = "", val det
  * bigger, then the way the cells ask: its parts stand in a grid fitted to the tile's shape, so
  * that the cells no longer say which way its content reads best (a single part running down, too
  * tall for a low tile, held at no level; chains of boxes reading as even rows across a high one).
+ *
+ * Any other is placed the way the cells ask, and the other way only when that one holds at no
+ * level: many boxes without an arrow between them stand on one row, too wide for a narrow high
+ * tile running down, where the same row running across is a column.
  */
-private fun tileShown(spec: DiagramSpec, builder: DiagramSceneBuilder, nameOf: (Reference) -> String?, iconOf: (Reference) -> String?,
+internal fun tileShown(spec: DiagramSpec, builder: DiagramSceneBuilder, nameOf: (Reference) -> String?, iconOf: (Reference) -> String?,
                       folded: Set<String>, widthAt: (Boolean) -> Float, available: Float, room: Float, across: Boolean, unit: Float): Shown {
     val ways = if (spec.parts) listOf(across, !across) else listOf(across)
     val levels = DiagramDetail.entries
-    val shown = ways.map { sideways -> tileShownOneWay(spec, builder, nameOf, iconOf, folded, widthAt(sideways), available, room, sideways, unit) }
-    if (shown.size == 1) return shown.single()
+    fun placed(sideways: Boolean) = tileShownOneWay(spec, builder, nameOf, iconOf, folded, widthAt(sideways), available, room, sideways, unit)
+    val shown = ways.map(::placed)
+    shown.singleOrNull()?.let { asked ->
+        if (asked.scene != null) return asked
+        val other = placed(!across)
+        return other.copy(log = "${asked.log} / the other way: ${other.log}")
+    }
     // The way the cells ask first: kept unless the other holds a richer level or shows clearly bigger
     val held = shown.filter { it.scene != null }
     val richest = held.minOfOrNull { levels.indexOf(it.detail) } ?: return Shown(null, shown.joinToString(" / ") { it.log })

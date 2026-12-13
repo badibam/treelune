@@ -24,6 +24,7 @@ Conçu avec l'utilisateur le 2026-12-05, depuis ses Parcours réels (des cycles 
 ## La tuile toujours en graphe
 
 - Sur une tuile, un Parcours se dessine en graphe à tous les niveaux, ses réglages « en parties » ignorés : pas de renvoi à lettre, les flèches vont de boîte en boîte. Vu sur le téléphone le 2026-12-05 : un Parcours de deux parties et une flèche qui en sautait une, en graphe sans renvoi et lisibles, en parties en escalier avec deux renvois ; un autre, trois branches sans flèche entre elles, en graphe aussi bien que la grille.
+- Le sens suit les cases (de haut en bas, de gauche à droite sur une tuile plus large que haute) ; s'il ne tient à aucun niveau, l'autre sens est essayé avant de laisser la place au repère seul. Vu le 2026-12-13 : une tuile de 2 de large, haute, un Parcours de beaucoup de briques sans flèche entre elles, toutes sur une rangée, ne montrait que sa jauge ; de gauche à droite, cette rangée est une colonne, et les icônes tiennent.
 - Réserve : à rouvrir au premier cas réel où des flèches nombreuses entre parties rendraient mal en graphe sur une tuile.
 - Le Schéma sur une tuile garde ses parties, aucun cas n'ayant été regardé : la grille des parties (`LayoutOptions.stackAspect`, `gridParts`) et les deux sens essayés pour un niveau du haut en parties ne servent plus qu'à lui.
 
