@@ -1,5 +1,6 @@
 package app.treelune.core.fields.settings
 
+import app.treelune.core.utils.JsonUtils
 import org.json.JSONObject
 
 /**
@@ -17,7 +18,10 @@ object SettingDefaults {
         val config = JSONObject()
         SettingsSchemaGenerator.flatten(nodes).forEach { node ->
             when (node) {
-                is SettingNode.Field -> (if (node.newId) newId() else node.default)?.let { config.put(node.definition.name, it) }
+                is SettingNode.Field -> (if (node.newId) newId() else node.default)?.let {
+                    // A default of several options is a list, an array in the config: put as it is, Android writes it as its text
+                    config.put(node.definition.name, JsonUtils.toJSONValue(it))
+                }
                 is SettingNode.Group -> of(node.nodes).takeIf { it.length() > 0 }?.let { config.put(node.name, it) }
                 is SettingNode.Variant -> node.selector.default?.let { option ->
                     config.put(node.selector.definition.name, option)

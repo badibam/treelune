@@ -84,7 +84,7 @@ object JsonUtils {
      * @param value Any value that may be a Kotlin type or already JSON type
      * @return Value with Kotlin types converted to JSON (or null if value is null)
      */
-    private fun toJSONValue(value: Any?): Any? {
+    fun toJSONValue(value: Any?): Any? {
         return when {
             // Preserve JSONObject.NULL explicitly (for field removal in migrations)
             value == JSONObject.NULL -> JSONObject.NULL
