@@ -11,11 +11,14 @@ enum class TagColor {
     RED,
     ORANGE,
     YELLOW,
+    LIME,
     GREEN,
     TEAL,
+    SKY,
     BLUE,
     PURPLE,
     PINK,
+    BROWN,
     GREY
 }
 

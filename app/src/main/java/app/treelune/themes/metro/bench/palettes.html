@@ -378,8 +378,10 @@ const KNOBS = [
   ["status_chroma", "États · saturation", 0, 0.25, 0.002],
 ];
 
-// The same hues as the other themes: a tag's hue is its meaning.
-const TAG_HUES = { red: 25, orange: 55, yellow: 95, green: 145, teal: 185, blue: 230, purple: 300, pink: 355 };
+// What each name is: its hue, the lightness it adds by day and by night, its chroma's times (NamedTones.kt)
+const TONES = { red: [25, 0, .02, 1.28], orange: [55, .12, .10, 1.2], yellow: [92, .24, .21, 1.2], lime: [122, .18, .18, 1.28], green: [145, .02, .06, 1.15], teal: [185, .04, .09, .85],
+  sky: [225, .14, .16, .85], blue: [256, -.02, .04, 1.1], purple: [300, -.04, .04, 1.12], pink: [350, .08, .10, 1.2], brown: [55, -.11, -.06, .6] };
+const tone = (k, l, c, night, spread) => [Math.min(.95, Math.max(.2, l + spread * TONES[k][night ? 2 : 1])), c * (spread < .5 ? Math.min(1.22, TONES[k][3] * 1.1) : TONES[k][3]), TONES[k][0]];
 const STATUS_HUES = { success: 145, warning: 55, error: 25, info: 250 };
 const GREY_CHROMA = 0.015;
 const WHITE = [1, 0, 0];
@@ -429,9 +431,9 @@ function derive(n, shift) {
     oa: WHITE,
     dg: [n.danger_lightness, n.accent_chroma, n.accent_hue + shift],
   };
-  for (const [k, h] of Object.entries(TAG_HUES)) out["tag-" + k] = [n.line_lightness, n.line_chroma, h];
+  for (const k of Object.keys(TONES)) out["tag-" + k] = tone(k, n.line_lightness, n.line_chroma, n.ground_lightness < .5, n.ground_lightness < .5 ? .8 : 1);
   out["tag-grey"] = [n.line_lightness, GREY_CHROMA, navy];
-  for (const k of [...Object.keys(TAG_HUES), "grey"]) out["on-" + k] = onLine(out["tag-" + k]);
+  for (const k of [...Object.keys(TONES), "grey"]) out["on-" + k] = onLine(out["tag-grey"]);
   for (const [k, h] of Object.entries(STATUS_HUES)) out["st-" + k] = [n.status_lightness, n.status_chroma, h];
   out.err = out["st-error"];
   return out;
@@ -440,7 +442,7 @@ function derive(n, shift) {
 // ---- State and drawing ----
 const S = { doc: null, edited: 0, shift: 0, step: 0, dirty: false };
 const icons = new Map();
-const LINES = [...Object.keys(TAG_HUES), "grey"];
+const LINES = [...Object.keys(TONES), "grey"];
 
 async function loadIcons(root) {
   const names = [...new Set([...root.querySelectorAll("[data-icon]")].map((e) => e.dataset.icon))];
@@ -464,8 +466,8 @@ function sheetLines(root) {
   const tags = root.querySelector("#alltags"), rounds = root.querySelector("#allrounds");
   if (!tags) return;
   tags.removeAttribute("id"); rounds.removeAttribute("id");
-  const NAMES = { red: "rouge", orange: "orange", yellow: "jaune", green: "vert", teal: "sarcelle", blue: "bleu", purple: "violet", pink: "rose", grey: "gris" };
-  const ICONS = { red: "heart", orange: "flame", yellow: "sun", green: "leaf", teal: "droplet", blue: "scale", purple: "notebook-pen", pink: "flower", grey: "sticky-note" };
+  const NAMES = { red: "rouge", orange: "orange", yellow: "jaune", green: "vert", teal: "sarcelle", blue: "bleu", purple: "violet", pink: "rose", lime: "citron vert", sky: "bleu ciel", brown: "marron", grey: "gris" };
+  const ICONS = { red: "heart", orange: "flame", yellow: "sun", green: "leaf", teal: "droplet", blue: "scale", purple: "notebook-pen", pink: "flower", lime: "sprout", sky: "cloud", brown: "coffee", grey: "sticky-note" };
   tags.innerHTML = LINES.map((k) => `<span class="tag" data-line="${k}">${NAMES[k]}</span>`).join("");
   rounds.innerHTML = LINES.map((k) => `<span class="rd" style="--rs:32px" data-line="${k}"><span class="ic" data-icon="${ICONS[k]}"></span></span>`).join("");
 }
@@ -493,7 +495,7 @@ function paint() {
 
 function contrasts() {
   const rows = [];
-  const tagKeys = Object.keys(TAG_HUES).concat("grey");
+  const tagKeys = Object.keys(TONES).concat("grey");
   for (const [label, idx] of [["Clair", 0], ["Sombre", 1]]) {
     const n = S.doc.palettes[idx].numbers;
     const pairs = [

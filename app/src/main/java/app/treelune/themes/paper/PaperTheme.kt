@@ -385,7 +385,7 @@ object PaperTheme : ThemeContract {
                 .sheet(c.colour(color).srgb, RoundedCornerShape(size.dp(2f)), c.shadow, size.dp(1f), size.dp(2f))
                 .padding(horizontal = size.dp(8f), vertical = size.dp(1f))
         ) {
-            Line(text, size.tag, c.onColour(color).srgb, maxLines = maxLines)
+            Line(text, size.tag, c.onSheet.srgb, maxLines = maxLines)
         }
     }
 
@@ -559,7 +559,7 @@ object PaperTheme : ThemeContract {
         val s = paperSize()
         val c = paperColors
         val onTile = LocalPaperInTile.current
-        val (fill, ink) = if (color != null && !onTile) c.colour(color).srgb to c.onColour(color).srgb else c.sheet.srgb to c.ink.srgb
+        val (fill, ink) = if (color != null && !onTile) c.colour(color).srgb to c.onSheet.srgb else c.sheet.srgb to c.ink.srgb
         Box(
             modifier = Modifier.size(size * BADGE_SCALE).sheet(fill, BLOB, c.shadow, s.dp(1f), s.dp(2f)),
             contentAlignment = Alignment.Center
@@ -791,7 +791,7 @@ object PaperTheme : ThemeContract {
         val shape = laid.cut.shape(size)
         val frame = tileFrame(form)
         val surface = color?.let { c.colour(it).srgb } ?: c.sheet.srgb
-        val ink = color?.let { c.onColour(it).srgb }
+        val ink = color?.let { c.onSheet.srgb }
         Box(modifier = Modifier.fillMaxSize().tilted(laid.tilt)) {
             Pressable(onClick = onClick, onLongClick = onLongClick, modifier = Modifier.fillMaxSize()) { pressed ->
                 // The theme's motif tone, whatever the sheet's colour

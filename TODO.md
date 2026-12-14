@@ -30,6 +30,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Décidé, à coder
 
+- Les couleurs nommées (`NamedTones`), chacune à sa propre clarté, et trois nouvelles (citron vert, bleu ciel, marron), codées le 2026-12-14 sans la suite de tests entière : à voir sur le téléphone dans chaque thème, d'abord le jaune du rétro et du suisse sur fond clair, le blanc sur le jaune du métro en clair, une étiquette jaune du blueprint en clair, les trois nouveaux motifs de la liseuse, le marron à côté de l'orange dans cosy.
 - Les icônes en couleurs (`docs/design/coloured-icons.md`), codées le 2026-12-14, à voir sur le téléphone : importer `tmp/coloured-icons/essai-couleurs.zip` (Réglages › Interface › Icônes), donner une icône et une couleur à une zone, la regarder dans chaque thème, en clair et en sombre, dans un widget, une notification, une texture, puis une sauvegarde restaurée ; la taille d'un dessin en pixels dans les listes ; le temps d'affichage d'un accueil plein. Reste à coder avec le fond de tuile : la mise en valeur de l'icône sur un fond.
 - À voir sur le téléphone (2026-12-14) : la fenêtre d'une brique de Parcours dont l'état est calculé (« calculé », sans date), le temps d'affichage d'un gros Parcours ; et, avec une sauvegarde d'une copie modifiée de l'app, l'annonce d'un thème inconnu avant la restauration et après le redémarrage.
 - Le sélecteur de condition unifié (2026-12-11), à voir sur le téléphone dans le test d'une couche de Graphique et dans « Colorer quand » d'un repère.

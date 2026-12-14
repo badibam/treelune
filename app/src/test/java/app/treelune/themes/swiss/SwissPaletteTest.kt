@@ -3,6 +3,7 @@ package app.treelune.themes.swiss
 import androidx.compose.ui.graphics.luminance
 import app.treelune.core.themes.Lch
 import app.treelune.core.themes.PaletteMode
+import app.treelune.core.themes.NamedTonesTest.Companion.SEEN
 import app.treelune.core.themes.TagColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -45,8 +46,8 @@ class SwissPaletteTest {
             legible("$mode $shift red on the ground", c.accent, c.ground)
             legible("$mode $shift what is written on the red", c.onAccent, c.accent)
             listOf(c.success, c.warning, c.error, c.info).forEach { legible("$mode state $it on the ground", it, c.ground) }
-            // A tag is a square before its text in the ink: a mark, held to the ratio of a graphic
-            TagColor.entries.forEach { legible("$mode tag $it on the ground", c.tag(it), c.ground, 3f) }
+            // A tag is a square before its text in the ink: a mark
+            TagColor.entries.forEach { legible("$mode tag $it on the ground", c.tag(it), c.ground, SEEN) }
         }
     }
 

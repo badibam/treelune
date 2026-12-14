@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import app.treelune.core.themes.Lch
 import app.treelune.core.themes.PaletteMode
+import app.treelune.core.themes.NamedTones
 import app.treelune.core.themes.TagColor
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -110,7 +111,8 @@ class InkColors(val numbers: InkNumbers, hueShift: Int) {
 
     /** A tag's wash, its hue its meaning; a grey keeping a trace of the paper's hue. */
     fun tag(color: TagColor): Color =
-        Lch(numbers.tagLightness, if (color == TagColor.GREY) GREY_CHROMA else numbers.tagChroma, TAG_HUES[color] ?: numbers.groundHue).srgb
+        if (color == TagColor.GREY) Lch(numbers.tagLightness, GREY_CHROMA, numbers.groundHue).srgb
+        else NamedTones.of(color, numbers.tagLightness, numbers.tagChroma, night = numbers.groundLightness < 0.5f, spread = 1f).srgb
 
     /** The ink laid at [part] over the paper. */
     fun mix(part: Float): Color = blend(ground, ink, part)
@@ -137,12 +139,6 @@ class InkColors(val numbers: InkNumbers, hueShift: Int) {
 
         /** The part of ink a press takes from what is filled. */
         const val SOLID_STEP = 0.1f
-
-        /** The same hues as the other themes': a tag's hue is its meaning. */
-        val TAG_HUES = mapOf(
-            TagColor.RED to 25f, TagColor.ORANGE to 55f, TagColor.YELLOW to 95f, TagColor.GREEN to 145f,
-            TagColor.TEAL to 185f, TagColor.BLUE to 230f, TagColor.PURPLE to 300f, TagColor.PINK to 355f,
-        )
     }
 }
 

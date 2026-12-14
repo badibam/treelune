@@ -414,8 +414,10 @@ const KNOBS = [
   ["status_chroma", "États · saturation", 0, 0.25, 0.002],
 ];
 
-// The same hues as the other themes: a tag's hue is its meaning.
-const TAG_HUES = { red: 25, orange: 55, yellow: 95, green: 145, teal: 185, blue: 230, purple: 300, pink: 355 };
+// What each name is: its hue, the lightness it adds by day and by night, its chroma's times (NamedTones.kt)
+const TONES = { red: [25, 0, .02, 1.28], orange: [55, .12, .10, 1.2], yellow: [92, .24, .21, 1.2], lime: [122, .18, .18, 1.28], green: [145, .02, .06, 1.15], teal: [185, .04, .09, .85],
+  sky: [225, .14, .16, .85], blue: [256, -.02, .04, 1.1], purple: [300, -.04, .04, 1.12], pink: [350, .08, .10, 1.2], brown: [55, -.11, -.06, .6] };
+const tone = (k, l, c, night, spread) => [Math.min(.95, Math.max(.2, l + spread * TONES[k][night ? 2 : 1])), c * (spread < .5 ? Math.min(1.22, TONES[k][3] * 1.1) : TONES[k][3]), TONES[k][0]];
 const STATUS_HUES = { success: 145, warning: 55, error: 25, info: 250 };
 const GREY_CHROMA = 0.015;
 
@@ -452,7 +454,7 @@ function derive(n, shift) {
     d: [n.dim_lightness, n.dim_chroma, blue],
     al: [n.alert_lightness, n.alert_chroma, n.alert_hue],
   };
-  for (const [k, h] of Object.entries(TAG_HUES)) out["cr-" + k] = [n.crayon_lightness, n.crayon_chroma, h];
+  for (const k of Object.keys(TONES)) out["cr-" + k] = tone(k, n.crayon_lightness, n.crayon_chroma, n.paper_lightness < .5, n.paper_lightness < .5 ? .3 : 1);
   out["cr-grey"] = [n.crayon_lightness, GREY_CHROMA, blue];
   for (const [k, h] of Object.entries(STATUS_HUES)) out["st-" + k] = [n.status_lightness, n.status_chroma, h];
   return out;
@@ -598,7 +600,7 @@ function redraw(host, source) {
 // ---- State and drawing ----
 const S = { doc: null, edited: 0, shift: 0, step: 0, dirty: false, frameOver: 3, iconOver: 1.2, iconStroke: 1.5, overEnds: true, overCorners: true };
 const icons = new Map();
-const CRAYONS = [...Object.keys(TAG_HUES), "grey"];
+const CRAYONS = [...Object.keys(TONES), "grey"];
 
 async function loadIcons(root) {
   const names = [...new Set([...root.querySelectorAll("[data-icon]")].map((e) => e.dataset.icon))];
@@ -622,8 +624,8 @@ function sheetParts(root) {
   const tags = root.querySelector("#alltags"), all = root.querySelector("#allicons");
   if (!tags) return;
   tags.removeAttribute("id"); all.removeAttribute("id");
-  const NAMES = { red: "rouge", orange: "orange", yellow: "jaune", green: "vert", teal: "sarcelle", blue: "bleu", purple: "violet", pink: "rose", grey: "gris" };
-  const ICONS = { red: "heart", orange: "flame", yellow: "sun", green: "leaf", teal: "droplet", blue: "scale", purple: "notebook-pen", pink: "flower", grey: "sticky-note" };
+  const NAMES = { red: "rouge", orange: "orange", yellow: "jaune", green: "vert", teal: "sarcelle", blue: "bleu", purple: "violet", pink: "rose", lime: "citron vert", sky: "bleu ciel", brown: "marron", grey: "gris" };
+  const ICONS = { red: "heart", orange: "flame", yellow: "sun", green: "leaf", teal: "droplet", blue: "scale", purple: "notebook-pen", pink: "flower", lime: "sprout", sky: "cloud", brown: "coffee", grey: "sticky-note" };
   tags.innerHTML = CRAYONS.map((k) => `<span class="tag" data-crayon="${k}">${NAMES[k]}</span>`).join("");
   all.innerHTML = CRAYONS.map((k) => `<span class="ic" style="width:26px;height:26px;color:var(--c)" data-crayon="${k}" data-icon="${ICONS[k]}"></span>`).join("");
   for (const [id, size, list] of [["plank24", 24, PLANK], ["plankRaw", 24, PLANK], ["plank40", 40, PLANK.slice(0, 8)]]) {

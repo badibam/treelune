@@ -2,6 +2,7 @@ package app.treelune.themes.metro
 
 import app.treelune.core.themes.Lch
 import app.treelune.core.themes.PaletteMode
+import app.treelune.core.themes.NamedTonesTest.Companion.SEEN
 import app.treelune.core.themes.TagColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -42,7 +43,7 @@ class MetroPaletteTest {
             legible("$mode $shift white on the red", c.onFill, c.accent)
             legible("$mode $shift danger on a panel", c.danger, c.panel)
             listOf(c.success, c.warning, c.error, c.info).forEach { legible("$mode $shift state $it on a panel", it, c.panel) }
-            TagColor.entries.forEach { legible("$mode $shift word on the line $it", c.onLine(it), c.line(it)) }
+            TagColor.entries.forEach { legible("$mode $shift word on the line $it", c.onLine, c.line(it), SEEN) }
         }
     }
 

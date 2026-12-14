@@ -48,8 +48,8 @@ object EinkPatterns {
 
     /** How much of the ground each colour covers, for a quantity coloured between two (DrawColor.Mix). */
     private val COVER = mapOf(
-        TagColor.GREY to 0.1f, TagColor.YELLOW to 0.2f, TagColor.PINK to 0.35f, TagColor.TEAL to 0.45f,
-        TagColor.GREEN to 0.55f, TagColor.ORANGE to 0.6f, TagColor.BLUE to 0.7f, TagColor.PURPLE to 0.8f, TagColor.RED to 1f,
+        TagColor.GREY to 0.1f, TagColor.YELLOW to 0.2f, TagColor.SKY to 0.3f, TagColor.PINK to 0.35f, TagColor.TEAL to 0.45f, TagColor.LIME to 0.5f,
+        TagColor.GREEN to 0.55f, TagColor.ORANGE to 0.6f, TagColor.BLUE to 0.7f, TagColor.PURPLE to 0.8f, TagColor.BROWN to 0.9f, TagColor.RED to 1f,
     )
 
     /** The share of the ground [color] covers, 0 to 1. */
@@ -63,11 +63,14 @@ object EinkPatterns {
         TagColor.RED -> null
         TagColor.ORANGE -> listOf(6f, 3f)
         TagColor.YELLOW -> listOf(1f, 3f)
+        TagColor.LIME -> listOf(12f, 3f)
         TagColor.GREEN -> listOf(10f, 3f, 2f, 3f)
         TagColor.TEAL -> listOf(3f, 3f)
+        TagColor.SKY -> listOf(4f, 6f)
         TagColor.BLUE -> listOf(8f, 4f)
         TagColor.PURPLE -> listOf(8f, 2f, 2f, 2f, 2f, 2f)
         TagColor.PINK -> listOf(2f, 2f)
+        TagColor.BROWN -> listOf(14f, 2f, 2f, 2f, 2f, 2f)
         TagColor.GREY -> listOf(1f, 5f)
     }
 
@@ -76,7 +79,8 @@ object EinkPatterns {
     /**
      * [color]'s pattern in [ink] on [ground]: red solid, orange hatched one way, yellow sparse
      * dots, green a grid, teal horizontal lines, blue hatched the other way, purple crosshatched,
-     * pink close dots, grey the ground alone. [fade] (0 to 1) clears that share of its ink, for
+     * pink close dots, lime vertical lines, sky blue broken horizontal ones, brown solid pierced
+     * with dots, grey the ground alone. [fade] (0 to 1) clears that share of its ink, for
      * an opacity.
      */
     fun of(color: TagColor, ink: Color, ground: Color, dp: Float, fade: Float = 0f): Brush {
@@ -123,6 +127,7 @@ object EinkPatterns {
     private fun period(color: TagColor, dp: Float): Int = max(2, (dp * when (color) {
         TagColor.YELLOW -> 5f
         TagColor.PINK -> 3f
+        TagColor.SKY, TagColor.BROWN -> 6f
         else -> 4f
     }).roundToInt())
 
@@ -192,6 +197,23 @@ object EinkPatterns {
             }
             TagColor.YELLOW -> dot(0.6f)
             TagColor.PINK -> dot(0.5f)
+            TagColor.LIME -> canvas.drawRect(0f, 0f, max(1f, (1.5f * dp).roundToInt().toFloat()), s, paint)
+            TagColor.SKY -> {
+                // Two rows of dashes, the second half a step along
+                val h = max(1f, dp.roundToInt().toFloat())
+                canvas.drawRect(0f, 0f, s * 0.6f, h, paint)
+                canvas.drawRect(s * 0.5f, s / 2, s, s / 2 + h, paint)
+                canvas.drawRect(0f, s / 2, s * 0.1f, s / 2 + h, paint)
+            }
+            TagColor.BROWN -> {
+                // All but a dot in the middle
+                val from = (s * 0.33f).roundToInt().toFloat()
+                val to = (s * 0.67f).roundToInt().toFloat()
+                canvas.drawRect(0f, 0f, s, from, paint)
+                canvas.drawRect(0f, to, s, s, paint)
+                canvas.drawRect(0f, from, from, to, paint)
+                canvas.drawRect(to, from, s, to, paint)
+            }
             TagColor.GREY -> Unit
         }
     }

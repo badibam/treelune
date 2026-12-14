@@ -2,6 +2,7 @@ package app.treelune.themes.blueprint
 
 import app.treelune.core.themes.Lch
 import app.treelune.core.themes.PaletteMode
+import app.treelune.core.themes.NamedTonesTest.Companion.SEEN
 import app.treelune.core.themes.TagColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -38,7 +39,7 @@ class BlueprintPaletteTest {
             legible("$mode $shift paper on a fill of the ink", c.paper, c.ink)
             legible("$mode $shift alert on the paper", c.alert, c.paper)
             listOf(c.success, c.warning, c.error, c.info).forEach { legible("$mode $shift state $it on the paper", it, c.paper) }
-            TagColor.entries.forEach { legible("$mode $shift pencil $it on the paper", c.crayon(it), c.paper) }
+            TagColor.entries.forEach { legible("$mode $shift pencil $it on the paper", c.crayon(it), c.paper, SEEN) }
         }
     }
 

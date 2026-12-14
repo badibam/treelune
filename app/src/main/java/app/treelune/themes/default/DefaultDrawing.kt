@@ -44,12 +44,15 @@ internal object DefaultDrawing {
     fun color(color: TagColor, dark: Boolean): Color = when (color) {
         TagColor.RED -> if (dark) Color(0xFFF08A8A) else Color(0xFFC94A4A)
         TagColor.ORANGE -> if (dark) Color(0xFFF5AE72) else Color(0xFFD9772B)
-        TagColor.YELLOW -> if (dark) Color(0xFFEBD36A) else Color(0xFFB8961A)
+        TagColor.YELLOW -> if (dark) Color(0xFFEBD36A) else Color(0xFFE2B21A)
+        TagColor.LIME -> if (dark) Color(0xFFBFDC6A) else Color(0xFF93B522)
         TagColor.GREEN -> if (dark) Color(0xFF8FD08A) else Color(0xFF4E9A45)
         TagColor.TEAL -> if (dark) Color(0xFF79CFC4) else Color(0xFF2E8F84)
+        TagColor.SKY -> if (dark) Color(0xFF86CDF0) else Color(0xFF3FA6D6)
         TagColor.BLUE -> if (dark) Color(0xFF8DB0F0) else Color(0xFF3D6FC6)
         TagColor.PURPLE -> if (dark) Color(0xFFBE9BE3) else Color(0xFF7A55B0)
         TagColor.PINK -> if (dark) Color(0xFFEE95C3) else Color(0xFFC4508D)
+        TagColor.BROWN -> if (dark) Color(0xFFB98C6E) else Color(0xFF8A5A3C)
         TagColor.GREY -> if (dark) Color(0xFFB8B2C2) else Color(0xFF8C8699)
     }
 

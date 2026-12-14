@@ -11,7 +11,7 @@ class IconColorTest {
 
     @Test
     fun `the names are the tags' but grey, in their order`() {
-        assertEquals(listOf("RED", "ORANGE", "YELLOW", "GREEN", "TEAL", "BLUE", "PURPLE", "PINK"), IconColor.NAMES)
+        assertEquals(listOf("RED", "ORANGE", "YELLOW", "LIME", "GREEN", "TEAL", "SKY", "BLUE", "PURPLE", "PINK", "BROWN"), IconColor.NAMES)
     }
 
     @Test

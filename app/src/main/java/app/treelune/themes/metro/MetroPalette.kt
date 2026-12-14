@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.luminance
 import app.treelune.core.themes.Lch
 import app.treelune.core.themes.PaletteMode
+import app.treelune.core.themes.NamedTones
 import app.treelune.core.themes.TagColor
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -87,13 +88,15 @@ class MetroColors(val numbers: MetroNumbers) {
 
     /** A line's colour, its hue its meaning; a grey keeping a trace of the night blue. */
     fun line(color: TagColor): Lch =
-        Lch(numbers.lineLightness, if (color == TagColor.GREY) GREY_CHROMA else numbers.lineChroma, TAG_HUES[color] ?: navy)
+        if (color == TagColor.GREY) Lch(numbers.lineLightness, GREY_CHROMA, navy)
+        else (numbers.groundLightness < 0.5f).let { night -> NamedTones.of(color, numbers.lineLightness, numbers.lineChroma, night, if (night) SPREAD_NIGHT else SPREAD_DAY) }
 
-    /** What is written on a line (an icon in its roundel, a tag's text): white or the deep night blue, whichever reads better. */
-    fun onLine(color: TagColor): Lch {
-        val line = line(color)
-        return if (contrast(WHITE, line) >= contrast(deepNavy, line)) WHITE else deepNavy
-    }
+    /**
+     * What is written on a line, whatever its colour (an icon in its roundel, a tag's text): white
+     * or the deep night blue, whichever reads better at the lines' common lightness. One for all:
+     * a text that turned from light to dark with the colour under it would read as a meaning.
+     */
+    val onLine = line(TagColor.GREY).let { line -> if (contrast(WHITE, line) >= contrast(deepNavy, line)) WHITE else deepNavy }
 
     private fun status(statusHue: Float) = Lch(numbers.statusLightness, numbers.statusChroma, statusHue)
 
@@ -106,11 +109,9 @@ class MetroColors(val numbers: MetroNumbers) {
         /** A grey line keeps a trace of chroma, so it is this palette's grey. */
         private const val GREY_CHROMA = 0.015f
 
-        /** The same hues as the other themes': a tag's hue is its meaning. */
-        private val TAG_HUES = mapOf(
-            TagColor.RED to 25f, TagColor.ORANGE to 55f, TagColor.YELLOW to 95f, TagColor.GREEN to 145f,
-            TagColor.TEAL to 185f, TagColor.BLUE to 230f, TagColor.PURPLE to 300f, TagColor.PINK to 355f,
-        )
+        /** The part of its own lightness a colour keeps (NamedTones), by day and by night. */
+        private const val SPREAD_DAY = 1f
+        private const val SPREAD_NIGHT = 0.8f
 
         /** The contrast ratio of two colours, as the bench and the tests measure it. */
         fun contrast(a: Lch, b: Lch): Float {

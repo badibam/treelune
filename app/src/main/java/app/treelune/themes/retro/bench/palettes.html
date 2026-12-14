@@ -495,7 +495,7 @@ function drawMeasures(P) {
     rows.push([name + " · états / fond (min)", Math.min(...st).toFixed(3)]);
   }
   add("Panneau / écran", L.panel_ground, L.screen_ground);
-  const tags = Object.keys(D.TAG_HUES).concat(["grey"]).map((k) => D.apart(L.tag_text, L["tag_" + k]));
+  const tags = Object.keys(D.TONES).concat(["grey"]).map((k) => D.apart(L.tag_text, L["tag_" + k]));
   rows.push(["Nom de tag / tag (min)", Math.min(...tags).toFixed(3)]);
   document.getElementById("measures").innerHTML =
     rows.map(([a, b]) => "<dt>" + a + "</dt><dd>" + b + "</dd>").join("");

@@ -3,6 +3,7 @@ package app.treelune.themes.retro
 import androidx.compose.ui.graphics.luminance
 import app.treelune.core.themes.Lch
 import app.treelune.core.themes.PaletteMode
+import app.treelune.core.themes.NamedTonesTest.Companion.SEEN
 import app.treelune.core.themes.TagColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -66,11 +67,10 @@ class RetroPaletteTest {
                 legible("$mode $shift strong ink on the $name", s.strong, s.ground)
                 // The states are secondary, their texts short: the large text's ratio
                 listOf(s.success, s.warning, s.error, s.info).forEach { legible("$mode $shift state $it on the $name", it, s.ground, 3f) }
-                // An icon is a mark: held to the ratio of a graphic
-                TagColor.entries.filter { it != TagColor.GREY }.forEach { legible("$mode $shift icon $it on the $name", c.icon(it, s), s.ground, 3f) }
+                TagColor.entries.filter { it != TagColor.GREY }.forEach { legible("$mode $shift icon $it on the $name", c.icon(it, s), s.ground, SEEN) }
             }
             TagColor.entries.forEach { legible("$mode $shift a tag's name on tag $it", c.tagText, c.tag(it)) }
-            TagColor.entries.forEach { legible("$mode $shift drawing $it on the panel", c.drawing(it), c.panel.ground, 3f) }
+            TagColor.entries.forEach { legible("$mode $shift drawing $it on the panel", c.drawing(it), c.panel.ground, SEEN) }
         }
     }
 

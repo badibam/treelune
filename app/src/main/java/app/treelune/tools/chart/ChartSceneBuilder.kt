@@ -1073,7 +1073,7 @@ class ChartSceneBuilder(
 
     companion object {
         /** The palette's names a chart colors its series with, in turn, the most distinct first. */
-        val PALETTE = listOf(TagColor.BLUE, TagColor.ORANGE, TagColor.GREEN, TagColor.PURPLE, TagColor.RED, TagColor.TEAL, TagColor.PINK, TagColor.YELLOW, TagColor.GREY)
+        val PALETTE = listOf(TagColor.BLUE, TagColor.ORANGE, TagColor.GREEN, TagColor.PURPLE, TagColor.RED, TagColor.TEAL, TagColor.PINK, TagColor.YELLOW, TagColor.SKY, TagColor.BROWN, TagColor.LIME, TagColor.GREY)
 
         /** The dashes a strokeDash channel gives its categories in turn, in dp; the first solid. */
         val DASHES: List<List<Float>?> = listOf(null, listOf(6f, 4f), listOf(2f, 3f), listOf(8f, 3f, 2f, 3f))

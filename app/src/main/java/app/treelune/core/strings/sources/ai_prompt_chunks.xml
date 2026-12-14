@@ -665,7 +665,7 @@ Creates a zone.
 - `name` (string, **required**)
 - `description` (string, optional)
 - `icon_name` (string, optional)
-- `icon_color` (string, optional): the icon's colour, one of `RED`, `ORANGE`, `YELLOW`, `GREEN`, `TEAL`, `BLUE`, `PURPLE`, `PINK`; neutral when left out. A tool's icon has its own, in its config
+- `icon_color` (string, optional): the icon's colour, one of `RED`, `ORANGE`, `YELLOW`, `LIME`, `GREEN`, `TEAL`, `SKY`, `BLUE`, `PURPLE`, `PINK`, `BROWN`; neutral when left out. A tool's icon has its own, in its config
 - `texture` (string, optional): a motif on its tile and at the top of its page, one of `LINES`, `DIAGONALS`, `GRID`, `ZIGZAG`, `WAVES`, `DOTS`, `CROSSES`, `STARS`, `RINGS`, `DIAMONDS`, `CONFETTI`, `CHECKER`, `BRICKS`, `SCALES`, `ICON` (`ICON` repeats its icon, and needs one); none when left out. A tool has its own, in its config. Set it when the person asks
 - `group` (string, optional): one of the zone groups of the home screen
 - `tile_size` (string, optional): the size of its tile on the home screen, as for every tile; `4x1` when left out

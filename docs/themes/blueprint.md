@@ -18,7 +18,7 @@ All the lines of 2026-10-18, in the order of the list of `docs/THEMES.md`.
    - dark, from the mock-up: blue paper `#1f4f8f`, ink `#eaf2ff` (7.2 measured), the secondary at 80% of the ink (5.3; at 70% it falls to 4.45); the gridding at 16% (large square) and 6% (small) of the ink;
    - light, the diazo: paper `#f7f5ef`, ink in the mock-up's blue (7.5 measured), the gridding in this ink, pale;
    - the alert (danger, interaction card): red in light; in dark, a highlighter yellow, the red not reading on the blue (`#e2231a` 1.7, `#ffd166` 5.7, measured 2026-10-18);
-   - the tags and the icon colours are coloured pencils: pastel in dark, light enough to hold 4.5 on the blue, dark in light;
+   - the tags and the icon colours are coloured pencils: pastel in dark, light enough to hold 4.5 on the blue; in light, each at its own lightness (`NamedTones`), the yellow, the lime and the sky blue paler than a text asks, a tag's word included, accepted;
    - the hue turns the blue (paper, ink, gridding); states and tags kept.
 5. **The geometry**: a step of 8 dp; `UI.Space` XS 4, S 8, M 16, L 24, XL 32, `EDGE` 16. Square cells, 12 dp between two columns and two rows, left empty by the grid, enough for the lines that spill out of two neighbouring tiles not to touch. The finger target at 48 dp. `drawingUnit` 1. The background gridding, small square of 8 dp, large of 40 dp, is not aligned on the tiles: the cell changes size with the screen's width.
 6. **The size**: Android's text size followed; the step (0 to 3) enlarges everything by ×1, ×1.12, ×1.25 and ×1.4, like the swiss and the metro, except the spacings, the edge margin and the grid's gaps, fixed in dp.

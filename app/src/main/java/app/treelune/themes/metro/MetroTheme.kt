@@ -383,7 +383,7 @@ object MetroTheme : ThemeContract {
         val size = metroSize()
         val c = metroColors
         Box(modifier = Modifier.panel(c.line(color).srgb, size.dp(3f)).padding(horizontal = size.dp(8f), vertical = size.dp(2f))) {
-            Line(text, size.tag, c.onLine(color).srgb, maxLines = maxLines)
+            Line(text, size.tag, c.onLine.srgb, maxLines = maxLines)
         }
     }
 
@@ -585,7 +585,7 @@ object MetroTheme : ThemeContract {
         val ring = metroStroke(2f)
         // A roundel larger than the icon: the icon at four fifths of its room, the room a third larger
         val badge = size * BADGE_SCALE
-        val (fill, ink) = if (color != null) c.line(color).srgb to c.onLine(color).srgb else null to (imposed ?: c.ink.srgb)
+        val (fill, ink) = if (color != null) c.line(color).srgb to c.onLine.srgb else null to (imposed ?: c.ink.srgb)
         val ringColor = imposed?.copy(alpha = 0.5f) ?: c.track.srgb
         Box(
             modifier = Modifier.size(badge).drawBehind {
@@ -844,7 +844,7 @@ object MetroTheme : ThemeContract {
                     .let { if (block) it.padding(frame) else it.padding(start = size.dp(10f), end = size.dp(10f), top = frame, bottom = size.dp(4f)) }
             ) {
                 CompositionLocalProvider(
-                    LocalMetroInk provides if (block) c.onLine(shown).srgb else null,
+                    LocalMetroInk provides if (block) c.onLine.srgb else null,
                     LocalMetroLine provides color?.let { line },
                     LocalMetroOnLine provides block
                 ) { content() }

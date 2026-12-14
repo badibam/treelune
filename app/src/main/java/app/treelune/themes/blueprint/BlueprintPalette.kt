@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import app.treelune.core.themes.Lch
 import app.treelune.core.themes.PaletteMode
+import app.treelune.core.themes.NamedTones
 import app.treelune.core.themes.TagColor
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -75,7 +76,8 @@ class BlueprintColors(val numbers: BlueprintNumbers) {
 
     /** A coloured pencil, its hue its meaning; a grey keeping a trace of the blue. */
     fun crayon(color: TagColor): Lch =
-        Lch(numbers.crayonLightness, if (color == TagColor.GREY) GREY_CHROMA else numbers.crayonChroma, TAG_HUES[color] ?: blue)
+        if (color == TagColor.GREY) Lch(numbers.crayonLightness, GREY_CHROMA, blue)
+        else (numbers.paperLightness < 0.5f).let { night -> NamedTones.of(color, numbers.crayonLightness, numbers.crayonChroma, night, if (night) SPREAD_NIGHT else SPREAD_DAY) }
 
     private fun status(statusHue: Float) = Lch(numbers.statusLightness, numbers.statusChroma, statusHue)
 
@@ -83,11 +85,9 @@ class BlueprintColors(val numbers: BlueprintNumbers) {
         /** A grey pencil keeps a trace of chroma, so it is this palette's grey. */
         private const val GREY_CHROMA = 0.015f
 
-        /** The same hues as the other themes': a tag's hue is its meaning. */
-        private val TAG_HUES = mapOf(
-            TagColor.RED to 25f, TagColor.ORANGE to 55f, TagColor.YELLOW to 95f, TagColor.GREEN to 145f,
-            TagColor.TEAL to 185f, TagColor.BLUE to 230f, TagColor.PURPLE to 300f, TagColor.PINK to 355f,
-        )
+        /** The part of its own lightness a colour keeps (NamedTones), by day and by night. */
+        private const val SPREAD_DAY = 1f
+        private const val SPREAD_NIGHT = 0.3f
 
         /** The contrast ratio of two colours, as the bench and the tests measure it. */
         fun contrast(a: Lch, b: Lch): Float {

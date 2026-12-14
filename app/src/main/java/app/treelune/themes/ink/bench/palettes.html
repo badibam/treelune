@@ -385,8 +385,10 @@ const KNOBS = [
   ["status_chroma", "États · saturation", 0, 0.25, 0.002],
 ];
 
-// The same hues as the other themes: a tag's hue is its meaning.
-const TAG_HUES = { red: 25, orange: 55, yellow: 95, green: 145, teal: 185, blue: 230, purple: 300, pink: 355 };
+// What each name is: its hue, the lightness it adds by day and by night, its chroma's times (NamedTones.kt)
+const TONES = { red: [25, 0, .02, 1.28], orange: [55, .12, .10, 1.2], yellow: [92, .24, .21, 1.2], lime: [122, .18, .18, 1.28], green: [145, .02, .06, 1.15], teal: [185, .04, .09, .85],
+  sky: [225, .14, .16, .85], blue: [256, -.02, .04, 1.1], purple: [300, -.04, .04, 1.12], pink: [350, .08, .10, 1.2], brown: [55, -.11, -.06, .6] };
+const tone = (k, l, c, night, spread) => [Math.min(.95, Math.max(.2, l + spread * TONES[k][night ? 2 : 1])), c * (spread < .5 ? Math.min(1.22, TONES[k][3] * 1.1) : TONES[k][3]), TONES[k][0]];
 const STATUS_HUES = { success: 145, warning: 55, error: 25, info: 250 };
 const GREY_CHROMA = 0.015;
 
@@ -440,7 +442,7 @@ function derive(n, shift) {
   out.os = contrast(g, out.s) >= contrast(i, out.s) ? g : i;
   out.ps = mix(g, i, n.solid_part - 0.1);
   out.dp = mix(g, i, n.deep_part);
-  for (const [k, h] of Object.entries(TAG_HUES)) out["tag-" + k] = rgb([n.tag_lightness, n.tag_chroma, h]);
+  for (const k of Object.keys(TONES)) out["tag-" + k] = rgb(tone(k, n.tag_lightness, n.tag_chroma, n.ground_lightness < .5, 1));
   out["tag-grey"] = rgb([n.tag_lightness, GREY_CHROMA, n.ground_hue]);
   for (const [k, h] of Object.entries(STATUS_HUES)) out["st-" + k] = rgb([n.status_lightness, n.status_chroma, h]);
   out.err = out["st-error"];
@@ -544,7 +546,7 @@ function contrasts() {
       ["écrit sur un aplat pressé", (c) => contrast(c.os, c.ps), 4.5],
       ["écrit sur un toast", (c) => contrast(c.os, c.dp), 4.5],
       ["états / papier", (c) => Math.min(...Object.keys(STATUS_HUES).map((k) => contrast(c["st-" + k], c.g))), 4.5],
-      ["tache de tag / papier", (c) => Math.min(...Object.keys(TAG_HUES).map((k) => contrast(c["tag-" + k], c.g))), 3],
+      ["tache de tag / papier", (c) => Math.min(...Object.keys(TONES).map((k) => contrast(c["tag-" + k], c.g))), 1.4],
     ];
     rows.push(`<tr><td colspan="3"><b>${label}</b></td></tr>`);
     for (const [name, f, min] of pairs) {

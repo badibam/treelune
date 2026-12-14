@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import app.treelune.core.themes.Lch
 import app.treelune.core.themes.PaletteMode
+import app.treelune.core.themes.NamedTones
 import app.treelune.core.themes.TagColor
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -93,10 +94,14 @@ class PaperColors(val numbers: PaperNumbers) {
     /** A coloured sheet, its hue its meaning; a grey keeping a trace of the cream. */
     fun colour(color: TagColor): Lch =
         if (color == TagColor.GREY) Lch(numbers.colourLightness, GREY_CHROMA, SHEET_HUE)
-        else Lch(numbers.colourLightness, numbers.colourChroma, TAG_HUES.getValue(color))
+        else (numbers.kraftLightness < 0.5f).let { night -> NamedTones.of(color, numbers.colourLightness, numbers.colourChroma, night, if (night) SPREAD_NIGHT else SPREAD_DAY) }
 
-    /** What is written on a coloured sheet (a tile's text, an icon, a tag's word): the cream or the dark ink, whichever reads better. */
-    fun onColour(color: TagColor): Lch = onColour(colour(color))
+    /**
+     * What is written on a coloured sheet, whatever its colour (a tile's text, an icon, a tag's
+     * word): the cream or the dark ink, whichever reads better at the sheets' common lightness. One
+     * for all: a text that turned from light to dark with its sheet would read as a meaning.
+     */
+    val onSheet = onColour(colour(TagColor.GREY))
 
     private fun status(statusHue: Float) = Lch(numbers.statusLightness, numbers.statusChroma, statusHue)
 
@@ -112,11 +117,9 @@ class PaperColors(val numbers: PaperNumbers) {
         /** A grey sheet keeps a trace of chroma, so it is this palette's grey. */
         private const val GREY_CHROMA = 0.012f
 
-        /** The same hues as the other themes': a tag's hue is its meaning. */
-        private val TAG_HUES = mapOf(
-            TagColor.RED to 25f, TagColor.ORANGE to 55f, TagColor.YELLOW to 95f, TagColor.GREEN to 145f,
-            TagColor.TEAL to 185f, TagColor.BLUE to 230f, TagColor.PURPLE to 300f, TagColor.PINK to 355f,
-        )
+        /** The part of its own lightness a colour keeps (NamedTones), by day and by night. */
+        private const val SPREAD_DAY = 0.5f
+        private const val SPREAD_NIGHT = 0.8f
 
         /** The cream or the dark ink on [background], whichever reads better. */
         fun onColour(background: Lch): Lch = if (contrast(CREAM, background) >= contrast(DARK_INK, background)) CREAM else DARK_INK

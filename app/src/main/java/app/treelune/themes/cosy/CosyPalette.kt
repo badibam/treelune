@@ -3,6 +3,7 @@ package app.treelune.themes.cosy
 import androidx.compose.runtime.Immutable
 import app.treelune.core.themes.Lch
 import app.treelune.core.themes.PaletteMode
+import app.treelune.core.themes.NamedTones
 import app.treelune.core.themes.TagColor
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -80,23 +81,23 @@ class CosyColors(val numbers: CosyNumbers) {
     val muted: Lch get() = dim
 
     /** A tag's pastel, its hue its meaning, a grey keeping a trace of the palette's hue. */
-    fun tag(color: TagColor): Lch = Lch(numbers.tagLightness, chromaOf(color, numbers.tagChroma), hueOf(color))
+    fun tag(color: TagColor): Lch = tone(color, numbers.tagLightness, numbers.tagChroma, if (night) SPREAD_NIGHT else SPREAD_DAY)
 
-    /** A tag's name, in its own hue, readable on its pastel. */
-    fun tagInk(color: TagColor): Lch = Lch(numbers.tagInkLightness, chromaOf(color, numbers.tagInkChroma), hueOf(color))
+    /** A tag's name, in its own hue, at one lightness for all, readable on its pastel. */
+    fun tagInk(color: TagColor): Lch = tone(color, numbers.tagInkLightness, numbers.tagInkChroma, 0f)
 
     private fun status(statusHue: Float) = Lch(numbers.statusLightness, numbers.statusChroma, statusHue)
-    private fun hueOf(color: TagColor) = TAG_HUES[color] ?: hue
-    private fun chromaOf(color: TagColor, chroma: Float) = if (color == TagColor.GREY) GREY_CHROMA else chroma
+    private val night get() = numbers.groundLightness < 0.5f
+    private fun tone(color: TagColor, lightness: Float, chroma: Float, spread: Float): Lch =
+        if (color == TagColor.GREY) Lch(lightness, GREY_CHROMA, hue) else NamedTones.of(color, lightness, chroma, night, spread)
 
     private companion object {
         /** A grey tag keeps a trace of chroma, so it is this palette's grey. */
         const val GREY_CHROMA = 0.015f
 
-        val TAG_HUES = mapOf(
-            TagColor.RED to 25f, TagColor.ORANGE to 55f, TagColor.YELLOW to 95f, TagColor.GREEN to 145f,
-            TagColor.TEAL to 185f, TagColor.BLUE to 230f, TagColor.PURPLE to 300f, TagColor.PINK to 355f,
-        )
+        /** The part of its own lightness a colour keeps (NamedTones), by day and by night. */
+        const val SPREAD_DAY = 0.2f
+        const val SPREAD_NIGHT = 0.45f
     }
 }
 

@@ -15,7 +15,7 @@ All the lines of 2026-10-19, in the order of the list of `docs/THEMES.md`.
 4. **The palettes**: light, background `#ffffff` and ink `#000000`; dark, the inverse. Contrast 21 in both modes.
    - The secondary ink is the full ink: the hierarchy passes through the weight and the size.
    - The state colours are in ink: a state says itself by its icon and its text.
-   - Each tag (and icon) colour is a pattern: red, full; orange, `/` hatching; yellow, sparse dots; green, gridding; turquoise, horizontal lines; blue, `\` hatching; violet, crossed hatching; pink, dense dots; grey, an empty square.
+   - Each tag (and icon) colour is a pattern: red, full; orange, `/` hatching; yellow, sparse dots; green, gridding; turquoise, horizontal lines; blue, `\` hatching; violet, crossed hatching; pink, dense dots; lime, vertical lines; sky blue, broken horizontal lines; brown, full pierced with dots; grey, an empty square.
    - The hue has nothing to turn: the theme declares it ("Addition to the contract") and Settings › Interface hides its band.
    - `EinkPaletteTest` holds the two palettes' contrasts, as for every theme.
 5. **The geometry**: a step of 8 dp; `UI.Space` XS 4, S 8, M 16, L 24, XL 32, `EDGE` 16. Square cells, 8 dp between two columns and between two rows, left empty by the grid. A tile's content starts 8 dp inside its 2 dp frame. The finger target at 48 dp. `drawingUnit` 1.

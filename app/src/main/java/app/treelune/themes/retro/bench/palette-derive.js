@@ -22,8 +22,10 @@
   /** A grey tag keeps a trace of chroma, so it is grey of this palette. */
   const GREY_CHROMA = 0.015;
 
-  /** Tag colours: one lightness and chroma for all, their hues spread round the circle. */
-  const TAG_HUES = { red: 25, orange: 55, yellow: 95, green: 145, teal: 185, blue: 250, purple: 300, pink: 350 };
+  // What each name is: its hue, the lightness it adds by day and by night, its chroma's times (NamedTones.kt)
+  const TONES = { red: [25, 0, .02, 1.28], orange: [55, .12, .10, 1.2], yellow: [92, .24, .21, 1.2], lime: [122, .18, .18, 1.28], green: [145, .02, .06, 1.15], teal: [185, .04, .09, .85],
+    sky: [225, .14, .16, .85], blue: [256, -.02, .04, 1.1], purple: [300, -.04, .04, 1.12], pink: [350, .08, .10, 1.2], brown: [55, -.11, -.06, .6] };
+  const tone = (k, l, c, night, spread) => [Math.min(.95, Math.max(.2, l + spread * TONES[k][night ? 2 : 1])), c * (spread < .5 ? Math.min(1.22, TONES[k][3] * 1.1) : TONES[k][3]), TONES[k][0]];
   /** States, on the hues their meaning expects. Muted is the dim ink. */
   const STATUS_HUES = { success: 145, warning: 70, error: 25, info: 250 };
 
@@ -101,10 +103,10 @@
       n.panel_border_outer_step, n.panel_border_inner_step, n.panel_status_lightness);
     for (const [k, v] of Object.entries(screen)) out["screen_" + k] = v;
     for (const [k, v] of Object.entries(panel)) out["panel_" + k] = v;
-    for (const [name, th] of Object.entries(TAG_HUES)) out["tag_" + name] = [n.tag_lightness, n.tag_chroma, th];
+    for (const name of Object.keys(TONES)) out["tag_" + name] = tone(name, n.tag_lightness, n.tag_chroma, n.ground_lightness < .5, .4);
     out.tag_grey = [n.tag_lightness, GREY_CHROMA, h];
-    // A drawing's series (a chart): its tag's hue at the states' lightness and chroma in a frame
-    for (const [name, th] of Object.entries(TAG_HUES)) out["drawing_" + name] = [n.panel_status_lightness, n.status_chroma, th];
+    // A drawing's series (a chart): a plain colour around the states' lightness and chroma in a frame
+    for (const name of Object.keys(TONES)) out["drawing_" + name] = tone(name, n.panel_status_lightness, n.status_chroma, n.ground_lightness < .5, 1);
     out.drawing_grey = [n.panel_status_lightness, GREY_CHROMA, h];
     // A tag's name reads on its colour: dark letters on a light tag, light ones on a dark tag.
     out.tag_text = n.tag_lightness >= 0.6 ? [0.25, STRONG_CHROMA, h] : [0.97, INK_CHROMA, h];
@@ -118,7 +120,7 @@
     return out;
   }
 
-  const api = { derive, deriveHex, hex, apart, TAG_HUES, STATUS_HUES };
+  const api = { derive, deriveHex, hex, apart, tone, TONES, STATUS_HUES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.PaletteDerive = api;
 })(this);

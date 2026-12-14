@@ -2,6 +2,7 @@ package app.treelune.themes.paper
 
 import app.treelune.core.themes.Lch
 import app.treelune.core.themes.PaletteMode
+import app.treelune.core.themes.NamedTonesTest.Companion.SEEN
 import app.treelune.core.themes.TagColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -42,7 +43,7 @@ class PaperPaletteTest {
             legible("$mode $shift cream on the night blue", c.onNavy, c.navy)
             legible("$mode $shift word on the coral", c.onAccent, c.accent)
             listOf(c.success, c.warning, c.error, c.info).forEach { legible("$mode $shift state $it on the cream sheet", it, c.sheet) }
-            TagColor.entries.forEach { legible("$mode $shift word on the sheet $it", c.onColour(it), c.colour(it)) }
+            TagColor.entries.forEach { legible("$mode $shift word on the sheet $it", c.onSheet, c.colour(it), SEEN) }
             legible("$mode $shift dashes on the kraft", c.rule, c.ground, 3f)
         }
     }

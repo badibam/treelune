@@ -3,6 +3,7 @@ package app.treelune.themes.swiss
 import androidx.compose.runtime.Immutable
 import app.treelune.core.themes.Lch
 import app.treelune.core.themes.PaletteMode
+import app.treelune.core.themes.NamedTones
 import app.treelune.core.themes.TagColor
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -67,7 +68,8 @@ class SwissColors(val numbers: SwissNumbers) {
 
     /** A tag's square, its hue its meaning; a grey keeping a trace of the ground's hue. */
     fun tag(color: TagColor): Lch =
-        Lch(numbers.tagLightness, if (color == TagColor.GREY) GREY_CHROMA else numbers.tagChroma, TAG_HUES[color] ?: neutral)
+        if (color == TagColor.GREY) Lch(numbers.tagLightness, GREY_CHROMA, neutral)
+        else (numbers.groundLightness < 0.5f).let { night -> NamedTones.of(color, numbers.tagLightness, numbers.tagChroma, night, if (night) SPREAD_NIGHT else SPREAD_DAY) }
 
     private fun status(statusHue: Float) = Lch(numbers.statusLightness, numbers.statusChroma, statusHue)
 
@@ -75,11 +77,9 @@ class SwissColors(val numbers: SwissNumbers) {
         /** A grey tag keeps a trace of chroma, so it is this palette's grey. */
         const val GREY_CHROMA = 0.015f
 
-        /** The same hues as the other themes': a tag's hue is its meaning. */
-        val TAG_HUES = mapOf(
-            TagColor.RED to 25f, TagColor.ORANGE to 55f, TagColor.YELLOW to 95f, TagColor.GREEN to 145f,
-            TagColor.TEAL to 185f, TagColor.BLUE to 230f, TagColor.PURPLE to 300f, TagColor.PINK to 355f,
-        )
+        /** The part of its own lightness a colour keeps (NamedTones), by day and by night. */
+        const val SPREAD_DAY = 1f
+        const val SPREAD_NIGHT = 0.8f
     }
 }
 

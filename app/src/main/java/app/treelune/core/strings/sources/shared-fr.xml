@@ -635,11 +635,14 @@
     <string name="tag_color_red">Rouge</string>
     <string name="tag_color_orange">Orange</string>
     <string name="tag_color_yellow">Jaune</string>
+    <string name="tag_color_lime">Citron vert</string>
     <string name="tag_color_green">Vert</string>
     <string name="tag_color_teal">Bleu-vert</string>
+    <string name="tag_color_sky">Bleu ciel</string>
     <string name="tag_color_blue">Bleu</string>
     <string name="tag_color_purple">Violet</string>
     <string name="tag_color_pink">Rose</string>
+    <string name="tag_color_brown">Marron</string>
     <string name="tag_color_grey">Gris</string>
 
     <!-- App Config - Format Settings labels -->
@@ -1048,7 +1051,7 @@
     <string name="tools_base_schema_config_description">Description facultative de l\'usage de l\'outil</string>
     <string name="tools_base_schema_config_tile_size">La taille de la tuile de l\'outil dans sa zone, les cases de son cadre : de 1 à 4 cases de large et de 1 à 10 rangées de haut, écrite `&lt;largeur&gt;x&lt;hauteur&gt;` (`1x1` … `4x10`), ou `4xcontent` (toute la largeur, aussi haute que ses parties). Ce que la tuile montre, ce sont ses parties (`tile_parts`), jamais sa taille : changée seule, la taille garde les parties, qui la suivent seulement quand elles étaient celles par défaut</string>
     <string name="tools_base_schema_config_icon_name">Nom de l\'icône de l\'outil (un nom d\'icône Lucide)</string>
-    <string name="tools_base_schema_config_icon_color">Couleur de l\'icône de l\'outil, parmi RED, ORANGE, YELLOW, GREEN, TEAL, BLUE, PURPLE, PINK ; null ou absente pour une icône neutre. Chaque thème la dessine à sa façon</string>
+    <string name="tools_base_schema_config_icon_color">Couleur de l\'icône de l\'outil, parmi RED, ORANGE, YELLOW, LIME, GREEN, TEAL, SKY, BLUE, PURPLE, PINK, BROWN ; null ou absente pour une icône neutre. Chaque thème la dessine à sa façon</string>
     <string name="tools_base_schema_config_always_send">Toujours envoyer les données à l\'IA (Level 2)</string>
     <string name="tools_base_schema_config_show_field_labels">Si les champs de l\'utilisateur montrent leur nom à côté de leur valeur, partout où ils s\'affichent</string>
     <string name="tools_base_schema_config_validate_data">L\'IA de la conversation et du connecteur demande ton accord avant d\'ajouter, modifier ou supprimer une entrée de cet outil. Réglable seulement dans l\'app. Une routine ne demande jamais.</string>
@@ -1718,7 +1721,7 @@
     <string name="variable_schema_label">Ce que montrent la tuile et la page de la variable, texte libre (« Calories restantes ») ; obligatoire, jamais tiré de son nom, que les formules écrivent</string>
     <string name="variable_schema_description">Description facultative de ce à quoi sert la variable, montrée sur sa page</string>
     <string name="variable_schema_icon_name">Nom de l\'icône de la variable (un nom d\'icône Lucide) ; variable si absent</string>
-    <string name="variable_schema_icon_color">Couleur de l\'icône de la variable, parmi RED, ORANGE, YELLOW, GREEN, TEAL, BLUE, PURPLE, PINK ; null ou absent pour une icône neutre. Chaque thème la dessine à sa façon</string>
+    <string name="variable_schema_icon_color">Couleur de l\'icône de la variable, parmi RED, ORANGE, YELLOW, LIME, GREEN, TEAL, SKY, BLUE, PURPLE, PINK, BROWN ; null ou absent pour une icône neutre. Chaque thème la dessine à sa façon</string>
     <string name="variable_schema_texture">Motif posé sur la tuile de la variable, parmi LINES, DIAGONALS, GRID, ZIGZAG, WAVES, DOTS, CROSSES, STARS, RINGS, DIAMONDS, CONFETTI, CHECKER, BRICKS, SCALES, ICON (ICON répète l\'icône de la variable) ; null ou absent pour aucun. Une affaire de goût : à poser quand la personne le demande</string>
     <string name="variable_schema_tile_size">La taille de la tuile de la variable parmi les outils de sa section, les cases de son cadre : de 1 à 4 cases de large et de 1 à 10 rangées de haut, écrite `&lt;largeur&gt;x&lt;hauteur&gt;` (`1x1` … `4x10`), ou `4xcontent` (toute la largeur, aussi haute que ses parties). Ce que la tuile montre, ce sont ses parties (`tile_parts`), jamais sa taille : changée seule, la taille garde les parties, qui la suivent seulement quand elles étaient celles par défaut</string>
     <string name="variable_error_not_found">Aucune variable n\'a l\'id %1$s.</string>
@@ -2167,7 +2170,7 @@
     <string name="routine_schema_name">Nom de la routine, montré sur sa tuile</string>
     <string name="routine_schema_description">Description facultative de ce que fait la routine</string>
     <string name="routine_schema_icon_name">Nom de l\'icône de la routine (un nom d\'icône Lucide) ; bot si absent</string>
-    <string name="routine_schema_icon_color">Couleur de l\'icône de la routine, parmi RED, ORANGE, YELLOW, GREEN, TEAL, BLUE, PURPLE, PINK ; null ou absent pour une icône neutre. Chaque thème la dessine à sa façon</string>
+    <string name="routine_schema_icon_color">Couleur de l\'icône de la routine, parmi RED, ORANGE, YELLOW, LIME, GREEN, TEAL, SKY, BLUE, PURPLE, PINK, BROWN ; null ou absent pour une icône neutre. Chaque thème la dessine à sa façon</string>
     <string name="routine_schema_texture">Motif posé sur la tuile de la routine, parmi LINES, DIAGONALS, GRID, ZIGZAG, WAVES, DOTS, CROSSES, STARS, RINGS, DIAMONDS, CONFETTI, CHECKER, BRICKS, SCALES, ICON (ICON répète l\'icône de la routine) ; null ou absent pour aucun. Une affaire de goût : à poser quand la personne le demande</string>
     <string name="routine_schema_tile_size">La taille de la tuile de la routine parmi les outils de sa section, les cases de son cadre : de 1 à 4 cases de large et de 1 à 10 rangées de haut, écrite `&lt;largeur&gt;x&lt;hauteur&gt;` (`1x1` … `4x10`), ou `4xcontent` (toute la largeur, aussi haute que ses parties). Ce que la tuile montre, ce sont ses parties (`tile_parts`), jamais sa taille : changée seule, la taille garde les parties, qui la suivent seulement quand elles étaient celles par défaut</string>
     <string name="routine_display_name">Routine</string>
@@ -2531,7 +2534,7 @@
     <string name="widget_verbalize">Widget enregistré</string>
     <string name="zone_tile_pieces_gone">N\'est plus dans la zone</string>
     <string name="zone_tile_pieces_no_summary">En icônes, son icône seule : ce qu\'elle dit est du texte.</string>
-    <string name="zone_schema_icon_color">Couleur de l\'icône de la zone, parmi RED, ORANGE, YELLOW, GREEN, TEAL, BLUE, PURPLE, PINK ; null ou absente pour une icône neutre. Les outils de la zone ne la prennent pas</string>
+    <string name="zone_schema_icon_color">Couleur de l\'icône de la zone, parmi RED, ORANGE, YELLOW, LIME, GREEN, TEAL, SKY, BLUE, PURPLE, PINK, BROWN ; null ou absente pour une icône neutre. Les outils de la zone ne la prennent pas</string>
     <string name="zone_schema_group">Groupe d\'organisation de la zone</string>
 
     <!-- Groups - Service errors -->
@@ -3218,7 +3221,7 @@
     <string name="task_schema_name">Nom de la Tâche, montré sur sa tuile</string>
     <string name="task_schema_description">Description facultative de ce que fait la Tâche</string>
     <string name="task_schema_icon_name">Nom de l\'icône de la Tâche (un nom d\'icône Lucide) ; list-ordered si absent</string>
-    <string name="task_schema_icon_color">Couleur de l\'icône de la Tâche, parmi RED, ORANGE, YELLOW, GREEN, TEAL, BLUE, PURPLE, PINK ; null ou absente pour une icône neutre</string>
+    <string name="task_schema_icon_color">Couleur de l\'icône de la Tâche, parmi RED, ORANGE, YELLOW, LIME, GREEN, TEAL, SKY, BLUE, PURPLE, PINK, BROWN ; null ou absente pour une icône neutre</string>
     <string name="task_schema_texture">Motif posé sur la tuile de la Tâche, parmi LINES, DIAGONALS, GRID, ZIGZAG, WAVES, DOTS, CROSSES, STARS, RINGS, DIAMONDS, CONFETTI, CHECKER, BRICKS, SCALES, ICON ; null ou absent pour aucun</string>
     <string name="task_schema_tile_size">La taille de la tuile de la Tâche parmi les outils de sa section, les cases de son cadre : de 1 à 4 cases de large et de 1 à 10 rangées de haut, écrite `&lt;largeur&gt;x&lt;hauteur&gt;` (`1x1` … `4x10`), ou `4xcontent` (toute la largeur, aussi haute que ses parties). Ce que la tuile montre, ce sont ses parties (`tile_parts`), jamais sa taille : changée seule, la taille garde les parties, qui la suivent seulement quand elles étaient celles par défaut</string>
     <string name="task_schema_group">Un des groupes d\'outils de sa zone, où se tient sa tuile</string>
@@ -3575,7 +3578,7 @@
     <string name="readout_schema_name">Nom du Repère, montré sur sa tuile</string>
     <string name="readout_schema_description">Description facultative de ce que montre le Repère</string>
     <string name="readout_schema_icon_name">Nom de l\'icône du Repère (un nom d\'icône Lucide) ; gauge si absent</string>
-    <string name="readout_schema_icon_color">Couleur de l\'icône du Repère, parmi RED, ORANGE, YELLOW, GREEN, TEAL, BLUE, PURPLE, PINK ; null ou absent pour une icône neutre</string>
+    <string name="readout_schema_icon_color">Couleur de l\'icône du Repère, parmi RED, ORANGE, YELLOW, LIME, GREEN, TEAL, SKY, BLUE, PURPLE, PINK, BROWN ; null ou absent pour une icône neutre</string>
     <string name="readout_schema_texture">Motif posé sur la tuile propre du Repère, parmi LINES, DIAGONALS, GRID, ZIGZAG, WAVES, DOTS, CROSSES, STARS, RINGS, DIAMONDS, CONFETTI, CHECKER, BRICKS, SCALES, ICON ; null ou absent pour aucun</string>
     <string name="readout_schema_tile_size">La taille de la tuile du repère parmi les outils de sa section, les cases de son cadre : de 1 à 4 cases de large et de 1 à 10 rangées de haut, écrite `&lt;largeur&gt;x&lt;hauteur&gt;` (`1x1` … `4x10`), ou `4xcontent` (toute la largeur, aussi haute que ses parties). Ce que la tuile montre, ce sont ses parties (`tile_parts`), jamais sa taille : changée seule, la taille garde les parties, qui la suivent seulement quand elles étaient celles par défaut</string>
     <string name="readout_schema_group">Un des groupes d\'outils de sa zone, où se tient sa tuile propre</string>

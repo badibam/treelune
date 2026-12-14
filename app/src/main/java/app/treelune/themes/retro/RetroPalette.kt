@@ -3,6 +3,7 @@ package app.treelune.themes.retro
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import app.treelune.core.themes.Lch
+import app.treelune.core.themes.NamedTones
 import app.treelune.core.themes.TagColor
 import kotlin.math.max
 
@@ -54,26 +55,28 @@ class RetroColors(val numbers: PaletteNumbers) {
         numbers.panelBorderOuterStep, numbers.panelBorderInnerStep, numbers.panelStatusLightness,
     )
 
-    /** A tag's colour, its hue spread round the circle at the palette's common lightness and chroma. */
+    private val night = numbers.groundLightness < 0.5f
+
+    /** A tag's colour, a pastel around the palette's common lightness and chroma (NamedTones). */
     fun tag(color: TagColor): Lch = when (color) {
         TagColor.GREY -> Lch(numbers.tagLightness, GREY_CHROMA, numbers.hue)
-        else -> Lch(numbers.tagLightness, numbers.tagChroma, TAG_HUES.getValue(color))
+        else -> NamedTones.of(color, numbers.tagLightness, numbers.tagChroma, night, TAG_SPREAD)
     }
 
     /**
-     * A name of the palette in a drawing (a chart's series): its tag's hue at the states'
-     * lightness and chroma in a frame, which read on a tile; grey the palette's own.
+     * A name of the palette in a drawing (a chart's series): a plain colour around the states'
+     * lightness and chroma in a frame; grey the palette's own.
      */
     fun drawing(color: TagColor): Lch = when (color) {
         TagColor.GREY -> Lch(numbers.panelStatusLightness, GREY_CHROMA, numbers.hue)
-        else -> Lch(numbers.panelStatusLightness, numbers.statusChroma, TAG_HUES.getValue(color))
+        else -> NamedTones.of(color, numbers.panelStatusLightness, numbers.statusChroma, night, 1f)
     }
 
     /**
-     * An item's icon colour (docs/reference.md, « Icons ») on [surface]: its tag's hue at the
-     * lightness of the states there, which read on it, and at their chroma.
+     * An item's icon colour (docs/reference.md, « Icons ») on [surface]: a plain
+     * colour around the lightness of the states there, and their chroma.
      */
-    fun icon(color: TagColor, surface: Surface): Lch = Lch(surface.success.l, numbers.statusChroma, TAG_HUES.getValue(color))
+    fun icon(color: TagColor, surface: Surface): Lch = NamedTones.of(color, surface.success.l, numbers.statusChroma, night, 1f)
 
     /**
      * The palette's own hue at the tags' lightness and chroma, which read on any ground: what
@@ -142,9 +145,7 @@ class RetroColors(val numbers: PaletteNumbers) {
         /** A grey tag keeps a trace of chroma, so it is this palette's grey. */
         const val GREY_CHROMA = 0.015f
 
-        val TAG_HUES = mapOf(
-            TagColor.RED to 25f, TagColor.ORANGE to 55f, TagColor.YELLOW to 95f, TagColor.GREEN to 145f,
-            TagColor.TEAL to 185f, TagColor.BLUE to 250f, TagColor.PURPLE to 300f, TagColor.PINK to 350f,
-        )
+        /** The part of its own lightness a tag keeps: its name is written on it in dark letters. */
+        const val TAG_SPREAD = 0.4f
     }
 }

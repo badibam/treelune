@@ -876,11 +876,14 @@ object DefaultTheme : ThemeContract {
             app.treelune.core.themes.TagColor.RED -> if (dark) Color(0xFFE39A9A) else Color(0xFFF4B9B9)
             app.treelune.core.themes.TagColor.ORANGE -> if (dark) Color(0xFFEFB48C) else Color(0xFFF9CDAE)
             app.treelune.core.themes.TagColor.YELLOW -> if (dark) Color(0xFFE6D48A) else Color(0xFFF5E8AE)
+            app.treelune.core.themes.TagColor.LIME -> if (dark) Color(0xFFC3D680) else Color(0xFFDDEBAF)
             app.treelune.core.themes.TagColor.GREEN -> if (dark) Color(0xFFA6CF9C) else Color(0xFFC6E3BE)
             app.treelune.core.themes.TagColor.TEAL -> if (dark) Color(0xFF8FCBC4) else Color(0xFFB5E0DA)
+            app.treelune.core.themes.TagColor.SKY -> if (dark) Color(0xFF92C8E6) else Color(0xFFBFE2F5)
             app.treelune.core.themes.TagColor.BLUE -> if (dark) Color(0xFF9BB8E8) else Color(0xFFBCD0F2)
             app.treelune.core.themes.TagColor.PURPLE -> if (dark) Color(0xFFC0A6DA) else Color(0xFFD8C6EA)
             app.treelune.core.themes.TagColor.PINK -> if (dark) Color(0xFFE3A3C6) else Color(0xFFF3C3DC)
+            app.treelune.core.themes.TagColor.BROWN -> if (dark) Color(0xFFBFA08A) else Color(0xFFDCC6B5)
             app.treelune.core.themes.TagColor.GREY -> if (dark) Color(0xFFB8B2C2) else Color(0xFFD9D5E0)
         }
     }
@@ -1053,11 +1056,14 @@ object DefaultTheme : ThemeContract {
             app.treelune.core.themes.TagColor.RED -> if (dark) Color(0xFF592F31) else Color(0xFF7E2F35)
             app.treelune.core.themes.TagColor.ORANGE -> if (dark) Color(0xFF55341C) else Color(0xFF763B00)
             app.treelune.core.themes.TagColor.YELLOW -> if (dark) Color(0xFF463D14) else Color(0xFF5B4C00)
+            app.treelune.core.themes.TagColor.LIME -> if (dark) Color(0xFF3A4517) else Color(0xFF48560A)
             app.treelune.core.themes.TagColor.GREEN -> if (dark) Color(0xFF2C4525) else Color(0xFF295B19)
             app.treelune.core.themes.TagColor.TEAL -> if (dark) Color(0xFF074742) else Color(0xFF005A53)
+            app.treelune.core.themes.TagColor.SKY -> if (dark) Color(0xFF1B4154) else Color(0xFF0B5270)
             app.treelune.core.themes.TagColor.BLUE -> if (dark) Color(0xFF2B3D5D) else Color(0xFF284B88)
             app.treelune.core.themes.TagColor.PURPLE -> if (dark) Color(0xFF463455) else Color(0xFF5E3A7B)
             app.treelune.core.themes.TagColor.PINK -> if (dark) Color(0xFF543044) else Color(0xFF75305A)
+            app.treelune.core.themes.TagColor.BROWN -> if (dark) Color(0xFF4A3324) else Color(0xFF5E3B22)
             app.treelune.core.themes.TagColor.GREY -> error("A grey icon is a neutral one")
         }
     }
