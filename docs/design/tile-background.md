@@ -58,6 +58,16 @@ Les mots de CSS, que l'IA connaît déjà. La taille, au choix :
 
 Essayé sur trois scènes carrées de 56 pixels, en six formats : en 1×2 et 1×3, cadrer autour du point garde le sujet entier là où le centre le coupe ; en 4×1, il ne suffit pas, on ne voit qu'un quart de la hauteur, et `remplir` rend les pixels du dessin quatre fois plus gros qu'en 1×1. D'où `fenêtre`, sur une scène dessinée plus large que la tuile, pas encore essayée.
 
+## La page (piste)
+
+La page d'une zone ou d'un outil montre la même scène que sa tuile, par une plus grande fenêtre, et s'active à part. La scène n'existe qu'une fois ; la page n'a en propre que ce qui ne peut pas être le même :
+
+- **commun** : les couches, les candidats, leurs images dans les deux modes, le candidat montré et la vitesse ;
+- **propre à la tuile et à la page** : activé ou non, le cadrage (taille, place du point, zoom), et une force générale, un seul nombre qui s'ajoute à celle de chaque couche (une tuile vive, une page estompée) ;
+- **par couche** : « se montre sur » la tuile, la page ou les deux (les deux par défaut). Un autre paysage sur la page est une couche « page seulement ».
+
+La scène reste fixe, le contenu de la page défile devant ; les cartes des thèmes sont déjà pleines, sans motif dessous (proposé, pas discuté).
+
 ## Qui règle les couches
 
 N'importe qui : l'utilisateur à la main, l'IA, une routine, une Tâche. La tuile n'en sait rien, et le dernier qui règle l'emporte.
@@ -75,7 +85,6 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 - Un mode laissé vide : prend-il les images de l'autre ?
 - Jusqu'où vont les réglages de couleur d'une couche : essayés, la saturation et la luminosité changent l'ambiance, tourner la teinte donne vite un résultat étrange, aucun ne change le sujet.
 - Le changement de format de la tuile : le cadrage ci-dessus suffit-il, ou faut-il pouvoir donner un dessin par format.
-- Le fond de la page, en plus de celui de la tuile.
 - Ce que devient la texture actuelle (`Texture`), qui est déjà un motif répété, dessiné par chaque thème.
 - Le coût d'un accueil plein de tuiles animées, à mesurer.
 - Où vivent les images, et ce qu'en font les sauvegardes et l'export d'une partie.
