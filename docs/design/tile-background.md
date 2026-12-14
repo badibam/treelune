@@ -67,7 +67,9 @@ Les mots de CSS, que l'IA connaît déjà. La taille, au choix :
 - **La tuile porte** la taille, la place où tombe ce point, le zoom en `fenêtre`, la couleur du vide en `entier`. Une même scène sert ainsi à plusieurs tuiles, cadrée autrement.
 - En `fenêtre`, une scène plus petite que la tuile est agrandie juste assez pour la remplir (proposé, pas discuté).
 
-Essayé sur trois scènes carrées de 56 pixels, en six formats : en 1×2 et 1×3, cadrer autour du point garde le sujet entier là où le centre le coupe ; en 4×1, il ne suffit pas, on ne voit qu'un quart de la hauteur, et `remplir` rend les pixels du dessin quatre fois plus gros qu'en 1×1. D'où `fenêtre`, sur une scène dessinée plus large que la tuile, pas encore essayée.
+Essayé sur trois scènes carrées de 56 pixels, en six formats : en 1×2 et 1×3, cadrer autour du point garde le sujet entier là où le centre le coupe ; en 4×1, il ne suffit pas, on ne voit qu'un quart de la hauteur, et `remplir` rend les pixels du dessin quatre fois plus gros qu'en 1×1. D'où `fenêtre`, sur une scène dessinée plus large que la tuile.
+
+Essayé dans une maquette (navigateur, pas le téléphone) : deux scènes de 288×480 pixels, à 56 pixels la case, suffisent à `fenêtre` de 1×1 à 4×3 et pour une page entière, au même grain partout. Une scène se dessine donc en hauteur, pour la page, son point important loin des bords.
 
 ## La page (piste)
 
@@ -93,6 +95,9 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 
 ## Ouvert
 
+- **L'ambiance d'une scène**, vue dans la maquette : la nuit tombe sur le paysage, et la barque, une couche à part, garde ses couleurs de plein jour. Donner à chaque couche ses candidats de jour et de nuit, la teinter par sa couleur, ou régler une ambiance commune à toutes.
+- La position d'une couche plus petite que la scène (la fenêtre, la barque) : il faut la dire dans la scène, sans quoi chaque image, et chaque étape d'une planche, aurait la taille de la scène entière.
+- Un candidat `jour` en mode sombre : éteint, il paraît gris ; vif, il éblouit.
 - Un mode laissé vide : prend-il les images de l'autre ?
 - Jusqu'où vont les réglages de couleur d'une couche : essayés, la saturation et la luminosité changent l'ambiance, tourner la teinte donne vite un résultat étrange, aucun ne change le sujet.
 - Le changement de format de la tuile : le cadrage ci-dessus suffit-il, ou faut-il pouvoir donner un dessin par format.
