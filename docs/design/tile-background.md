@@ -6,7 +6,7 @@ Exploration du 2026-12-14, en brainstorming : rien n'est décidé, rien n'est à
 
 Une tuile sert à entrer, reconnaître, savoir, agir, et à se sentir chez soi. Les tailles, les résumés et les gestes servent surtout à savoir et à agir. Le fond servirait à reconnaître et à se sentir chez soi : d'abord un décor, et, pour qui le veut, une allure qui change avec ses données.
 
-Les icônes, les repères et les résumés restent ce qu'ils sont ; au plus, un contour ou un voile les fait ressortir du fond.
+Les icônes, les repères et les résumés restent ce qu'ils sont ; au plus, un contour ou une plaque les fait ressortir du fond.
 
 ## La limite
 
@@ -31,6 +31,16 @@ Un fond est une seule liste de couches, dans l'ordre où elles s'empilent. Chaqu
 Attachée à **la scène** (la montagne, la cabane, sa fenêtre allumée), elle suit le cadrage commun, sans réglage de pose à elle : la fenêtre reste sur la cabane à tous les formats. Attachée à **la tuile** (une liane sur un bord, une mousse dans un coin), elle a sa place (bord, coin, centre) et sa répétition (aucune, en largeur, en hauteur), comme `background-repeat`. Un fond peut n'avoir que des couches attachées à la tuile.
 
 **Le mouvement** est une planche : une image PNG où les étapes du mouvement sont côte à côte, montrées l'une après l'autre. Préférée au GIF, dont un pixel est opaque ou transparent, sans halo possible ; la vitesse est alors un simple nombre. L'IA produit la planche ou convertit un GIF. Aujourd'hui l'app ne garde que la première image d'un fichier animé.
+
+## Les deux modes
+
+Un fond se définit en mode clair et en mode sombre, comme un thème a ses deux palettes. Les couches et les noms de leurs candidats sont communs aux deux modes ; l'image, la force et la couleur se donnent par mode (proposé, pas discuté). Qui règle `lucioles` sur `beaucoup` n'a donc pas à connaître le mode, et des lucioles sans image en mode clair ne se montrent qu'en mode sombre.
+
+La nuit dehors est autre chose : une heure, qu'une Tâche planifiée suit en changeant un candidat.
+
+## La lisibilité
+
+Un contour pour les icônes, une plaque sous les textes et les corps. Le cœur dit qu'une partie est posée sur un fond, le thème décide comment la faire ressortir : une pièce de plus au contrat des thèmes (`ThemeContract`). Le contour et la plaque prennent la couleur de surface du thème, où ses icônes et ses textes se lisent déjà, sans analyser l'image. Pas de voile réglable : la force des couches estompe déjà le fond.
 
 ## Le cadrage
 
@@ -62,8 +72,7 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 
 ## Ouvert
 
-- La lisibilité des icônes et des textes posés sur le fond : contour, voile, autre chose. La prochaine question, elle dira si un fond riche est utilisable.
-- Le jour et la nuit : deux candidats, deux scènes, ou une retouche des couleurs. Sur les 28 paires de l'essai, remplacer chaque couleur du jour par une seule couleur de nuit donne 71 à 92 % des pixels.
+- Un mode laissé vide : prend-il les images de l'autre ?
 - Jusqu'où vont les réglages de couleur d'une couche : essayés, la saturation et la luminosité changent l'ambiance, tourner la teinte donne vite un résultat étrange, aucun ne change le sujet.
 - Le changement de format de la tuile : le cadrage ci-dessus suffit-il, ou faut-il pouvoir donner un dessin par format.
 - Le fond de la page, en plus de celui de la tuile.
