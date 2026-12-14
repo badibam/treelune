@@ -9,7 +9,6 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 ## Textes
 
 - Revoir tous les textes du Guide : peu compréhensibles, des phrases maniérées, peu naturelles (retour d'un utilisateur, partagé par l'auteur). Les réécrire selon `docs/WRITING.md`, qui est peut-être à revoir lui aussi s'il a produit ce style (non vérifié).
-- « Garder l'original », dans l'affichage d'un champ Fichier : je ne sais pas ce que ça veut dire. — images : `tmp/inbox/7dd84c0f-4663-40e1-874b-6f30ae4ea587.png`
 
 ## Site treelune.app
 
@@ -22,12 +21,10 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 (titre à laisser en place, même une fois la section vidée : `/inbox` y ajoute les notes prises sur le téléphone)
 ## En provenance du tel
-- Des outils/variables créés via le connecteur montrent une description rouge dans leur config (trop longue) mais la config s'enregistre quand même.
 - Un clic sur une ligne de resumé de lecture ou autre d'un message susteme dans une conversation : ouvre le détail ? — UI — Idée
 - Pouvoir placer une marqie sir un outil (via commande/tâche) ? Cohérent avec système actuel ? — Outils — Idée
 - Parcours : Dans cette disposition : ça ne tiendrait pas horizontalement ? Pb de marge ou de choix de disposition ? — UI — Amélioration — images : `tmp/inbox/d1ac1124-88c0-4862-9c19-717c72e9b8fc.png`
 - Pouvoir utiliser un fond custom pour une tuile. Avec les mêmes options qu'en css : fit cover etc. Le paramètre fond contiendrait une alternative texture ou image ? — UI — Idée
-- Thème métro, texte noir sur couleur: le contraste me semble faible. — UI — Amélioration — images : `tmp/inbox/8a587123-319e-4324-894c-e6c28f6f3bec.png`
 - Idée : délai de figeage des données dans un parcours ? Éviterait de tout rejouer depuis le début, garderait état passé figé jusqu'à une certaine durée (exemple : 30jours)... ?? — Core — Idée
 
 
@@ -37,7 +34,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Une question de questionnaire posée selon une condition : codée ; restent la suite complète, puis le téléphone (`docs/design/questionnaire-conditions.md`, « Reprise »), le temps de « Suivante » compris : l'écran n'attend plus l'enregistrement de la réponse (`questionnaire.next: ok in … ms` dans le journal dit ce qui reste).
 - Un Parcours dont chaque mouvement rejuge toutes les briques (`PathReplay`, `computeAll` à chaque mouvement) : 0,6 s le 12/12 pour 7 briques et 2 mouvements, et le coût croît comme les briques fois les mouvements. Pistes : sans effets dans la grammaire, ne rejuger à un mouvement que sa brique et celles dont une règle la lit ; une même lecture filtrée sur chaque brique (les contacts d'une personne), faite une fois pour toutes. À vérifier d'abord : `since`, qui dépend des états intermédiaires.
 
-- Un écran quitté pendant qu'il lit perd sa lecture : elle est annulée avec l'écran (`LaunchedEffect`), rien n'arrive dans ce que `Shown` garde, et le retour la refait depuis le début. La laisser finir hors de l'écran, gardée dans `Shown`, le retour rejoignant celle en cours.
 
 ## À concevoir
 
@@ -56,11 +52,12 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - La carte de l'installation, seconde source de l'outil Schéma (`docs/design/schema.md`, « Ouvert ») : un dessin calculé de ce que lit, émet ou écoute chaque chose d'une zone, d'un groupe ou de l'app.
 - Les champs calculés (`docs/design/computed-field.md`), codés en entier le 2026-12-13 : à voir sur le téléphone (la section de la config, l'entrée, la table, un graphique) ; le temps d'un tri et d'une variable lue au moment de chaque entrée, à mesurer sur le plus gros outil. Pas faits : sur les tuiles, dans un filtre ou une condition, une formule qui lit un autre outil (le dernier contact d'une personne).
 - Une lecture d'outil avec une limite (« la dernière entrée »), demandée à plusieurs instants, refait une lecture par instant, là où la même sans limite en fait une seule (`ReadingService`). Vu le 12/12 : une limite à 1 dans une variable du jour a fait passer un calcul de 0,35 à 1,6 s. Contourné dans le montage par `STREAK`.
-- Les Repères de l'accueil, chacun calculé dans sa propre portée (`readouts.read`) : 3,1 s le 12/12, lus l'un après l'autre. Les calculer ensemble, au même instant ; garder les jours passés d'une série en mémoire tant qu'aucune entrée lue ne change ; montrer au démarrage la dernière valeur affichée, gardée sur le téléphone, puis la corriger.
+- Les calculs d'un écran (`Readings`, `ReadTogether`, codés le 2026-12-14) à mesurer sur le téléphone : les Repères de l'accueil prenaient 3,1 s le 12/12, lus un par un, chacun dans sa propre portée ; ils partagent maintenant leurs lectures, au même instant, hors du fil de l'écran. Les nombres de calculs à la fois (4 à l'écran, 2 quittés) sont choisis, pas mesurés. Pas faits : garder les jours passés d'une série tant qu'aucune entrée lue ne change ; montrer au démarrage la dernière valeur affichée, gardée sur le téléphone.
 
 ## Dette de code
 
 - Les changements du 9/12, testés par leurs tests seuls, la suite complète (`./run test`) jamais allée au bout sur eux : la lancer une fois. Puis à voir sur le téléphone, une sauvegarde faite avant d'installer : le bloc et le tour d'une étape de Séance (fenêtre d'un programme, « Ensuite », notification) ; une heure dans l'ordre du jour de l'app (filtre, tri, plus tard d'une lecture, axe d'un Graphique) ; « Lire › Son jour de la semaine / Son heure » sous un champ date d'un filtre ; une règle de Parcours au décalage lu sur la brique (« à reconfirmer », un champ à −7), acceptée à l'enregistrement.
+- Les changements du 14/12, à voir sur le téléphone : les quatre bords d'une pièce sur la tuile d'une zone, dans le thème rétro surtout (les coins dedans) ; le thème métro en clair, ses couleurs foncées pour porter du blanc ; une étape de Tâche répétée sur les entrées d'un outil et un champ d'une entrée portée par un événement, choisis à l'écran.
 - Le réglage d'une tuile (`docs/design/tile-settings.md`), codé le 2026-12-08, à voir sur le téléphone, une sauvegarde faite avant d'installer (les migrations 136 et 137 réécrivent les tuiles) ; avec lui, « Choisir » d'un Suivi et le mode « Une colonne » de la refonte du 2026-12-08, jamais vus. Restent ensuite : la valeur courte de l'Agenda, de la Séance et du Parcours ; le choix de la valeur d'une variable sous son icône dans l'éditeur ; le Graphique en petit et le coût de plusieurs graphiques à l'accueil. Vu, le document rejoint l'élagage avec `tile-display.md`, `icon-tiles.md` et `tile-sizes.md`, leurs commentaires dans le code repris.
 - La démo n'a pas de Parcours
 - Le repli et la place d'un Parcours (`docs/design/path-folding.md`), codé le 2026-12-05, à voir sur le téléphone : un état qui replie sa brique, « Déplier » et « Replier » dans la fenêtre, aucun repli pour tenir, la tuile en graphe, la taille d'icône partout, les parties d'une pile à la même largeur. Vu, le document rejoint l'élagage ci-dessous.

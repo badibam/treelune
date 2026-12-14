@@ -165,13 +165,18 @@ object Looks {
      * against their things' offers in [pieces], by id, a piece new to the tile naming a thing
      * there, the gesture a piece names by [gestureHeld] (its thing's id, and the name).
      *
-     * Only an icon that changes from [before]'s is checked: a thing saved again with the icon it
-     * already had stays savable.
+     * A name and a description hold within what their inputs take, whoever writes. Only an icon, a
+     * name or a description that changes from [before]'s is checked: a thing saved again with the
+     * one it already had stays savable.
      */
     fun check(spec: LookSpec, values: JSONObject, before: JSONObject?, context: Context, pieces: Map<String, TileOffer>? = null,
               gestureHeld: (thing: String?, name: String) -> Boolean = { _, _ -> true }): Checked {
         val s = app.treelune.core.strings.Strings.`for`(context = context)
         listOf(DESCRIPTION, ICON, IconColor.KEY, Texture.KEY).forEach { key -> if (values.has(key) && values.text(key) == null) values.remove(key) }
+        listOf(spec.nameKey to TextLength.SHORT, DESCRIPTION to TextLength.MEDIUM).forEach { (key, length) ->
+            val given = values.text(key) ?: return@forEach
+            if (given.length > length.getLimit() && given != before?.text(key)) return Checked.Refused(s.shared("look_error_too_long").format(key, given.length, length.getLimit()))
+        }
         var kept = Checked.Kept()
         values.text(ICON)?.takeIf { it != before?.text(ICON) }?.let { given ->
             val stored = Icons.storedName(context, given) ?: return Checked.Refused(s.shared("service_error_icon_unknown").format(given))

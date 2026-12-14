@@ -39,7 +39,7 @@ import kotlinx.coroutines.withContext
  * button per way to add what it takes — a photo taken (IMAGE), a video filmed (VIDEO), a sound
  * recorded (AUDIO), each by the phone's own app, files chosen on the phone among the kinds it
  * takes, several at once up to the field's max (MultiplePicks; past it with the file picker, the first
- * taken and the rest said), and the files of another entry's field copied once (« Copy from a tool »). An image is reduced, unless « Keep the original » is ticked: the images added then are
+ * taken and the rest said), and the files of another entry's field copied once (« Copy from a tool »). An image is reduced, unless « Keep photos at full size » is ticked: the images added then are
  * kept byte for byte. A file added is set aside at once (files.prepare), until the entry is written; a file
  * taken off goes from the value, and the entry's write deletes it.
  *

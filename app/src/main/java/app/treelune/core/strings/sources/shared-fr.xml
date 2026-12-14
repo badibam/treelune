@@ -1583,7 +1583,7 @@
     <string name="field_config_file_kinds">Accepte</string>
     <string name="field_type_file_kinds_description">Les sortes de fichiers que le champ accepte</string>
     <string name="file_kind_image">Images</string>
-    <string name="file_keep_original">Garder l\'original</string>
+    <string name="file_keep_original">Garder les photos en taille réelle</string>
     <string name="file_copy_from_tool">Copier les fichiers d\'un champ</string>
     <string name="join_title">Joindre</string>
     <string name="file_copy_from_tool_short">Copier depuis un outil</string>
@@ -1710,6 +1710,7 @@
     <string name="reading_failure_source_not_found">ce qui est lu n\'existe plus</string>
     <string name="action_verbalize_readings_read">Lecture d\'une valeur dans des entrées</string>
     <string name="variable_error_param">Une variable demande "%1$s".</string>
+    <string name="look_error_too_long">« %1$s » fait %2$d caractères, %3$d au plus</string>
     <string name="look_error_tile_size">Aucune tuile n\'est « %1$s » : une tuile est %2$s.</string>
     <string name="variable_label_label">Libellé</string>
     <string name="variable_schema_label">Ce que montrent la tuile et la page de la variable, texte libre (« Calories restantes ») ; obligatoire, jamais tiré de son nom, que les formules écrivent</string>

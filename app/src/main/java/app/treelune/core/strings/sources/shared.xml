@@ -1583,7 +1583,7 @@
     <string name="field_config_file_kinds">Takes</string>
     <string name="field_type_file_kinds_description">The kinds of file the field takes</string>
     <string name="file_kind_image">Images</string>
-    <string name="file_keep_original">Keep the original</string>
+    <string name="file_keep_original">Keep photos at full size</string>
     <string name="file_copy_from_tool">Copy the files of a field</string>
     <string name="join_title">Join</string>
     <string name="file_copy_from_tool_short">Copy from a tool</string>
@@ -1710,6 +1710,7 @@
     <string name="reading_failure_source_not_found">what is read no longer exists</string>
     <string name="action_verbalize_readings_read">Reading a value from entries</string>
     <string name="variable_error_param">A variable needs "%1$s".</string>
+    <string name="look_error_too_long">“%1$s” is %2$d characters long, %3$d at most</string>
     <string name="look_error_tile_size">No tile is “%1$s”: a tile is %2$s.</string>
     <string name="variable_label_label">Label</string>
     <string name="variable_schema_label">What the variable\'s tile and page show, free text (“Calories left”); required, never made from its name, which formulas write</string>
