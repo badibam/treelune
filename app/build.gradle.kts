@@ -23,8 +23,8 @@ android {
         applicationId = "app.treelune"
         minSdk = 26
         targetSdk = 34
-        versionCode = 46
-        versionName = "0.9.14"
+        versionCode = 47
+        versionName = "0.9.15"
 
         // arm64 alone: the Tailscale node's library is compiled for it only (buildGoLibrary), and
         // an APK whose processors carry different native libraries is refused by F-Droid's checks
