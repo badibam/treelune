@@ -3432,7 +3432,7 @@
     <string name="task_when_add">Add a condition</string>
     <string name="task_when_left">What is compared</string>
     <string name="task_when_term">A variable or a reading</string>
-    <string name="task_error_for_each">Step %1$s repeats for each element of a list: name a list value an earlier step\'s API answers</string>
+    <string name="task_error_for_each">Step %1$s repeats for each element of a list: name a list value an earlier step\'s API answers, or a selection of a tool\'s entries</string>
     <string name="task_error_for_each_deferred">Step %1$s repeats a call to an API that answers later: it would wait on several answers at once</string>
     <string name="task_error_item_unrepeated">Step %1$s reads a field of the element it stands at, but it does not repeat for each element of a list</string>
     <string name="task_error_item_field">Step %1$s reads the field “%2$s” of the element it stands at; its elements have: %3$s</string>
@@ -3441,6 +3441,8 @@
     <string name="task_run_repeated">Made for %1$d elements</string>
     <string name="task_for_each">Repeated for each element of</string>
     <string name="task_for_each_once">No list: made once</string>
+    <string name="task_for_each_entries">The entries of a tool</string>
+    <string name="task_input_item_entry">The entry</string>
     <string name="task_input_item">The element it stands at</string>
     <string name="task_input_item_field">Element › %1$s</string>
     <string name="task_existing">If an entry already has the same value in</string>

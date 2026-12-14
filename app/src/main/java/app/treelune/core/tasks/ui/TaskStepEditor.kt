@@ -60,10 +60,14 @@ internal fun StepEditor(step: JSONObject, earlier: Earlier, onChange: (JSONObjec
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     fun with(change: JSONObject.() -> Unit) = onChange(JSONObject(step.toString()).apply(change))
-    val items = TaskSteps.itemFields(step, earlier.map { it.second }, s)
+    // Those of an entry ask its tool; read again as what the step repeats over changes
+    val repeated = step.optJSONObject(TaskSteps.FOR_EACH)?.toString()
+    var items by remember { mutableStateOf<Map<String, FieldDefinition>?>(null) }
+    LaunchedEffect(repeated, earlier) { items = TaskSteps.itemFields(step, earlier.map { it.second }, context, s) }
+    val anyItem = TaskSteps.repeats(step) && items == null && TaskSteps.entriesRepeated(step) == null
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
         ForEach(step, earlier, s, ::with)
-        androidx.compose.runtime.CompositionLocalProvider(LocalItems provides items, LocalAnyItem provides (TaskSteps.repeats(step) && items == null)) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalItems provides items, LocalAnyItem provides anyItem) {
             when (step.optString(TaskSteps.KIND)) {
                 TaskSteps.CALL_API -> CallApi(step, earlier, s, ::with)
                 TaskSteps.CREATE_ENTRY, TaskSteps.UPDATE_ENTRY -> WriteEntry(step, earlier, s, ::with)
@@ -78,8 +82,8 @@ internal fun StepEditor(step: JSONObject, earlier: Earlier, onChange: (JSONObjec
 }
 
 /**
- * Whether the step is made once, or once per element of a list an earlier step's API answers
- * (`for_each`); offered when one does. Another list leaves the fields read of the element as
+ * Whether the step is made once, once per entry of a tool's selection, or once per element of a
+ * list an earlier step's API answers, when one does (`for_each`). Another list leaves the fields read of the element as
  * they are: the check names one the new list's elements do not have.
  */
 @Composable
@@ -91,13 +95,26 @@ private fun ForEach(step: JSONObject, earlier: Earlier, s: StringsContext, with:
                 s.shared("task_input_result").format(index + 1, outputName(output, s))
         }
     }
-    if (lists.isEmpty() && !TaskSteps.repeats(step)) return
     val chosen = step.optJSONObject(TaskSteps.FOR_EACH)
     // The list chosen, by its value without the path, which the field under it holds
     val value = chosen?.optJSONObject(TaskSteps.RESULT)?.optString(TaskSteps.VALUE)
-    val shown = chosen?.let { JSONObject(it.toString()).apply { value?.let { v -> optJSONObject(TaskSteps.RESULT)?.put(TaskSteps.VALUE, TaskSteps.ValuePath.head(v)) } }.toString() } ?: ONCE
-    Choice(s.shared("task_for_each"), listOf(ONCE to s.shared("task_for_each_once")) + lists, shown) { key ->
-        with { if (key == ONCE) remove(TaskSteps.FOR_EACH) else put(TaskSteps.FOR_EACH, JSONObject(key)) }
+    val selection = TaskSteps.entriesRepeated(step)
+    val shown = if (selection != null) ENTRIES else chosen?.let { JSONObject(it.toString()).apply { value?.let { v -> optJSONObject(TaskSteps.RESULT)?.put(TaskSteps.VALUE, TaskSteps.ValuePath.head(v)) } }.toString() } ?: ONCE
+    Choice(s.shared("task_for_each"), listOf(ONCE to s.shared("task_for_each_once"), ENTRIES to s.shared("task_for_each_entries")) + lists, shown) { key ->
+        with {
+            when (key) {
+                ONCE -> remove(TaskSteps.FOR_EACH)
+                ENTRIES -> if (selection == null) put(TaskSteps.FOR_EACH, JSONObject().put(TaskSteps.SELECTION, JSONObject()))
+                else -> put(TaskSteps.FOR_EACH, JSONObject(key))
+            }
+        }
+    }
+    if (selection != null) {
+        // Each entry is read whole: no field to keep
+        app.treelune.core.ui.selectors.SelectionSetting(s.shared("task_for_each_entries"), selection.takeIf { it.length() > 0 }, s.shared("task_reference_run"), { picked ->
+            with { put(TaskSteps.FOR_EACH, JSONObject().put(TaskSteps.SELECTION, picked?.apply { remove("fields") } ?: JSONObject())) }
+        }, offerPeriod = true, offerFields = false)
+        return
     }
     val type = chosen?.optJSONObject(TaskSteps.RESULT)?.let { result ->
         earlier.firstOrNull { it.first == result.optInt(TaskSteps.STEP, -1) }?.second?.firstOrNull { it.value == value?.let { v -> TaskSteps.ValuePath.head(v) } }?.type
@@ -474,22 +491,24 @@ internal fun StepInput(input: JSONObject?, field: FieldDefinition, earlier: Earl
                 s.shared("task_input_result").format(index + 1, outputName(output, s))
         }
     }
-    // The entry a trigger gives, for an entry; its fields of the same type, for any other value
+    // A value of its type, or a number where a text goes
+    fun fits(read: FieldDefinition) = read.type == field.type || (field.type == FieldType.TEXT && read.type == FieldType.NUMERIC)
+    // The entry a trigger gives, for an entry; its fields of the same type
     val given = LocalReceived.current
     val receivable = when {
         given.entry == null -> emptyList()
-        field.type == FieldType.REFERENCE -> listOf(JSONObject().put(TaskSteps.RECEIVED, JSONObject()) to s.shared("task_input_received_entry"))
-        else -> given.entry.filterValues { it.type == field.type }.map { (path, definition) ->
-            JSONObject().put(TaskSteps.RECEIVED, JSONObject().put(TaskSteps.FIELD, path)) to s.shared("task_input_received_field").format(definition.displayName)
-        }
-    } + given.values.orEmpty().filterValues { it.type == field.type }.map { (name, _) ->
-        JSONObject().put(TaskSteps.RECEIVED, JSONObject().put(TaskSteps.VALUE, name)) to s.shared("task_input_received_value").format(name)
+        else -> listOfNotNull((JSONObject().put(TaskSteps.RECEIVED, JSONObject()) to s.shared("task_input_received_entry")).takeIf { field.type == FieldType.REFERENCE }) +
+            given.entry.filterValues { fits(it) }.map { (path, definition) ->
+                JSONObject().put(TaskSteps.RECEIVED, JSONObject().put(TaskSteps.FIELD, path)) to s.shared("task_input_received_field").format(definition.displayName)
+            }
+    } + given.values.orEmpty().filterValues { fits(it) }.map { (name, definition) ->
+        JSONObject().put(TaskSteps.RECEIVED, JSONObject().put(TaskSteps.VALUE, name)) to s.shared("task_input_received_value").format(definition.displayName)
     }
     // The fields of the element a repeated step stands at, of the same type; named by hand for a list found by a path
     val anyItem = LocalAnyItem.current
     val items = if (anyItem) listOf(JSONObject().put(TaskSteps.ITEM, JSONObject().put(TaskSteps.FIELD, "")) to s.shared("task_input_item"))
-        else LocalItems.current.orEmpty().filterValues { it.type == field.type }.map { (name, _) ->
-            JSONObject().put(TaskSteps.ITEM, JSONObject().put(TaskSteps.FIELD, name)) to s.shared("task_input_item_field").format(name)
+        else LocalItems.current.orEmpty().filterValues { fits(it) }.map { (name, definition) ->
+            JSONObject().put(TaskSteps.ITEM, JSONObject().put(TaskSteps.FIELD, name)) to s.shared("task_input_item_field").format(definition.displayName)
         }
     val sources = listOfNotNull(
         (NONE to s.shared("task_input_none")).takeIf { optional },
@@ -588,6 +607,7 @@ private const val RECEIVED = "received"
 private const val ITEM = "item"
 private const val DAY_AT = "day_at"
 private const val ONCE = "once"
+private const val ENTRIES = "entries"
 
 /**
  * The conditions of [step] (StepConditions), « Only if »: each what the step reads on the left —
@@ -649,9 +669,9 @@ private fun StepCondition(condition: JSONObject, earlier: Earlier, s: StringsCon
         given.entry.orEmpty().map { (path, field) ->
             Triple(JSONObject().put(TaskSteps.RECEIVED, JSONObject().put(TaskSteps.FIELD, path)), s.shared("task_input_received_field").format(field.displayName), field)
         } + given.values.orEmpty().map { (name, field) ->
-            Triple(JSONObject().put(TaskSteps.RECEIVED, JSONObject().put(TaskSteps.VALUE, name)), s.shared("task_input_received_value").format(name), field)
+            Triple(JSONObject().put(TaskSteps.RECEIVED, JSONObject().put(TaskSteps.VALUE, name)), s.shared("task_input_received_value").format(field.displayName), field)
         } + LocalItems.current.orEmpty().map { (name, field) ->
-            Triple(JSONObject().put(TaskSteps.ITEM, JSONObject().put(TaskSteps.FIELD, name)), s.shared("task_input_item_field").format(name), field)
+            Triple(JSONObject().put(TaskSteps.ITEM, JSONObject().put(TaskSteps.FIELD, name)), s.shared("task_input_item_field").format(field.displayName), field)
         } + earlier.flatMap { (index, outputs) ->
             outputs.filter { it.type != ApiSettings.LIST }.map { output ->
                 Triple(JSONObject().put(TaskSteps.RESULT, JSONObject().put(TaskSteps.STEP, index).apply { output.value?.let { put(TaskSteps.VALUE, it) } }),

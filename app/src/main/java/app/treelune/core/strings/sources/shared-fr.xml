@@ -3432,7 +3432,7 @@
     <string name="task_when_add">Ajouter une condition</string>
     <string name="task_when_left">Ce qui est comparé</string>
     <string name="task_when_term">Une variable ou une lecture</string>
-    <string name="task_error_for_each">L\'étape %1$s se répète pour chaque élément d\'une liste : nomme une valeur de type liste que rend l\'API d\'une étape précédente</string>
+    <string name="task_error_for_each">L\'étape %1$s se répète pour chaque élément d\'une liste : nomme une valeur de type liste que rend l\'API d\'une étape précédente, ou une sélection des entrées d\'un outil</string>
     <string name="task_error_for_each_deferred">L\'étape %1$s répète l\'appel d\'une API qui répond plus tard : elle attendrait plusieurs réponses à la fois</string>
     <string name="task_error_item_unrepeated">L\'étape %1$s lit un champ de l\'élément en cours, mais elle ne se répète pas pour chaque élément d\'une liste</string>
     <string name="task_error_item_field">L\'étape %1$s lit le champ « %2$s » de l\'élément en cours ; ses éléments ont : %3$s</string>
@@ -3441,6 +3441,8 @@
     <string name="task_run_repeated">Faite pour %1$d éléments</string>
     <string name="task_for_each">Répétée pour chaque élément de</string>
     <string name="task_for_each_once">Aucune liste : faite une fois</string>
+    <string name="task_for_each_entries">Les entrées d\'un outil</string>
+    <string name="task_input_item_entry">L\'entrée</string>
     <string name="task_input_item">L\'élément en cours</string>
     <string name="task_input_item_field">Élément › %1$s</string>
     <string name="task_existing">Si une entrée a déjà la même valeur dans</string>

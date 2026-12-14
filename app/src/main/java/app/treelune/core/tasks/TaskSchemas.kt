@@ -147,7 +147,7 @@ object TaskSchemas {
                     else -> emptyList()
                 }
             val field = try {
-                sides.firstNotNullOfOrNull { StepConditions.fieldOf(TaskSteps.input(it, label) { key -> s.shared(key) }, given, received, values, TaskSteps.itemFields(step, given, s), context, s, label) }
+                sides.firstNotNullOfOrNull { StepConditions.fieldOf(TaskSteps.input(it, label) { key -> s.shared(key) }, given, received, values, TaskSteps.itemFields(step, given, context, s), context, s, label) }
             } catch (e: IllegalArgumentException) {
                 null
             } ?: continue

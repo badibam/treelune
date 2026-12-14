@@ -315,7 +315,7 @@ class TaskService(private val context: Context) : ExecutableService {
 
         // An AI held to a mask writes only steps it could take itself: the Task never reaches further than it
         kotlin.coroutines.coroutineContext[app.treelune.core.access.AccessScope]?.let { scope ->
-            TaskSteps.reachRefusal(steps, scope, context, s)?.let { return refused(it) }
+            TaskSteps.reachRefusal(steps, read, scope, context, s)?.let { return refused(it) }
         }
 
         val values = SettingValues(TaskSettings.nodes(context), settings)

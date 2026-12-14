@@ -40,7 +40,9 @@ import org.json.JSONObject
  * Any of them may hold `when`, conditions on its inputs that all hold for it to run (StepConditions),
  * and `for_each`, an input giving a list an earlier API answered (`{"result": {"step", "value"}}`):
  * the step is then made once per element, its inputs and conditions reading the element's fields
- * as `{"item": {"field": "pt"}}`, all its writes one step of the history, undone whole when one
+ * as `{"item": {"field": "pt"}}` — or the entries of a tool (`{"selection": …}`, in its order and
+ * its count), each read by its fields' paths, the computed ones too (`{"item": {"field":
+ * "computed.age"}}`), and by `id` as the entry itself —, all its writes one step of the history, undone whole when one
  * element fails; what it gives is read by no step after it.
  *
  * An input is a Term (`{"constant"}`, `{"variable"}`, `{"reading"}`), or what an earlier step gave:
@@ -48,7 +50,8 @@ import org.json.JSONObject
  * `{"result": {"step": 1}}` for the entry a step created; or what a trigger gave the run
  * (Triggers): `{"received": {}}` for the entry written, `{"received": {"field": "data.x"}}` for
  * one of its fields, read as the entry is when the step runs, `{"received": {"value": "fiche"}}`
- * for a value the event emitted carried. An entry given as a constant is a
+ * for a value the event emitted carried, and, when that value is an entry, one of its fields by a
+ * path after its name, `{"received": {"value": "fiche.data.person"}}`, read as the entry is then. An entry given as a constant is a
  * Reference (`{"kind": "ENTRY", "id"}`). An instant may also be a time of day placed in the app's
  * day of another, by the rule of TimePoint.DayTime, as a formula's `day_at()` places it:
  * `{"day_at": {"time": <input>, "from": <input>, "offset": -1}}`, the time any input giving a time
@@ -331,10 +334,55 @@ object TaskSteps {
      * before it give ([given], by step); null when it is not repeated, or its list does not read,
      * which refusal names.
      */
-    fun itemFields(step: JSONObject, given: List<List<Output>>, s: StringsContext): Map<String, FieldDefinition>? {
+    suspend fun itemFields(step: JSONObject, given: List<List<Output>>, context: Context, s: StringsContext): Map<String, FieldDefinition>? {
+        entriesRepeated(step)?.let { return entryItemFields(it, context, s) }
         val source = step.optJSONObject(FOR_EACH)?.optJSONObject(RESULT) ?: return null
         val list = given.getOrNull(source.optInt(STEP, -1))?.firstOrNull { it.value == source.optString(VALUE) && it.type == ApiSettings.LIST } ?: return null
         return list.items.mapNotNull { item -> StepConditions.outputField(item, s)?.let { item.value!! to it } }.toMap()
+    }
+
+    /** The selection of entries [step] repeats over, in its stored form; null when it repeats over a list or not at all. */
+    fun entriesRepeated(step: JSONObject?): JSONObject? = step?.optJSONObject(FOR_EACH)?.optJSONObject(SELECTION)
+
+    /**
+     * The fields a step repeated over the entries of [selection] reads of each, by path: the
+     * tool's, computed ones included, those the selection keeps alone when it names some, and
+     * the entry itself under [ENTRY_ID]; null when the selection or its tool does not read.
+     */
+    private suspend fun entryItemFields(selection: JSONObject, context: Context, s: StringsContext): Map<String, FieldDefinition>? = try {
+        val read = app.treelune.core.selection.EntrySelection.fromJson(selection) { s.shared(it) }
+        read.target.id?.let { toolId ->
+            val fields = ToolFields.readable(toolId, context, s).filterKeys { path -> read.fields?.let { path in it } ?: true }
+            mapOf(ENTRY_ID to entryOf(ENTRY_ID, s.shared("task_input_item_entry"), toolId)) + fields
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: IllegalArgumentException) {
+        null
+    } catch (e: IllegalStateException) {
+        null
+    }
+
+    /** A field designating an entry of the tool [toolId]. */
+    private fun entryOf(name: String, label: String, toolId: String) = FieldDefinition(name, label, null, app.treelune.core.fields.FieldType.REFERENCE, false,
+        mapOf(app.treelune.core.fields.ReferenceTarget.TARGET to mapOf(
+            app.treelune.core.fields.ReferenceTarget.KINDS to listOf(app.treelune.core.selection.ReferenceKind.ENTRY.name),
+            app.treelune.core.fields.ReferenceTarget.TOOL_INSTANCES to listOf(toolId))))
+
+    /** The names of the computed fields the inputs and conditions of [step] read of the element it stands at. */
+    fun computedItems(step: JSONObject): Set<String> {
+        val paths = mutableSetOf<String>()
+        fun visit(json: Any?) {
+            when (json) {
+                is JSONObject -> {
+                    json.optJSONObject(ITEM)?.optString(FIELD)?.let { paths += it }
+                    json.keys().forEach { visit(json.get(it)) }
+                }
+                is JSONArray -> for (i in 0 until json.length()) visit(json.get(i))
+            }
+        }
+        visit(step)
+        return app.treelune.core.fields.ComputedFields.named(paths)
     }
 
     /**
@@ -402,19 +450,52 @@ object TaskSteps {
     /**
      * The values a trigger gives a run of the Task whose [triggers] they are, by name, as the
      * field each is entered as: an event's, those it declares; a condition's, the sides read
-     * (ConditionTriggers.values). Those every such trigger gives with one type; null when no
-     * trigger gives values.
+     * (ConditionTriggers.values); a value that is an entry gives its fields too, each by its path
+     * after the value's name (`fiche.data.person`). Those every such trigger gives with one type;
+     * null when no trigger gives values.
      */
     suspend fun receivedValues(triggers: List<app.treelune.core.triggers.Triggers.Trigger>, context: Context): Map<String, FieldDefinition>? {
         val dao = AppDatabase.getDatabase(context).eventDao()
+        val s = app.treelune.core.strings.Strings.`for`(context = context)
         val events = triggers.filterIsInstance<app.treelune.core.triggers.Triggers.Trigger.EventEmitted>().map { it.eventId }.distinct().map { id ->
-            dao.get(id)?.let { app.treelune.core.events.EventValues.read(it.valuesJson) }.orEmpty().associate { it.name to app.treelune.core.events.EventValues.field(it) }
+            val declared = dao.get(id)?.let { app.treelune.core.events.EventValues.read(it.valuesJson) }.orEmpty()
+            declared.associate { it.name to app.treelune.core.events.EventValues.field(it) } +
+                declared.filter { it.toolInstanceId != null }.flatMap { value ->
+                    val fields = try {
+                        ToolFields.filterable(value.toolInstanceId!!, context, s)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: IllegalStateException) {
+                        emptyMap()
+                    }
+                    fields.map { (path, field) -> "${value.name}.$path".let { it to field.copy(name = it, displayName = "${value.name} › ${field.displayName}") } }
+                }
         }
         val conditions = triggers.filterIsInstance<app.treelune.core.triggers.Triggers.Trigger.ConditionBecameTrue>().distinctBy { it.key }
             .map { app.treelune.core.triggers.ConditionTriggers.values(context, it.condition) }
         val each = events + conditions
         if (each.isEmpty()) return null
         return each.first().filter { (name, field) -> each.all { it[name] == field } }
+    }
+
+    /** The tools whose entries' fields [steps] read through an entry an event of [triggers] carries (`fiche.data.person`). */
+    private suspend fun carriedRead(steps: JSONArray, triggers: List<app.treelune.core.triggers.Triggers.Trigger>, context: Context): Set<String> {
+        val read = mutableSetOf<String>()
+        fun visit(json: Any?) {
+            when (json) {
+                is JSONObject -> {
+                    json.optJSONObject(RECEIVED)?.optString(VALUE)?.let { read += it }
+                    json.keys().forEach { visit(json.get(it)) }
+                }
+                is JSONArray -> for (i in 0 until json.length()) visit(json.get(i))
+            }
+        }
+        visit(steps)
+        val dao = AppDatabase.getDatabase(context).eventDao()
+        return triggers.filterIsInstance<app.treelune.core.triggers.Triggers.Trigger.EventEmitted>().map { it.eventId }.distinct()
+            .flatMap { id -> dao.get(id)?.let { app.treelune.core.events.EventValues.read(it.valuesJson) }.orEmpty() }
+            .filter { value -> value.toolInstanceId != null && read.any { it.startsWith("${value.name}.") } }
+            .map { it.toolInstanceId!! }.toSet()
     }
 
     /** The fields a step may write in the entries of [toolInstanceId], by path. */
@@ -464,6 +545,8 @@ object TaskSteps {
         val reads = listOf(INPUTS, VALUES, PARAMS).mapNotNull { step.optJSONObject(it) }
             .flatMap { holder -> holder.keys().asSequence().mapNotNull { holder.optJSONObject(it) }.toList() } +
             listOfNotNull(step.optJSONObject(ENTRY)) +
+            // The entries it repeats over
+            listOfNotNull(step.optJSONObject(FOR_EACH)) +
             // An object's entries and values are read as its inputs are
             objectParts(step).mapNotNull { (it as? StepObject.Part.Entry)?.input ?: (it as? StepObject.Part.Value)?.input } +
             blocksOf(step).mapNotNull { block ->
@@ -520,14 +603,16 @@ object TaskSteps {
 
     /**
      * Why [steps], written by whoever [scope] holds to a mask (an AI), reach further than it; null
-     * when each of them is one it could take itself.
+     * when each of them is one it could take itself. The entries an event of [triggers] carries
+     * are read when a step reads their fields.
      */
-    suspend fun reachRefusal(steps: JSONArray, scope: app.treelune.core.access.AccessScope, context: Context, s: StringsContext): String? {
+    suspend fun reachRefusal(steps: JSONArray, triggers: List<app.treelune.core.triggers.Triggers.Trigger>, scope: app.treelune.core.access.AccessScope, context: Context, s: StringsContext): String? {
         val tools = AppDatabase.getDatabase(context).toolInstanceDao()
         val lookups = app.treelune.core.access.DatabaseAccessLookups(context)
         val tooltypes = (0 until steps.length()).mapNotNull { steps.optJSONObject(it)?.optString(TOOL_INSTANCE_ID)?.ifEmpty { null } }
             .associateWith { tools.getToolInstanceById(it)?.tooltype }
-        val reaches = (0 until steps.length()).mapNotNull { steps.optJSONObject(it) }.flatMap { reaches(it, { id -> tooltypes[id] }, lookups::isToolType) }
+        val reaches = (0 until steps.length()).mapNotNull { steps.optJSONObject(it) }.flatMap { reaches(it, { id -> tooltypes[id] }, lookups::isToolType) } +
+            carriedRead(steps, triggers, context).flatMap { app.treelune.core.access.AccessRules.reach("tool_data", "get", mapOf("tool_instance_id" to it), lookups::isToolType) }
         return app.treelune.core.access.AccessRules.refusal(scope.mask, scope.holder, reaches, lookups, s::shared)
     }
 
@@ -544,7 +629,10 @@ object TaskSteps {
             val step = steps.optJSONObject(index) ?: return s.shared("task_error_step").format(index + 1)
             val number = index + 1
             // The fields of the element a repeated step stands at, by name; null when it is not repeated
-            val items: Map<String, FieldDefinition>? = if (!repeats(step)) null else {
+            val items: Map<String, FieldDefinition>? = if (!repeats(step)) null else entriesRepeated(step)?.let { selection ->
+                selectionRefusal(selection, "$number › $FOR_EACH", context, s, whole = true)?.let { return it }
+                itemFields(step, given, context, s) ?: return s.shared("task_error_for_each").format(number)
+            } ?: run {
                 val source = try {
                     input(step.getJSONObject(FOR_EACH), "$number › $FOR_EACH") { s.shared(it) }
                 } catch (e: IllegalArgumentException) {
@@ -764,11 +852,12 @@ object TaskSteps {
     }
 
     /**
-     * Why the entries [json] gives an API's list input ([name] says which) cannot be read; null
-     * when they can: a tool's, its fields kept being the tool's or the entry's id, one at least,
-     * its order naming fields with an order of the tool.
+     * Why the entries [json] gives an API's list input, or a step repeated over them ([name] says
+     * which), cannot be read; null when they can: a tool's, its fields kept being the tool's or the
+     * entry's id, one at least unless each entry is read [whole], its order naming fields with an
+     * order of the tool.
      */
-    private suspend fun selectionRefusal(json: JSONObject, name: String, context: Context, s: StringsContext): String? {
+    private suspend fun selectionRefusal(json: JSONObject, name: String, context: Context, s: StringsContext, whole: Boolean = false): String? {
         val selection = try {
             app.treelune.core.selection.EntrySelection.fromJson(json) { s.shared(it) }
         } catch (e: IllegalArgumentException) {
@@ -777,14 +866,14 @@ object TaskSteps {
         val toolId = selection.target.id
         if (selection.target.kind != app.treelune.core.selection.ReferenceKind.TOOL_INSTANCE || toolId == null) return s.shared("task_error_list_selection").format(name)
         val fields = try {
-            ToolFields.filterable(toolId, context, s)
+            if (whole) ToolFields.readable(toolId, context, s) else ToolFields.filterable(toolId, context, s)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: IllegalStateException) {
             return s.shared("task_error_tool").format(name, toolId)
         }
         val kept = selection.fields.orEmpty()
-        if (kept.isEmpty()) return s.shared("task_error_list_fields").format(name)
+        if (kept.isEmpty() && !whole) return s.shared("task_error_list_fields").format(name)
         kept.firstOrNull { it != ENTRY_ID && it !in fields }?.let { return s.shared("condition_error_field").format(name, it, fields.keys.joinToString(", ")) }
         // Its order, written whole (its default given at the writing, SelectionOrder), and its count
         (selection.problem { s.shared(it) } ?: selection.unordered { s.shared(it) })?.let { return "$name: $it" }

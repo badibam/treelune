@@ -388,7 +388,7 @@ object TaskRunner {
         val fields = TaskSteps.receivedFields(triggers, context, s)
         val values = TaskSteps.receivedValues(triggers, context)
         val given = TaskSteps.allOutputs((0 until index).map { steps.getJSONObject(it) }, context)
-        val items = TaskSteps.itemFields(step, given, s)
+        val items = TaskSteps.itemFields(step, given, context, s)
         conditions.forEachIndexed { i, element ->
             val label = StepConditions.label(index + 1, i, s)
             // A combination judged comparison by comparison
@@ -408,7 +408,8 @@ object TaskRunner {
     }
 
     /**
-     * Step [index] of [steps] made once per element of the list it names (`for_each`), each
+     * Step [index] of [steps] made once per element of the list, or per entry of the selection, it
+     * names (`for_each`), the entries read once before the first, each
      * element whose conditions hold: all its writes one step of the history, opened here and
      * closed once every element is made — what it writes then starts what listens, as one
      * operation's writes do. An element that fails undoes what the ones before wrote, the step of
@@ -419,7 +420,8 @@ object TaskRunner {
         val s = Strings.`for`(context = context)
         val step = steps.getJSONObject(index)
         val source = TaskSteps.input(step.getJSONObject(TaskSteps.FOR_EACH), TaskSteps.FOR_EACH) { s.shared(it) }
-        val list = resolve(context, source, results, at, received) as? List<*> ?: throw StepFailed(s.shared("task_error_for_each").format(index + 1))
+        val list = if (source is TaskSteps.Input.Selection) entries(context, source.selection, TaskSteps.computedItems(step), at)
+            else resolve(context, source, results, at, received) as? List<*> ?: throw StepFailed(s.shared("task_error_for_each").format(index + 1))
         val history = app.treelune.core.history.Step(app.treelune.core.coordinator.Source.SCHEDULER, isStep = true, sessionId = null)
         var made = 0
         try {
@@ -466,9 +468,12 @@ object TaskRunner {
         val kind = step.getString(TaskSteps.KIND)
         // An object made: nothing written, the object given to the steps after it (StepObject)
         if (kind == TaskSteps.ASSEMBLE) return assembled(context, step, results, at, received, item)
-        // The fields an entry's values go to, for a file to come down into one
-        val fields = if (kind == TaskSteps.CREATE_ENTRY || kind == TaskSteps.UPDATE_ENTRY)
-            TaskSteps.writableFields(step.getString(TaskSteps.TOOL_INSTANCE_ID), context, s) else emptyMap()
+        // The fields an entry's values or an operation's parameters go to, for a value to take their form
+        val fields = when (kind) {
+            TaskSteps.CREATE_ENTRY, TaskSteps.UPDATE_ENTRY -> TaskSteps.writableFields(step.getString(TaskSteps.TOOL_INSTANCE_ID), context, s)
+            TaskSteps.TOOL_OPERATION -> TaskSteps.operationParams(step.getString(TaskSteps.TOOL_INSTANCE_ID), step.getString(TaskSteps.OPERATION), context).orEmpty().associateBy { it.name }
+            else -> emptyMap()
+        }
         val holder = when (kind) {
             TaskSteps.CALL_API, TaskSteps.EMIT_EVENT -> step.optJSONObject(TaskSteps.INPUTS)
             TaskSteps.CREATE_ENTRY, TaskSteps.UPDATE_ENTRY -> step.optJSONObject(TaskSteps.VALUES)
@@ -490,6 +495,12 @@ object TaskRunner {
                     // multiple one holds it as a list of one
                     field?.type == FieldType.REFERENCE && value is String -> mapOf("kind" to "ENTRY", "id" to value)
                         .let { if (app.treelune.core.fields.ReferenceTarget.isMultiple(field.config)) listOf(it) else it }
+                    // A Reference copied from a field that holds one to a field that holds several, or
+                    // the other way when it holds one alone
+                    field?.type == FieldType.REFERENCE && value is Map<*, *> && app.treelune.core.fields.ReferenceTarget.isMultiple(field.config) -> listOf(value)
+                    field?.type == FieldType.REFERENCE && value is List<*> && value.size == 1 && !app.treelune.core.fields.ReferenceTarget.isMultiple(field.config) -> value.single()
+                    // A number written into a text, as it is read: 34, never 34.0
+                    field?.type == FieldType.TEXT && value is Number -> java.math.BigDecimal(value.toString()).stripTrailingZeros().toPlainString()
                     // An operation's entry, given by its id; an entry an event carries, too
                     kind == TaskSteps.TOOL_OPERATION && key == "id" -> idOf(value)
                     kind == TaskSteps.EMIT_EVENT -> idOf(value)
@@ -598,6 +609,32 @@ object TaskRunner {
                 TaskSteps.keyOf(path) to ((value as? Map<*, *>)?.takeIf { fields[path]?.type == FieldType.REFERENCE }?.get("id") ?: value)
             }
             if (values.size == 1) values.single().second else values.toMap()
+        }
+    }
+
+    /**
+     * The entries of [selection] read at [at], in its order and its count, each whole, as a step
+     * repeated over them reads it (TaskSteps.entryItemFields): its fields under their paths, the
+     * [computed] ones too, an emptied one absent.
+     */
+    private suspend fun entries(context: Context, selection: app.treelune.core.selection.EntrySelection, computed: Set<String>, at: Long): List<Map<String, Any?>> {
+        val s = Strings.`for`(context = context)
+        val toolId = selection.target.id ?: throw StepFailed(s.shared("task_error_list_selection").format(""))
+        val fields = try {
+            app.treelune.core.fields.ToolFields.filterable(toolId, context, s)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: IllegalStateException) {
+            throw StepFailed(s.shared("task_error_tool").format("", toolId))
+        }
+        val read = Coordinator(context).processTaskStep("tool_data.get", mapOf("tool_instance_id" to toolId, "reference" to at,
+            "filters" to JsonUtils.toList(selection.storedFilters(fields, app.treelune.core.selection.TimeResolver.at(at)) { s.shared(it) }),
+            app.treelune.core.fields.ComputedFields.KEY to computed.toList()) + selection.orderParams())
+        if (!read.isSuccess) throw StepFailed(read.error ?: s.shared("error_unknown"))
+        return (read.data?.get("entries") as? List<*>).orEmpty().map { entry ->
+            (entry as Map<*, *>).entries.associate { (key, held) ->
+                key.toString() to if (held is Map<*, *>) held.filterValues { it != "" && (it as? List<*>)?.isEmpty() != true } else held
+            }
         }
     }
 
@@ -738,7 +775,14 @@ object TaskRunner {
             }
             is TaskSteps.Input.Received -> when {
                 input.value != null -> when (received) {
-                    is TaskRun.Received.Event -> received.values[input.value]
+                    is TaskRun.Received.Event -> if (input.value in received.values) received.values[input.value] else {
+                        // A field of an entry it carried, by its path after the value's name, as the entry is now
+                        val name = received.values.keys.filter { input.value.startsWith("$it.") }.maxByOrNull { it.length }
+                        (name?.let { received.values[it] } as? String)?.let { id ->
+                            val row = AppDatabase.getDatabase(context).toolDataDao().getById(id) ?: throw StepFailed(s.shared("task_error_received_gone"))
+                            app.treelune.core.reading.FieldReading.valueAt(TaskSteps.entryMap(row), input.value.removePrefix("$name."))
+                        }
+                    }
                     is TaskRun.Received.Condition -> received.values[input.value]
                     else -> throw StepFailed(s.shared("task_error_received_no_event"))
                 }
