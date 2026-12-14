@@ -34,6 +34,10 @@ Attachée à **la scène** (la montagne, la cabane, sa fenêtre allumée), elle 
 
 **La texture** (`Texture`) reste ce qu'elle est, tout en dessous : la matière de la tuile, un nom que chaque thème dessine à sa façon et qui survit à un changement de thème. La pile d'images se pose dessus ; un paysage plein la cache, une liane la laisse voir autour. La texture est le décor facile, la scène le décor sur mesure.
 
+## La bibliothèque
+
+Une scène vit dans une bibliothèque de l'app, comme les paquets d'icônes importés : un dossier, ses images et un fichier qui décrit ses couches, leurs candidats et son point important, importé d'un `.zip`. L'IA le fabrique hors de l'app, et il s'échange entre utilisateurs sans aucune donnée. Une tuile nomme sa scène et garde son cadrage et les candidats qu'elle montre : deux tuiles montrent la même cabane, l'une avec des lucioles, l'autre sans.
+
 ## Les deux modes
 
 Un fond se définit en mode clair et en mode sombre, comme un thème a ses deux palettes. Les couches et les noms de leurs candidats sont communs aux deux modes ; l'image, la force et la couleur se donnent par mode (proposé, pas discuté). Qui règle `lucioles` sur `beaucoup` n'a donc pas à connaître le mode, et des lucioles sans image en mode clair ne se montrent qu'en mode sombre.
@@ -88,4 +92,4 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 - Jusqu'où vont les réglages de couleur d'une couche : essayés, la saturation et la luminosité changent l'ambiance, tourner la teinte donne vite un résultat étrange, aucun ne change le sujet.
 - Le changement de format de la tuile : le cadrage ci-dessus suffit-il, ou faut-il pouvoir donner un dessin par format.
 - Le coût d'un accueil plein de tuiles animées, à mesurer.
-- Où vivent les images, et ce qu'en font les sauvegardes et l'export d'une partie.
+- Les détails de la bibliothèque, remis à plus tard : supprimer une scène utilisée, en remplacer une dont un candidat montré a disparu, ce qu'en font les sauvegardes et l'export d'une partie.
