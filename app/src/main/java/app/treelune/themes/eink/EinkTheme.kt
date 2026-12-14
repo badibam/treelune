@@ -462,6 +462,20 @@ object EinkTheme : ThemeContract {
      * The ink, whatever the colour: the theme draws a colour as a pattern of it (Tag, ItemIcon,
      * Drawing), so a colour the core paints itself (a texture's motif) stays the ink.
      */
+    /** A grey as dark as its pattern covers, light on the dark ground: the dots make it out of black and white. */
+    override fun pictureTone(color: TagColor, mode: PaletteMode): Color =
+        EinkPatterns.cover(color).let { cover -> if (mode == PaletteMode.DARK) cover else 1f - cover }.let { Color(it, it, it) }
+
+    /** In black and white dots, on the drawing's own pixels when it is made of them, on small ones of the screen otherwise. */
+    override fun pictureRaster(icon: app.treelune.core.icons.IconImage, picture: app.treelune.core.icons.Pixels, sizePx: Int): app.treelune.core.icons.Pixels {
+        if (checkNotNull(icon.picture).inPixels && picture.side <= sizePx) return picture.dotted().laid(true, sizePx)
+        val dot = (PICTURE_DOT_DP * android.content.res.Resources.getSystem().displayMetrics.density).roundToInt().coerceAtLeast(1)
+        return picture.resized((sizePx / dot).coerceAtLeast(1)).dotted().laid(true, sizePx)
+    }
+
+    /** The side of a dot of a picture. */
+    private const val PICTURE_DOT_DP = 0.7f
+
     override fun getTagColor(color: TagColor, mode: PaletteMode): Color = EinkPalettes.colors(mode).ink
 
     // =====================================

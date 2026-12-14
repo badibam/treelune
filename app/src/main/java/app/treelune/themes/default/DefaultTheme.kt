@@ -868,6 +868,8 @@ object DefaultTheme : ThemeContract {
         }
     }
 
+    override fun pictureTone(color: app.treelune.core.themes.TagColor, mode: PaletteMode): Color = DefaultDrawing.color(color, mode == PaletteMode.DARK)
+
     override fun getTagColor(color: app.treelune.core.themes.TagColor, mode: PaletteMode): Color {
         val dark = mode == PaletteMode.DARK
         return when (color) {
@@ -1703,10 +1705,7 @@ object DefaultTheme : ThemeContract {
                 if (appMark) app.treelune.core.ui.components.LauncherMark(24.dp * ITEM_BADGE_SCALE, RoundedCornerShape(24.dp * 0.4f))
                 // A zone's or a tool's icon, on its badge like on its tile
                 else icon?.let { iconName ->
-                    val context = LocalContext.current
-                    app.treelune.core.icons.Icons.image(context, iconName)?.let { iconResource ->
-                        ItemIcon(iconResource, 24.dp, iconColor)
-                    }
+                    app.treelune.core.ui.UI.ItemIcon(iconName, iconColor, 24.dp)
                 }
                 // One line: the header keeps its height
                 Text(title, TextType.TITLE, false, TextAlign.Center, maxLines = 1)

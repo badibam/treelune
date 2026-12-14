@@ -8,12 +8,13 @@ import java.util.zip.ZipInputStream
 
 /**
  * The packs of icons the user imported (docs/reference.md, « Icons »): each in its folder of
- * [root] named by its id, its SVGs and its pack.json, in the form of the built-in one
- * (assets/icons/lucide). Every write is read as the app will read it (IconIndex.parse) before a
+ * [root] named by its id, its SVGs, its PNGs (PictureFiles) and its pack.json, in the form of the
+ * built-in one (assets/icons/lucide). Every write is read as the app will read it (IconIndex.parse) before a
  * file of it is written, then goes to a folder beside the pack's, swapped in whole: a refused or
- * interrupted write leaves the pack as it was. Holds no Android type: [root] is given.
+ * interrupted write leaves the pack as it was. Holds no Android type: [root] is given, and what
+ * reads a PNG, [codec].
  */
-class IconPacks(private val root: File) {
+class IconPacks(private val root: File, private val codec: PictureCodec) {
 
     /** A file of an import refused, and why in words. */
     data class Refusal(val file: String, val reason: String)
@@ -35,53 +36,88 @@ class IconPacks(private val root: File) {
     /** The SVG of the icon [name] of [packId], null when it has none. */
     fun svg(packId: String, name: String): String? = File(File(root, packId), "$name.svg").takeIf { it.exists() }?.readText(Charsets.UTF_8)
 
+    /** The files of the icon [name] of [packId] in its own colours, by their role; none for a drawing in one ink. */
+    fun pictures(packId: String, name: String): Map<PictureFiles.Role, File> =
+        PictureFiles.Role.entries.associateWith { File(File(root, packId), PictureFiles.fileName(name, it)) }.filterValues { it.exists() }
+
+    /** An icon's files read: what they are stored as, by name, and what its pack's defaults are told from. */
+    private class Read(val files: Map<String, ByteArray>, val shape: IconShape?, val pixel: Int?)
+
     /**
-     * A pack made of [files] (an SVG's file name to its text, a pack.json among them or not),
-     * named [name] when no pack.json names it. Its id is its pack.json's, or one drawn at random;
-     * an id the app already has is refused unless [replace]. Each SVG read (IconShape), those it
-     * refuses said, never written; without `restyle` in the pack.json, a pack of strokes alone is
-     * restyled, any other not; without `pixel`, a pack whose icons are all whole pixels on their
-     * view box is a pixel pack of that grid.
-     *
-     * @throws Refused when nothing of it is an icon, its pack.json does not read, or its id is taken ([Exists])
+     * The icons of [files] (a file's name to its bytes), by name: an SVG is one (IconShape), the
+     * PNGs of a name are one together (PictureFiles), joined to those [held] gives of it when its
+     * picture is not among them. [declared] gives the side a pack says a picture is drawn in. What
+     * is no icon is added to [refused], said; an SVG and a PNG of one name, the PNG.
      */
-    fun import(files: Map<String, String>, name: String?, replace: Boolean, text: (String) -> String): Imported {
-        val declared = files.entries.firstOrNull { it.key.substringAfterLast('/') == PACK_JSON }?.value?.let { declared(it, text) }
-        val id = declared?.optString("id")?.let { keyOf(it) }?.takeIf { it.isNotEmpty() } ?: randomId()
-        if (id == IconIndex.LUCIDE) throw Refused(text("icon_pack_error_lucide"))
-        if (File(root, id).exists() && !replace) throw Exists(id, text("icon_pack_error_exists").format(id))
-        val described = declared?.optJSONArray("icons")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.associateBy { it.optString("name") } }.orEmpty()
-        val read = mutableMapOf<String, Pair<String, IconShape>>()
-        val refused = mutableListOf<Refusal>()
-        files.filterKeys { it.endsWith(".svg", ignoreCase = true) }.toSortedMap().forEach { (file, svg) ->
+    private fun icons(files: Map<String, ByteArray>, refused: MutableList<Refusal>, text: (String) -> String,
+                      declared: (String) -> Int? = { null }, held: (String) -> Map<PictureFiles.Role, ByteArray> = { emptyMap() }): Map<String, Read> {
+        val read = sortedMapOf<String, Read>()
+        files.filterKeys { it.endsWith(SVG, ignoreCase = true) }.toSortedMap().forEach { (file, svg) ->
             val iconName = keyOf(file.substringAfterLast('/').substringBeforeLast('.'))
             if (iconName.isEmpty()) { refused += Refusal(file, text("icon_pack_error_name")); return@forEach }
             try {
-                read[iconName] = svg to IconShape.parse(svg, text)
+                read[iconName] = Read(mapOf("$iconName$SVG" to svg), IconShape.parse(svg.toString(Charsets.UTF_8), text), null)
             } catch (e: IconShape.Refused) {
                 refused += Refusal(file, e.message ?: "")
             }
         }
+        val pictures = files.entries.mapNotNull { (file, bytes) -> PictureFiles.roleOf(file)?.let { (name, role) -> Triple(file, keyOf(name) to role, bytes) } }
+        pictures.groupBy { it.second.first }.toSortedMap().forEach { (iconName, group) ->
+            // Told by its picture's file, or the first of it there is
+            val file = (group.firstOrNull { it.second.second == PictureFiles.Role.PICTURE } ?: group.first()).first
+            if (iconName.isEmpty()) { refused += Refusal(file, text("icon_pack_error_name")); return@forEach }
+            if (iconName in read) { refused += Refusal(file, text("icon_pack_error_twice").format(iconName)); return@forEach }
+            val given = group.associate { it.second.second to it.third }
+            try {
+                val ready = PictureFiles.ready(if (PictureFiles.Role.PICTURE in given) given else held(iconName) + given, declared(iconName), codec, text)
+                read[iconName] = Read(ready.files.mapKeys { PictureFiles.fileName(iconName, it.key) }, null, ready.pixel)
+            } catch (e: IconShape.Refused) {
+                refused += Refusal(file, e.message ?: "")
+            }
+        }
+        return read
+    }
+
+    /**
+     * A pack made of [files] (a file's name to its bytes, SVGs, PNGs, a pack.json among them or
+     * not), named [name] when no pack.json names it. Its id is its pack.json's, or one drawn at
+     * random; an id the app already has is refused unless [replace]. Each icon read ([icons]),
+     * those refused said, never written; without `restyle` in the pack.json, a pack of strokes
+     * alone and of pictures that are no drawing in pixels is restyled, any other not; without
+     * `pixel`, a pack whose icons are all whole pixels on one grid is a pixel pack of that grid.
+     *
+     * @throws Refused when nothing of it is an icon, its pack.json does not read, or its id is taken ([Exists])
+     */
+    fun import(files: Map<String, ByteArray>, name: String?, replace: Boolean, text: (String) -> String): Imported {
+        val declared = files.entries.firstOrNull { it.key.substringAfterLast('/') == PACK_JSON }?.value?.let { declared(it.toString(Charsets.UTF_8), text) }
+        val id = declared?.optString("id")?.let { keyOf(it) }?.takeIf { it.isNotEmpty() } ?: randomId()
+        if (id == IconIndex.LUCIDE) throw Refused(text("icon_pack_error_lucide"))
+        if (File(root, id).exists() && !replace) throw Exists(id, text("icon_pack_error_exists").format(id))
+        val described = declared?.optJSONArray("icons")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.associateBy { it.optString("name") } }.orEmpty()
+        val packPixel = declared?.optInt("pixel", 0)?.takeIf { it > 0 }
+        val refused = mutableListOf<Refusal>()
+        val read = icons(files, refused, text, declared = { described[it]?.optInt("pixel", 0)?.takeIf { side -> side > 0 } ?: packPixel })
         if (read.isEmpty()) throw Refused(text("icon_pack_error_empty"))
-        val shapes = read.values.map { it.second }
-        val pixel = declared?.optInt("pixel", 0)?.takeIf { it > 0 } ?: pixelGrid(shapes)
+        val shapes = read.values.mapNotNull { it.shape }
+        val pictures = read.values.filter { it.shape == null }
+        val pixel = packPixel ?: (listOfNotNull(shapes.takeIf { it.isNotEmpty() }?.let { pixelGrid(it) ?: 0 }) + pictures.map { it.pixel ?: 0 })
+            .distinct().singleOrNull()?.takeIf { it > 0 }
         val index = JSONObject()
             .put("id", id)
             .put("name", declared?.optString("name")?.takeIf { it.isNotBlank() } ?: name?.takeIf { it.isNotBlank() } ?: id)
             .put("credit", declared?.optString("credit").orEmpty())
-            .put("restyle", if (declared?.has("restyle") == true) declared.optBoolean("restyle") else shapes.all { strokesOnly(it) })
+            .put("restyle", if (declared?.has("restyle") == true) declared.optBoolean("restyle") else shapes.all { strokesOnly(it) } && pictures.all { it.pixel == null })
             .apply { pixel?.let { put("pixel", it) } }
-            .put("icons", JSONArray(read.keys.sorted().map { iconName ->
+            .put("icons", JSONArray(read.map { (iconName, icon) ->
                 val meta = described[iconName]
                 JSONObject().put("name", iconName)
                     // Without words of its own, an icon is found by those of its name
                     .put("tags", meta?.optJSONArray("tags") ?: JSONArray(iconName.split('-').filter { it.isNotEmpty() }))
                     .put("categories", meta?.optJSONArray("categories") ?: JSONArray())
+                    .apply { icon.pixel?.let { put("pixel", it) } }
             }))
             .put("categories", declared?.optJSONArray("categories") ?: JSONArray())
-        val written = write(id, index, text) { dir ->
-            read.forEach { (iconName, svg) -> File(dir, "$iconName.svg").writeText(svg.first, Charsets.UTF_8) }
-        }
+        val written = write(id, index, text) { dir -> read.values.forEach { icon -> icon.files.forEach { (file, bytes) -> File(dir, file).writeBytes(bytes) } } }
         return Imported(written.packs.single(), refused)
     }
 
@@ -97,34 +133,42 @@ class IconPacks(private val root: File) {
         val icons = json.getJSONArray("icons")
         val kept = JSONArray((0 until icons.length()).map { icons.getJSONObject(it) }.filter { it.optString("name") != name })
         if (kept.length() == 0) throw Refused(text("icon_pack_error_last"))
-        write(packId, json.put("icons", kept), text, copyFrom = File(root, packId)) { dir -> File(dir, "$name.svg").delete() }
+        write(packId, json.put("icons", kept), text, copyFrom = File(root, packId)) { dir -> deleteIcon(dir, name) }
     }
 
-    /** [files] added to [packId], an icon of a name it has replaced; the refused said. */
-    fun addIcons(packId: String, files: Map<String, String>, text: (String) -> String): List<Refusal> {
+    /**
+     * [files] added to [packId], an icon of a name it has replaced whole, unless they only complete
+     * a picture it has (its dark version, its tinted part, its silhouette); the refused said.
+     */
+    fun addIcons(packId: String, files: Map<String, ByteArray>, text: (String) -> String): List<Refusal> {
         val json = read(packId, text)
         val icons = json.getJSONArray("icons")
         val byName = (0 until icons.length()).map { icons.getJSONObject(it) }.associateBy { it.optString("name") }.toMutableMap()
         val refused = mutableListOf<Refusal>()
-        val added = mutableMapOf<String, String>()
-        files.filterKeys { it.endsWith(".svg", ignoreCase = true) }.forEach { (file, svg) ->
-            val iconName = keyOf(file.substringAfterLast('/').substringBeforeLast('.'))
-            if (iconName.isEmpty()) { refused += Refusal(file, text("icon_pack_error_name")); return@forEach }
-            try {
-                IconShape.parse(svg, text)
-                added[iconName] = svg
-                byName.putIfAbsent(iconName, JSONObject().put("name", iconName).put("tags", JSONArray(iconName.split('-'))).put("categories", JSONArray()))
-            } catch (e: IconShape.Refused) {
-                refused += Refusal(file, e.message ?: "")
-            }
-        }
+        val added = icons(files, refused, text,
+            declared = { byName[it]?.optInt("pixel", 0)?.takeIf { side -> side > 0 } },
+            held = { name -> pictures(packId, name).mapValues { it.value.readBytes() } })
         if (added.isNotEmpty()) {
+            added.forEach { (iconName, icon) ->
+                val entry = byName.getOrPut(iconName) { JSONObject().put("name", iconName).put("tags", JSONArray(iconName.split('-'))).put("categories", JSONArray()) }
+                entry.remove("pixel")
+                icon.pixel?.let { entry.put("pixel", it) }
+            }
             json.put("icons", JSONArray(byName.keys.sorted().map { byName.getValue(it) }))
             write(packId, json, text, copyFrom = File(root, packId)) { dir ->
-                added.forEach { (iconName, svg) -> File(dir, "$iconName.svg").writeText(svg, Charsets.UTF_8) }
+                added.forEach { (iconName, icon) ->
+                    deleteIcon(dir, iconName)
+                    icon.files.forEach { (file, bytes) -> File(dir, file).writeBytes(bytes) }
+                }
             }
         }
         return refused
+    }
+
+    /** Every file of the icon [name] deleted from [dir]. */
+    private fun deleteIcon(dir: File, name: String) {
+        File(dir, "$name$SVG").delete()
+        PictureFiles.Role.entries.forEach { File(dir, PictureFiles.fileName(name, it)).delete() }
     }
 
     /** [packId] deleted, its folder gone. */
@@ -132,7 +176,7 @@ class IconPacks(private val root: File) {
         File(root, packId).deleteRecursively()
     }
 
-    /** The files of [packId] as they would travel in an export: its pack.json and its SVGs, by name. */
+    /** The files of [packId] as they would travel in an export: its pack.json, its SVGs and its PNGs, by name. */
     fun files(packId: String): Map<String, ByteArray> = File(root, packId).listFiles().orEmpty().filter { it.isFile }.associate { it.name to it.readBytes() }
 
     private fun read(packId: String, text: (String) -> String): JSONObject =
@@ -182,6 +226,7 @@ class IconPacks(private val root: File) {
 
     companion object {
         const val PACK_JSON = "pack.json"
+        private const val SVG = ".svg"
         private const val PART = ".part"
 
         /** A name as an icon's or a pack's key: lower case, every run of other characters a hyphen, as Lucide names its icons. */
@@ -232,18 +277,22 @@ class IconPacks(private val root: File) {
             return true
         }
 
+        /** Whether an import reads the file [name]: an SVG, a PNG, a pack.json. */
+        private fun isRead(name: String): Boolean =
+            name.endsWith(SVG, ignoreCase = true) || name.endsWith(PictureFiles.PNG, ignoreCase = true) || name.substringAfterLast('/') == PACK_JSON
+
         /**
-         * The files of a `.zip` as text, by their path inside it: its SVGs and its pack.json,
+         * The files of a `.zip`, by their path inside it: its SVGs, its PNGs and its pack.json,
          * anything else left out. A path that climbs out of the archive is left out too.
          */
-        fun unzip(zip: java.io.InputStream): Map<String, String> {
-            val out = linkedMapOf<String, String>()
+        fun unzip(zip: java.io.InputStream): Map<String, ByteArray> {
+            val out = linkedMapOf<String, ByteArray>()
             ZipInputStream(zip).use { stream ->
                 while (true) {
                     val entry = stream.nextEntry ?: break
                     val path = entry.name
                     if (entry.isDirectory || path.contains("..") || path.substringAfterLast('/').startsWith(".")) continue
-                    if (path.endsWith(".svg", ignoreCase = true) || path.substringAfterLast('/') == PACK_JSON) out[path] = stream.readBytes().toString(Charsets.UTF_8)
+                    if (isRead(path)) out[path] = stream.readBytes()
                 }
             }
             return out

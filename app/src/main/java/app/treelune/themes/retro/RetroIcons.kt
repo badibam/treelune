@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import app.treelune.core.icons.IconImage
 import app.treelune.core.icons.IconRaster
 import app.treelune.core.icons.IconRenders
+import app.treelune.core.icons.Pixels
+import app.treelune.core.icons.bitmap
 
 /**
  * Any icon in the register's solid pixels (docs/themes/retro.md), whatever pack it comes from, but
@@ -55,9 +57,24 @@ internal object RetroIcons {
     /** [icon]'s pixels [sizePx] square, each covering whole screen pixels when [sizePx] is a multiple of the box. */
     fun raster(icon: IconImage, sizePx: Int): ImageBitmap =
         IconRenders.of("retro_raster", icon, sizePx) {
+            // A picture's plain shape: faded where it is dark, the threshold would pierce it
+            icon.picture?.let { picture -> return@of (picture.silhouette(plain = true)?.let { picture(icon, it, sizePx) } ?: Pixels(sizePx, sizePx, IntArray(sizePx * sizePx))).bitmap().asImageBitmap() }
             if (!icon.restyle && icon.pixel == null) IconRaster.mask(icon, sizePx).asImageBitmap()
             else Bitmap.createScaledBitmap(pixels(icon), sizePx, sizePx, false).asImageBitmap()
         }
+
+    /**
+     * [picture], the one of [icon], an icon in its own colours, [sizePx] square: on the box's
+     * pixels, its colours kept, when its pack is redrawn, one drawn in fewer pixels than the box
+     * keeping them; as it is drawn otherwise, a drawing in pixels on its own grid (Pixels.laid).
+     */
+    fun picture(icon: IconImage, picture: Pixels, sizePx: Int): Pixels {
+        val inPixels = checkNotNull(icon.picture).inPixels
+        if (!icon.restyle) return picture.laid(inPixels, sizePx)
+        val box = RetroGrid.ICON
+        val grid = if (inPixels && picture.side <= box) picture.squared(box) else picture.toGrid(box, THRESHOLD)
+        return grid.laid(true, sizePx)
+    }
 
     /**
      * [icon]'s pixels as a painter, scaled without smoothing; an icon of a pack every theme lays
@@ -65,6 +82,6 @@ internal object RetroIcons {
      */
     @Composable
     fun painter(icon: IconImage): Painter =
-        if (!icon.restyle && icon.pixel == null) app.treelune.core.icons.Icons.painter(icon)
+        if (icon.picture != null || (!icon.restyle && icon.pixel == null)) app.treelune.core.icons.Icons.painter(icon)
         else remember(icon) { BitmapPainter(pixels(icon).asImageBitmap(), filterQuality = FilterQuality.None) }
 }

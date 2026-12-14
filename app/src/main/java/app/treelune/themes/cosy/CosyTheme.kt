@@ -465,6 +465,9 @@ object CosyTheme : ThemeContract {
         }
     }
 
+    /** Its drawings' tones, the default theme's: its tags are pastels. */
+    override fun pictureTone(color: TagColor, mode: PaletteMode): Color = DefaultDrawing.color(color, mode == PaletteMode.DARK)
+
     override fun getTagColor(color: TagColor, mode: PaletteMode): Color = CosyPalettes.colors(mode, 0).tag(color).srgb
 
     // =====================================

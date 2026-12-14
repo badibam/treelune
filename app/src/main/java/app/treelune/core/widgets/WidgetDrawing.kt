@@ -11,6 +11,7 @@ import android.graphics.Typeface
 import androidx.compose.ui.graphics.toArgb
 import app.treelune.core.icons.IconRaster
 import app.treelune.core.icons.Icons
+import app.treelune.core.icons.bitmap
 import app.treelune.core.themes.PaletteMode
 import app.treelune.core.themes.TagColor
 import app.treelune.core.ui.ButtonAction
@@ -56,7 +57,7 @@ object WidgetDrawing {
         val top = if (value != null) sidePx * 0.04f else (sidePx - badgeSide) / 2f
         val iconSide = badgeSide / BADGE_SCALE
         canvas.drawRoundRect(RectF(left, top, left + badgeSide, top + badgeSide), iconSide * 0.4f, iconSide * 0.4f, fill(badge))
-        symbol(context, iconName ?: "circle", iconSide, ink)?.let { canvas.drawBitmap(it, left + (badgeSide - iconSide) / 2f, top + (badgeSide - iconSide) / 2f, null) }
+        (picture(context, iconName, color, mode, iconSide) ?: symbol(context, iconName ?: "circle", iconSide, ink))?.let { canvas.drawBitmap(it, left + (badgeSide - iconSide) / 2f, top + (badgeSide - iconSide) / 2f, null) }
         if (mark != null) {
             // Ringed by the surface, to stand off the badge it covers
             val radius = badgeSide * 0.2f
@@ -112,6 +113,13 @@ object WidgetDrawing {
             symbol(context, "check", side, ink)?.let { canvas.drawBitmap(it, (sidePx - side) / 2f, (sidePx - side) / 2f, null) }
         }
         return bitmap
+    }
+
+    /** The icon [iconName] in its own colours, its tinted part in [color], [side] px square; null for any other icon. */
+    private fun picture(context: Context, iconName: String?, color: TagColor?, mode: PaletteMode, side: Float): Bitmap? {
+        val icon = iconName?.let { Icons.image(context, it) }?.takeIf { it.picture != null } ?: return null
+        return icon.picture?.of(mode, color?.let { DefaultTheme.pictureTone(it, mode).toArgb() })
+            ?.let { DefaultTheme.pictureRaster(icon, it, side.toInt().coerceAtLeast(1)).bitmap() }
     }
 
     /** [iconName] [side] px square in [color]; null for a name the vocabulary does not hold, logged by Icons. */

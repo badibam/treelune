@@ -19,8 +19,11 @@ class IconIndex(
     private val aliases: Map<String, String>,
     val packs: List<Pack> = emptyList()
 ) {
-    /** An icon: its stored name, its words, its categories, and the pack it comes from. */
-    data class Icon(val name: String, val tags: List<String>, val categories: List<String>, val pack: String = LUCIDE)
+    /**
+     * An icon: its stored name, its words, its categories, the pack it comes from, and for one in
+     * its own colours drawn in pixels, how many it is across ([pixel], found at the import).
+     */
+    data class Icon(val name: String, val tags: List<String>, val categories: List<String>, val pack: String = LUCIDE, val pixel: Int? = null)
 
     /** A category, the icon that stands for it in the picker, and the pack it belongs to. */
     data class Category(val id: String, val icon: String, val count: Int, val pack: String = LUCIDE)
@@ -53,6 +56,9 @@ class IconIndex(
 
     /** The pack of the icon [name] stored, null for a name of none. */
     fun packOf(name: String): Pack? = byName[name]?.let { icon -> packs.firstOrNull { it.id == icon.pack } }
+
+    /** How many pixels across the picture [name] stored is drawn in, null for any other icon. */
+    fun pixelOf(name: String): Int? = byName[name]?.pixel
 
     /**
      * The current name of the icon [name] designates, or null when it designates none.
@@ -136,7 +142,8 @@ class IconIndex(
                     name = o.getString("name"),
                     tags = o.optJSONArray("tags")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
                     categories = o.optJSONArray("categories")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
-                    pack = id
+                    pack = id,
+                    pixel = o.optInt("pixel", 0).takeIf { it > 0 }
                 )
             }
 

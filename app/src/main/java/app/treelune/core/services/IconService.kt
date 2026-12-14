@@ -17,7 +17,7 @@ import org.json.JSONObject
  *   (an id, `lucide` for the built-in one), with the total and its spread by category and by
  *   pack, so a search too wide to list says where to narrow it.
  * - packs: each pack, Lucide first: its id, name, credit, count, restyle and pixel grid.
- * - import_pack: a pack made of `uris` (a .zip, or SVGs chosen together), named `name` when its
+ * - import_pack: a pack made of `uris` (a .zip, or SVGs and PNGs chosen together), named `name` when its
  *   pack.json does not; an id the app has refused unless `replace`, the refusal giving it
  *   (`existing_pack`). Says each file refused.
  * - rename_pack, set_restyle, add_icons, remove_icon, delete_pack: a pack changed by hand.
@@ -94,12 +94,12 @@ class IconService(private val context: Context) : ExecutableService {
     private fun packId(params: JSONObject): String = params.getString("pack_id")
 
     /**
-     * The files of `uris`, as text by name: a .zip opened, an SVG as it is. Read through the
+     * The files of `uris` by name: a .zip opened, an SVG or a PNG as it is. Read through the
      * content resolver, which the picker granted.
      */
-    private fun read(params: JSONObject): Map<String, String> {
+    private fun read(params: JSONObject): Map<String, ByteArray> {
         val uris = params.getJSONArray("uris")
-        val out = linkedMapOf<String, String>()
+        val out = linkedMapOf<String, ByteArray>()
         for (i in 0 until uris.length()) {
             val uri = android.net.Uri.parse(uris.getString(i))
             val name = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
@@ -108,7 +108,7 @@ class IconService(private val context: Context) : ExecutableService {
             val stream = context.contentResolver.openInputStream(uri) ?: throw IllegalArgumentException(s.shared("icon_pack_error_read").format(name))
             stream.use {
                 if (name.endsWith(".zip", ignoreCase = true)) out += app.treelune.core.icons.IconPacks.unzip(it)
-                else out[name] = it.readBytes().toString(Charsets.UTF_8)
+                else out[name] = it.readBytes()
             }
         }
         return out

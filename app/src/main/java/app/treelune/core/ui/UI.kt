@@ -435,8 +435,10 @@ object UI {
         val context = androidx.compose.ui.platform.LocalContext.current
         val image = androidx.compose.runtime.remember(iconName) { app.treelune.core.icons.Icons.image(context, iconName) }
         if (image != null) {
-            if (small != null) CurrentTheme.current.SmallItemIcon(image, size, small, color)
-            else CurrentTheme.current.ItemIcon(image, size, color)
+            androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.icons.IconPicture.LocalItemColor provides color) {
+                if (small != null) CurrentTheme.current.SmallItemIcon(image, size, small, color)
+                else CurrentTheme.current.ItemIcon(image, size, color)
+            }
         } else Text(text = iconName.take(2).uppercase(), type = TextType.CAPTION, fillMaxWidth = false)
     }
 

@@ -58,6 +58,20 @@ interface ThemeContract {
         }
 
     /**
+     * [picture], the one of [icon], an icon in its own colours, as the theme shows it: [sizePx]
+     * square, laid as it is. A theme of one grid or of no colour makes its own of it (the retro's
+     * pixels, the e-reader's dots); what it gives is kept by the core.
+     */
+    fun pictureRaster(icon: app.treelune.core.icons.IconImage, picture: app.treelune.core.icons.Pixels, sizePx: Int): app.treelune.core.icons.Pixels =
+        picture.laid(checkNotNull(icon.picture).inPixels, sizePx)
+
+    /**
+     * What the tinted part of an icon in its own colours takes of [color], set for its thing: the
+     * theme's tone for its drawings, which tells the colours apart where a tag's may be too pale.
+     */
+    fun pictureTone(color: TagColor, mode: PaletteMode): androidx.compose.ui.graphics.Color = getTagColor(color, mode)
+
+    /**
      * Whether a hue shift turns any of the theme's colours (Appearance.hueShift): false for a
      * theme without a hue, black and white only, whose settings then show no hue slider.
      */

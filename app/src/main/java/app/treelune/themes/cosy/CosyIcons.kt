@@ -113,8 +113,8 @@ data class CosyIconNumbers(
 /** The icon [icon] in the cosy's register, [size] across, in [tint], on a shadow of [shadow] (none when null). */
 @Composable
 internal fun CosyIcon(icon: app.treelune.core.icons.IconImage, size: Dp, tint: Color, shadow: Color?, contentDescription: String? = null) {
-    // A pack every theme lays as drawn (IconImage.restyle): the theme's colour alone
-    if (!icon.restyle) {
+    // Laid as drawn (IconImage.traced): in the theme's colour alone, or in its own colours
+    if (!icon.traced) {
         androidx.compose.foundation.Image(app.treelune.core.icons.Icons.painter(icon), contentDescription, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint), modifier = Modifier.size(size))
         return
     }

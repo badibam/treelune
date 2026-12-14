@@ -73,7 +73,7 @@ fun IconPacksScreen(onBack: () -> Unit) {
         if (pack == null) picked = names
         else scope.launch { refused = refusedOf(run("add_icons", mapOf("pack_id" to pack, "uris" to names))) }
     }
-    val types = arrayOf("application/zip", "image/svg+xml", "application/octet-stream")
+    val types = arrayOf("application/zip", "image/svg+xml", "image/png", "application/octet-stream")
 
     /** What employs what [uses] names (icons.uses), in words; null when nothing does or it could not be read. */
     suspend fun users(uses: Map<String, Any>): Pair<Boolean, String?> {

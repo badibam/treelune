@@ -20,7 +20,10 @@ class IconPacksTest {
 
     @get:Rule val folder = TemporaryFolder()
 
-    private fun packs() = IconPacks(folder.newFolder("packs"))
+    private fun packs() = IconPacks(folder.newFolder("packs"), JavaPictureCodec)
+    /** An import of files written as text: an SVG, a pack.json. */
+    private fun IconPacks.import(files: Map<String, String>, name: String?, replace: Boolean, text: (String) -> String) = import(files.mapValues { it.value.toByteArray() }, name, replace, text)
+    private fun IconPacks.addIcons(packId: String, files: Map<String, String>, text: (String) -> String) = addIcons(packId, files.mapValues { it.value.toByteArray() }, text)
     private val lucide = IconIndex.parse(File("src/main/assets/icons/lucide/pack.json").readText())
 
     private val line = """<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>"""

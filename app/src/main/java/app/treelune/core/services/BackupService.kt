@@ -88,6 +88,12 @@ class BackupService(private val context: Context) : ExecutableService {
         /** The icon packs, under the backup's data: each `{"id", "files": {name: text}}` */
         const val ICON_PACKS = "icon_packs"
 
+        /** The pictures of a pack, in its object: each file's name and its hash */
+        private const val PICTURES = "pictures"
+
+        /** The pictures of the icon packs, in the zip: `icon_packs/<pack>/<file>` */
+        private const val PACKS_DIR = "icon_packs/"
+
         /** The files' folder, in the zip */
         private const val FILES_DIR = "files/"
         /** The folder a backup before v92 held its images in, read as the files' */
@@ -390,9 +396,8 @@ class BackupService(private val context: Context) : ExecutableService {
                     val store = app.treelune.core.icons.Icons.packs(context)
                     val held = store.all().map { it.packs.single().id }.toSet()
                     (0 until rows.length()).map { rows.getJSONObject(it) }.filter { it.getString("id") in held }.associate { pack ->
-                        val files = pack.getJSONObject("files").let { f -> f.keys().asSequence().associateWith { f.getString(it) } }
-                        val own = store.files(pack.getString("id")).mapValues { it.value.toString(Charsets.UTF_8) }
-                        pack.getString("id") to if (files == own) "same" else "different"
+                        val own = iconPackJson(pack.getString("id"))
+                        pack.getString("id") to if (texts(pack, "files") == texts(own, "files") && texts(pack, PICTURES) == texts(own, PICTURES)) "same" else "different"
                     }
                 }
             ))
@@ -403,6 +408,7 @@ class BackupService(private val context: Context) : ExecutableService {
             OperationResult.error(s.shared("backup_invalid_file"))
         } finally {
             staging.deleteRecursively()
+            packsImportDir().deleteRecursively()
         }
     }
 
@@ -478,14 +484,39 @@ class BackupService(private val context: Context) : ExecutableService {
         val missing: Int get() = missingIds.size
     }
 
-    /** The packs [ids] as a backup holds them: each its id and its files (pack.json, SVGs) as text. */
-    internal fun iconPacksJson(ids: List<String>): JSONArray = JSONArray(ids.map { id ->
-        JSONObject().put("id", id).put("files", JSONObject(app.treelune.core.icons.Icons.packs(context).files(id).mapValues { it.value.toString(Charsets.UTF_8) }))
-    })
+    /** The packs [ids] as a backup holds them ([iconPackJson]). */
+    internal fun iconPacksJson(ids: List<String>): JSONArray = JSONArray(ids.map { iconPackJson(it) })
 
     /**
-     * The packs [packs] holds written in the app, each replacing the one of its id when [replace]
-     * holds for it, kept otherwise; the vocabulary read again.
+     * The pack [id] as a backup holds it: its id, its files that are text (pack.json, SVGs) in
+     * `files`, and the names of its pictures in `pictures`, each with its hash, the files themselves
+     * entries of the zip. A pack without pictures says nothing of them.
+     */
+    private fun iconPackJson(id: String): JSONObject {
+        val (pictures, texts) = app.treelune.core.icons.Icons.packs(context).files(id).entries.partition { app.treelune.core.icons.PictureFiles.isStored(it.key) }
+        val json = JSONObject().put("id", id).put("files", JSONObject(texts.associate { it.key to it.value.toString(Charsets.UTF_8) }))
+        if (pictures.isNotEmpty()) json.put(PICTURES, JSONObject(pictures.associate { it.key to sha256(it.value) }))
+        return json
+    }
+
+    private fun sha256(bytes: ByteArray): String = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    /** The texts of the object [key] of [json] by name, none when it has no such object. */
+    private fun texts(json: JSONObject, key: String): Map<String, String> =
+        json.optJSONObject(key)?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } }.orEmpty()
+
+    /** The pictures the packs of [data] name, each its pack's id and its file. */
+    private fun packPictures(data: JSONObject): List<Pair<String, String>> = data.optJSONArray(ICON_PACKS)?.let { rows ->
+        (0 until rows.length()).map { rows.getJSONObject(it) }.flatMap { pack -> texts(pack, PICTURES).keys.map { pack.getString("id") to it } }
+    }.orEmpty()
+
+    /** Where the pictures of a backup's packs wait while it is imported, a folder per pack: beside its other files, which take the files' folder's place. */
+    private fun packsImportDir(): java.io.File = java.io.File(context.filesDir, "${app.treelune.core.icons.Icons.PACKS}.import")
+
+    /**
+     * The packs [packs] holds written in the app, their pictures from [packsImportDir], each
+     * replacing the one of its id when [replace] holds for it, kept otherwise; the vocabulary read
+     * again.
      */
     internal fun writeIconPacks(packs: JSONArray?, replace: (String) -> Boolean) {
         packs ?: return
@@ -495,7 +526,8 @@ class BackupService(private val context: Context) : ExecutableService {
             val pack = packs.getJSONObject(i)
             val id = pack.getString("id")
             if (id in have && !replace(id)) continue
-            val files = pack.getJSONObject("files").let { f -> f.keys().asSequence().associateWith { f.getString(it) } }
+            val files = texts(pack, "files").mapValues { it.value.toByteArray(Charsets.UTF_8) } +
+                texts(pack, PICTURES).keys.associateWith { java.io.File(java.io.File(packsImportDir(), id), it).readBytes() }
             store.import(files, null, replace = true) { s.shared(it) }
         }
         app.treelune.core.icons.Icons.changed()
@@ -856,7 +888,7 @@ class BackupService(private val context: Context) : ExecutableService {
                     // The readouts of the zones
                     put("readouts", JSONArray().apply { readouts.forEach { put(readoutJson(it)) } })
 
-                    // Every icon pack imported, its files as text (IconPacks): a backup takes them all
+                    // Every icon pack imported (iconPackJson): a backup takes them all
                     put(ICON_PACKS, iconPacksJson(app.treelune.core.icons.Icons.packs(context).all().map { it.packs.single().id }))
 
                     // The files whose file was missing at the export: their rows go without one
@@ -904,6 +936,16 @@ class BackupService(private val context: Context) : ExecutableService {
                 zip.putNextEntry(java.util.zip.ZipEntry("$FILES_DIR${file.fileFormat.fileName(file.id)}"))
                 Files.file(context, file).inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
+            }
+            val packs = app.treelune.core.icons.Icons.packs(context)
+            for ((id, pictures) in packPictures(built.json.getJSONObject("data")).groupBy({ it.first }, { it.second })) {
+                if (token.isCancelled) return false
+                val files = packs.files(id)
+                pictures.forEach { name ->
+                    zip.putNextEntry(java.util.zip.ZipEntry("$PACKS_DIR$id/$name"))
+                    zip.write(files.getValue(name))
+                    zip.closeEntry()
+                }
             }
         }
         return true
@@ -985,6 +1027,7 @@ class BackupService(private val context: Context) : ExecutableService {
             OperationResult.error("Import failed: ${e.message}")
         } finally {
             staging.deleteRecursively()
+            packsImportDir().deleteRecursively()
         }
     }
 
@@ -1069,6 +1112,7 @@ class BackupService(private val context: Context) : ExecutableService {
             OperationResult.error(s.shared("share_import_refused").format(e.message ?: ""))
         } finally {
             staging.deleteRecursively()
+            packsImportDir().deleteRecursively()
         }
     }
 
@@ -1087,6 +1131,7 @@ class BackupService(private val context: Context) : ExecutableService {
      */
     private fun open(uri: String, staging: java.io.File): Opened {
         staging.deleteRecursively()
+        packsImportDir().deleteRecursively()
         val jsonData = readBackup(android.net.Uri.parse(uri), staging) ?: return Opened.Refused(s.shared("backup_invalid_file"))
         val backupJson = JSONObject(jsonData)
         val metadata = backupJson.optJSONObject("metadata") ?: return Opened.Refused(s.shared("backup_invalid_file"))
@@ -1127,13 +1172,17 @@ class BackupService(private val context: Context) : ExecutableService {
                 }
             }
         }
+        packPictures(data).firstOrNull { (id, name) -> !java.io.File(java.io.File(packsImportDir(), id), name).exists() }?.let { (id, name) ->
+            return Opened.Refused(s.shared("backup_import_file_missing").format("$id/$name"))
+        }
         return Opened.Read(document)
     }
 
     /**
      * The JSON of the backup at [uri], its files written into [staging]: a zip holds `backup.json`
-     * and `files/<id>.<extension>` (`images/` before v92), anything else in it refuses it; a file
-     * that is not a zip is the JSON itself. Null when the file cannot be read or holds no JSON.
+     * and `files/<id>.<extension>` (`images/` before v92), and the pictures of its icon packs, set
+     * aside in [packsImportDir]; anything else in it refuses it; a file that is not a zip is the
+     * JSON itself. Null when the file cannot be read or holds no JSON.
      */
     private fun readBackup(uri: android.net.Uri, staging: java.io.File): String? {
         val input = context.contentResolver.openInputStream(uri)?.buffered() ?: return null
@@ -1150,6 +1199,15 @@ class BackupService(private val context: Context) : ExecutableService {
                     val name = entry.name
                     when {
                         name == BACKUP_JSON -> json = zip.readBytes().toString(Charsets.UTF_8)
+                        name.startsWith(PACKS_DIR) -> {
+                            val pack = name.removePrefix(PACKS_DIR).substringBefore('/')
+                            val file = name.removePrefix(PACKS_DIR).substringAfter('/', "")
+                            if (pack.isEmpty() || app.treelune.core.icons.IconPacks.keyOf(pack) != pack || !app.treelune.core.icons.PictureFiles.isStored(file)) {
+                                throw IllegalArgumentException("Unexpected entry in the backup: $name")
+                            }
+                            val target = java.io.File(java.io.File(packsImportDir(), pack).apply { mkdirs() }, file)
+                            target.outputStream().use { zip.copyTo(it) }
+                        }
                         else -> {
                             val dir = listOf(FILES_DIR, FORMER_IMAGES_DIR).firstOrNull { name.startsWith(it) }
                             val file = dir?.let { name.removePrefix(it) }

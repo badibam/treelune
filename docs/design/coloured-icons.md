@@ -1,6 +1,6 @@
 # Les icônes en couleurs (Coloured icons)
 
-Conception commencée le 2026-12-14, dans le même chantier que le fond d'une tuile (`docs/design/tile-background.md`), pour que les deux restent cohérents. Rien n'est codé. Partie de deux patchs d'un utilisateur pour la 0.9.14 (un PNG comme icône, dans ses propres couleurs), lus et pas lancés.
+Conception du 2026-12-14, dans le même chantier que le fond d'une tuile (`docs/design/tile-background.md`). Codée le même jour, sauf la mise en valeur sur un fond, qui vient avec le fond de tuile ; jamais vue sur un téléphone. Le format d'un paquet est dans `docs/ICON_PACK.md`, le code dans `docs/reference.md` (« Icons »). Partie de deux patchs d'un utilisateur pour la 0.9.14, lus et pas repris tels quels.
 
 ## Décidé
 
@@ -15,7 +15,7 @@ Conception commencée le 2026-12-14, dans le même chantier que le fond d'une tu
 - **Toute icône en couleurs va à tous les thèmes, le rétro compris**, par le réglage qu'un paquet a déjà, « Chaque thème le redessine » (`restyle`). Coché, le rétro ramène l'image sur sa grille de pixels, en couleurs. Décoché, elle est montrée telle quelle : c'est le choix d'un paquet dessiné en pixels dès le départ.
 - « Telle quelle » vaut pour le dessin, pas pour les couleurs : la liseuse convertit toujours en noir et blanc, les nuances rendues par des points.
 
-## Proposé, pas tranché
+## Validé le 2026-12-14
 
 - Ce réglage vient du paquet lui-même (`restyle` dans son `pack.json`), comme aujourd'hui. Quand le paquet ne dit rien, l'app le déduit : des PNG reconnus comme dessinés en pixels arrivent décochés, tout autre PNG coché. Le rétro et la liseuse redessinent ; les autres thèmes montrent l'image comme elle est.
 - Le réglage de la mise en valeur ne se montre que si la tuile a un fond et si le thème en cours ajoute quelque chose, comme la bande de teinte ne se montre pas pour un thème sans teinte (`hueShifts`). Les textes gardent leur plaque.
@@ -36,4 +36,5 @@ Conception commencée le 2026-12-14, dans le même chantier que le fond d'une tu
 
 ## Ouvert
 
-- Le rétro dessine ses icônes sur 22 pixels de côté (`RetroGrid.ICON`) et y ramène aujourd'hui toute icône en pixels plus grande, même d'un paquet décoché (`RetroIcons.pixelized`) : un dessin de 44 pixels y perdrait ses détails. Il faut l'y laisser sur sa propre grille, agrandie d'un nombre entier.
+- **Un dessin en pixels à une petite taille** : posé à un nombre entier de pixels, un dessin de 44 n'occupe que 44 pixels d'une place de 72 (une icône de 24 dp sur un écran de densité 3), et paraît petit à côté des autres icônes. Le lisser le remplirait en le rendant un peu flou.
+- Le temps de calcul sur le téléphone : une image de 512 pixels, teintée puis réduite, prend 17 ms sur l'ordinateur, une fois par icône et par taille, pendant le dessin de l'écran.

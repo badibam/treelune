@@ -21,20 +21,31 @@ import androidx.compose.ui.unit.dp
  * own way (ThemeContract.Icon) when its pack is [restyle]d; otherwise laid as it is drawn, the
  * theme giving it its colour alone, a [pixel] icon at a whole multiple of its grid without
  * smoothing. What a render costs is kept by the core (IconRenders), never by a theme.
+ *
+ * An icon in its own colours has a [picture] in place of a [shape]: it is never tinted nor traced,
+ * and a theme may render it its own way (ThemeContract.pictureRaster).
  */
-class IconImage(val name: String, val shape: IconShape, val restyle: Boolean = true, val pixel: Int? = null) {
+class IconImage(val name: String, val shape: IconShape?, val restyle: Boolean = true, val pixel: Int? = null, val picture: IconPicture? = null) {
+
+    init { require((shape == null) != (picture == null)) { "The icon '$name' is a drawing or a picture" } }
+
+    /** Whether a theme that traces icons its own way traces this one: a drawing, of a pack every theme redraws. */
+    val traced: Boolean get() = restyle && picture == null
+
+    /** The drawing of an icon in one ink: asked of a picture, a mistake of the code. */
+    val drawing: IconShape get() = checkNotNull(shape) { "The icon '$name' is a picture, without a drawing" }
 
     /** The drawing as Compose draws a vector, in black, tinted when laid; built once. */
-    val vector: ImageVector by lazy { vectorOf(name, shape) }
+    val vector: ImageVector by lazy { vectorOf(name, drawing) }
 
     /**
      * Each layer's path laid on a grid of [GRID] square, the box of the drawing mapped to it, its
      * stroke width scaled with it: what a theme that traces an icon its own way reads (IconStrokes).
      */
     val onGrid: List<Pair<IconShape.Layer, androidx.compose.ui.graphics.Path>> by lazy {
-        val scale = GRID / shape.side
-        val matrix = Matrix().apply { setTranslate(-shape.left, -shape.top); postScale(scale, scale) }
-        shape.layers.map { layer ->
+        val scale = GRID / drawing.side
+        val matrix = Matrix().apply { setTranslate(-drawing.left, -drawing.top); postScale(scale, scale) }
+        drawing.layers.map { layer ->
             val path = PathParser().parsePathString(layer.pathData).toPath()
             path.asAndroidPath().transform(matrix)
             layer.copy(stroke = layer.stroke?.times(scale)) to path
@@ -78,14 +89,19 @@ class IconImage(val name: String, val shape: IconShape, val restyle: Boolean = t
  */
 object IconRaster {
 
-    /** [icon] [sizePx] square, its box filling it. */
+    /** [icon] [sizePx] square, its box filling it; a picture's silhouette, nothing when its file does not read any more. */
     fun mask(icon: IconImage, sizePx: Int): Bitmap {
+        icon.picture?.let { picture ->
+            // Smoothly, a drawing in pixels too: it fills its room as the other silhouettes beside it do
+            return picture.silhouette()?.laid(inPixels = false, sizePx)?.bitmap() ?: Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        }
+        val shape = icon.drawing
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val scale = sizePx / icon.shape.side
+        val scale = sizePx / shape.side
         canvas.scale(scale, scale)
-        canvas.translate(-icon.shape.left, -icon.shape.top)
-        icon.shape.layers.forEach { layer ->
+        canvas.translate(-shape.left, -shape.top)
+        shape.layers.forEach { layer ->
             val path = PathParser().parsePathString(layer.pathData).toPath().asAndroidPath()
             path.fillType = if (layer.evenOdd) android.graphics.Path.FillType.EVEN_ODD else android.graphics.Path.FillType.WINDING
             val alpha = (layer.opacity * 255).toInt().coerceIn(0, 255)
@@ -108,14 +124,26 @@ object IconRaster {
 /**
  * What rendering an icon costs, kept once for the whole app: a theme's transformed form of an
  * icon (a pixel grid, an ink mask, a cut of paper), by theme, icon and size, the colour put on
- * when it is drawn. No theme keeps its own.
+ * when it is drawn; the pixels of an icon in its own colours too, and its renders. No theme keeps
+ * its own. Held to a weight, the least recently shown going first: a picture weighs a hundred
+ * times a small mask.
  */
 object IconRenders {
 
-    /** The icons several screens show at once, in every size and theme met, and more. */
-    private const val SIZE = 1024
+    /** What they weigh at most, in KB: the icons several screens show at once, in every size and theme met, and more. */
+    private const val WEIGHT_KB = 32 * 1024
 
-    private val renders = LruCache<String, Any>(SIZE)
+    /** What a form that is no bitmap (strokes, cut paper) is counted for, in KB. */
+    private const val FORM_KB = 32
+
+    private val renders = object : LruCache<String, Any>(WEIGHT_KB) {
+        override fun sizeOf(key: String, value: Any): Int = when (value) {
+            is Bitmap -> value.byteCount / 1024
+            is androidx.compose.ui.graphics.ImageBitmap -> value.width * value.height * 4 / 1024
+            is Pixels -> value.argb.size * 4 / 1024
+            else -> FORM_KB
+        }.coerceAtLeast(1)
+    }
 
     /**
      * The render of [icon] at [size] (pixels, or any whole key the theme sizes by) for [theme],
@@ -125,6 +153,13 @@ object IconRenders {
     fun <T : Any> of(theme: String, icon: IconImage, size: Int, make: () -> T): T {
         val key = "$theme|${icon.name}|$size"
         return (renders.get(key) as T?) ?: make().also { renders.put(key, it) }
+    }
+
+    /** As [of], for what may not be there to make, by the icon's [name]: nothing is kept then. */
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> find(kind: String, name: String, size: Int, make: () -> T?): T? {
+        val key = "$kind|$name|$size"
+        return (renders.get(key) as T?) ?: make()?.also { renders.put(key, it) }
     }
 
     /** Forgets every render: an icon of a pack changed under its name. */

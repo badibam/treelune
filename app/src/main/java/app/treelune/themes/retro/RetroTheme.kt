@@ -529,6 +529,11 @@ object RetroTheme : ThemeContract {
         }
     }
 
+    override fun pictureTone(color: TagColor, mode: PaletteMode): Color = RetroPalettes.colors(mode, 0).drawing(color).srgb
+
+    override fun pictureRaster(icon: app.treelune.core.icons.IconImage, picture: app.treelune.core.icons.Pixels, sizePx: Int): app.treelune.core.icons.Pixels =
+        RetroIcons.picture(icon, picture, sizePx)
+
     override fun getTagColor(color: TagColor, mode: PaletteMode): Color = RetroPalettes.colors(mode, 0).tag(color).srgb
 
     // =====================================

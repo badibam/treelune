@@ -3764,6 +3764,11 @@
     <string name="icon_refused_view_box">The icon\'s size cannot be read (viewBox %1$s).</string>
     <string name="icon_refused_shape">A &lt;%1$s&gt; of the icon lacks its %2$s.</string>
     <string name="icon_refused_path">A path of the icon cannot be read near “%1$s”.</string>
+    <string name="icon_refused_not_png">The app cannot read a PNG in %1$s.</string>
+    <string name="icon_refused_no_picture">The picture itself is missing: the icon\'s plain file, without .dark, .tint or .mono in its name.</string>
+    <string name="icon_refused_sizes">The files of an icon all have the same size: %1$s is %2$d × %3$d, the picture is %4$d × %5$d.</string>
+    <string name="icon_refused_too_large">The picture is %1$d pixels across, %2$d at most.</string>
+    <string name="icon_pack_error_twice">An SVG already has the name “%1$s”.</string>
     <string name="icon_pack_error_lucide">“lucide” is the built-in pack\'s id: another pack cannot take it.</string>
     <string name="icon_pack_error_exists">A pack “%1$s” is already there: keep it, or replace it.</string>
     <string name="icon_pack_error_empty">Nothing in it is an icon the app reads.</string>
@@ -3779,7 +3784,7 @@
     <string name="action_verbalize_icon_packs_write">Change an icon pack</string>
     <string name="icon_packs_title">Packs</string>
     <string name="settings_icons">Icons</string>
-    <string name="settings_icons_description">The icons your zones and tools can take: Lucide, built in, and the packs you import, a .zip or SVGs chosen together, each a drawing in one ink.</string>
+    <string name="settings_icons_description">The icons your zones and tools can take: Lucide, built in, and the packs you import, a .zip, or SVGs and PNGs chosen together: drawings in one ink, which each theme tints, or pictures in their own colours.</string>
     <string name="icon_pack_import">Import a pack</string>
     <string name="icon_pack_builtin">Built in, always there.</string>
     <string name="icon_pack_pixel">Pixel art, a grid of %1$d.</string>

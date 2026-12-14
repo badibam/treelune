@@ -33,7 +33,7 @@ object Icons {
     private val images = LruCache<String, IconImage>(512)
 
     /** The packs the user imported, in the app's files. */
-    fun packs(context: Context): IconPacks = IconPacks(java.io.File(context.applicationContext.filesDir, PACKS))
+    fun packs(context: Context): IconPacks = IconPacks(java.io.File(context.applicationContext.filesDir, PACKS), AndroidPictureCodec)
 
     /** The icon vocabulary: Lucide, then each pack imported. */
     fun index(context: Context): IconIndex =
@@ -61,13 +61,19 @@ object Icons {
     /**
      * The drawing of [iconName], or null when the name designates no icon -- the caller shows its
      * two first letters instead. A former Lucide name finds the icon it became. An SVG of the
-     * built-in pack the reader refuses is a mistake of the build, said in the log.
+     * built-in pack the reader refuses is a mistake of the build, said in the log. An icon in its
+     * own colours (IconPicture) is found by its files.
      */
     fun image(context: Context, iconName: String): IconImage? {
         val index = index(context)
         val name = index.resolve(iconName) ?: return null
         images.get(name)?.let { return it }
         val pack = index.packOf(name) ?: return null
+        val pictures = if (pack.id == IconIndex.LUCIDE) emptyMap() else packs(context).pictures(pack.id, name.substringAfter('/'))
+        if (pictures.isNotEmpty()) {
+            val picture = IconPicture(name, pictures, index.pixelOf(name) != null)
+            return IconImage(name, null, pack.restyle, picture = picture).also { images.put(name, it) }
+        }
         val svg = if (pack.id == IconIndex.LUCIDE) context.applicationContext.assets.open("$LUCIDE/$name.svg").bufferedReader().use { it.readText() }
             else packs(context).svg(pack.id, name.substringAfter('/')) ?: return null
         val shape = try {
@@ -93,10 +99,18 @@ object Icons {
 
     /**
      * [icon] as Compose draws a vector, tinted by whoever lays it; a pixel icon as its pixels,
-     * scaled without smoothing (IconImage.pixel).
+     * scaled without smoothing (IconImage.pixel); an icon in its own colours as the theme renders
+     * it, never tinted, the colour set for its thing on its tinted part (PicturePainter).
      */
     @Composable
     fun painter(icon: IconImage): Painter {
+        icon.picture?.let { picture ->
+            val theme = app.treelune.core.themes.CurrentTheme.current
+            val mode = app.treelune.core.themes.CurrentTheme.paletteMode
+            val tone = IconPicture.LocalItemColor.current?.let { theme.pictureTone(it, mode) }
+            val themeId = app.treelune.core.themes.CurrentTheme.themeId
+            return androidx.compose.runtime.remember(icon, themeId, mode, tone) { PicturePainter(icon, picture, theme, themeId, mode, tone) }
+        }
         val grid = icon.pixel ?: return rememberVectorPainter(icon.vector)
         return androidx.compose.runtime.remember(icon) {
             androidx.compose.ui.graphics.painter.BitmapPainter(pixels(icon, grid), filterQuality = androidx.compose.ui.graphics.FilterQuality.None)
