@@ -43,15 +43,17 @@ private fun frameRow(columns: Int, row: Int, rows: Int, dark: Boolean): String {
 internal fun dividerRow(columns: Int, dark: Boolean): String = piece(Piece.TOP, dark).toString().repeat(columns)
 
 /**
- * A rule across a frame's inside over the width it is given from the inside's start, in its cell,
- * both layers, as a console menu parts its rows: top pieces, as a divider is; in the cell before
- * it, on the frame's side, the side with the rule leaving it inwards (U+E029 in Cartouche); in the
- * cell after it, as [end] says, the other side (U+E02A), or the column it ends on, coming from above
- * (U+E031), going down (U+E032), or passing through it, a left piece. Each laid over the pixels
- * already there, a piece being its own and theirs.
+ * A rule across a frame's inside over the width it is given, in its cell, both layers, as a
+ * console menu parts its rows: top pieces, as a divider is. At its start ([start]): in the cell
+ * before it, the side with the rule leaving it inwards (U+E029 in Cartouche), the frame's or a
+ * column's that passes; in its first cell, the top edge alone on a column ending there from above,
+ * the top edge a column leaves (U+E02D) on one going down. At its end ([end]): in the cell after it, the
+ * frame's other side (U+E02A), or a left piece on a column that passes; in its last cell, the column
+ * it ends on, coming from above (U+E031) or going down (U+E032). Each laid over the pixels already
+ * there, a piece being its own and theirs.
  */
 @Composable
-internal fun RowRule(end: app.treelune.core.themes.TileRuleEnd, outer: Color, inner: Color) {
+internal fun RowRule(start: app.treelune.core.themes.TileRuleEnd, end: app.treelune.core.themes.TileRuleEnd, outer: Color, inner: Color) {
     val grid = retroGrid()
     val measurer = rememberTextMeasurer()
     val tile = grid.cellPx
@@ -59,25 +61,33 @@ internal fun RowRule(end: app.treelune.core.themes.TileRuleEnd, outer: Color, in
         fun glyph(char: Char, dark: Boolean) = measurer.measure(char.toString(), grid.text.copy(color = if (dark) inner else outer), softWrap = false)
         val layers = listOf(false, true).map { dark ->
             val layer = if (dark) 2 else 0
+            val first = when (start) {
+                app.treelune.core.themes.TileRuleEnd.SIDE, app.treelune.core.themes.TileRuleEnd.THROUGH -> (0xE029 + layer).toChar()
+                app.treelune.core.themes.TileRuleEnd.UP -> piece(Piece.TOP, dark)
+                app.treelune.core.themes.TileRuleEnd.DOWN -> (0xE02D + layer).toChar()
+            }
             val last = when (end) {
                 app.treelune.core.themes.TileRuleEnd.SIDE -> (0xE02A + layer).toChar()
                 app.treelune.core.themes.TileRuleEnd.UP -> (0xE031 + layer).toChar()
                 app.treelune.core.themes.TileRuleEnd.DOWN -> (0xE032 + layer).toChar()
                 app.treelune.core.themes.TileRuleEnd.THROUGH -> piece(Piece.LEFT, dark)
             }
-            Triple(glyph((0xE029 + layer).toChar(), dark), glyph(piece(Piece.TOP, dark), dark), glyph(last, dark))
+            Triple(glyph(first, dark), glyph(piece(Piece.TOP, dark), dark), glyph(last, dark))
         }
-        val width = size.width.toInt()
+        // The cells of the two ends: within the width on a column that ends there, beyond it otherwise
+        fun within(at: app.treelune.core.themes.TileRuleEnd) = at == app.treelune.core.themes.TileRuleEnd.UP || at == app.treelune.core.themes.TileRuleEnd.DOWN
+        val firstAt = if (within(start)) 0 else -tile
+        val lastAt = size.width.toInt() - if (within(end)) tile else 0
         onDrawBehind {
             // A piece fills the eleven rows above its baseline: the cell ends there
             fun draw(layout: androidx.compose.ui.text.TextLayoutResult, left: Int) = drawText(layout, topLeft = Offset(left.toFloat(), (tile - layout.firstBaseline)))
             for ((side, top, last) in layers) {
-                draw(side, -tile)
-                // Whole cells across, the last one ending at the width over the one before
-                var left = 0
-                while (left + tile < width) { draw(top, left); left += tile }
-                draw(top, (width - tile).coerceAtLeast(0))
-                draw(last, width)
+                draw(side, firstAt)
+                // Whole cells between the two ends, the last one ending at the end's over the one before
+                var left = firstAt + tile
+                while (left + tile < lastAt) { draw(top, left); left += tile }
+                draw(top, (lastAt - tile).coerceAtLeast(firstAt + tile))
+                draw(last, lastAt)
             }
         }
     })

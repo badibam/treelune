@@ -292,14 +292,14 @@ interface ThemeContract {
     fun Divider()
 
     /**
-     * A line parting the rows of a tile's inside, over the width it is given from the tile's
-     * start (the rows of a zone's pieces, ZonePiecesBody): to the tile's side, or, as [end] says,
-     * to the line of a TileColumnRule it ends on. The theme's divider by default. A theme whose
-     * tile is a frame may carry it to the frame's side and join it there and to the column (the
-     * retro's junctions).
+     * A line parting the rows of a tile's inside, over the width it is given (the sides of a
+     * zone's pieces, TilePartsLayout): at each end, as [start] and [end] say, the tile's side, or
+     * a TileColumnRule, the place where they meet being in this width where that one ends there,
+     * beyond it where it passes. The theme's divider by default. A theme whose tile is a frame may
+     * carry it to the frame's side and join it there and to the column (the retro's junctions).
      */
     @Composable
-    fun TileRule(end: TileRuleEnd) = Divider()
+    fun TileRule(start: TileRuleEnd, end: TileRuleEnd) = Divider()
 
     /**
      * A line parting the columns of a tile's inside, over the height it is given: from the line
@@ -754,7 +754,7 @@ interface ThemeContract {
 private const val GESTURE_OFF_ALPHA = 0.38f
 
 /**
- * Where a rule across a tile's inside ends, at its right (ThemeContract.TileRule): the tile's
+ * What a rule across a tile's inside meets at an end, left or right (ThemeContract.TileRule): the tile's
  * side; or the line of a rule between columns, which comes from above ([UP]), goes down ([DOWN]),
  * or passes on both ways ([THROUGH]).
  */

@@ -298,7 +298,8 @@ object UI {
 
     /** A line parting the rows of a tile's inside across its whole width, drawn by the theme (ThemeContract.TileRule). */
     @Composable
-    fun TileRule(end: app.treelune.core.themes.TileRuleEnd = app.treelune.core.themes.TileRuleEnd.SIDE) = CurrentTheme.current.TileRule(end)
+    fun TileRule(start: app.treelune.core.themes.TileRuleEnd = app.treelune.core.themes.TileRuleEnd.SIDE, end: app.treelune.core.themes.TileRuleEnd = app.treelune.core.themes.TileRuleEnd.SIDE) =
+        CurrentTheme.current.TileRule(start, end)
 
     /** A line parting the columns of a tile's inside over the height it is given, drawn by the theme (ThemeContract.TileColumnRule). */
     @Composable

@@ -1,5 +1,6 @@
 package app.treelune.core.look
 
+import app.treelune.core.themes.TileRuleEnd
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -28,35 +29,54 @@ class TileBandsTest {
         assertEquals(550, TileBands.followingTop(3, 100, grownEnd = 2, extra = 250))
     }
 
+    private fun across(band: Int, from: Int, until: Int, start: TileRuleEnd, end: TileRuleEnd) = TileBands.Across(band, from, until, start, end)
+    private fun upright(column: Int, first: Int, last: Int, joinsAbove: Boolean = true, endsOnFrame: Boolean = false) = TileBands.Upright(column, first, last, joinsAbove, endsOnFrame)
+
     @Test
-    fun rules_boxEachPiece_theFreeSpaceStaysOpen() {
-        // The Cuisine of 2026-11-29: the header beside two pieces on a row, one piece under, a row empty
+    fun rules_piecesFromTheStart_closed_theFreeSpaceStaysOpen() {
+        // Three pieces filling a row, one under at the start, a row empty
         val boxes = listOf(TileBands.Box(0, 2, 0, 0), TileBands.Box(2, 1, 0, 0), TileBands.Box(3, 1, 0, 0), TileBands.Box(0, 1, 1, 1))
         val (across, upright) = TileBands.rules(boxes, width = 4, count = 3)
-        assertEquals(listOf(
-            TileBands.Across(1, 4, app.treelune.core.themes.TileRuleEnd.SIDE),
-            TileBands.Across(2, 1, app.treelune.core.themes.TileRuleEnd.UP)
-        ), across)
-        // After the header and the first piece, joined to the frame; after the piece under, the rule above crossing it
-        assertEquals(listOf(
-            TileBands.Upright(0, joinsAbove = true, endsOnFrame = false),
-            TileBands.Upright(1, joinsAbove = true, endsOnFrame = false),
-            TileBands.Upright(3, joinsAbove = true, endsOnFrame = false)
-        ), upright)
+        assertEquals(listOf(across(1, 0, 4, TileRuleEnd.SIDE, TileRuleEnd.SIDE), across(2, 0, 1, TileRuleEnd.SIDE, TileRuleEnd.UP)), across)
+        assertEquals(listOf(upright(1, 1, 1), upright(2, 0, 0), upright(3, 0, 0)), upright)
     }
 
     @Test
-    fun rules_aRuleEndingOnAColumnGoingDown_theColumnLeavesItsJoint() {
-        // A full row, then a piece one wide: the rule between them reaches the side; under that piece, its rule ends on its column from above
-        val boxes = listOf(TileBands.Box(0, 4, 0, 0), TileBands.Box(0, 2, 1, 1), TileBands.Box(0, 1, 2, 2))
-        val (across, upright) = TileBands.rules(boxes, width = 4, count = 3)
-        assertEquals(app.treelune.core.themes.TileRuleEnd.UP, across.single { it.band == 2 }.end)
-        // Under a box 2 wide ending above, one 1 wide starting: the rule goes to the wider, from above
-        assertEquals(2, across.single { it.band == 2 }.until)
-        assertEquals(listOf(TileBands.Upright(1, joinsAbove = true, endsOnFrame = false), TileBands.Upright(2, joinsAbove = true, endsOnFrame = true)), upright)
-        // A box wider under than above: the rule ends on the lower box's column, going down, which does not join it
-        val (across2, upright2) = TileBands.rules(listOf(TileBands.Box(0, 4, 0, 0), TileBands.Box(0, 1, 1, 1), TileBands.Box(0, 2, 2, 2)), width = 4, count = 3)
-        assertEquals(TileBands.Across(2, 2, app.treelune.core.themes.TileRuleEnd.DOWN), across2.single { it.band == 2 })
-        assertEquals(TileBands.Upright(2, joinsAbove = false, endsOnFrame = true), upright2.single { it.box == 2 })
+    fun rules_aPieceAfterTheTitle_closedOnItsStartToo() {
+        // A tile of one band: the title over two columns, free, then two pieces
+        val (across, upright) = TileBands.rules(listOf(TileBands.Box(2, 1, 0, 0), TileBands.Box(3, 1, 0, 0)), width = 4, count = 1)
+        assertEquals(emptyList<TileBands.Across>(), across)
+        assertEquals(listOf(upright(2, 0, 0, endsOnFrame = true), upright(3, 0, 0, endsOnFrame = true)), upright)
+    }
+
+    @Test
+    fun rules_aPieceAmongFreeSpace_closedOnItsFourSides() {
+        val (across, upright) = TileBands.rules(listOf(TileBands.Box(1, 2, 1, 1)), width = 4, count = 3)
+        assertEquals(listOf(across(1, 1, 3, TileRuleEnd.DOWN, TileRuleEnd.DOWN), across(2, 1, 3, TileRuleEnd.UP, TileRuleEnd.UP)), across)
+        // The rule above draws the corners
+        assertEquals(listOf(upright(1, 1, 1, joinsAbove = false), upright(3, 1, 1, joinsAbove = false)), upright)
+    }
+
+    @Test
+    fun rules_twoPiecesBesideATallOne_itsSideWholeBetweenThem() {
+        val boxes = listOf(TileBands.Box(0, 2, 0, 1), TileBands.Box(2, 2, 0, 0), TileBands.Box(2, 2, 1, 1))
+        val (across, upright) = TileBands.rules(boxes, width = 4, count = 2)
+        assertEquals(listOf(across(1, 2, 4, TileRuleEnd.THROUGH, TileRuleEnd.SIDE)), across)
+        assertEquals(listOf(upright(2, 0, 1, endsOnFrame = true)), upright)
+    }
+
+    @Test
+    fun rules_aRuleAcrossPassing_partsTheColumnAboveFromTheOneUnder() {
+        val boxes = listOf(TileBands.Box(0, 1, 0, 0), TileBands.Box(1, 3, 0, 0), TileBands.Box(0, 1, 1, 1), TileBands.Box(1, 3, 1, 1))
+        val (across, upright) = TileBands.rules(boxes, width = 4, count = 2)
+        assertEquals(listOf(across(1, 0, 4, TileRuleEnd.SIDE, TileRuleEnd.SIDE)), across)
+        assertEquals(listOf(upright(1, 0, 0), upright(1, 1, 1, endsOnFrame = true)), upright)
+    }
+
+    @Test
+    fun rules_twoPiecesTouchingByACorner_eachWhole() {
+        val (across, upright) = TileBands.rules(listOf(TileBands.Box(0, 1, 0, 0), TileBands.Box(1, 1, 1, 1)), width = 3, count = 2)
+        assertEquals(listOf(across(1, 0, 2, TileRuleEnd.SIDE, TileRuleEnd.DOWN)), across)
+        assertEquals(listOf(upright(1, 0, 0), upright(1, 1, 1, endsOnFrame = true), upright(2, 1, 1, joinsAbove = false, endsOnFrame = true)), upright)
     }
 }

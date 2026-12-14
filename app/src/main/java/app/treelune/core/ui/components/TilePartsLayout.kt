@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import app.treelune.core.look.TileBands
 import app.treelune.core.look.TileParts
 import app.treelune.core.themes.CurrentTheme
+import app.treelune.core.themes.TileRuleEnd
 import app.treelune.core.ui.UI
 
 /** A piece's block, [width] × [height] cells, and the parts its choices lay in it (TileShow.lay). */
@@ -40,9 +41,9 @@ val LocalZonePiece = androidx.compose.runtime.staticCompositionLocalOf { false }
  * parts keep the smallest space between them, so that their texts never touch.
  *
  * On a zone's tile ([ruled]), the bands stand between the tile's seen edges
- * (ThemeContract.zoneTileInsets), and each piece is boxed (TileBands.rules), its title standing free: a rule across the
- * columns of the boxes above and under it (UI.TileRule), a rule between columns (UI.TileColumnRule)
- * after each box short of the tile's side; what no part takes stays open.
+ * (ThemeContract.zoneTileInsets), and each piece is closed on its four sides (TileBands.rules) by
+ * rules across (UI.TileRule) and between columns (UI.TileColumnRule), or by the tile's own frame;
+ * its title stands free, and what no part takes stays open.
  *
  * A body that grows (TileParts.Part.grows) is as tall as its content, at least the rows it takes,
  * and what lies under it moves down by as much; a part beside it stays where it is.
@@ -74,7 +75,7 @@ fun TilePartsLayout(width: Int, rows: Int?, parts: List<TileParts.Part>, ruled: 
             if (ruled) {
                 // One rule across for its thickness, then those drawn; one between columns for its width, then those drawn
                 UI.TileRule()
-                ruledAcross.forEach { UI.TileRule(it.end) }
+                ruledAcross.forEach { UI.TileRule(it.start, it.end) }
                 UI.TileColumnRule()
                 upright.forEach { UI.TileColumnRule(it.joinsAbove, it.endsOnFrame) }
             }
@@ -112,22 +113,25 @@ fun TilePartsLayout(width: Int, rows: Int?, parts: List<TileParts.Part>, ruled: 
             fun y(part: TileParts.Part) = bands[part.y].start
             fun h(part: TileParts.Part) = (bands[part.y + part.height - 1].end - bands[part.y].start).coerceAtLeast(0)
             val placeables = partMeasurables.mapIndexed { i, measurable -> measurable.measure(Constraints.fixed(w(parts[i]), h(parts[i]))) }
-            // A rule across to the side, or to the line of the rule between columns it ends on
+            // A rule across from side to side, or to the rule between columns it meets: over the place
+            // where they meet when that one ends there, up to its edge when it passes
             val across = if (!ruled) emptyList() else measurables.subList(parts.size + 1, parts.size + 1 + ruledAcross.size).mapIndexed { i, measurable ->
-                val until = ruledAcross[i].until
-                measurable.measure(Constraints.fixedWidth(if (until >= width) constraints.maxWidth else columns[until].rule!!))
+                val line = ruledAcross[i]
+                val from = if (line.from == 0) 0 else columns[line.from].rule!! + if (line.start == TileRuleEnd.THROUGH) columnRule else 0
+                val to = if (line.until == width) constraints.maxWidth else columns[line.until].rule!! + if (line.end == TileRuleEnd.THROUGH) 0 else columnRule
+                measurable.measure(Constraints.fixedWidth((to - from).coerceAtLeast(0))) to from
             }
-            // A rule between columns from the line above its box to the line under it: the frame's or a rule's
+            // A rule between columns from the line above its bands to the line under them: the frame's or a rule's
             val uprights = if (!ruled) emptyList() else measurables.subList(parts.size + 2 + ruledAcross.size, measurables.size).mapIndexed { i, measurable ->
-                val box = boxes[upright[i].box]
-                val from = if (box.first == 0) 0 else bands[box.first].rule!! + rule
-                val to = if (box.last == count - 1) length else bands[box.last + 1].rule!!
+                val line = upright[i]
+                val from = if (line.first == 0) 0 else bands[line.first].rule!! + rule
+                val to = if (line.last == count - 1) length else bands[line.last + 1].rule!!
                 measurable.measure(Constraints.fixedHeight((to - from).coerceAtLeast(0))) to from
             }
             layout(constraints.maxWidth, length) {
                 placeables.forEachIndexed { i, placeable -> placeable.place(x(parts[i]), y(parts[i])) }
-                across.forEachIndexed { i, placeable -> placeable.place(0, bands[ruledAcross[i].band].rule!!) }
-                uprights.forEachIndexed { i, (placeable, from) -> placeable.place(columns[boxes[upright[i].box].right].rule!!, from) }
+                across.forEachIndexed { i, (placeable, from) -> placeable.place(from, bands[ruledAcross[i].band].rule!!) }
+                uprights.forEachIndexed { i, (placeable, from) -> placeable.place(columns[upright[i].column].rule!!, from) }
             }
         }
     }

@@ -28,7 +28,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Parcours : Dans cette disposition : ça ne tiendrait pas horizontalement ? Pb de marge ou de choix de disposition ? — UI — Amélioration — images : `tmp/inbox/d1ac1124-88c0-4862-9c19-717c72e9b8fc.png`
 - Pouvoir utiliser un fond custom pour une tuile. Avec les mêmes options qu'en css : fit cover etc. Le paramètre fond contiendrait une alternative texture ou image ? — UI — Idée
 - Thème métro, texte noir sur couleur: le contraste me semble faible. — UI — Amélioration — images : `tmp/inbox/8a587123-319e-4324-894c-e6c28f6f3bec.png`
-- Le dessin des cases sur la tuile n'est pas le bon. — UI — Amélioration — images : `tmp/inbox/8b60244a-9f87-4256-9df2-50f2d20ca6fc.png`
 - Idée : délai de figeage des données dans un parcours ? Éviterait de tout rejouer depuis le début, garderait état passé figé jusqu'à une certaine durée (exemple : 30jours)... ?? — Core — Idée
 
 

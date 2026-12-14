@@ -466,11 +466,11 @@ object RetroTheme : ThemeContract {
 
     /** A tile's rows parted as a console menu parts them, joined to the frame's side and to a column (RowRule). */
     @Composable
-    override fun TileRule(end: app.treelune.core.themes.TileRuleEnd) {
+    override fun TileRule(start: app.treelune.core.themes.TileRuleEnd, end: app.treelune.core.themes.TileRuleEnd) {
         val s = retroSurface
         // A lifted tile's frame swaps its tones (Framed): its junctions with it
         val swapped = LocalRetroLifted.current
-        RowRule(end, (if (swapped) s.borderInner else s.borderOuter).srgb, (if (swapped) s.borderOuter else s.borderInner).srgb)
+        RowRule(start, end, (if (swapped) s.borderInner else s.borderOuter).srgb, (if (swapped) s.borderOuter else s.borderInner).srgb)
     }
 
     /** A column of the frame's side between two rows, joined at its ends as a rule is (ColumnRule). */

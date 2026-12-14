@@ -41,47 +41,56 @@ object TileBands {
      */
     fun followingTop(row: Int, pitch: Int, grownEnd: Int, extra: Int): Int = row * pitch + if (row >= grownEnd) extra else 0
 
-    /** A box of a zone tile's inside on its bands and columns: the header, or a piece's place; [first] to [last], its bands. */
+    /** A box of a zone tile's inside on its bands and columns: a piece's place; [first] to [last], its bands. */
     data class Box(val column: Int, val width: Int, val first: Int, val last: Int) {
         /** The column after it. */
         val right: Int get() = column + width
     }
 
-    /** A rule at the top of [band], from the inside's start to the column [until], ending as [end] says. */
-    data class Across(val band: Int, val until: Int, val end: TileRuleEnd)
+    /** A rule at the top of [band], from the line of column [from] to the line of column [until] (the inside's sides at the two ends), met at each end as [start] and [end] say. */
+    data class Across(val band: Int, val from: Int, val until: Int, val start: TileRuleEnd, val end: TileRuleEnd)
 
-    /** A rule between columns after the box of index [box], joined to the line above it or not ([ThemeContract.TileColumnRule]). */
-    data class Upright(val box: Int, val joinsAbove: Boolean, val endsOnFrame: Boolean)
+    /** A rule on the line before [column], over the bands from [first] to [last], joined to the line above it or not, ending on the frame's bottom or not ([ThemeContract.TileColumnRule]). */
+    data class Upright(val column: Int, val first: Int, val last: Int, val joinsAbove: Boolean, val endsOnFrame: Boolean)
 
     /**
-     * The rules that box each of [boxes] on an inside [width] columns wide and [count] bands
-     * high: at the top of a band, a rule across the columns of the boxes it touches, those ending
-     * above it and those starting on it, from the start (a box always starts a row there), to the
-     * side or to the rule after the last of them, which comes from above, goes down or both; after
-     * each box short of the side, a rule between columns, joined to the line above it unless that
-     * line ends on it, the rule's end joining them.
+     * The rules that close each of [boxes] on its four sides, on an inside [width] columns wide and
+     * [count] bands high, the frame closing those on the inside's edge; what no box takes stays
+     * open. Each side is a step of a line of the grid, drawn once where two boxes share it, the
+     * steps in a row one rule. Where the two ways meet, a rule across that passes cuts the rule
+     * between columns, which starts again under it, joined to it; one that ends there leaves it
+     * whole, and says how it meets it ([TileRuleEnd]).
      */
     fun rules(boxes: List<Box>, width: Int, count: Int): Pair<List<Across>, List<Upright>> {
-        val across = (1 until count).mapNotNull { band ->
-            val touching = boxes.filter { it.last == band - 1 || it.first == band }
-            if (touching.isEmpty()) return@mapNotNull null
-            val until = touching.maxOf { it.right }
-            val end = if (until >= width) TileRuleEnd.SIDE else {
-                val above = touching.any { it.last == band - 1 && it.right == until }
-                val below = touching.any { it.first == band && it.right == until }
-                when {
-                    above && below -> TileRuleEnd.THROUGH
-                    above -> TileRuleEnd.UP
-                    else -> TileRuleEnd.DOWN
-                }
+        fun across(band: Int, column: Int) = column in 0 until width && boxes.any { column >= it.column && column < it.right && (it.last == band - 1 || it.first == band) }
+        fun upright(column: Int, band: Int) = band in 0 until count && boxes.any { band >= it.first && band <= it.last && (it.right == column || it.column == column) }
+        fun meets(column: Int, band: Int): TileRuleEnd = when {
+            column == 0 || column == width -> TileRuleEnd.SIDE
+            upright(column, band - 1) && upright(column, band) -> TileRuleEnd.THROUGH
+            upright(column, band - 1) -> TileRuleEnd.UP
+            else -> TileRuleEnd.DOWN
+        }
+        val acrosses = (1 until count).flatMap { band ->
+            runs(0 until width, { across(band, it) }).map { Across(band, it.first, it.last + 1, meets(it.first, band), meets(it.last + 1, band)) }
+        }
+        val uprights = (1 until width).flatMap { column ->
+            // A rule across passing over the line parts what is above it from what is under it
+            runs(0 until count, { upright(column, it) }, cutBefore = { across(it, column - 1) && across(it, column) }).map { bands ->
+                val joins = bands.first == 0 || across(bands.first, column - 1) && across(bands.first, column)
+                Upright(column, bands.first, bands.last, joins, bands.last == count - 1)
             }
-            Across(band, until, end)
         }
-        val upright = boxes.indices.filter { boxes[it].right < width }.map { i ->
-            val box = boxes[i]
-            val joins = box.first == 0 || across.single { it.band == box.first }.until != box.right
-            Upright(i, joins, box.last == count - 1)
+        return acrosses to uprights
+    }
+
+    /** The longest runs of [range] whose every step [holds], a new one starting at each step [cutBefore] says. */
+    private fun runs(range: IntRange, holds: (Int) -> Boolean, cutBefore: (Int) -> Boolean = { false }): List<IntRange> {
+        val found = mutableListOf<IntRange>()
+        for (i in range) {
+            if (!holds(i)) continue
+            val last = found.lastOrNull()
+            if (last != null && last.last == i - 1 && !cutBefore(i)) found[found.size - 1] = last.first..i else found += i..i
         }
-        return across to upright
+        return found
     }
 }
