@@ -31,8 +31,8 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Décidé, à coder
 
-- Une question de questionnaire posée selon une condition : codée ; restent la suite complète, puis le téléphone (`docs/design/questionnaire-conditions.md`, « Reprise »), le temps de « Suivante » compris : l'écran n'attend plus l'enregistrement de la réponse (`questionnaire.next: ok in … ms` dans le journal dit ce qui reste).
-- Un Parcours dont chaque mouvement rejuge toutes les briques (`PathReplay`, `computeAll` à chaque mouvement) : 0,6 s le 12/12 pour 7 briques et 2 mouvements, et le coût croît comme les briques fois les mouvements. Pistes : sans effets dans la grammaire, ne rejuger à un mouvement que sa brique et celles dont une règle la lit ; une même lecture filtrée sur chaque brique (les contacts d'une personne), faite une fois pour toutes. À vérifier d'abord : `since`, qui dépend des états intermédiaires.
+- Le sélecteur de condition unifié (2026-12-11), à voir sur le téléphone dans le test d'une couche de Graphique et dans « Colorer quand » d'un repère.
+- Un Parcours dont chaque mouvement rejuge toutes les briques (`PathReplay`, `computeAll` à chaque mouvement) : 0,6 s le 12/12 pour 7 briques et 2 mouvements, et le coût croît comme les briques fois les mouvements. Pistes : sans effets dans la grammaire, ne rejuger à un mouvement que sa brique et celles dont une règle la lit ; une même lecture filtrée sur chaque brique (les contacts d'une personne), faite une fois pour toutes. À vérifier d'abord : `since`, qui dépend des états intermédiaires. C'est aussi la dernière attente d'un geste à l'écran : toucher un état attend que le Parcours se soit rejugé, les autres écritures n'attendant plus rien (`AfterWrites`).
 
 
 ## À concevoir
@@ -52,13 +52,12 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - La carte de l'installation, seconde source de l'outil Schéma (`docs/design/schema.md`, « Ouvert ») : un dessin calculé de ce que lit, émet ou écoute chaque chose d'une zone, d'un groupe ou de l'app.
 - Les champs calculés (`docs/design/computed-field.md`), codés en entier le 2026-12-13 : à voir sur le téléphone (la section de la config, l'entrée, la table, un graphique) ; le temps d'un tri et d'une variable lue au moment de chaque entrée, à mesurer sur le plus gros outil. Pas faits : sur les tuiles, dans un filtre ou une condition, une formule qui lit un autre outil (le dernier contact d'une personne).
 - Une lecture d'outil avec une limite (« la dernière entrée »), demandée à plusieurs instants, refait une lecture par instant, là où la même sans limite en fait une seule (`ReadingService`). Vu le 12/12 : une limite à 1 dans une variable du jour a fait passer un calcul de 0,35 à 1,6 s. Contourné dans le montage par `STREAK`.
-- Un geste à l'écran qui n'attend plus ce que son écriture déclenche (`AfterWrites`, codé le 2026-12-14), à mesurer sur le téléphone : une note supprimée rendait la main en 1,1 s, dont 24 ms pour l'écriture, 0,65 s pour trouver les Parcours qui lisent l'outil (gardé maintenant, `VariableTools`) et 0,22 s pour en rejuger un.
-- Les calculs d'un écran (`Readings`, `ReadTogether`, codés le 2026-12-14) à mesurer sur le téléphone : les Repères de l'accueil prenaient 3,1 s le 12/12, lus un par un, chacun dans sa propre portée ; ils partagent maintenant leurs lectures, au même instant, hors du fil de l'écran. Les nombres de calculs à la fois (4 à l'écran, 2 quittés) sont choisis, pas mesurés. Pas faits : garder les jours passés d'une série tant qu'aucune entrée lue ne change ; montrer au démarrage la dernière valeur affichée, gardée sur le téléphone.
+- Les Repères de l'accueil (3,1 s le 12/12, avant qu'ils ne partagent leurs lectures, `ReadTogether`) à mesurer de nouveau, et les nombres de calculs à la fois (`Readings` : 4 à l'écran, 2 quittés), choisis sans mesure. Pas faits : garder les jours passés d'une série tant qu'aucune entrée lue ne change ; montrer au démarrage la dernière valeur affichée, gardée sur le téléphone.
 
 ## Dette de code
 
-- Les changements du 14/12, à voir sur le téléphone : les quatre bords d'une pièce sur la tuile d'une zone, dans le thème rétro surtout (les coins dedans) ; le thème métro en clair, ses couleurs foncées pour porter du blanc ; une étape de Tâche répétée sur les entrées d'un outil et un champ d'une entrée portée par un événement, choisis à l'écran.
-- La démo n'a pas de Parcours
+- Une étape de Tâche répétée sur les entrées d'un outil, et un champ d'une entrée portée par un événement : choisis à l'écran, jamais vus sur le téléphone.
+- La démo n'a pas de Parcours : `DemoContentTest` échoue tant qu'elle n'en a pas, le seul échec de la suite au 2026-12-14.
 - Les documents de conception du Parcours et du Schéma (`docs/design/progression.md`, `path-flow.md`, `schema.md`, `docs/design/path-folding.md`, pas des liens à entretenir), codés et jamais élagués : écrire la doc durable du Parcours et du dessin partagé (états, règles, effets, passages, dessin, les décisions avec leur raison), vérifier que leurs garanties ont des tests, puis les supprimer.
 - Des écrans encore ouverts à l'intérieur d'un lieu, hors de la pile (`Place`, `docs/UI.md`) : la config d'un fournisseur d'IA, les pages d'un formulaire de config, les écrans internes d'un outil (fiche, historique), l'historique des conversations — à passer en lieux (une page d'outil par `Place.ToolPart`, comme la fiche d'une étape du Parcours), au plus tard quand un tutoriel, une notification ou un pointeur doit les viser.
 
@@ -66,7 +65,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 Ce qui doit monter dans un module de sagesse (`/update push`).
 
-- Rien de personnel dans un fichier commité : une passe sur le téléphone de l'utilisateur lit ses vraies données, et en recopier un nom (un événement, une personne, une note) dans la recette ou le TODO le publie au prochain push. On décrit le cas (« deux événements toute la journée ») sans le nommer ; vu le 2026-10-21, deux noms de l'Agenda retirés de 348 commits non poussés. Pour le module universel.
+- Rien de personnel dans un fichier commité : une passe sur le téléphone de l'utilisateur lit ses vraies données, et en recopier un nom (un événement, une personne, une note) dans la recette ou le TODO le publie au prochain push. On décrit le cas (« deux événements toute la journée ») sans le nommer ; vu le 2026-10-21, deux noms de l'Agenda retirés de 348 commits non poussés. L'historique compte autant que les fichiers : le 2026-12-14, des habitudes et des noms du montage retirés de commits non poussés, la ligne ayant déjà quitté le fichier ; depuis, `scripts/check_personal.py` les cherche avant chaque tag. Pour le module universel.
 - Le pilotage du téléphone par adb pour la recette (`scripts/phone_ui.sh` : captures réduites, toucher par le texte de l'écran, frappe mot par mot), dans `android`.
 
 ## Bloqué par autre chose
