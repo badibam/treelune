@@ -1,0 +1,72 @@
+# Le fond d'une tuile (Tile background)
+
+Exploration du 2026-12-14, en brainstorming : rien n'est décidé, rien n'est à coder. Partie d'une note (un fond choisi pour une tuile, avec les options de CSS) et de l'essai d'un utilisateur sur une copie de l'app : un thème en pixels dont les tuiles de zone montrent un paysage, de jour ou de nuit, avec de petits dessins animés sur les bords.
+
+## Ce qu'on cherche
+
+Une tuile sert à entrer, reconnaître, savoir, agir, et à se sentir chez soi. Les tailles, les résumés et les gestes servent surtout à savoir et à agir. Le fond servirait à reconnaître et à se sentir chez soi : d'abord un décor, et, pour qui le veut, une allure qui change avec ses données.
+
+Les icônes, les repères et les résumés restent ce qu'ils sont ; au plus, un contour ou un voile les fait ressortir du fond.
+
+## La limite
+
+La tuile montre ce qu'on lui a dit de montrer, et rien d'autre.
+
+- **L'app ne fournit aucun fond.** C'est une possibilité que l'IA connaît et que chacun monte avec la sienne.
+- **L'app ne dessine pas** : elle pose des images terminées, faites ailleurs. Ni éditeur, ni format de dessin.
+- **Le fond ne contient ni condition, ni calcul, ni hasard** : seulement des réglages nommés.
+- **Le fond reste derrière** : rien à toucher, aucun texte, aucun chiffre. Retiré, aucune information n'est perdue.
+- **Tout est compté** : peu de réglages par couche, un nombre maximum de couches (six ? à essayer).
+
+Devant une envie nouvelle, se demander si une image de plus ferait l'affaire. Sinon, on touche à la limite et on en discute : une jauge dessinée dans le paysage est le travail d'un repère.
+
+## Les couches
+
+Un fond est une seule liste de couches, dans l'ordre où elles s'empilent. Chaque couche a :
+
+- un nom, et une **liste fermée de candidats nommés**, chacun son image ou aucune (`lucioles` : `aucune`, `quelques-unes`, `beaucoup`) ; un nom absent de la liste est refusé. Changer de lieu, c'est changer le candidat de la couche `paysage` ;
+- une force, une couleur, et une vitesse si l'image est animée ;
+- ce à quoi elle est **attachée** : la scène ou la tuile.
+
+Attachée à **la scène** (la montagne, la cabane, sa fenêtre allumée), elle suit le cadrage commun, sans réglage de pose à elle : la fenêtre reste sur la cabane à tous les formats. Attachée à **la tuile** (une liane sur un bord, une mousse dans un coin), elle a sa place (bord, coin, centre) et sa répétition (aucune, en largeur, en hauteur), comme `background-repeat`. Un fond peut n'avoir que des couches attachées à la tuile.
+
+**Le mouvement** est une planche : une image PNG où les étapes du mouvement sont côte à côte, montrées l'une après l'autre. Préférée au GIF, dont un pixel est opaque ou transparent, sans halo possible ; la vitesse est alors un simple nombre. L'IA produit la planche ou convertit un GIF. Aujourd'hui l'app ne garde que la première image d'un fichier animé.
+
+## Le cadrage
+
+Les mots de CSS, que l'IA connaît déjà. La taille, au choix :
+
+| Option | Ce qu'on voit | En CSS |
+|---|---|---|
+| `fenêtre` | échelle fixe : une tuile plus grande montre plus de paysage | `auto` |
+| `remplir` | la scène couvre la tuile, ses bords coupés | `cover` |
+| `entier` | toute la scène, du vide autour si le format diffère | `contain` |
+
+- **La scène porte** son point important (la porte de la cabane), son rendu (pixels nets ou image lissée), et combien de ses pixels font une case, ce qui donne le même grain à toutes les tuiles.
+- **La tuile porte** la taille, la place où tombe ce point, le zoom en `fenêtre`, la couleur du vide en `entier`. Une même scène sert ainsi à plusieurs tuiles, cadrée autrement.
+- En `fenêtre`, une scène plus petite que la tuile est agrandie juste assez pour la remplir (proposé, pas discuté).
+
+Essayé sur trois scènes carrées de 56 pixels, en six formats : en 1×2 et 1×3, cadrer autour du point garde le sujet entier là où le centre le coupe ; en 4×1, il ne suffit pas, on ne voit qu'un quart de la hauteur, et `remplir` rend les pixels du dessin quatre fois plus gros qu'en 1×1. D'où `fenêtre`, sur une scène dessinée plus large que la tuile, pas encore essayée.
+
+## Qui règle les couches
+
+N'importe qui : l'utilisateur à la main, l'IA, une routine, une Tâche. La tuile n'en sait rien, et le dernier qui règle l'emporte.
+
+Une allure qui suit les données passe par une Tâche. Pour des lucioles selon les séances de la semaine : elle se déclenche quand une entrée de l'outil est créée, modifiée ou supprimée, et chaque matin ; elle compte (une Lecture), compare (une Condition), et règle la couche. Un état nommé de toute la scène vit dans une brique existante (l'état d'une étape de Parcours, la dernière valeur d'un Suivi), et un événement se branche par la Tâche qui l'écoute.
+
+- Il manque pour ça une étape de Tâche « régler une couche » : d'après la doc, aucune des sept sortes ne touche à l'apparence.
+- La scène (couches, candidats, images), rarement modifiée, et ses réglages du moment, qui peuvent changer dix fois par jour, se gardent à part : l'historique des écritures s'encombrerait sinon.
+- Accepté en échange : l'allure date du dernier passage de la Tâche, et une Tâche mal écrite montre du faux. La config pourrait dire qui a réglé chaque couche, et quand.
+
+Écarté pour l'instant : des conditions dans le fond ou dans la config de la tuile, qui liraient les données à l'affichage ; l'apparence dépendrait des données, quand les Tâches savent déjà le faire. Et toute allure que l'app déciderait d'elle-même (« une zone délaissée s'endort »).
+
+## Ouvert
+
+- La lisibilité des icônes et des textes posés sur le fond : contour, voile, autre chose. La prochaine question, elle dira si un fond riche est utilisable.
+- Le jour et la nuit : deux candidats, deux scènes, ou une retouche des couleurs. Sur les 28 paires de l'essai, remplacer chaque couleur du jour par une seule couleur de nuit donne 71 à 92 % des pixels.
+- Jusqu'où vont les réglages de couleur d'une couche : essayés, la saturation et la luminosité changent l'ambiance, tourner la teinte donne vite un résultat étrange, aucun ne change le sujet.
+- Le changement de format de la tuile : le cadrage ci-dessus suffit-il, ou faut-il pouvoir donner un dessin par format.
+- Le fond de la page, en plus de celui de la tuile.
+- Ce que devient la texture actuelle (`Texture`), qui est déjà un motif répété, dessiné par chaque thème.
+- Le coût d'un accueil plein de tuiles animées, à mesurer.
+- Où vivent les images, et ce qu'en font les sauvegardes et l'export d'une partie.
