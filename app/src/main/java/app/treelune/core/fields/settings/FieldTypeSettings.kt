@@ -76,7 +76,8 @@ object FieldTypeSettings {
                 type.name to listOf(SettingNode.Group("config", text("field_config_section_title").format(text("field_type_${type.name.lowercase()}_display_name")),
                     if (type == FieldType.NUMERIC) listOf(unit(text), wholeNumber("decimals", "field_config_decimals", text, default = 0, required = true)) else configNodes(type, text),
                     required = type == FieldType.NUMERIC, labelForModel = false))
-            }
+            },
+            descriptions = typeMeanings(app.treelune.core.fields.ComputedFields.TYPES, text)
         )
     )
 

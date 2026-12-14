@@ -846,6 +846,7 @@
     <string name="custom_fields_list">Champs</string>
     <string name="computed_fields_title">Champs calculés</string>
     <string name="computed_fields_description">Des champs que personne ne remplit : chacun une formule sur les autres champs de l\'entrée, calculée à chaque lecture, jamais stockée ni envoyée ; lus dans une entrée sous computed.&lt;nom&gt;</string>
+    <string name="computed_field_element_description">Un champ calculé : son nom, sa formule sur les autres champs de l\'entrée, et comment s\'affiche le nombre ou la durée qu\'elle donne</string>
     <string name="computed_formula">Formule</string>
     <string name="computed_formula_description">Sur les champs de l\'entrée par leur nom, les siens ou ceux de l\'utilisateur, avec + - * /, parenthèses, hours(), minutes(), seconds(), min(), max(), now() (le moment de la lecture), years(de, à) et days(de, à) entre deux dates ; ref.champ lit à travers une Référence vers une entrée : quantite * aliment.kcal_100_g / 100, years(naissance, now()). La valeur d\'une variable se nomme comme dans la formule d\'une variable : nom, ou nom.clé pour une à plusieurs valeurs. Un champ qui manque ne laisse aucune valeur</string>
     <string name="computed_variables_at">Ses variables se lisent</string>

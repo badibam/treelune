@@ -80,7 +80,7 @@ object ToolConfigSettings {
     private fun computedFieldsNodes(context: Context): List<SettingNode> {
         val text: (String) -> String = Strings.`for`(context = context)::shared
         return listOf(SettingNode.Section(text("computed_fields_title"), listOf(
-            SettingNode.ListOf(app.treelune.core.fields.ComputedFields.LIST, text("computed_fields_title"), SettingNode.Item.Of(FieldTypeSettings.computedNodes(text)),
+            SettingNode.ListOf(app.treelune.core.fields.ComputedFields.LIST, text("computed_fields_title"), SettingNode.Item.Of(FieldTypeSettings.computedNodes(text), description = text("computed_field_element_description")),
                 summary = listOf("display_name", "formula"), description = text("computed_fields_description")))))
     }
 
