@@ -7,8 +7,7 @@ import app.treelune.core.navigation.Place
 import app.treelune.core.ui.UI
 
 /**
- * What a long touch on a piece of a zone's tile does: the zone's, its config (docs/design/tile-display.md,
- * « Toucher »); null outside a piece, where a tile's own long touch answers.
+ * What a long touch on a piece of a zone's tile does: the zone's, its config (docs/TOOLS.md « Tiles »); null outside a piece, where a tile's own long touch answers.
  */
 val LocalPieceLongClick = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
 

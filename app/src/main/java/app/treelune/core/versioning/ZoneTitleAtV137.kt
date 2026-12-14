@@ -4,8 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Brings a zone's tile laid at v136 to its v137 form (docs/design/tile-settings.md, « La tuile
- * d'une zone »): its own icon and name, two blocks at v136, become one title over the box that
+ * Brings a zone's tile laid at v136 to its v137 form: its own icon and name, two blocks at v136, become one title over the box that
  * held them, its icon and its name side by side, or the one over the other where the name stood
  * under the icon, the icon or the name alone where it had only one; its description is no longer
  * on its tile. Its pieces stay as they are. A zone laid at v136 by the v137 code (a title already)

@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Brings a readout's tile to its v137 form (docs/design/tile-settings.md): its whole sentence is
+ * Brings a readout's tile to its v137 form: its whole sentence is
  * its body, its summary its core. A readout's tile, or its piece on its zone's tile, that showed
  * its summary without its name in sight showed its whole sentence until v136: it now shows its
  * body, so that nothing changes on screen.

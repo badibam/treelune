@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Brings the tiles to their v136 form (docs/design/tile-settings.md, « La migration 136 »): a
+ * Brings the tiles to their v136 form: a
  * thing's tile is no longer laid by hand, it is set by four choices the app lays. A thing's
  * `tile_parts` becomes `tile_show`, read from what its parts showed in its frame; its size one a
  * thing takes (3 wide becomes 2, 1 wide 2 rows high at most). A zone keeps `tile_parts`: its

@@ -34,7 +34,7 @@ val LocalZonePiece = androidx.compose.runtime.staticCompositionLocalOf { false }
 /**
  * [parts] laid on the cells of a tile's frame, [width] columns and [rows] rows ([rows] null for a
  * tile that follows its content, as many rows as its parts take), each drawn by [content] over
- * the cells it spans (docs/design/tile-display.md).
+ * the cells it spans (docs/TOOLS.md « Tiles »).
  *
  * The rows and the columns are bands of equal size (TileBands): a fixed tile's inside cut into as
  * many, a tile that follows its content as tall as its rows at the grid's pitch. Side by side, two

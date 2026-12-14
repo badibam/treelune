@@ -11,7 +11,7 @@ import app.treelune.core.tools.TileSummary
 import org.json.JSONObject
 
 /**
- * What a thing's tile shows (docs/design/tile-settings.md): four choices the app lays on the
+ * What a thing's tile shows (docs/TOOLS.md « Tiles »): four choices the app lays on the
  * tile's cells by one rule ([lay]), the same for a thing's tile on its zone's page and for a piece
  * of a zone's tile. A thing is a tool, a variable, a routine, a Task or a readout.
  *
@@ -183,7 +183,7 @@ object TileShow {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // The rule that lays the choices on the tile's cells (docs/design/tile-settings.md, « La règle de placement »)
+    // The rule that lays the choices on the tile's cells (docs/TOOLS.md « Tiles »)
     // ---------------------------------------------------------------------------------------------
 
     /**

@@ -7,7 +7,7 @@ import app.treelune.core.fields.settings.SettingNode
 import org.json.JSONObject
 
 /**
- * How a tile's body lays the elements it lists (docs/design/tile-sizes.md, « Le corps »): an
+ * How a tile's body lays the elements it lists (docs/TOOLS.md « User interface »): an
  * element's width, by halves (2 cells, two columns in a tile 4 wide, one in a tile 2 wide) or the
  * whole width; and its lines of text, 1 to [MAX_LINES], measured at display in the theme's text
  * and the size setting — never fractions of a cell. How many elements show follows from the

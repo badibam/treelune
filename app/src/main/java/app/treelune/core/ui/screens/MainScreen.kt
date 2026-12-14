@@ -549,7 +549,7 @@ private fun HomeScreenBody(zones: ZonesState) {
     }
     val readouts = readoutsRead?.getOrNull().orEmpty()
     LaunchedEffect(readoutsRead) { readoutsRead?.exceptionOrNull()?.let { errorMessage = it.message } }
-    // The things of the zones whose tile shows parts of some, its pieces (docs/design/tile-display.md),
+    // The things of the zones whose tile shows parts of some, its pieces (docs/TOOLS.md « Tiles »),
     // read again when the zones' tools, routines, Tasks, variables or readouts change
     val listing = zones.list.filter { zone -> app.treelune.core.look.TileParts.read(zone.tile_parts).any { it.thing != null } }.map { it.id }
     val pieceTiles by app.treelune.core.ui.rememberReading("home:pieces", listing, affected = {

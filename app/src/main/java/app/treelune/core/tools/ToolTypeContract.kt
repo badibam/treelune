@@ -56,7 +56,7 @@ interface ToolTypeContract {
 
     /**
      * What the elements its tile's body lists accept, width and lines, and their defaults
-     * (docs/design/tile-sizes.md); null for a type whose body is one drawing (a Chart).
+     * (docs/TOOLS.md « User interface »); null for a type whose body is one drawing (a Chart).
      */
     fun getItemSpec(): app.treelune.core.look.ItemSpec?
 
@@ -134,7 +134,7 @@ interface ToolTypeContract {
 
     /**
      * Whether its tile has a short value to stand under its icon (ToolTile.Value,
-     * docs/design/tile-display.md, « La valeur sous l'icône »): none by default, and « the value »
+     * docs/TOOLS.md « Tiles »): none by default, and « the value »
      * is then not offered under its icon.
      */
     val tileValue: Boolean get() = false

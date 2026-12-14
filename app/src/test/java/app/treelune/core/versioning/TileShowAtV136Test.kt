@@ -9,8 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /**
- * What the v136 migration promises (TileShowAtV136, docs/design/tile-settings.md, « La migration
- * 136 »): a thing's parts become the choices that show them, its size one a thing takes; a zone's
+ * What the v136 migration promises (TileShowAtV136): a thing's parts become the choices that show them, its size one a thing takes; a zone's
  * header its icon and its name, each thing's parts one piece in the box that held them.
  */
 class TileShowAtV136Test {

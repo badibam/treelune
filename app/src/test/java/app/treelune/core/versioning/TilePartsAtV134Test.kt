@@ -10,8 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /**
- * What the v134 migration promises (TilePartsAtV134, docs/design/tile-display.md, « La
- * migration »): the size in width × height alone, and every tile showing what it showed, laid in
+ * What the v134 migration promises (TilePartsAtV134): the size in width × height alone, and every tile showing what it showed, laid in
  * parts; a zone's pieces become parts of its things where its tile showed them, those it did not
  * show outside its frame.
  */

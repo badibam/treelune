@@ -104,7 +104,7 @@ class DemoContentTest {
             content.tools.map { it.getString("tooltype") }.toSet())
         assertEquals(setOf("numeric", "scale", "choice", "boolean", "text", "timer", "occurrence"),
             content.tools.filter { it.getString("tooltype") == "tracking" }.map { it.getJSONObject("config").getString("type") }.toSet())
-        // Each layout today's tiles take (docs/design/tile-display.md), its parts the size's
+        // Each layout today's tiles take (docs/TOOLS.md « Tiles »), its parts the size's
         // default: the icon, a half tile and a line without a body, the summary under the header 2
         // wide, a body 4 wide and 2 wide, one that follows its content
         val sizes = content.tools.map { app.treelune.core.look.TileSize.ofStored(it.getJSONObject("config").getString("tile_size")) }

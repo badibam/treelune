@@ -3,7 +3,7 @@ package app.treelune.core.versioning
 import org.json.JSONObject
 
 /**
- * Brings a routine's usage to its v118 form (docs/design/icon-tiles.md, « L'usage d'une routine »):
+ * Brings a routine's usage to its v118 form:
  * four usages instead of three. `both` becomes `alone_or_conversation`, the behaviour it had — its
  * schedule and its triggers run it, its tile opens a conversation too; `alone` and `conversation`
  * stay. The fourth, `conversation_or_alone`, is new: no routine has it before v118.

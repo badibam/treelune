@@ -38,8 +38,7 @@ object RoutineSettings {
     const val NOTIFY_NEVER = "never"
 
     /**
-     * How a routine is used, stored under [USAGE] (docs/design/icon-tiles.md, « L'usage d'une
-     * routine »): what its schedule and its triggers do, and what it allows besides.
+     * How a routine is used, stored under [USAGE] (docs/AI.md, « Routines »): what its schedule and its triggers do, and what it allows besides.
      * - [USAGE_ALONE]: they run it alone; no conversation button.
      * - [USAGE_ALONE_OR_CONVERSATION] (by default): they run it alone; its tile opens a conversation too.
      * - [USAGE_CONVERSATION_OR_ALONE]: they invite to its conversation (RoutineInvitations); it can

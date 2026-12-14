@@ -13,7 +13,7 @@ import org.json.JSONObject
  * The parts of a tile: the blocks drawn on whole cells of its frame (TileSize).
  *
  * A thing's tile computes its parts from its choices (TileShow.lay): they are never stored. A
- * zone's tile lays its blocks by hand (docs/design/tile-settings.md, « La tuile d'une zone »): its
+ * zone's tile lays its blocks by hand (docs/TOOLS.md « Tiles »): its
  * title, its icon and its name laid together as [Part.layout] says, and its pieces, one per thing
  * it shows, each set as a thing's tile is ([Part.show]) and laid inside its block by the same
  * rule. A block wholly outside the frame is kept and not shown.

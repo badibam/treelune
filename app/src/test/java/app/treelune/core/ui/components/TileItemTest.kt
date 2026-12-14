@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * How an element shares its lines under its main line (tileItemLines, docs/design/tile-sizes.md):
+ * How an element shares its lines under its main line (tileItemLines, docs/TOOLS.md « User interface »):
  * its text first, its fields one per line, each showing when both are there, nothing cut mid-line.
  */
 class TileItemTest {

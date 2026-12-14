@@ -6,7 +6,7 @@ import app.treelune.core.look.TileParts.Part
 import app.treelune.core.tools.TileSummary
 
 /**
- * What a thing's tile can show (docs/design/tile-settings.md): its [summary] where it has one, and
+ * What a thing's tile can show (docs/TOOLS.md « Tiles »): its [summary] where it has one, and
  * which of its summary and its body it keeps where a row is left for one only
  * ([TileSummary.BODY_FIRST]); its [body]; its second cell beside its icon ([second]); a gesture
  * its button plays ([gesture]); a short value under its icon ([value]).
@@ -26,7 +26,7 @@ data class TileOffer(
 object TileLayouts {
 
     /**
-     * Whether a thing's tile takes [size] (docs/design/tile-settings.md, « La tuile d'une chose »):
+     * Whether a thing's tile takes [size] (docs/TOOLS.md « Tiles »):
      * the whole width, half of it, or a quarter, one or two rows high.
      */
     fun thingTakes(size: TileSize): Boolean = when (size.width) {
@@ -98,8 +98,7 @@ object TileLayouts {
     }
 
     /**
-     * [parts] with the block at [index] moved by an arrow (docs/design/tile-settings.md, « La
-     * tuile d'une zone »), or null when it cannot go there; [dx] and [dy] are -1, 0 or 1.
+     * [parts] with the block at [index] moved by an arrow (docs/TOOLS.md « Tiles »), or null when it cannot go there; [dx] and [dy] are -1, 0 or 1.
      *
      * Left and right keep its row and go to the next column where it fits, over the blocks in
      * between. Down keeps its column and goes to the next row where it fits, the empty ones

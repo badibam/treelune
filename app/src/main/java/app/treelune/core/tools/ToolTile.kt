@@ -63,7 +63,7 @@ interface ToolTile {
 }
 
 /**
- * A tool's summary on its tile (docs/design/tile-settings.md): kept before its body where a row is
+ * A tool's summary on its tile (docs/TOOLS.md « Tiles »): kept before its body where a row is
  * left for one of them only ([SUMMARY_FIRST]), its body kept then ([BODY_FIRST]: a drawing that
  * says more than a line), or none.
  */

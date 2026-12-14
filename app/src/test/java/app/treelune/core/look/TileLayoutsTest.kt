@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * What docs/design/tile-settings.md promised: a thing's choices laid by one rule (the head in a
+ * What docs/TOOLS.md « Tiles » promises: a thing's choices laid by one rule (the head in a
  * row or a column, the summary beside it where two cells are left, the body under it, a type's
  * priority where a row is left for one only, what stays empty shared, a thing's tile one cell
  * wide ignoring the choices); a zone's blocks checked (nothing astride the frame, nothing
@@ -153,5 +153,35 @@ class TileLayoutsTest {
         assertEquals(Grid.Size(4, 2), cells)
         assertEquals(listOf(0, 1), laid.map { it.y })
         assertEquals(Grid.Size(4, 2), TileLayouts.oneColumn(listOf(Part(Kind.ICON, 0, 0, 2, 2)), TileSize.of(2, 2)).second)
+    }
+
+    @Test
+    fun aNewTile_takesWhatItsThingHas_itsIconItsNameItsSummaryAndItsBody() {
+        assertEquals(TileShow.DEFAULT, TileShow.fit(TileShow.DEFAULT, tool))
+        val withoutBody = TileOffer(TileSummary.SUMMARY_FIRST, body = false, second = true, gesture = false, value = false)
+        assertEquals(TileShow.DEFAULT.copy(content = TileShow.Content.SUMMARY), TileShow.fit(TileShow.DEFAULT, withoutBody))
+        val drawing = TileOffer(TileSummary.NONE, body = true, second = false, gesture = false, value = false)
+        assertEquals(TileShow.DEFAULT.copy(content = TileShow.Content.BODY), TileShow.fit(TileShow.DEFAULT, drawing))
+    }
+
+    @Test
+    fun whatStandsUnderTheIcon_isDrawnOnlyWhenNothingGoesWithIt() {
+        val named = TileShow.Show(TileShow.Icon.NAME_UNDER, TileShow.With.NONE, TileShow.Place.BESIDE, TileShow.Content.NONE)
+        assertEquals(TileParts.Below.NAME, lay(named, 2, 2).single().below)
+        val pair = lay(named.copy(with = TileShow.With.SECOND), 2, 1).single()
+        assertEquals(Kind.PAIR, pair.kind)
+        assertEquals(TileParts.Below.NONE, pair.below)
+    }
+
+    @Test
+    fun aPieceAdded_takesTheFirstPlaceFree_orARowUnderTheTile() {
+        val title = Part(Kind.TITLE, 0, 0, 2, 1)
+        val piece = Part(Kind.PIECE, 0, 0, 1, 1, thing = "t", show = TileShow.PIECE)
+        val size = TileSize.of(4, 1)
+        val first = TileLayouts.placed(listOf(title), size, piece)
+        assertEquals(2 to 0, first.x to first.y)
+        val full = TileLayouts.placed(listOf(title.copy(width = 4)), size, piece)
+        assertEquals(0 to 1, full.x to full.y)
+        assertTrue(TileLayouts.outside(full, size))
     }
 }

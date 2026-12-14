@@ -3,7 +3,7 @@ package app.treelune.core.versioning
 import org.json.JSONObject
 
 /**
- * Brings a tile's size to its v117 form (docs/design/tile-sizes.md): the display mode
+ * Brings a tile's size to its v117 form: the display mode
  * (`display_mode`, ICON … FULL) becomes the tile size (`tile_size`, `icon`, `2x1` … `4xcontent`),
  * each mode the size it had ([MODES]). A zone, a variable, a routine, a Task and a
  * readout keep it in a column, a tool in its config. A List's short items become the lines of its

@@ -4,7 +4,7 @@ import app.treelune.core.themes.TileRuleEnd
 import kotlin.math.roundToInt
 
 /**
- * The bands a tile's inside is cut into (TilePartsLayout, docs/design/tile-display.md): its rows
+ * The bands a tile's inside is cut into (TilePartsLayout, docs/TOOLS.md « Tiles »): its rows
  * and its columns, each as large between the edges one sees, and on a zone's tile the rules that
  * box each of its parts. Pure arithmetic, read again at each drawing.
  */

@@ -3,7 +3,7 @@ package app.treelune.core.look
 import app.treelune.core.grid.Grid
 
 /**
- * The size of a tile (`tile_size`, docs/design/tile-display.md): its frame on the grid of four
+ * The size of a tile (`tile_size`, docs/TOOLS.md « Tiles »): its frame on the grid of four
  * columns, 1 to 4 cells wide and 1 to [MAX_HEIGHT] rows high; or, 4 wide only, a height that
  * follows its content ([height] null), the tile alone on its row as tall as its parts. What the
  * tile shows is its parts' (TileParts), never its size's: the same list holds for every owner, a

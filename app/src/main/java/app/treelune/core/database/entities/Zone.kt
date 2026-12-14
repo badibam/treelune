@@ -53,7 +53,7 @@ data class Zone(
     val readout_columns: String? = null,
 
     /**
-     * The parts its tile shows (TileParts, docs/design/tile-display.md): its own and its pieces,
+     * The parts its tile shows (TileParts, docs/TOOLS.md « Tiles »): its own and its pieces,
      * parts of its things, each on its cells; a JSON array.
      */
     val tile_parts: String = "[]",

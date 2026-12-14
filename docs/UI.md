@@ -210,6 +210,7 @@ UI.Card with type CardType.DEFAULT, content in a Column with internal padding `U
 ### Titles and sections
 - **Main title**: UI.Text with TextType.TITLE, fillMaxWidth and textAlign Center
 - **Section title**: UI.Text with TextType.HEADING in a Box with horizontal padding
+- **In a config**, three levels: a section is a frame, its title in TextType.SUBTITLE, never a LABEL above a group of settings; a setting bears its name in a field name's style, one that opens a page included; a help is the small text under its setting
 
 ## Recreation of the activity
 

@@ -50,8 +50,7 @@ import app.treelune.core.ui.UI
 import app.treelune.core.ui.components.SectionTile
 
 /**
- * What a thing's tile shows, in its config (docs/design/tile-settings.md, « La tuile d'une
- * chose »): its icon, what goes with it and where, its content, and the gesture of its button
+ * What a thing's tile shows, in its config (docs/TOOLS.md « Tiles »): its icon, what goes with it and where, its content, and the gesture of its button
  * when it has several. One cell wide, the tile shows its icon alone, or its icon and its button
  * on two rows: nothing to choose, which a line says.
  */
@@ -125,9 +124,9 @@ private fun CellsSelector(part: Part, s: StringsContext, onChange: (Part) -> Uni
 }
 
 /**
- * A zone's tile in its config (docs/design/tile-settings.md, « La tuile d'une zone »): a frame
- * « What the tile shows », one line per block — the zone's icon, name and description, then its
- * pieces, one per thing —, each its name and its cells, unfolded by a touch to set it, and
+ * A zone's tile in its config (docs/TOOLS.md « Tiles »): a frame
+ * « What the tile shows », one line per block — the zone's title, then its pieces, one
+ * per thing —, each its letter, its name and its cells, unfolded by a touch to set it, and
  * « Add a piece », which asks for the thing and lays its piece at once, its icon alone on one
  * cell; then the grid of four columns, the zone's tile drawn behind the cells of its frame
  * ([background]), each block named by what it is, a touch choosing it and the arrows moving it

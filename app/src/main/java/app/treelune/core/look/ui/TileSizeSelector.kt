@@ -11,7 +11,7 @@ import app.treelune.core.strings.StringsContext
 import app.treelune.core.ui.UI
 
 /**
- * A tile's size chosen in two lists side by side, among [sizes] (docs/design/tile-settings.md):
+ * A tile's size chosen in two lists side by side, among [sizes] (docs/TOOLS.md « Tiles »):
  * its width, and its height, 1 to 10 rows or as tall as its content, which only the whole width
  * takes. One value comes out (TileSize). A height kept across a change of width when the new
  * width takes it, its nearest otherwise; « as tall as its content » puts the tile on the whole width.

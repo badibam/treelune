@@ -2869,7 +2869,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        /** A zone's tile lists pieces of the zone (docs/design/icon-tiles.md): its column `tile_pieces`, empty for every zone. */
+        /** A zone's tile lists pieces of the zone: its column `tile_pieces`, empty for every zone. */
         private val MIGRATION_118_119 = object : ConnectionMigration(118, 119) {
             override fun migrate(database: MigrationDatabase) {
                 database.execSQL("ALTER TABLE zones ADD COLUMN tile_pieces TEXT")
@@ -2888,7 +2888,7 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /**
-         * A tile's display mode becomes its size (docs/design/tile-sizes.md): the column renamed
+         * A tile's display mode becomes its size: the column renamed
          * `tile_size` in the tables that keep it, the key in a tool's config, each mode the size it
          * had, the history's copies with them: see TileSizesAtV117.
          */

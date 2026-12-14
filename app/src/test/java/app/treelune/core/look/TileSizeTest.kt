@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** A tile's size (docs/design/tile-display.md, « Les tailles »): one list for every owner, its stored form, its cells. */
+/** A tile's size (docs/TOOLS.md « Tiles »): one list for every owner, its stored form, its cells. */
 class TileSizeTest {
 
     @Test

@@ -25,7 +25,7 @@ object TrackingGestures {
     /** The first shortcut's pencil: its form prefilled, to change its value or its fields first. */
     const val SHORTCUT_EDIT = "shortcut_edit"
 
-    /** A window listing its shortcuts and a choice's options, each with its buttons (docs/design/tile-display.md). */
+    /** A window listing its shortcuts and a choice's options, each with its buttons (docs/BRICKS.md « Gesture »). */
     const val CHOOSE = "choose"
 
     /**

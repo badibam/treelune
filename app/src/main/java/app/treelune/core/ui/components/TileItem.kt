@@ -15,7 +15,7 @@ import app.treelune.core.ui.UI
 import org.json.JSONObject
 
 /**
- * An element of a tile's body that is an entry (docs/design/tile-sizes.md, « Le corps »), filled
+ * An element of a tile's body that is an entry (docs/TOOLS.md « User interface »), filled
  * in this order on the lines its tile gives it (LocalItemLines): its [main] line; its [text], for
  * a tool that has one (a note's, a journal entry's, a message's start); then its user's [fields],
  * one per line (tileItemFields). When both cannot show whole, the text keeps one line at least and

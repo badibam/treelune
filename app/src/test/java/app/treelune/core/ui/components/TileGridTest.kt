@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Where a tile's body puts its elements (tileGridPlan, docs/design/tile-sizes.md): a fixed body
+ * Where a tile's body puts its elements (tileGridPlan, docs/TOOLS.md « User interface »): a fixed body
  * holds as many as fit, their places never depending on how many there are, the last place saying
  * how many are left; a body that follows its content shows them all.
  */

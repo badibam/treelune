@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Brings the tiles to their v134 form (docs/design/tile-display.md, « La migration »): the size
+ * Brings the tiles to their v134 form: the size
  * no longer says what a tile shows, its parts do. `tile_size` loses its forms in icons (`icon`
  * becomes `1x1`, `icons_2x1` `2x1`); each tile gains `tile_parts`, the parts it showed laid on its
  * cells, so that nothing changes on screen; a zone's pieces (`tile_pieces`, `tile_pieces_icons`)
