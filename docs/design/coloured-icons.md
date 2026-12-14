@@ -8,9 +8,12 @@ Conception commencée le 2026-12-14, dans le même chantier que le fond d'une tu
 - **La couleur réglée pour la zone ou l'outil** se montre là où le thème la dessine déjà autour de l'icône (la pastille du thème par défaut, le carré de la liseuse).
 - **Une partie colorable, facultative** : un second PNG du paquet, en gris, qui ne contient que cette partie (le toit de la cabane). L'app le pose sur l'image dans la couleur réglée, telle que le thème en cours la rend, en gardant les ombres du dessin. Sans couleur réglée, on voit l'image d'origine. Écarté : décaler les teintes de toute l'image, au résultat vite étrange.
 - **Sur un fond de tuile**, le thème met l'icône en valeur à sa façon. Un réglage de la tuile coupe cette mise en valeur ; l'absence de couleur ne la coupe jamais. Il ne coupe que ce que le thème ajoute à cause du fond : ce qu'il dessine toujours, une pastille par exemple, reste.
+- **Toute icône en couleurs va à tous les thèmes, le rétro compris**, par le réglage qu'un paquet a déjà, « Chaque thème le redessine » (`restyle`). Coché, le rétro ramène l'image sur sa grille de pixels, en couleurs. Décoché, elle est montrée telle quelle : c'est le choix d'un paquet dessiné en pixels dès le départ.
 
 ## Proposé, pas tranché
 
+- À l'import, un paquet de PNG reconnu comme dessiné en pixels arrive décoché, tout autre coché. Le rétro et la liseuse redessinent ; les autres thèmes montrent l'image comme elle est.
+- « Telle quelle » vaut pour le dessin, pas pour les couleurs : la liseuse convertit toujours en noir et blanc, les nuances rendues par des points.
 - La mise en valeur ne prend pas la couleur réglée : elle sert à lire l'icône sur un paysage que le thème ne connaît pas, et une couleur choisie n'y garantit rien (du vert sur une forêt). Elle prend la couleur de surface du thème.
 - Le réglage, activé par défaut, ne se montre que si la tuile a un fond et si le thème en cours ajoute quelque chose, comme la bande de teinte ne se montre pas pour un thème sans teinte (`hueShifts`). Les textes gardent leur plaque.
 - Dans un thème qui dessine l'icône nue, un PNG sans partie colorable ne montre pas la couleur réglée.
@@ -20,7 +23,8 @@ Conception commencée le 2026-12-14, dans le même chantier que le fond d'une tu
 
 ## Ouvert
 
-- Les thèmes qui refusent les couleurs : la liseuse, en noir et blanc ; le rétro et sa palette.
+- Le rétro dessine ses icônes sur 22 pixels de côté (`RetroGrid.ICON`) et y ramène aujourd'hui toute icône en pixels plus grande, même d'un paquet décoché (`RetroIcons.pixelized`) : un dessin de 44 pixels y perdrait ses détails. Il faut l'y laisser sur sa propre grille, agrandie d'un nombre entier.
+- Ce que donne une image lissée ramenée à 22 pixels en couleurs : à essayer, des teintes sales sont à craindre.
 - La silhouette d'une seule encre, pour la barre de notifications : calculée depuis le PNG, ou fournie par l'auteur. Les widgets, les textures et les icônes des dessins (Graphique, Schéma) : en couleurs ou en silhouette.
 - La taille maximum d'une icône, et le poids en mémoire : `IconRenders` garde 1024 rendus sans compter leur poids, et les patchs acceptent 1024 pixels de côté, 4 Mo une fois lus.
 - La forme du paquet : comment un PNG dit sa version sombre et sa partie colorable.
