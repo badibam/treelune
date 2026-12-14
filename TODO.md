@@ -59,6 +59,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Une étape de Tâche répétée sur les entrées d'un outil, et un champ d'une entrée portée par un événement : choisis à l'écran, jamais vus sur le téléphone.
 - La démo n'a pas de Parcours : `DemoContentTest` échoue tant qu'elle n'en a pas, le seul échec de la suite au 2026-12-14.
 - Les documents de conception du Parcours et du Schéma (`docs/design/progression.md`, `path-flow.md`, `schema.md`, `docs/design/path-folding.md`, pas des liens à entretenir), codés et jamais élagués : écrire la doc durable du Parcours et du dessin partagé (états, règles, effets, passages, dessin, les décisions avec leur raison), vérifier que leurs garanties ont des tests, puis les supprimer.
+- Les documents de conception des tuiles (`docs/design/tile-settings.md`, `tile-display.md`, `tile-sizes.md`, `icon-tiles.md`), codés et vus : vérifier que la doc durable et les tests couvrent ce qu'ils disent, reprendre les commentaires du code qui les citent, puis les supprimer.
 - Des écrans encore ouverts à l'intérieur d'un lieu, hors de la pile (`Place`, `docs/UI.md`) : la config d'un fournisseur d'IA, les pages d'un formulaire de config, les écrans internes d'un outil (fiche, historique), l'historique des conversations — à passer en lieux (une page d'outil par `Place.ToolPart`, comme la fiche d'une étape du Parcours), au plus tard quand un tutoriel, une notification ou un pointeur doit les viser.
 
 ## Sagesse
@@ -67,6 +68,8 @@ Ce qui doit monter dans un module de sagesse (`/update push`).
 
 - Rien de personnel dans un fichier commité : une passe sur le téléphone de l'utilisateur lit ses vraies données, et en recopier un nom (un événement, une personne, une note) dans la recette ou le TODO le publie au prochain push. On décrit le cas (« deux événements toute la journée ») sans le nommer ; vu le 2026-10-21, deux noms de l'Agenda retirés de 348 commits non poussés. L'historique compte autant que les fichiers : le 2026-12-14, des habitudes et des noms du montage retirés de commits non poussés, la ligne ayant déjà quitté le fichier ; depuis, `scripts/check_personal.py` les cherche avant chaque tag. Pour le module universel.
 - Le pilotage du téléphone par adb pour la recette (`scripts/phone_ui.sh` : captures réduites, toucher par le texte de l'écran, frappe mot par mot), dans `android`.
+- Publier un APK depuis une connexion lente (`scripts/publish_release.sh`) : un brouillon d'abord, l'APK envoyé seul et sans limite de temps, autant de fois qu'il faut, GitHub ne reprenant pas un envoi coupé ; publié seulement si le fichier reçu est celui construit (taille et SHA-256). Dans `android`.
+- `runCatching` autour d'un appel qui suspend prend l'annulation de la coroutine pour une erreur ordinaire : un écran quitté pendant sa lecture reçoit un résultat vide et le garde, sans rien au journal (l'accueil vidé, 2026-12-14). `catching` (`core/utils/Catching.kt`) à la place, et `scripts/check_cancellation.py` qui le refuse quand c'est toute la réponse d'une fonction `suspend`. Dans `android`.
 
 ## Bloqué par autre chose
 
