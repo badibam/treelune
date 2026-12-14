@@ -14,6 +14,7 @@ On passe à la version $1
    - Mettre à jour `versionName` (actuel → "$1")
 3. **README.md** à mettre à jour : avec numéro de version actuel + état actuel de l'app , sans mettre en valeur les changements récents. Il s'agit d'une vue d'ensemble concise de toutes les fonctionnalités présentes. Souvent, il n'y aura rien à changer (à part num de version). Prends du recul et décide de ce qui doit vraiment s'y trouver ou pas. **Présenter le README pour validation explicite** avant de commiter : il part au push de l'étape 6.
 4. **Commiter** (sans mentionner claude) : "Version $1"
+   - **Avant le tag, rien de personnel dans ce qui part.** Le dépôt est public, et une ligne retirée d'un fichier reste lisible dans l'historique : `./scripts/check_personal.py` liste, dans tous les commits pas encore poussés (messages compris), les noms tirés de `MY_SETUP.md` ; puis relire à l'œil `./scripts/check_personal.py --lines`, les lignes ajoutées à `TODO.md` et `docs/design/`. À chercher : une personne, une zone, un outil ou une routine de l'app réelle, une habitude. Un passage trouvé : le montrer, et demander avant de réécrire les commits non poussés (branche de secours locale, jamais poussée ; le diff final ne doit toucher aucun code).
 5. **Tag** : `git tag v$1`
 6. **Push develop + tag** : `git push origin develop --tags`
 7. **Écrire notes de version** :
