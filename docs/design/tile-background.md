@@ -42,7 +42,7 @@ lucioles : aucune · beaucoup           barque-2    heure: nuit
 
 **Le mélange.** Une dimension se règle par un poids sur chacune de ses valeurs : `heure : jour 30, nuit 70`. N'en montrer qu'une, c'est lui donner tout le poids. N'importe quel nombre peut piloter les poids : l'heure, l'avancement d'un projet, une température. Une image qui cite plusieurs dimensions se montre au produit de ses poids. Mélangée à `aucune`, une couche est plus ou moins présente : sa force n'est pas un réglage à part.
 - Un mélange superpose des images, il n'en invente pas une intermédiaire. Juste entre deux images du même dessin en d'autres couleurs (la nuit qui tombe), il montre deux dessins différents l'un à travers l'autre : entre `quelques-unes` et `beaucoup`, des lucioles à moitié effacées, jamais « un peu plus de lucioles ».
-- Une durée, facultative, adoucit le passage d'un mélange au suivant (« vers la nuit, en 40 minutes ») : une commodité, sans laquelle une Tâche devrait repasser sans cesse.
+- Une durée, facultative, adoucit le passage d'un mélange au suivant (« vers la nuit, en 40 minutes ») : une commodité, sans laquelle une Tâche devrait repasser sans cesse. Une nouvelle demande remplace celle en cours et part de ce qui est affiché, sans saut ni file d'attente ; les autres dimensions continuent leur passage.
 
 **Le mouvement** est une planche : une image PNG où les étapes du mouvement sont côte à côte, montrées l'une après l'autre. Préférée au GIF, dont un pixel est opaque ou transparent, sans halo possible ; la vitesse est alors un simple nombre. L'IA produit la planche ou convertit un GIF. Aujourd'hui l'app ne garde que la première image d'un fichier animé.
 
@@ -80,11 +80,11 @@ Les mots de CSS, que l'IA connaît déjà. La taille, au choix :
 
 Essayé sur trois scènes carrées de 56 pixels, en six formats : en 1×2 et 1×3, cadrer autour du point garde le sujet entier là où le centre le coupe ; en 4×1, il ne suffit pas, on ne voit qu'un quart de la hauteur, et `remplir` rend les pixels du dessin quatre fois plus gros qu'en 1×1. D'où `fenêtre`, sur une scène dessinée plus large que la tuile.
 
-Essayé dans une maquette (navigateur, pas le téléphone) : deux scènes de 288×480 pixels, à 56 pixels la case, suffisent à `fenêtre` de 1×1 à 4×3 et pour une page entière, au même grain partout. Une scène se dessine donc en hauteur, pour la page, son point important loin des bords.
+Essayé dans une maquette (navigateur, pas le téléphone) : deux scènes de 288×480 pixels, à 56 pixels la case, suffisent à `fenêtre` de 1×1 à 4×3 et pour une page entière, au même grain partout. Une scène se dessine donc en hauteur, pour la page, son point important loin des bords. Une page remplit presque toute la hauteur d'une telle scène, où le point ne peut alors presque plus bouger, et ses tuiles en couvrent le haut : le dessiner bas, ou la scène plus haute.
 
 ## Les tuiles d'outil
 
-Aucun cas particulier : l'apparence est commune à toutes les tuiles, leur fond aussi. Qu'une liane convienne mieux qu'un paysage derrière une liste est un conseil du guide que lit l'IA, pas une règle.
+Aucun cas particulier : l'apparence est commune à toutes les tuiles, leur fond aussi. Sans fond par défaut, l'outil garde sa carte pleine ; pour un fond plus neutre, sa force générale baissée. Qu'une liane convienne mieux qu'un paysage derrière une liste est un conseil du guide que lit l'IA, pas une règle.
 
 ## La page (piste)
 
