@@ -9,11 +9,11 @@ Conception commencée le 2026-12-14, dans le même chantier que le fond d'une tu
 - **Une partie colorable, facultative** : un second PNG du paquet, en gris, qui ne contient que cette partie (le toit de la cabane). L'app le pose sur l'image dans la couleur réglée, telle que le thème en cours la rend, en gardant les ombres du dessin. Sans couleur réglée, on voit l'image d'origine. Écarté : décaler les teintes de toute l'image, au résultat vite étrange.
 - **Sur un fond de tuile**, le thème met l'icône en valeur à sa façon. Un réglage de la tuile coupe cette mise en valeur ; l'absence de couleur ne la coupe jamais. Il ne coupe que ce que le thème ajoute à cause du fond : ce qu'il dessine toujours, une pastille par exemple, reste.
 - **Toute icône en couleurs va à tous les thèmes, le rétro compris**, par le réglage qu'un paquet a déjà, « Chaque thème le redessine » (`restyle`). Coché, le rétro ramène l'image sur sa grille de pixels, en couleurs. Décoché, elle est montrée telle quelle : c'est le choix d'un paquet dessiné en pixels dès le départ.
+- « Telle quelle » vaut pour le dessin, pas pour les couleurs : la liseuse convertit toujours en noir et blanc, les nuances rendues par des points.
 
 ## Proposé, pas tranché
 
-- À l'import, un paquet de PNG reconnu comme dessiné en pixels arrive décoché, tout autre coché. Le rétro et la liseuse redessinent ; les autres thèmes montrent l'image comme elle est.
-- « Telle quelle » vaut pour le dessin, pas pour les couleurs : la liseuse convertit toujours en noir et blanc, les nuances rendues par des points.
+- Ce réglage vient du paquet lui-même (`restyle` dans son `pack.json`), comme aujourd'hui. Quand le paquet ne dit rien, l'app le déduit : des PNG reconnus comme dessinés en pixels arrivent décochés, tout autre PNG coché. Le rétro et la liseuse redessinent ; les autres thèmes montrent l'image comme elle est.
 - La mise en valeur ne prend pas la couleur réglée : elle sert à lire l'icône sur un paysage que le thème ne connaît pas, et une couleur choisie n'y garantit rien (du vert sur une forêt). Elle prend la couleur de surface du thème.
 - Le réglage, activé par défaut, ne se montre que si la tuile a un fond et si le thème en cours ajoute quelque chose, comme la bande de teinte ne se montre pas pour un thème sans teinte (`hueShifts`). Les textes gardent leur plaque.
 - Dans un thème qui dessine l'icône nue, un PNG sans partie colorable ne montre pas la couleur réglée.
