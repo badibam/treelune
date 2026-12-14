@@ -15,7 +15,7 @@ La tuile montre ce qu'on lui a dit de montrer, et rien d'autre.
 - **L'app ne fournit aucun fond.** C'est une possibilité que l'IA connaît et que chacun monte avec la sienne.
 - **L'app ne dessine pas** : elle pose des images terminées, faites ailleurs. Ni éditeur, ni format de dessin.
 - **Le fond ne contient ni condition, ni calcul, ni hasard** : seulement des réglages nommés.
-- **Le fond reste derrière** : rien à toucher, aucun texte, aucun chiffre. Retiré, aucune information n'est perdue.
+- **Le décor ne gêne pas l'usage** : un toucher le traverse, même là où il passe devant le contenu ; il ne porte ni texte, ni chiffre. Retiré, aucune information n'est perdue.
 - **Tout est compté** : peu de réglages par couche, un nombre maximum de couches (six ? à essayer).
 
 Devant une envie nouvelle, se demander si une image de plus ferait l'affaire. Sinon, on touche à la limite et on en discute : une jauge dessinée dans le paysage est le travail d'un repère.
@@ -25,6 +25,8 @@ Devant une envie nouvelle, se demander si une image de plus ferait l'affaire. Si
 Un fond est une seule liste de couches, dans l'ordre où elles s'empilent. Chaque couche a un nom, ses images, une vitesse si elles sont animées, et ce à quoi elle est **attachée** : la scène ou la tuile.
 
 Attachée à **la scène** (la montagne, la cabane, sa fenêtre allumée), elle suit le cadrage commun, sans réglage de pose à elle : la fenêtre reste sur la cabane à tous les formats. Attachée à **la tuile** (une liane sur un bord, une mousse dans un coin), elle a sa place (bord, coin, centre) et sa répétition (aucune, en largeur, en hauteur), comme `background-repeat`. Un fond peut n'avoir que des couches attachées à la tuile.
+
+**La place du contenu.** Le contenu de la tuile (icônes, plaques, textes, boutons) est un élément de la pile : les couches au-dessus de lui passent devant, une liane ou des lucioles. Sans place donnée, il est devant tout. Sur la page d'une zone, la même place vaut, le contenu défilant derrière ces couches. Une plaque ne protège pas un texte de ce qui passe devant : c'est l'affaire de qui compose, avec un conseil dans le guide que lit l'IA (devant, du petit, du transparent ou du bord).
 
 **Les dimensions.** La scène déclare ce qui peut changer en elle : des dimensions, chacune une liste fermée de valeurs nommées. On règle une dimension, jamais une couche. Chaque image dit les valeurs où elle se montre, et ne cite que les dimensions qui la concernent :
 
@@ -80,6 +82,10 @@ Essayé sur trois scènes carrées de 56 pixels, en six formats : en 1×2 et 1×
 
 Essayé dans une maquette (navigateur, pas le téléphone) : deux scènes de 288×480 pixels, à 56 pixels la case, suffisent à `fenêtre` de 1×1 à 4×3 et pour une page entière, au même grain partout. Une scène se dessine donc en hauteur, pour la page, son point important loin des bords.
 
+## Les tuiles d'outil
+
+Aucun cas particulier : l'apparence est commune à toutes les tuiles, leur fond aussi. Qu'une liane convienne mieux qu'un paysage derrière une liste est un conseil du guide que lit l'IA, pas une règle.
+
 ## La page (piste)
 
 La page d'une zone ou d'un outil montre la même scène que sa tuile, par une plus grande fenêtre, et s'active à part. La scène n'existe qu'une fois ; la page n'a en propre que ce qui ne peut pas être le même :
@@ -104,7 +110,6 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 
 ## Ouvert
 
-- Les tuiles d'outil, souvent pleines de texte et de boutons : ce que le fond y fait, la prochaine question. La maquette les a mêlées aux tuiles de zone.
 - La position d'une couche plus petite que la scène (la fenêtre, la barque) : il faut la dire dans la scène, sans quoi chaque image, et chaque étape d'une planche, aurait la taille de la scène entière.
 - Jusqu'où vont les réglages de couleur d'une couche : essayés, la saturation et la luminosité changent l'ambiance, tourner la teinte donne vite un résultat étrange, aucun ne change le sujet.
 - Le changement de format de la tuile : le cadrage ci-dessus suffit-il, ou faut-il pouvoir donner un dessin par format.
