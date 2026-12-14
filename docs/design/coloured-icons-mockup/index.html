@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Des icônes en couleurs</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#e9e7e2;color:#26262e}main{max-width:1240px;margin:0 auto;padding:24px 28px 80px}
+h1{margin:0 0 6px;font-size:28px}h2{font-size:20px;margin:40px 0 4px}p{max-width:820px;margin:4px 0 12px}code{background:#dcd9d0;border-radius:4px;padding:1px 5px;font-size:13px}
+#bar{position:sticky;top:0;z-index:2;background:#26262e;color:#fff;padding:10px 28px;display:flex;gap:8px 22px;flex-wrap:wrap;align-items:center}#bar div{display:flex;gap:6px;align-items:center}
+button{font:inherit;font-size:14px;padding:4px 10px;border:2px solid transparent;border-radius:8px;background:#4a4a56;color:#fff;cursor:pointer}button.on{border-color:#fff;background:#2f7a6b}button.c{width:30px;height:30px;padding:0}button.c.on{outline:2px solid #26262e;outline-offset:-5px}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}figure{margin:0;font-size:13px;color:#55555f;max-width:330px}figcaption{margin-top:4px}canvas{display:block;image-rendering:pixelated}
+.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;overflow-x:auto}.dark .card{background:#282433;color:#e8e2ee}.dark figure{color:#c5bccf}.card h3{margin:0 0 10px;font-size:15px}
+.check{background:repeating-conic-gradient(#0000 0 25%,#8883 0 50%) 0 0/16px 16px}table{border-collapse:collapse}td,th{padding:6px 10px 6px 0;vertical-align:top;text-align:left;font-size:13px;font-weight:500}
+</style>
+<div id="bar"></div>
+<main>
+<h1>Des icônes en couleurs</h1>
+<p>Choisis une couleur et un mode dans la barre du haut : toute la page suit. Un pixel de la page vaut un pixel du téléphone, donc tout paraît environ trois fois plus gros qu'en vrai. Les couleurs des thèmes sont lues dans le code de l'app ; les icônes sont dessinées pour l'essai.</p>
+<div id="out"></div>
+</main>
+<script src="data.js"></script>
+<script>
+const NAMES = {RED:'rouge',ORANGE:'orange',YELLOW:'jaune',GREEN:'vert',TEAL:'turquoise',BLUE:'bleu',PURPLE:'violet',PINK:'rose'}
+const state = {colour:'BLUE', mode:'light', tone:'drawing'}, IMG = {}, ICON = 132, TILE = 252
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
+const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
+const px = c => c.getContext('2d', {willReadFrequently:true})
+const copy = c => { const o = cv(c.width, c.height); px(o).drawImage(c, 0, 0); return o }
+function scaled(c, side, smooth) { // halved step by step, so that a large reduction stays clean
+  while (smooth && c.width >= side * 2) { const h = cv(c.width >> 1); px(h).imageSmoothingQuality = 'high'; px(h).drawImage(c, 0, 0, h.width, h.width); c = h }
+  const o = cv(side), g = px(o); g.imageSmoothingEnabled = smooth; g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, side, side); return o }
+const probe = px(cv(1)); function rgb(css) { probe.clearRect(0, 0, 1, 1); probe.fillStyle = css; probe.fillRect(0, 0, 1, 1); return [...probe.getImageData(0, 0, 1, 1).data].slice(0, 3) }
+function each(c, f) { const o = copy(c), g = px(o), d = g.getImageData(0, 0, o.width, o.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const r = f(p[i], p[i+1], p[i+2], p[i+3], i / 4 % o.width, Math.floor(i / 4 / o.width)); p[i] = r[0]; p[i+1] = r[1]; p[i+2] = r[2]; p[i+3] = r[3] } g.putImageData(d, 0, 0); return o }
+const hard = (g, c) => { g /= 255; c /= 255; return 255 * (g < .5 ? 2 * g * c : 1 - 2 * (1 - g) * (1 - c)) }
+const tone = (theme, colour = state.colour, kind = 'drawing') => DATA.themes[theme][kind][colour][state.mode]
+
+/* The icon at its own size: the picture of the mode, and its part in the colour. */
+function icon(name, colour) {
+  const i = IMG[name], o = copy(i[state.mode]); if (!colour || !i.tint) return o
+  const c = rgb(colour); px(o).drawImage(each(i.tint, (r, g, b, a) => [hard(r, c[0]), hard(g, c[1]), hard(b, c[2]), a]), 0, 0); return o }
+const shown = (name, c, side = ICON) => DATA.icons[name].pixels ? scaled(c, Math.max(1, Math.floor(side / c.width)) * c.width, false) : scaled(c, side, true)
+
+/* The retro: each pixel the mean of what it covers, inked over the threshold of RetroIcons; its colours drawn together when [few]. */
+function retro22(c, few) {
+  const n = 22, d = px(c).getImageData(0, 0, c.width, c.width).data, o = cv(n), g = px(o), im = g.createImageData(n, n), s = c.width / n
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let r = 0, v = 0, b = 0, a = 0, k = 0
+    for (let j = Math.floor(y * s); j < (y + 1) * s; j++) for (let i = Math.floor(x * s); i < (x + 1) * s; i++) { const q = (j * c.width + i) * 4, w = d[q+3]; r += d[q] * w; v += d[q+1] * w; b += d[q+2] * w; a += w; k++ }
+    if (a / k / 255 >= .45) im.data.set([r / a, v / a, b / a, 255], (y * n + x) * 4) }
+  if (few) together(im.data, few); g.putImageData(im, 0, 0); return o }
+function together(d, n) { // k-means, its seeds spread by lightness: the same drawing each time
+  const at = []; for (let i = 0; i < d.length; i += 4) if (d[i+3]) at.push(i)
+  const light = i => d[i] * .3 + d[i+1] * .59 + d[i+2] * .11, s = [...at].sort((a, b) => light(a) - light(b))
+  let m = Array.from({length:n}, (_, k) => { const i = s[Math.floor((k + .5) * s.length / n)]; return [d[i], d[i+1], d[i+2]] }), near = i => m.reduce((b, c, k) => { const e = (c[0]-d[i])**2 + (c[1]-d[i+1])**2 + (c[2]-d[i+2])**2; return e < b[0] ? [e, k] : b }, [1e9, 0])[1]
+  for (let t = 0; t < 12; t++) { const u = m.map(() => [0, 0, 0, 0]); at.forEach(i => { const k = near(i); u[k][0] += d[i]; u[k][1] += d[i+1]; u[k][2] += d[i+2]; u[k][3]++ }); m = m.map((c, k) => u[k][3] ? u[k].slice(0, 3).map(v => v / u[k][3]) : c) }
+  const to = at.map(near); at.forEach((i, q) => { d[i] = m[to[q]][0]; d[i+1] = m[to[q]][1]; d[i+2] = m[to[q]][2] }) }
+
+/* The e-reader: black and white by dots, on the drawing's own pixels or on points of [dot] screen pixels. */
+const BAYER = [[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]]
+function eink(name, c, dot = 2) {
+  const grid = DATA.icons[name].pixels ? c : scaled(c, ICON / dot, true)
+  return scaled(each(grid, (r, g, b, a, x, y) => { const l = (r * .299 + g * .587 + b * .114) / 255, k = (l - .5) * 1.25 + .5; const v = k > (BAYER[y % 4][x % 4] + .5) / 16 ? 255 : 0; return [v, v, v, a > 127 ? 255 : 0] }), ICON, false) }
+
+/* The silhouette computed: what is light stays opaque, what is dark fades. */
+const silhouette = (c, side, ink) => { const k = rgb(ink); return each(scaled(c, side, true), (r, g, b, a) => [...k, a * (.25 + .75 * (r * .299 + g * .587 + b * .114) / 255)]) }
+const inked = (c, side, ink) => { const k = rgb(ink); return each(scaled(c, side, true), (r, g, b, a) => [...k, a]) }
+
+/* [c] with an outline of [w] pixels in [css]; [sharp]: one pixel of the drawing, [w] screen pixels, on its four sides. */
+function outlined(c, w, css, sharp) { const o = cv(c.width + 2 * w), g = px(o), k = rgb(css), m = each(c, (r, v, b, a) => [...k, a])
+  for (let y = -w; y <= w; y++) for (let x = -w; x <= w; x++) if (sharp ? Math.abs(x) + Math.abs(y) === w && x * y === 0 : x * x + y * y <= w * w) g.drawImage(m, w + x, w + y)
+  g.drawImage(c, w, w); return o }
+
+const mid = (g, c, x, y) => g.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2))
+function round(g, x, y, s, r, css) { g.fillStyle = css; g.beginPath(); g.roundRect(x - s / 2, y - s / 2, s, s, r); g.fill() }
+const SURFACE = {default:{light:'#FFFFFF', dark:'#282433'}, eink:{light:'#FFFFFF', dark:'#000000'}}, BADGE = {light:'#E2E8F2', dark:'#3D3848'}
+const ground = t => (SURFACE[t] || DATA.themes[t].ground)[state.mode]
+
+/* A tile of [theme]: the icon [name], over [scene] or not, [add]: what the theme adds over a scene (none, plain, coloured); [plainBadge]: the badge kept neutral. */
+function tile(theme, name, {scene, add = 'plain', plainBadge, redrawn = !DATA.icons[name].pixels, size = TILE} = {}) {
+  const o = cv(size), g = px(o), x = size / 2, set = state.colour; g.save(); g.beginPath(); g.roundRect(0, 0, size, size, theme === 'default' ? 36 : 0); g.clip()
+  g.fillStyle = ground(theme); g.fillRect(0, 0, size, size)
+  if (scene) { g.imageSmoothingEnabled = false; const s = IMG['scene ' + scene][state.mode]; theme === 'eink' ? g.drawImage(scaled(each(scaled(s, 126, false), (r, v, b, a, i, j) => { const w = (r * .299 + v * .587 + b * .114) / 255 > (BAYER[j % 4][i % 4] + .5) / 16 ? 255 : 0; return [w, w, w, 255] }), size, false), 0, 0) : g.drawImage(s, 0, 0, size, size) }
+  const own = icon(name, set && tone(theme === 'eink' ? 'default' : theme)), outline = add === 'coloured' && set ? tone(theme === 'eink' ? 'default' : theme) : ground(theme)
+  if (theme === 'default') { const s = ICON * .75, b = s * 1.5; round(g, x, x, b, s * .4, set && !plainBadge ? DATA.themes.default[state.mode === 'light' ? 'tag' : 'deep'][set][state.mode] : BADGE[state.mode]); mid(g, shown(name, own, Math.round(s)), x, x) }
+  else {
+    let c = theme === 'retro' ? (redrawn ? scaled(retro22(own), ICON, false) : shown(name, own)) : theme === 'eink' ? eink(name, own) : shown(name, own)
+    if (scene && add !== 'none') { const css = theme === 'eink' ? ground('eink') : outline
+      c = theme !== 'retro' ? outlined(c, 5, css) : redrawn ? outlined(c, 6, css, true) : outlined(outlined(c, 3, css, true), 3, css, true) }
+    mid(g, c, x, x)
+    if (theme === 'swiss' && set) { const q = x + ICON / 2 - 12; round(g, q, q, 24, 0, ground('swiss')); round(g, q, q, 18, 0, tone('swiss')) } }
+  g.restore(); o.style.boxShadow = '0 0 0 1px #8885'; o.style.borderRadius = theme === 'default' ? '36px' : 0; return o }
+
+const fig = (c, text, cls = '') => { c.className = cls; return el('figure', {}, c, el('figcaption', {textContent:text})) }
+const row = (...f) => el('div', {className:'row'}, ...f), card = (title, ...kids) => el('div', {className:'card'}, el('h3', {textContent:title}), ...kids)
+const section = (title, text, ...kids) => el('section', {}, el('h2', {textContent:title}), el('p', {innerHTML:text}), ...kids)
+const set = () => state.colour ? NAMES[state.colour] : 'aucune'
+
+function draw() {
+  document.body.className = state.mode === 'dark' ? 'dark' : ''
+  const bar = document.getElementById('bar'); bar.replaceChildren(
+    el('div', {}, 'Couleur réglée', ...[null, ...DATA.colours].map(c => { const b = el('button', {className:(c ? 'c' : '') + (state.colour === c ? ' on' : ''), title:c ? NAMES[c] : '', textContent:c ? '' : 'aucune', onclick() { state.colour = c; draw() }}); if (c) b.style.background = tone('default', c); return b })),
+    el('div', {}, 'Mode', ...[['light', 'clair'], ['dark', 'sombre']].map(([m, t]) => el('button', {className:state.mode === m ? 'on' : '', textContent:t, onclick() { state.mode = m; draw() }}))))
+  const own = n => icon(n, state.colour && tone('default')), names = Object.keys(DATA.icons), out = document.getElementById('out')
+  const files = n => { const i = DATA.icons[n], show = (k, t) => i[k] && fig(scaled(IMG[n][k], ICON, !i.pixels), t, 'check')
+    return card(n === 'cabane' ? 'cabane, dessinée en pixels (44 de côté)' : n === 'voilier' ? 'voilier, lissé (256 de côté)' : 'arbre, lissé, sans partie colorable', row(...[show('light', n + '.png'), show('dark', n + '.dark.png'), show('tint', n + '.tint.png'), i.mono && fig(scaled(inked(IMG[n].mono, i.side, state.mode === 'dark' ? '#fff' : '#222'), ICON, false), n + '.mono.png', 'check'), fig(shown(n, own(n)), 'Le résultat, couleur : ' + set())].filter(Boolean))) }
+  out.replaceChildren(
+    section('1. Les fichiers d\'une icône', 'Seul le premier est obligatoire. La partie colorable est en gris : l\'app la pose sur l\'image, dans la couleur réglée.', ...names.map(files)),
+    section('2. Quelle couleur poser ?', 'Un thème a plusieurs tons pour un même nom de couleur. En haut, celui de ses étiquettes ; en bas, celui de ses graphiques. Dans le thème par défaut :',
+      ...[['tag', 'Le ton des étiquettes'], ['drawing', 'Le ton des graphiques']].map(([k, t]) => card(t, ...['cabane', 'voilier'].map(n => row(...DATA.colours.map(c => fig(shown(n, icon(n, tone('default', c, k)), 110), NAMES[c]))))))),
+    section('3. La même icône dans quatre thèmes', 'Sans fond de tuile. Le thème par défaut la pose sur sa pastille, le suisse ajoute un carré de la couleur dans le coin, le rétro la dessine nue. La liseuse ajoute aussi un petit carré, rempli d\'un motif, qui n\'est pas montré ici.',
+      ...[['default', 'Par défaut'], ['swiss', 'Suisse'], ['retro', 'Rétro'], ['eink', 'Liseuse']].map(([t, l]) => card(l, row(...names.map(n => fig(tile(t, n), n)))))),
+    section('4. Le rétro', 'Une image lissée est ramenée sur la grille de 22 pixels. Un dessin en pixels plus fin y perd ses détails : montré tel quel, il garde sa propre grille.',
+      ...names.map(n => { const c = icon(n, state.colour && tone('retro')), big = x => scaled(x, 198, false); return card(n, row(fig(DATA.icons[n].pixels ? scaled(c, 176, false) : scaled(c, 198, true), DATA.icons[n].pixels ? 'Tel quel, sur sa grille de 44' : 'L\'image de départ'), fig(big(retro22(c)), 'Ramenée à 22 pixels'), fig(big(retro22(c, 12)), 'Puis à 12 couleurs'), fig(big(retro22(c, 6)), 'Puis à 6 couleurs'))) })),
+    section('5. La liseuse', 'Les nuances deviennent des points noirs et blancs.', card('Noir et blanc', ...names.map(n => row(fig(shown(n, own(n)), 'L\'image de départ'), fig(eink(n, own(n), 2), DATA.icons[n].pixels ? 'Un point par pixel du dessin' : 'Points fins'), ...(DATA.icons[n].pixels ? [] : [fig(eink(n, own(n), 3), 'Points plus gros')]))))),
+    section('6. La silhouette', 'Dans la barre de notifications, en blanc, à la vraie taille en pixels (72 de côté) puis agrandie.', ...names.map(n => { const c = silhouette(IMG[n].light, 72, '#fff'), m = IMG[n].mono && inked(IMG[n].mono, 72, '#fff'), band = x => { const o = cv(330, 220), g = px(o); g.fillStyle = '#20222c'; g.fillRect(0, 0, 330, 220); g.imageSmoothingEnabled = false; mid(g, x, 60, 110); g.drawImage(x, 114, 8, 204, 204); return o }
+      return card(n, row(fig(band(c), 'Calculée par l\'app'), ...(m ? [fig(band(m), n + '.mono.png, dessinée exprès')] : []))) })),
+    section('7. Sur un fond de tuile', 'Trois essais par thème : rien d\'ajouté, une mise en valeur neutre, une mise en valeur dans la couleur réglée. Le contour est un exemple : chaque thème aura sa façon.',
+      ...['mer', 'forêt'].flatMap(s => [['swiss', 'Suisse'], ['retro', 'Rétro'], ['eink', 'Liseuse']].map(([t, l]) => card(l + ', ' + s, el('table', {}, ...[['none', 'Rien d\'ajouté'], ['plain', 'Neutre'], ...(t === 'eink' ? [] : [['coloured', 'Dans la couleur réglée']])].map(([a, h]) => el('tr', {}, el('th', {textContent:h}), ...names.map(n => el('td', {}, tile(t, n, {scene:s, add:a, size:200}))))))))),
+      card('Par défaut : la pastille reste dans tous les cas', el('table', {}, ...[[false, 'Pastille dans la couleur réglée'], [true, 'Pastille neutre']].map(([p, h]) => el('tr', {}, el('th', {textContent:h}), ...names.map(n => el('td', {}, tile('default', n, {scene:'forêt', plainBadge:p, size:200})))))))))
+}
+async function load(src) { const i = new Image(); i.src = src; await i.decode(); const c = cv(i.width, i.height); px(c).drawImage(i, 0, 0); return c }
+(async () => { for (const [n, i] of Object.entries(DATA.icons)) { IMG[n] = {}; for (const k of ['light', 'dark', 'tint', 'mono']) if (i[k]) IMG[n][k] = await load(i[k]) }
+  for (const [n, s] of Object.entries(DATA.scenes)) IMG['scene ' + n] = {light:await load(s.light), dark:await load(s.dark)}; draw() })()
+</script>
+</html>

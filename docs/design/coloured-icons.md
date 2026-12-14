@@ -20,12 +20,21 @@ Conception commencée le 2026-12-14, dans le même chantier que le fond d'une tu
 - Ce réglage vient du paquet lui-même (`restyle` dans son `pack.json`), comme aujourd'hui. Quand le paquet ne dit rien, l'app le déduit : des PNG reconnus comme dessinés en pixels arrivent décochés, tout autre PNG coché. Le rétro et la liseuse redessinent ; les autres thèmes montrent l'image comme elle est.
 - La mise en valeur ne prend pas la couleur réglée : elle sert à lire l'icône sur un paysage que le thème ne connaît pas, et une couleur choisie n'y garantit rien (du vert sur une forêt). Elle prend la couleur de surface du thème.
 - Le réglage, activé par défaut, ne se montre que si la tuile a un fond et si le thème en cours ajoute quelque chose, comme la bande de teinte ne se montre pas pour un thème sans teinte (`hueShifts`). Les textes gardent leur plaque.
-- Dans un thème qui dessine l'icône nue, un PNG sans partie colorable ne montre pas la couleur réglée.
-- Avec une partie colorable, la pastille reste neutre, pour ne pas montrer deux fois la même couleur.
+- Le rétro et le blueprint ne montrent la couleur réglée que dans l'encre de l'icône : un PNG sans partie colorable n'y montre donc pas cette couleur. Les autres thèmes ont une pastille, un carré ou une tache.
+- La pastille garde la couleur réglée, même quand l'icône a une partie colorable : pas de cas particulier, et la maquette reste lisible ainsi.
+- La couleur posée sur la partie colorable est celle que le thème donne à ses graphiques : celle de ses étiquettes, très pâle en mode clair dans le thème par défaut, distingue mal les icônes entre elles.
 - De vrais fichiers image dans les paquets et les sauvegardes, qui ne gardent aujourd'hui que du texte ; les patchs cachent le PNG dans un SVG. Les scènes en ont besoin aussi.
 - Une image illisible refusée en le disant ; les patchs en font un pixel transparent.
+
+## Vu dans la maquette
+
+`docs/design/coloured-icons-mockup/` : `make_icons.py` dessine trois icônes, lit les couleurs des thèmes dans le code et écrit la page, d'un seul fichier, dans `tmp/coloured-icons/`. Vu dans un navigateur, sur trois icônes et deux paysages, pas sur le téléphone.
+
+- **Le rétro** : ramenées à 22 pixels, les deux images lissées restent reconnaissables, sans teinte sale sauf là où un trait fin se mêle à son voisin (le mât du voilier). Réduire ensuite à 12 couleurs change peu, à 6 abîme la cabane. La cabane de 44 pixels perd ses tuiles et sa fenêtre à 22.
+- **La liseuse** : les formes se lisent sur fond uni ; sur un paysage lui aussi en points, l'arbre se perd presque sans contour.
+- **La mise en valeur** : le contour neutre détache bien en clair. En sombre, sur un paysage de nuit, il est sombre sur sombre et se voit peu ; le contour dans la couleur réglée y ressort mieux, mais se fond en clair quand la couleur est proche du paysage (bleu sur la mer).
+- **La silhouette calculée** garde le dessin, en gris, et pâlit là où l'image est foncée ; celle dessinée exprès est plus nette à 72 pixels.
 
 ## Ouvert
 
 - Le rétro dessine ses icônes sur 22 pixels de côté (`RetroGrid.ICON`) et y ramène aujourd'hui toute icône en pixels plus grande, même d'un paquet décoché (`RetroIcons.pixelized`) : un dessin de 44 pixels y perdrait ses détails. Il faut l'y laisser sur sa propre grille, agrandie d'un nombre entier.
-- Ce que donne une image lissée ramenée à 22 pixels en couleurs : à essayer, des teintes sales sont à craindre.
