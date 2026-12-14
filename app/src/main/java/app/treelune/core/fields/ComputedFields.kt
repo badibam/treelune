@@ -96,6 +96,13 @@ object ComputedFields {
         formula.calls(Formula.Function.NOW) || (formula.variableIds().isNotEmpty() && field.own[VARIABLES_AT] == NOW)
     }
 
+    /** Whether [sort], an order of the entries of the tool [toolId], follows the instant they are read at: by a computed field that does. */
+    suspend fun orderMoves(sort: List<SortKey>, toolId: String, context: Context): Boolean {
+        val wanted = named(sort.map { it.field }).ifEmpty { return false }
+        val tool = app.treelune.core.database.AppDatabase.getDatabase(context).toolInstanceDao().getToolInstanceById(toolId) ?: return false
+        return moves(JSONObject(tool.config_json), wanted)
+    }
+
     /**
      * [entries] of a tool of [config], as the service gives them, with their computed fields, those
      * of [wanted] alone when given, at [at]. The entries their references lead to are read once

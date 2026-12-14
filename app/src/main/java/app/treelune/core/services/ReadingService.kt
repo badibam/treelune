@@ -127,13 +127,13 @@ class ReadingService(private val context: Context) : ExecutableService {
         // The computed fields the value and the groups are read of: those alone are computed, at the instant read
         val computed = if (view != null) emptySet() else app.treelune.core.fields.ComputedFields.named(listOf(params.optString("field"), params.optJSONObject("group")?.optString("field")))
         val config = if (computed.isEmpty()) null else app.treelune.core.database.AppDatabase.getDatabase(context).toolInstanceDao().getToolInstanceById(toolInstanceId)?.let { org.json.JSONObject(it.config_json) }
-        suspend fun entries(toolInstanceId: String, filters: org.json.JSONArray, at: Long, enough: ((List<Map<String, Any?>>) -> Boolean)? = null): List<Map<String, Any?>> = when {
+        suspend fun entries(toolInstanceId: String, filters: org.json.JSONArray, at: Long, ordered: EntrySelection = selection, enough: ((List<Map<String, Any?>>) -> Boolean)? = null): List<Map<String, Any?>> = when {
             entry != null -> if (config == null) listOf(entry) else app.treelune.core.fields.ComputedFields.add(listOf(entry), config, computed, context, at)
             view != null -> {
                 val (start, end) = selection.period.instants(TimeResolver.at(at))
                 app.treelune.core.views.ViewRows.read(context, view, toolInstanceId, selection, start, end, filters, at, s, enough)
             }
-            else -> readEntries(toolInstanceId, filters, at, selection, computed)
+            else -> readEntries(toolInstanceId, filters, at, ordered, computed)
         }
 
         val path = params.optString("field").takeIf { it.isNotEmpty() }
@@ -202,7 +202,7 @@ class ReadingService(private val context: Context) : ExecutableService {
         suspend fun readAt(at: Long): ReadingResult {
             val holds = streakAt(at)
             val rows = entries(toolInstanceId, selection.storedFilters(fields, TimeResolver.at(at)) { s.shared(it) }, at,
-                if (holds == null) null else { read -> !read.all(holds) })
+                enough = if (holds == null) null else { read -> !read.all(holds) })
             return reduced(rows, at, holds)
         }
 
@@ -224,25 +224,26 @@ class ReadingService(private val context: Context) : ExecutableService {
         // keep read at once, that filter judged at each instant in memory, as a view's rows are
         // (RowsReading), rather than a read per instant — a variable's series of 180 days read
         // 180 times. Otherwise each instant reads its own
-        // A computed field that follows the instant (an age) is computed at each, its entries read there
+        // A computed field that follows the instant (an age) is computed at each, its entries read there;
+        // an order by one is of each instant too
         val byMove = selection.filtersByMove()
-        val moves = config != null && app.treelune.core.fields.ComputedFields.moves(config, computed)
+        val moves = app.treelune.core.fields.ComputedFields.orderMoves(selection.sort, toolInstanceId, context) || (config != null && app.treelune.core.fields.ComputedFields.moves(config, computed))
+        val together = entry == null && app.treelune.core.selection.SharedRead.pays(selection, instants.size)
         val values = try {
             // A view moves with the instant too: its rows are computed at it (a series' last step).
-            // A count is one of each instant's own period, never of the periods read together.
             // In memory, the rows keep the order the base gave them: no sort of its own there
-            if (!moves && selection.filtersMove && byMove != null && view == null && entry == null && selection.limit == null) {
+            if (!moves && selection.filtersMove && byMove != null && view == null && together) {
                 val (fixed, moving) = byMove
                 val shared = app.treelune.core.selection.SharedRead.of(selection.period, instants)
-                val rows = entries(toolInstanceId, selection.copy(period = shared.union, filters = fixed).storedFilters(fields, TimeResolver.at(instants.first())) { s.shared(it) }, instants.first())
+                val rows = entries(toolInstanceId, selection.copy(period = shared.union, filters = fixed).storedFilters(fields, TimeResolver.at(instants.first())) { s.shared(it) }, instants.first(), selection.copy(limit = null))
                 val judged = selection.copy(period = app.treelune.core.selection.EntryPeriod(), filters = moving, sort = emptyList())
                 instants.mapIndexed { i, at -> at to reduced(app.treelune.core.views.RowsReading.selected(shared.at(i, rows), judged, fields, TimeResolver.at(at)) { s.shared(it) }, at, streakAt(at)) }
-            } else if (moves || selection.filtersMove || view != null || selection.limit != null) {
+            } else if (moves || selection.filtersMove || view != null || (selection.limit != null && !together)) {
                 instants.map { at -> at to readAt(at) }
             } else {
                 val shared = app.treelune.core.selection.SharedRead.of(selection.period, instants)
-                val rows = entries(toolInstanceId, selection.copy(period = shared.union).storedFilters(fields, TimeResolver.at(instants.first())) { s.shared(it) }, instants.first())
-                instants.mapIndexed { i, at -> at to reduced(shared.at(i, rows), at, streakAt(at)) }
+                val rows = entries(toolInstanceId, selection.copy(period = shared.union).storedFilters(fields, TimeResolver.at(instants.first())) { s.shared(it) }, instants.first(), selection.copy(limit = null))
+                instants.mapIndexed { i, at -> at to reduced(shared.at(i, rows, selection.limit), at, streakAt(at)) }
             }
         } catch (e: IllegalArgumentException) {
             return OperationResult.error(e.message ?: "")

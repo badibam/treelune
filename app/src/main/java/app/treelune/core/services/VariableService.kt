@@ -665,15 +665,15 @@ class VariableService(private val context: Context) : ExecutableService {
             // An instant of the evaluation, filters that do not move with it: the entries of every
             // instant's period read once, each keeping those of its own (SharedRead)
             val index = instants.indexOf(at)
-            // A count is one of each instant's own period: never shared
-            if (index >= 0 && instants.size > 1 && !selection.filtersMove && selection.limit == null) {
+            if (index >= 0 && instants.size > 1 && !selection.filtersMove && app.treelune.core.selection.SharedRead.pays(selection, instants.size) &&
+                !app.treelune.core.fields.ComputedFields.orderMoves(selection.sort, toolId, context)) {
                 val key = selection.toJson().toString()
                 val (shared, rows) = sharedRead[key] ?: run {
                     val shared = app.treelune.core.selection.SharedRead.of(selection.period, instants)
-                    val read = readEntries(toolId, selection.copy(period = shared.union), fields, instants.first())
+                    val read = readEntries(toolId, selection.copy(period = shared.union, limit = null), fields, instants.first())
                     (shared to read).also { sharedRead[key] = it }
                 }
-                return shared.at(index, rows)
+                return shared.at(index, rows, selection.limit)
             }
             return readEntries(toolId, selection, fields, at)
         }
