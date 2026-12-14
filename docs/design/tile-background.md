@@ -79,7 +79,7 @@ L'app dit au thème qu'une icône ou un texte est posé sur un décor, et le th�
 - **Les textes et les corps** : une plaque dessous.
 - **Les icônes**, selon ce que le thème en fait aujourd'hui (`ItemIcon`) : le thème par défaut, cosy et papier les posent sur une pastille pleine, qui suffit ; métro remplit l'anneau d'une icône sans couleur ; rétro, suisse, e-ink, blueprint et encre les dessinent nues et ont à les détacher, par un contour ou autrement (une tache claire pour l'encre, une étiquette pour le blueprint, par exemple).
 - **Le rétro** ajoute un pixel de contour autour des 22 × 22 pixels de l'icône (`RetroIcons`), sur la même grille, gardé en mémoire comme elle.
-- **Un réglage de la tuile** coupe ce que le thème ajoute autour de l'icône à cause du fond, jamais ce qu'il dessine toujours (une pastille) : `docs/design/coloured-icons.md`.
+- **Un réglage de la tuile** dit la couleur de ce que le thème ajoute autour de l'icône à cause du fond : rien, neutre (par défaut) ou dans la couleur réglée ; il ne touche jamais ce que le thème dessine toujours (une pastille) : `docs/design/coloured-icons.md`.
 
 ## Le cadrage
 
