@@ -54,6 +54,16 @@ lucioles : aucune · beaucoup           barque-2    heure: nuit
 
 Une scène vit dans une bibliothèque de l'app, comme les paquets d'icônes importés : un dossier, ses images et un fichier qui décrit ses dimensions, ses couches et son point important, importé d'un `.zip`. L'IA le fabrique hors de l'app, et il s'échange entre utilisateurs sans aucune donnée. Une tuile nomme sa scène et garde son cadrage et ses poids : deux tuiles montrent la même cabane, l'une avec des lucioles, l'autre sans.
 
+## Le poids des images
+
+Un seul fichier par combinaison de valeurs (« nuit, été »), pour toutes les tailles de tuile et pour la page. Raisonné sur le fonctionnement habituel d'Android, pas mesuré :
+
+- Dessiner coûte selon la surface couverte à l'écran, pas selon la taille de l'image : montrer un coin d'une grande scène ne coûte pas plus qu'une petite image découpée exprès.
+- Une image tient en mémoire une fois, partagée par toutes les tuiles et la page : des versions par taille en prendraient plus, sans rien accélérer. Un paysage de 288×640 prend 0,7 Mo. Seules les images montrées sont chargées, deux pendant un passage.
+- Une photo est réduite à l'import, sa taille bornée, comme celles des messages (`Images.LONG_SIDE`, 1568 pixels, environ 7 Mo).
+- Une planche se dessine au plus près de ce qui bouge : les lucioles de la maquette (200×120, 12 étapes) prennent 1,1 Mo, plus que le paysage.
+- Le risque est la page animée : environ dix fois la surface d'une tuile 2×2, par couche et par étape.
+
 ## Les deux modes
 
 Un fond se définit en mode clair et en mode sombre, comme un thème a ses deux palettes. Le mode est une dimension comme les autres, que l'app règle elle-même (proposé, pas discuté) : une image qui ne cite pas de mode vaut pour les deux, et qui règle `lucioles` n'a pas à connaître le mode. Qu'un paysage de jour aille bien en mode sombre est l'affaire de qui dessine les images.
@@ -64,7 +74,11 @@ La nuit dehors est autre chose : une heure, qu'une Tâche planifiée suit en ré
 
 Le bloc titre de la tuile d'une zone gagne une présentation, « vide » : il reste dans le cadre et ouvre la zone, comme la règle actuelle le veut (`TileLayouts.check`), sans rien dessiner. La zone se reconnaît à son paysage, que l'icône cachait en 1×1.
 
-Un contour pour les icônes, une plaque sous les textes et les corps. Le cœur dit qu'une partie est posée sur un fond, le thème décide comment la faire ressortir : une pièce de plus au contrat des thèmes (`ThemeContract`). Le contour et la plaque prennent la couleur de surface du thème, où ses icônes et ses textes se lisent déjà, sans analyser l'image. Pas de voile réglable : mélanger une couche à `aucune` l'estompe déjà.
+L'app dit au thème qu'une icône ou un texte est posé sur un décor, et le thème le détache à sa façon : une pièce de plus au contrat des thèmes (`ThemeContract`). Il le fait avec sa couleur de surface, où ses icônes et ses textes se lisent déjà, sans analyser l'image. Pas de voile réglable : baisser la force du décor l'estompe déjà.
+
+- **Les textes et les corps** : une plaque dessous.
+- **Les icônes**, selon ce que le thème en fait aujourd'hui (`ItemIcon`) : le thème par défaut, cosy et papier les posent sur une pastille pleine, qui suffit ; métro remplit l'anneau d'une icône sans couleur ; rétro, suisse, e-ink, blueprint et encre les dessinent nues et ont à les détacher, par un contour ou autrement (une tache claire pour l'encre, une étiquette pour le blueprint, par exemple).
+- **Le rétro** ajoute un pixel de contour autour des 22 × 22 pixels de l'icône (`RetroIcons`), sur la même grille, gardé en mémoire comme elle.
 
 ## Le cadrage
 
