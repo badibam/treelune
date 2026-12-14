@@ -38,6 +38,9 @@ lucioles : aucune · beaucoup           barque-2    heure: nuit
 
 - L'heure et la saison se règlent chacune de leur côté, par deux Tâches qui ne se connaissent pas ; la barque suit l'heure sans rien savoir de la saison. Préféré à une ambiance unique pour la scène, qui demande de nommer chaque combinaison (`nuit-été`, `nuit-hiver`) : c'est le même modèle limité à une seule dimension, avec les mêmes images.
 - Une valeur sans image ne montre rien (`aucune`). Un nom absent des listes est refusé.
+- **Une valeur qui ne se voit pas en ce moment le dit**, à l'endroit même de son réglage : sous `beaucoup`, « ne se voit pas en ce moment : il faut heure : nuit ». L'app le sait, chaque image disant quand elle se montre.
+- **Les noms sont libres.** Un vocabulaire commun (`heure : jour, crépuscule, nuit`) est proposé à l'IA comme un choix : utile à qui veut partager sa scène ou l'accorder avec d'autres, jamais une règle qui borde l'invention. La formulation vient plus tard.
+- Un passage plus fin demande une valeur de plus et ses images (`fin d'après-midi`), et de la viser : de `jour` droit à `nuit`, seules ces deux images se mélangent.
 - **La limite est par couche**, trois dimensions au plus : ses images sont le produit de leurs valeurs (trois heures, deux saisons et deux modes en font douze). La scène peut en déclarer davantage, une dimension suivie par une seule couche (`lucioles`) ne coûtant que ses propres images.
 
 **Le mélange.** Une dimension se règle par un poids sur chacune de ses valeurs : `heure : jour 30, nuit 70`. N'en montrer qu'une, c'est lui donner tout le poids. N'importe quel nombre peut piloter les poids : l'heure, l'avancement d'un projet, une température. Une image qui cite plusieurs dimensions se montre au produit de ses poids. Mélangée à `aucune`, une couche est plus ou moins présente : sa force n'est pas un réglage à part.
@@ -94,6 +97,10 @@ La page d'une zone ou d'un outil montre la même scène que sa tuile, par une pl
 - **propre à la tuile et à la page** : activé ou non, le cadrage (taille, place du point, zoom), et une force générale, un seul nombre qui estompe tout le fond (une tuile vive, une page estompée) ;
 - **par couche** : « se montre sur » la tuile, la page ou les deux (les deux par défaut). Un autre paysage sur la page est une couche « page seulement ».
 
+Une page peut garder des **lignes vides en haut ou en bas**, un réglage de la page, pour laisser voir le paysage que ses tuiles couvrent. La grille ne change pas : elle referme toujours une ligne vide entre deux tuiles (`Grid`).
+
+L'accueil a lui aussi une scène, avec les réglages d'une page de zone.
+
 La scène reste fixe, le contenu de la page défile devant ; les cartes des thèmes sont déjà pleines, sans motif dessous (proposé, pas discuté).
 
 ## Qui règle les dimensions
@@ -110,6 +117,7 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 
 ## Ouvert
 
+- Changer la scène d'une tuile, quand la nouvelle n'a pas les mêmes dimensions : ce que deviennent les poids, et la Tâche qui réglait une dimension disparue. Comment une Tâche vise : une tuile, ou toutes celles qui ont la dimension.
 - La position d'une couche plus petite que la scène (la fenêtre, la barque) : il faut la dire dans la scène, sans quoi chaque image, et chaque étape d'une planche, aurait la taille de la scène entière.
 - Jusqu'où vont les réglages de couleur d'une couche : essayés, la saturation et la luminosité changent l'ambiance, tourner la teinte donne vite un résultat étrange, aucun ne change le sujet.
 - Le changement de format de la tuile : le cadrage ci-dessus suffit-il, ou faut-il pouvoir donner un dessin par format.
