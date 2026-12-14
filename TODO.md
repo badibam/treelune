@@ -30,6 +30,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Décidé, à coder
 
+- À voir sur le téléphone (2026-12-14) : la fenêtre d'une brique de Parcours dont l'état est calculé (« calculé », sans date), le temps d'affichage d'un gros Parcours ; et, avec une sauvegarde d'une copie modifiée de l'app, l'annonce d'un thème inconnu avant la restauration et après le redémarrage.
 - Le sélecteur de condition unifié (2026-12-11), à voir sur le téléphone dans le test d'une couche de Graphique et dans « Colorer quand » d'un repère.
 - Un Parcours qui a des effets, ou une règle d'état qui lit l'état de sa propre brique, est encore rejugé en entier à chaque mouvement (`PathGrammar.followsHistory`) ; les autres ne le sont plus qu'une fois. À voir avec le délai de figeage d'un Parcours (« En provenance du tel »), et seulement si un vrai Parcours à effets est lent.
 
@@ -59,6 +60,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 ## Dette de code
 
 - Une étape de Tâche répétée sur les entrées d'un outil, et un champ d'une entrée portée par un événement : choisis à l'écran, jamais vus sur le téléphone.
+- `LogPurgeTest` échoue parfois dans la suite entière (une fois sur deux le 2026-12-14) : il compte les lignes du journal dans la base que les tests partagent. Cause supposée, pas vérifiée : le journal y écrit en différé (`GlobalScope.launch` de `LogManager`), une ligne d'un autre test arrivant entre ses deux comptages.
 - La démo n'a pas de Parcours : `DemoContentTest` échoue tant qu'elle n'en a pas, le seul échec de la suite au 2026-12-14.
 - Les documents de conception du Parcours et du Schéma (`docs/design/progression.md`, `path-flow.md`, `schema.md`, `docs/design/path-folding.md`, pas des liens à entretenir), codés et jamais élagués : écrire la doc durable du Parcours et du dessin partagé (états, règles, effets, passages, dessin, les décisions avec leur raison), vérifier que leurs garanties ont des tests, puis les supprimer.
 - Des écrans encore ouverts à l'intérieur d'un lieu, hors de la pile (`Place`, `docs/UI.md`) : la config d'un fournisseur d'IA, les pages d'un formulaire de config, les écrans internes d'un outil (fiche, historique), l'historique des conversations — à passer en lieux (une page d'outil par `Place.ToolPart`, comme la fiche d'une étape du Parcours), au plus tard quand un tutoriel, une notification ou un pointeur doit les viser.
