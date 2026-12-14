@@ -79,6 +79,7 @@ L'app dit au thème qu'une icône ou un texte est posé sur un décor, et le th�
 - **Les textes et les corps** : une plaque dessous.
 - **Les icônes**, selon ce que le thème en fait aujourd'hui (`ItemIcon`) : le thème par défaut, cosy et papier les posent sur une pastille pleine, qui suffit ; métro remplit l'anneau d'une icône sans couleur ; rétro, suisse, e-ink, blueprint et encre les dessinent nues et ont à les détacher, par un contour ou autrement (une tache claire pour l'encre, une étiquette pour le blueprint, par exemple).
 - **Le rétro** ajoute un pixel de contour autour des 22 × 22 pixels de l'icône (`RetroIcons`), sur la même grille, gardé en mémoire comme elle.
+- **Un réglage de la tuile** coupe ce que le thème ajoute autour de l'icône à cause du fond, jamais ce qu'il dessine toujours (une pastille) : `docs/design/coloured-icons.md`.
 
 ## Le cadrage
 
@@ -134,6 +135,7 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 
 - La position d'une couche plus petite que la scène (la fenêtre, la barque) : il faut la dire dans la scène, sans quoi chaque image, et chaque étape d'une planche, aurait la taille de la scène entière.
 - Jusqu'où vont les réglages de couleur d'une couche : essayés, la saturation et la luminosité changent l'ambiance, tourner la teinte donne vite un résultat étrange, aucun ne change le sujet.
+- Une couche qui prend la couleur réglée pour la zone ou l'outil, comme la partie colorable d'une icône (piste, pas discutée) : le drapeau du paysage accordé au toit de l'icône.
 - Le changement de format de la tuile : le cadrage ci-dessus suffit-il, ou faut-il pouvoir donner un dessin par format.
 - Le coût d'un accueil plein de tuiles animées, à mesurer.
 - Les détails de la bibliothèque, remis à plus tard : supprimer une scène utilisée, en remplacer une dont une valeur montrée a disparu, ce qu'en font les sauvegardes et l'export d'une partie.
