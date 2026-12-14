@@ -17,8 +17,9 @@ class SharedRead private constructor(val union: EntryPeriod, val ranges: List<Pa
     fun <T : Map<String, Any?>> at(index: Int, rows: List<T>): List<T> {
         val (start, end) = ranges[index].second
         return rows.filter { row ->
-            val timestamp = (row["timestamp"] as? Number)?.toLong() ?: return@filter false
-            (start == null || timestamp >= start) && (end == null || timestamp <= end)
+            // An entry without a date is in no period but the one without bounds, as in the base
+            val timestamp = (row["timestamp"] as? Number)?.toLong()
+            (start == null || (timestamp != null && timestamp >= start)) && (end == null || (timestamp != null && timestamp <= end))
         }
     }
 
