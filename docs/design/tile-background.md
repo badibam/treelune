@@ -25,10 +25,15 @@ Devant une envie nouvelle, se demander si une image de plus ferait l'affaire. Si
 Un fond est une seule liste de couches, dans l'ordre où elles s'empilent. Chaque couche a :
 
 - un nom, et une **liste fermée de candidats nommés**, chacun son image ou aucune (`lucioles` : `aucune`, `quelques-unes`, `beaucoup`) ; un nom absent de la liste est refusé. Changer de lieu, c'est changer le candidat de la couche `paysage` ;
-- une force, une couleur, et une vitesse si l'image est animée ;
+- **un poids par candidat** : la couche montre leur mélange (« Le mélange ») ;
+- une couleur, et une vitesse si l'image est animée ;
 - ce à quoi elle est **attachée** : la scène ou la tuile.
 
 Attachée à **la scène** (la montagne, la cabane, sa fenêtre allumée), elle suit le cadrage commun, sans réglage de pose à elle : la fenêtre reste sur la cabane à tous les formats. Attachée à **la tuile** (une liane sur un bord, une mousse dans un coin), elle a sa place (bord, coin, centre) et sa répétition (aucune, en largeur, en hauteur), comme `background-repeat`. Un fond peut n'avoir que des couches attachées à la tuile.
+
+**Le mélange.** Une couche est le barycentre de ses candidats : `paysage : jour 30, crépuscule 0, nuit 70`. N'en montrer qu'un, c'est lui donner tout le poids. N'importe quel nombre peut piloter les poids : l'heure, l'avancement d'un projet, une température ; quatre candidats (été ou hiver, jour ou nuit) en croisent deux. Mélangée à `aucune`, une image vide, une couche est plus ou moins présente : sa force n'est pas un réglage à part.
+- Un mélange superpose des images, il n'en invente pas une intermédiaire. Juste entre deux images du même dessin en d'autres couleurs (la nuit qui tombe), il montre deux dessins différents l'un à travers l'autre : entre `quelques-unes` et `beaucoup`, des lucioles à moitié effacées, jamais « un peu plus de lucioles ».
+- Une durée, facultative, adoucit le passage d'un mélange au suivant (« vers la nuit, en 40 minutes ») : une commodité, sans laquelle une Tâche devrait repasser sans cesse.
 
 **Le mouvement** est une planche : une image PNG où les étapes du mouvement sont côte à côte, montrées l'une après l'autre. Préférée au GIF, dont un pixel est opaque ou transparent, sans halo possible ; la vitesse est alors un simple nombre. L'IA produit la planche ou convertit un GIF. Aujourd'hui l'app ne garde que la première image d'un fichier animé.
 
@@ -40,13 +45,13 @@ Une scène vit dans une bibliothèque de l'app, comme les paquets d'icônes impo
 
 ## Les deux modes
 
-Un fond se définit en mode clair et en mode sombre, comme un thème a ses deux palettes. Les couches et les noms de leurs candidats sont communs aux deux modes ; l'image, la force et la couleur se donnent par mode (proposé, pas discuté). Qui règle `lucioles` sur `beaucoup` n'a donc pas à connaître le mode, et des lucioles sans image en mode clair ne se montrent qu'en mode sombre.
+Un fond se définit en mode clair et en mode sombre, comme un thème a ses deux palettes. Les couches et les noms de leurs candidats sont communs aux deux modes ; l'image et la couleur se donnent par mode (proposé, pas discuté). Qui règle `lucioles` sur `beaucoup` n'a donc pas à connaître le mode, et des lucioles sans image en mode clair ne se montrent qu'en mode sombre.
 
 La nuit dehors est autre chose : une heure, qu'une Tâche planifiée suit en changeant un candidat.
 
 ## La lisibilité
 
-Un contour pour les icônes, une plaque sous les textes et les corps. Le cœur dit qu'une partie est posée sur un fond, le thème décide comment la faire ressortir : une pièce de plus au contrat des thèmes (`ThemeContract`). Le contour et la plaque prennent la couleur de surface du thème, où ses icônes et ses textes se lisent déjà, sans analyser l'image. Pas de voile réglable : la force des couches estompe déjà le fond.
+Un contour pour les icônes, une plaque sous les textes et les corps. Le cœur dit qu'une partie est posée sur un fond, le thème décide comment la faire ressortir : une pièce de plus au contrat des thèmes (`ThemeContract`). Le contour et la plaque prennent la couleur de surface du thème, où ses icônes et ses textes se lisent déjà, sans analyser l'image. Pas de voile réglable : mélanger une couche à `aucune` l'estompe déjà.
 
 ## Le cadrage
 
@@ -69,7 +74,7 @@ Essayé sur trois scènes carrées de 56 pixels, en six formats : en 1×2 et 1×
 La page d'une zone ou d'un outil montre la même scène que sa tuile, par une plus grande fenêtre, et s'active à part. La scène n'existe qu'une fois ; la page n'a en propre que ce qui ne peut pas être le même :
 
 - **commun** : les couches, les candidats, leurs images dans les deux modes, le candidat montré et la vitesse ;
-- **propre à la tuile et à la page** : activé ou non, le cadrage (taille, place du point, zoom), et une force générale, un seul nombre qui s'ajoute à celle de chaque couche (une tuile vive, une page estompée) ;
+- **propre à la tuile et à la page** : activé ou non, le cadrage (taille, place du point, zoom), et une force générale, un seul nombre qui estompe tout le fond (une tuile vive, une page estompée) ;
 - **par couche** : « se montre sur » la tuile, la page ou les deux (les deux par défaut). Un autre paysage sur la page est une couche « page seulement ».
 
 La scène reste fixe, le contenu de la page défile devant ; les cartes des thèmes sont déjà pleines, sans motif dessous (proposé, pas discuté).
