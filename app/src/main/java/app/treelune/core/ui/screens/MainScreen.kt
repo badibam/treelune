@@ -544,28 +544,19 @@ private fun HomeScreenBody(zones: ZonesState) {
     // Every readout, for those raised to the home screen: its head, a group's head, a zone's tile;
     // what it last showed kept (Shown), as a zone's screen does, the page whole at once coming back
     val coordinator = remember { app.treelune.core.coordinator.Coordinator(context) }
-    var readouts by app.treelune.core.ui.rememberShown<List<app.treelune.core.readouts.ui.ReadoutRow>>("home:readouts") { emptyList() }
-    LaunchedEffect(Unit) {
-        suspend fun read() = app.treelune.core.readouts.ui.ReadoutRow.all(coordinator).onSuccess { readouts = it }.onFailure { errorMessage = it.message }
-        read()
-        DataChangeNotifier.changes.collect { if (it is DataChangeEvent.ZonesChanged) read() }
+    val readoutsRead by app.treelune.core.ui.rememberReading("home:readouts", affected = { it is DataChangeEvent.ZonesChanged }) {
+        app.treelune.core.readouts.ui.ReadoutRow.all(coordinator)
     }
+    val readouts = readoutsRead?.getOrNull().orEmpty()
+    LaunchedEffect(readoutsRead) { readoutsRead?.exceptionOrNull()?.let { errorMessage = it.message } }
     // The things of the zones whose tile shows parts of some, its pieces (docs/design/tile-display.md),
     // read again when the zones' tools, routines, Tasks, variables or readouts change
-    var pieceTiles by app.treelune.core.ui.rememberShown<Map<String, List<app.treelune.core.ui.components.SectionTile>>>("home:pieces") { emptyMap() }
     val listing = zones.list.filter { zone -> app.treelune.core.look.TileParts.read(zone.tile_parts).any { it.thing != null } }.map { it.id }
-    LaunchedEffect(listing) {
-        suspend fun read() {
-            pieceTiles = listing.associateWith { id ->
-                app.treelune.core.ui.components.zonePieceTiles(coordinator, id).getOrElse { errorMessage = it.message; emptyList() }
-            }
-        }
-        read()
-        DataChangeNotifier.changes.collect {
-            if (it is DataChangeEvent.ToolsChanged || it is DataChangeEvent.ZonesChanged || it is DataChangeEvent.VariablesChanged) read()
-        }
-    }
-    val thingsOf = { zone: Zone -> pieceTiles[zone.id].orEmpty().associateBy { it.id } }
+    val pieceTiles by app.treelune.core.ui.rememberReading("home:pieces", listing, affected = {
+        it is DataChangeEvent.ToolsChanged || it is DataChangeEvent.ZonesChanged || it is DataChangeEvent.VariablesChanged
+    }) { listing.associateWith { id -> app.treelune.core.ui.components.zonePieceTiles(coordinator, id) } }
+    LaunchedEffect(pieceTiles) { pieceTiles?.values?.firstNotNullOfOrNull { it.exceptionOrNull() }?.let { errorMessage = it.message } }
+    val thingsOf = { zone: Zone -> pieceTiles?.get(zone.id)?.getOrNull().orEmpty().associateBy { it.id } }
 
     // The order of the tree: the zones as the home screen shows them, each section's shown ones then its hidden ones, each zone's groups as its screen does
     val zoneOrder = app.treelune.core.grid.Section.ordered(zoneGroups).flatMap { section ->

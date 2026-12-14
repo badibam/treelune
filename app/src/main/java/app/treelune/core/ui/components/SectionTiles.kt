@@ -90,7 +90,7 @@ suspend fun zonePieceTiles(coordinator: app.treelune.core.coordinator.Coordinato
         if (result.status != app.treelune.core.commands.CommandStatus.SUCCESS) throw IllegalStateException(result.error ?: operation)
         return (result.data?.get(key) as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
     }
-    return runCatching {
+    return app.treelune.core.utils.catching {
         @Suppress("UNCHECKED_CAST")
         read("tools.list", mapOf("zone_id" to zoneId, "include_config" to true, "include_position" to true), "tool_instances").map { SectionTile.Tool(toolInstanceOf(it as Map<String, Any?>)) } +
             read("variables.list", mapOf("zone_id" to zoneId), "variables").map { SectionTile.Variable(app.treelune.core.ui.variables.VariableRow.of(it)) } +
@@ -101,7 +101,7 @@ suspend fun zonePieceTiles(coordinator: app.treelune.core.coordinator.Coordinato
 }
 
 /** Every piece of the app, zone by zone in the home screen's order, each with its zone's id: what a widget may list. */
-suspend fun appPieceTiles(coordinator: app.treelune.core.coordinator.Coordinator): Result<List<Pair<String, SectionTile>>> = runCatching {
+suspend fun appPieceTiles(coordinator: app.treelune.core.coordinator.Coordinator): Result<List<Pair<String, SectionTile>>> = app.treelune.core.utils.catching {
     val zones = coordinator.processUserAction("zones.list", emptyMap())
     if (zones.status != app.treelune.core.commands.CommandStatus.SUCCESS) throw IllegalStateException(zones.error ?: "zones.list")
     (zones.data?.get("zones") as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { it["id"] as String }.flatMap { zoneId ->

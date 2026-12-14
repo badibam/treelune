@@ -8,6 +8,10 @@ have stopped. Such a catch is preceded, in the same try, by a catch that lets th
 through (`catch (e: CancellationException) { throw e }`), or rethrows it first in its own body
 (`if (e is CancellationException) throw e`).
 
+runCatching catches it the same: a suspend function whose whole answer is one (`= runCatching {`,
+`return runCatching {`) takes `catching` instead (core/utils/Catching.kt). One around a plain
+parsing, inside such code, catches no cancellation and is left alone.
+
 Where it counts: the body of a `suspend fun`, and the block of a coroutine builder or a
 suspending scope (launch, async, LaunchedEffect, withContext, withTimeout…). A catch outside
 them, in plain code, catches no cancellation. A lambda inside these blocks is counted with them:
@@ -28,6 +32,8 @@ BROAD = re.compile(r"\bcatch\s*\(\s*\w+\s*:\s*(?:kotlin\.|java\.lang\.)?(?:Excep
 CANCEL_CATCH = re.compile(r"catch\s*\(\s*\w+\s*:\s*[\w.]*CancellationException\s*\)\s*$")
 RETHROWN = re.compile(r"^\s*\{\s*(?://[^\n]*\n\s*)*if\s*\(\s*\w+\s+is\s+[\w.]*CancellationException\s*\)\s*throw\b")
 SUSPEND_FUN = re.compile(r"\bsuspend\s+fun\b")
+WHOLE = re.compile(r"(?:=|\breturn)\s*runCatching\s*\{")
+SUSPEND_WHOLE = re.compile(r"\bsuspend\s+fun\b[^{}]*=\s*runCatching\s*\{")
 BUILDERS = re.compile(r"\b(?:launch|async|LaunchedEffect|withContext|withTimeout|withTimeoutOrNull|coroutineScope|"
                       r"supervisorScope|runBlocking|produceState|repeatOnLifecycle|flow|channelFlow|callbackFlow)\b")
 
@@ -162,7 +168,15 @@ def problems(path):
     for m in BROAD.finditer(code):
         if any(start < m.start() < end for start, end in spans) and not lets_cancellation_through(code, m.start()):
             found.append(code.count("\n", 0, m.start()) + 1)
-    return found
+    # The whole answer of a suspend function: by its expression, or returned from its body
+    suspending = [(body_after(code, m.end()), m) for m in SUSPEND_FUN.finditer(code)]
+    bodies = [(brace, matching(code, brace)) for brace, _ in suspending if brace is not None]
+    for m in WHOLE.finditer(code):
+        if m.group().startswith("return") and any(start < m.start() < end for start, end in bodies):
+            found.append(code.count("\n", 0, m.start()) + 1)
+    for m in SUSPEND_WHOLE.finditer(code):
+        found.append(code.count("\n", 0, m.end()) + 1)
+    return sorted(set(found))
 
 
 def main():
@@ -174,7 +188,7 @@ def main():
         print("A catch of every exception in coroutine code lets no cancellation through:")
         for place in found:
             print(f"  {place}")
-        print(f"{len(found)} place(s): put `catch (e: kotlinx.coroutines.CancellationException) {{ throw e }}` before it.")
+        print(f"{len(found)} place(s): put `catch (e: kotlinx.coroutines.CancellationException) {{ throw e }}` before it, or `catching` for a runCatching.")
         return 1
     print("Every catch of every exception in coroutine code lets the cancellation through.")
     return 0
