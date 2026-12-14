@@ -83,7 +83,7 @@ Les mots de CSS, que l'IA connaît déjà. La taille, au choix :
 
 Essayé sur trois scènes carrées de 56 pixels, en six formats : en 1×2 et 1×3, cadrer autour du point garde le sujet entier là où le centre le coupe ; en 4×1, il ne suffit pas, on ne voit qu'un quart de la hauteur, et `remplir` rend les pixels du dessin quatre fois plus gros qu'en 1×1. D'où `fenêtre`, sur une scène dessinée plus large que la tuile.
 
-Essayé dans une maquette (navigateur, pas le téléphone) : deux scènes de 288×480 pixels, à 56 pixels la case, suffisent à `fenêtre` de 1×1 à 4×3 et pour une page entière, au même grain partout. Une scène se dessine donc en hauteur, pour la page, son point important loin des bords. Une page remplit presque toute la hauteur d'une telle scène, où le point ne peut alors presque plus bouger, et ses tuiles en couvrent le haut : le dessiner bas, ou la scène plus haute.
+Essayé dans une maquette (navigateur, pas le téléphone) : deux scènes de 288×640 pixels, à 56 pixels la case, suffisent à `fenêtre` de 1×1 à 4×3 et pour une page entière, au même grain partout. Une scène se dessine donc en hauteur, pour la page, son point important loin des bords. À 480 de haut, la page remplissait presque toute la scène et le point ne pouvait plus bouger.
 
 ## Les tuiles d'outil
 
