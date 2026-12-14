@@ -47,9 +47,10 @@ import org.json.JSONObject
  * @property held Each identity of the file the app holds, by its id: whether the app's is the same
  * @property heldApis Each API of the file the app holds, by its id: whether the app's is the same but for its key
  * @property takenApiNames The names of the app's APIs, which one arriving cannot take
+ * @property lookUnknown What a restore would replace in the look, the app not having it, in words
  */
 private data class Read(val tree: PartTree, val partial: Boolean, val takenNames: Set<String>, val held: Map<String, Boolean>,
-    val heldApis: Map<String, Boolean>, val takenApiNames: Set<String>, val heldPacks: Map<String, Boolean> = emptyMap())
+    val heldApis: Map<String, Boolean>, val takenApiNames: Set<String>, val heldPacks: Map<String, Boolean> = emptyMap(), val lookUnknown: List<String> = emptyList())
 
 /** A zone of the app a zone of the file may go into. */
 private data class AppZone(val id: String, val name: String, val group: String?)
@@ -133,7 +134,7 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
         @Suppress("UNCHECKED_CAST")
         read = Read(tree, partial, (data["taken_variable_names"] as List<String>).toSet(), (data["identities"] as Map<String, String>).mapValues { it.value == "same" },
             (data["apis"] as Map<String, String>).mapValues { it.value == "same" }, (data["taken_api_names"] as List<String>).toSet(),
-            ((data["icon_packs"] as? Map<String, String>).orEmpty()).mapValues { it.value == "same" })
+            ((data["icon_packs"] as? Map<String, String>).orEmpty()).mapValues { it.value == "same" }, data["look_unknown"] as List<String>)
         // A share is meant whole, its entries included; a whole backup is taken from piece by piece
         if (selection == null) selection = if (partial) everything(tree) else PartSelection(emptySet(), emptyMap(), emptySet(), emptySet(), emptySet())
     }
@@ -162,6 +163,7 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                         falseLabel = s.shared("share_import_restore_mode")
                     )
                     UI.Text(s.shared(if (restore) "share_import_restore_help" else "share_import_part_help"), if (restore) TextType.WARNING else TextType.CAPTION)
+                    if (restore) shown.lookUnknown.forEach { UI.Text(it, TextType.WARNING) }
                 }
                 if (restore) {
                     Column(modifier = Modifier.padding(horizontal = UI.Space.L)) {
@@ -267,7 +269,9 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                     if (result.isSuccess) {
                         // Said once the app has started again (Toasts.showAfterRestart)
                         val unreachable = (result.data?.get("links_unreachable") as? Number)?.toInt() ?: 0
+                        val lookUnknown = (result.data?.get("look_unknown") as? List<*>).orEmpty()
                         app.treelune.core.ui.Toasts.showAfterRestart(context, s.shared("backup_import_success") +
+                            lookUnknown.joinToString("") { " $it" } +
                             (if (unreachable > 0) " " + s.shared("backup_import_links_unreachable").format(unreachable) else ""))
                         // Every screen reads the restored data from a clean start
                         app.treelune.core.ui.screens.settings.restartApp(context)

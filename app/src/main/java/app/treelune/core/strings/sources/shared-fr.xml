@@ -1309,6 +1309,7 @@
     <string name="backup_import_success">Import réussi, redémarrage...</string>
     <string name="backup_reset_success">Réinitialisation réussie, redémarrage...</string>
     <string name="backup_version_too_recent">Ce fichier provient d\'une version plus récente de l\'application</string>
+    <string name="backup_look_unknown">Cette version de l\'app n\'a pas « %1$s » (réglage %2$s). Elle prend « %3$s » à la place, que tu peux changer dans Réglages › Interface utilisateur.</string>
     <string name="backup_invalid_file">Fichier de sauvegarde invalide</string>
     <string name="backup_import_file_missing">La sauvegarde nomme le fichier %1$s sans le contenir, alors qu\'il ne manquait pas à l\'export : la sauvegarde est abîmée, rien n\'a été importé.</string>
     <string name="backup_reset_failed">Échec de la réinitialisation</string>

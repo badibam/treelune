@@ -62,7 +62,8 @@ import app.treelune.core.ai.data.LegacyCatchUp
  * - tree: what the app holds, its zones and their elements with every link between them
  *   (PartTree's stored form under `tree`), for the export's screen; given `uri`, what the backup
  *   there holds, for the import's, with `partial`, `taken_variable_names` and `identities`, each
- *   identity of the file the app holds by its id, `same` or `different` (Identity.sameAs)
+ *   identity of the file the app holds by its id, `same` or `different` (Identity.sameAs), and
+ *   `look_unknown`, what a restore would replace in the interface's look, in words (BackupLook)
  * - auto: the automatic backup's copy (AutoBackup), into the folder chosen, rolled; none when the
  *   data did not change since the last one. Answer: `written`
  * - import_part: `uri`, `selection`, `arrivals`, `replace_identities`?, `replace_apis`?: a part of the backup
@@ -72,7 +73,8 @@ import app.treelune.core.ai.data.LegacyCatchUp
  *   `link_ids` and `links` (the links that arrived and the search for their files, LinkSearch),
  *   `files_missing`, `identities_added`, `identities_replaced`
  * - import: `uri`: data restored from a backup there (with version migrations): a zip, or the
- *   `.json` of the backups made before files, still readable
+ *   `.json` of the backups made before files, still readable. Answer: `links_unreachable`,
+ *   `look_unknown` (what the app does not have of the backup's look, replaced, in words)
  * - reset: Wipe all data and restore defaults
  */
 class BackupService(private val context: Context) : ExecutableService {
@@ -365,6 +367,7 @@ class BackupService(private val context: Context) : ExecutableService {
             OperationResult.success(mapOf(
                 "tree" to app.treelune.core.utils.JsonUtils.toMap(app.treelune.core.backup.PartTree.of(document).toJson()),
                 "partial" to app.treelune.core.backup.BackupPart.isPartial(document),
+                "look_unknown" to app.treelune.core.backup.BackupLook.unknown(document.getJSONObject("data"), context).map { it.text(context) },
                 "taken_variable_names" to database.variableDao().getAll().map { it.name },
                 "identities" to (document.getJSONObject("data").optJSONArray("identities") ?: JSONArray()).let { rows ->
                     (0 until rows.length()).map { app.treelune.core.backup.BackupPart.identity(rows.getJSONObject(it)) }
@@ -929,6 +932,10 @@ class BackupService(private val context: Context) : ExecutableService {
                 return OperationResult.error("Operation cancelled")
             }
 
+            // Before anything is wiped: a look the app does not have would keep it from starting
+            val lookUnknown = app.treelune.core.backup.BackupLook.settle(data, context)
+            if (lookUnknown.isNotEmpty()) LogManager.service("Backup's look not in this app, replaced: " + lookUnknown.joinToString(", ") { "${it.key} '${it.value}' by '${it.taken}'" }, "WARN")
+
             // An entry's or a tool's file, not a message's
             val ownedByEntries = data.optJSONArray("files")?.let { files ->
                 (0 until files.length()).map { files.getJSONObject(it) }.filter { !it.has("session_id") }
@@ -968,7 +975,8 @@ class BackupService(private val context: Context) : ExecutableService {
             // The links kept as they were: those this phone does not have, said (docs/design/linked-files.md)
             val unreachable = app.treelune.core.files.LinkedFiles.unreachable(context)
             LogManager.service("Backup import completed successfully, $unreachable linked files not found on this phone")
-            OperationResult.success(mapOf("message" to s.shared("backup_import_success"), "links_unreachable" to unreachable))
+            OperationResult.success(mapOf("message" to s.shared("backup_import_success"), "links_unreachable" to unreachable,
+                "look_unknown" to lookUnknown.map { it.text(context) }))
 
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
