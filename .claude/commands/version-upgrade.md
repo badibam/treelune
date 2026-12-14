@@ -23,10 +23,10 @@ On passe à la version $1
    - Style : précis, simple, sans emoji, sans mentionner claude. Uniquement changements depuis dernière version.
    - Présenter pour correction avant release
 8. **Build release** : `./run release-tag v$1` timeout:20min, en tâche de fond — il construit l'APK signé dans un clone propre du tag (`~/.cache/treelune/release/v$1`), hors de l'arbre de travail : ce qui n'est pas dans le tag n'entre pas dans l'APK, qui est alors celui que F-Droid reconstruit depuis le tag. Il écrit à la fin le chemin de l'APK.
-9. **Release GitHub** :
-   - Utiliser `gh release create v$1` timeout:10min
-   - Ajouter notes de version (fichier corrigé)
-   - Attacher APK : `~/.cache/treelune/release/v$1/app/build/outputs/apk/release/treelune-v$1.apk`
+9. **Release GitHub** : `scripts/publish_release.sh v$1 <fichier des notes>`, **en tâche de fond du harnais, sans limite de temps**.
+   - L'upload de l'utilisateur est lent et coupe, et GitHub ne reprend pas un envoi interrompu : il repart de zéro. Jamais `gh release create` avec l'APK en une commande, ni `timeout` autour : le 2026-12-14, trois envois ont été coupés ainsi.
+   - Le script crée un brouillon, invisible, envoie l'APK seul autant de fois qu'il faut, et ne publie que si le fichier reçu est celui construit (taille et SHA-256). Arrêté, il se relance tel quel : il reprend le brouillon.
+   - Rien d'autre n'envoie pendant ce temps : le merge et le push de `main` (étape 11) se font avant ou après. Dire à l'utilisateur que ça peut prendre plusieurs dizaines de minutes ; le travail local continue.
 10. **Cleanup** : Supprimer fichier notes de version temporaire
 11. **Merge main** :
    - `git checkout main`
