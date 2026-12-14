@@ -47,6 +47,7 @@ import app.treelune.core.utils.DataChangeEvent
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.FormatUtils
 import app.treelune.core.utils.JsonUtils
+import app.treelune.tools.questionnaire.PendingAnswers
 import app.treelune.tools.questionnaire.QuestionnaireToolType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -102,7 +103,8 @@ fun QuestionnaireScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onCo
     LaunchedEffect(toolInstanceId) {
         DataChangeNotifier.changes.collect { event ->
             when (event) {
-                is DataChangeEvent.ToolDataChanged -> if (event.toolInstanceId == toolInstanceId) version++
+                // A passing holds its own answers: the list is read again once it is left
+                is DataChangeEvent.ToolDataChanged -> if (event.toolInstanceId == toolInstanceId && passing == null) version++
                 is DataChangeEvent.ToolsChanged -> version++
                 else -> {}
             }
@@ -136,24 +138,39 @@ fun QuestionnaireScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onCo
     val current = passing
     if (current != null) {
         val entry = loaded.find { it.id == current }
+        // The judge's own dispatcher: one runs its operations one at a time, and the next question
+        // would wait for the writes of the answers before it
+        val judge = remember { Coordinator(context) }
+        val saves = remember(current) {
+            PendingAnswers { answers -> coordinator.processUserAction("tool_data.update", mapOf("id" to current, "extra" to answers)) }
+        }
         Passing(name, loadedConfig, questions, entry, s, scope,
-            onCancel = { passing = null },
+            onCancel = {
+                passing = null
+                scope.launch {
+                    saves.flush()?.let { errorMessage = it.error ?: s.shared("message_error_simple") }
+                    version++
+                }
+            },
             onError = { errorMessage = it },
-            // Planned, judged on the entry as it is stored; on demand, on the answers held here
+            // Judged on the answers held here, planned or on demand: those just given may not be stored yet
             next = { answers, startedAt, after ->
-                coordinator.processUserAction("questionnaire.next", buildMap {
+                judge.processUserAction("questionnaire.next", buildMap {
                     put("tool_instance_id", toolInstanceId)
                     after?.let { put("after", it) }
-                    if (entry != null) put("id", entry.id)
-                    else { put("answers", answers); put(app.treelune.core.tools.PlannedTime.KEY, startedAt) }
+                    put("answers", answers)
+                    if (entry != null) put("id", entry.id) else put(app.treelune.core.tools.PlannedTime.KEY, startedAt)
                 })
             },
-            save = { key, value ->
-                if (entry == null) null
-                else coordinator.processUserAction("tool_data.update", mapOf("id" to entry.id, "extra" to mapOf(key to value)))
+            save = { answers ->
+                if (entry != null) {
+                    saves.put(answers)
+                    scope.launch { saves.flush()?.let { errorMessage = it.error ?: s.shared("message_error_simple") } }
+                }
             },
             onFinish = { answers, startedAt ->
-                val result = if (entry != null) coordinator.processUserAction("questionnaire.complete", mapOf("tool_instance_id" to toolInstanceId, "id" to entry.id))
+                // Every answer stored before the entry is filled; one that cannot be keeps the passing open
+                val result = if (entry != null) saves.flush() ?: coordinator.processUserAction("questionnaire.complete", mapOf("tool_instance_id" to toolInstanceId, "id" to entry.id))
                 else coordinator.processUserAction("tool_data.create", mapOf(
                     "tool_instance_id" to toolInstanceId,
                     // The moment its conditions were judged at, which the answers are about
@@ -248,11 +265,12 @@ fun QuestionnaireScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onCo
 }
 
 /**
- * The passing, one question per screen: « Next » saves the answer and asks the judge which
+ * The passing, one question per screen: « Next » hands the answer to be saved, without waiting
+ * for it, and asks the judge which
  * question comes next (`questionnaire.next`), the questions whose condition does not hold skipped;
  * a question passed stays without an answer. « Previous » goes back through the questions asked,
  * never to one skipped. A gauge shows how far in the list the passing is. After the last question
- * asked, the answers given are read again before « Finish ». Planned, each answer is saved as it is given ([save]) and the passing
+ * asked, the answers given are read again before « Finish ». Planned, each answer is saved as it is given ([save], null erasing one) and the passing
  * starts at the first question asked without one; on demand, the answers stay here until the end
  * ([onFinish]), judged as of the moment the passing started.
  */
@@ -267,7 +285,7 @@ private fun Passing(
     onCancel: () -> Unit,
     onError: (String) -> Unit,
     next: suspend (answers: Map<String, Any?>, startedAt: Long, after: String?) -> CommandResult,
-    save: suspend (String, Any?) -> CommandResult?,
+    save: (Map<String, Any?>) -> Unit,
     onFinish: suspend (answers: Map<String, Any?>, startedAt: Long) -> Unit
 ) {
     val context = LocalContext.current
@@ -294,6 +312,7 @@ private fun Passing(
         }
         val following = result.data?.get("next") as? String
         val erased = (result.data?.get("erased") as? List<*>).orEmpty().map { it.toString() }
+        if (erased.isNotEmpty()) save(erased.associateWith { null })
         val place = if (following == null) questions.size else questions.indexOfFirst { it.name == following }
         if (after == null) {
             answers = answers - erased.toSet()
@@ -340,9 +359,8 @@ private fun Passing(
                     UI.Button(type = ButtonType.PRIMARY, state = state, onClick = {
                         run {
                             answers = answers + (question.name to value)
-                            val saved = save(question.name, value)
-                            if (saved != null && !saved.isSuccess) onError(saved.error ?: s.shared("message_error_simple"))
-                            else advance(question.name)
+                            save(mapOf(question.name to value))
+                            advance(question.name)
                         }
                     }) { UI.Text(s.tool("action_next"), TextType.LABEL) }
                 }

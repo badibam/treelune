@@ -61,7 +61,13 @@ class QuestionnaireService(private val context: Context) : ExecutableService {
         return if (result.isSuccess) OperationResult.success(mapOf("id" to id, "status" to status)) else OperationResult.error(result.error ?: "")
     }
 
-    /** The next question of a passing, the answers of the questions skipped on the way erased (QuestionnaireJudge). */
+    /**
+     * The next question of a passing (QuestionnaireJudge). With an entry's `id` alone, judged on
+     * the entry as stored, the answers of the questions skipped on the way erased from it. With
+     * `answers`, those the screen holds, judged on them and nothing written: `erased` names what
+     * the screen drops, and writes itself when the passing is planned (`id` given too, the entry
+     * left out of the readings and giving the moment it is about).
+     */
     private suspend fun next(params: JSONObject): OperationResult {
         val toolInstanceId = params.optString("tool_instance_id").ifEmpty { return OperationResult.error(s.shared("service_error_missing_tool_instance_id")) }
         val tool = coordinator.processUserAction("tools.get", mapOf("tool_instance_id" to toolInstanceId))
@@ -71,17 +77,18 @@ class QuestionnaireService(private val context: Context) : ExecutableService {
         val now = System.currentTimeMillis()
         val after = params.optString("after").takeIf { it.isNotEmpty() && !params.isNull("after") }
         val id = params.optString("id").takeIf { it.isNotEmpty() }
+        val held = params.optJSONObject("answers")?.let { app.treelune.core.utils.JsonUtils.toMap(it) }
         val judged = if (id != null) {
             val entry = AppDatabase.getDatabase(context).toolDataDao().getById(id)?.takeIf { it.toolInstanceId == toolInstanceId }
                 ?: return OperationResult.error(s.shared("service_error_entry_not_found").format(id))
-            val answers = app.treelune.core.utils.JsonUtils.toMap(entry.extra?.takeIf { it.isNotBlank() })
+            val answers = held ?: app.treelune.core.utils.JsonUtils.toMap(entry.extra?.takeIf { it.isNotBlank() })
             // The moment it is about: its planned time once filled, its date while it waits
             val plannedAt = entry.state?.let { JSONObject(it).opt(app.treelune.core.tools.PlannedTime.KEY) as? Number }?.toLong() ?: entry.timestamp
             // Read by its fields, never by a reading: left out of the reads its conditions make
             val result = app.treelune.core.reading.ExcludedEntry.around(id) { QuestionnaireJudge.next(context, config, answers, plannedAt, after, now) }
             result to answers
         } else {
-            val answers = params.optJSONObject("answers")?.let { app.treelune.core.utils.JsonUtils.toMap(it) }.orEmpty()
+            val answers = held.orEmpty()
             val plannedAt = (params.opt(app.treelune.core.tools.PlannedTime.KEY) as? Number)?.toLong() ?: now
             QuestionnaireJudge.next(context, config, answers, plannedAt, after, now) to answers
         }
@@ -90,7 +97,7 @@ class QuestionnaireService(private val context: Context) : ExecutableService {
             is QuestionnaireJudge.Judged.Broken -> OperationResult.error(result.error)
             is QuestionnaireJudge.Judged.Next -> {
                 val erased = result.skipped.filter { answers[it] != null }
-                if (id != null && erased.isNotEmpty()) {
+                if (id != null && held == null && erased.isNotEmpty()) {
                     val written = coordinator.processUserAction("tool_data.update", mapOf("id" to id, "extra" to erased.associateWith { JSONObject.NULL }))
                     if (!written.isSuccess) return OperationResult.error(written.error ?: "")
                 }

@@ -30,13 +30,12 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Thème métro, texte noir sur couleur: le contraste me semble faible. — UI — Amélioration — images : `tmp/inbox/8a587123-319e-4324-894c-e6c28f6f3bec.png`
 - Le dessin des cases sur la tuile n'est pas le bon. — UI — Amélioration — images : `tmp/inbox/8b60244a-9f87-4256-9df2-50f2d20ca6fc.png`
 - Idée : délai de figeage des données dans un parcours ? Éviterait de tout rejouer depuis le début, garderait état passé figé jusqu'à une certaine durée (exemple : 30jours)... ?? — Core — Idée
-- Questionnaire : réponse prend 1s depuis changements récents — Outils — Amélioration
 
 
 
 ## Décidé, à coder
 
-- Une question de questionnaire posée selon une condition : codée ; restent la suite complète, puis le téléphone (`docs/design/questionnaire-conditions.md`, « Reprise »).
+- Une question de questionnaire posée selon une condition : codée ; restent la suite complète, puis le téléphone (`docs/design/questionnaire-conditions.md`, « Reprise »), le temps de « Suivante » compris : l'écran n'attend plus l'enregistrement de la réponse (`questionnaire.next: ok in … ms` dans le journal dit ce qui reste).
 - Une Tâche ne lit pas une valeur stockée d'une entrée reçue par un événement : l'étape Assembler la rend lisible (le nom à la place de la référence), et `rendering` n'agit que sur un pointeur ; `{"received": {"value": "<entrée>.data.<champ>"}}` est refusé à l'écriture. Cas du 10/12 : recopier un champ Référence d'une brique de Parcours dans une entrée d'un autre outil, au toucher d'un état. La Tâche est écrite et éteinte en attendant.
 - Un Parcours dont chaque mouvement rejuge toutes les briques (`PathReplay`, `computeAll` à chaque mouvement) : 0,6 s le 12/12 pour 7 briques et 2 mouvements, et le coût croît comme les briques fois les mouvements. Pistes : sans effets dans la grammaire, ne rejuger à un mouvement que sa brique et celles dont une règle la lit ; une même lecture filtrée sur chaque brique (les contacts d'une personne), faite une fois pour toutes. À vérifier d'abord : `since`, qui dépend des états intermédiaires.
 

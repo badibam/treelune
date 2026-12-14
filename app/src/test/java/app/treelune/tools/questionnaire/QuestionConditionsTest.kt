@@ -220,6 +220,20 @@ class QuestionConditionsTest {
     }
 
     @Test
+    fun `a planned passing judged on the answers held writes nothing, its own entry still not counted`() = runBlocking {
+        val tool = questionnaire(question("reliable", "BOOLEAN"), question("again", "NUMERIC", unreliable), question("mood", "NUMERIC"))
+        val entry = toFill(tool)
+        answer(entry, "reliable", false)
+        answer(entry, "again", 3)
+        // The change of the first not stored yet: what the screen holds decides
+        val result = next(tool, "id" to entry, "answers" to mapOf("reliable" to true, "again" to 3), "after" to "reliable")
+        assertTrue(result.error, result.isSuccess)
+        assertEquals("mood", result.data!!["next"])
+        assertEquals(listOf("again"), result.data!!["erased"])
+        assertEquals(3, stored(entry).getInt("again"))
+    }
+
+    @Test
     fun `on demand nothing is written, the answers to drop are named`() = runBlocking {
         val tool = questionnaire(question("reliable", "BOOLEAN"), question("again", "NUMERIC", unreliable), question("mood", "NUMERIC"))
         assertEquals("reliable", asked(tool, "answers" to emptyMap<String, Any?>()))
