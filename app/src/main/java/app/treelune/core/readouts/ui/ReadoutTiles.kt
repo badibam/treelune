@@ -98,24 +98,17 @@ data class ReadoutShown(val core: String, val text: String, val color: TagColor?
 @Composable
 fun rememberReadoutShown(readout: ReadoutRow): ReadoutShown? {
     val context = LocalContext.current
-    val s = remember { Strings.`for`(context = context) }
-    var shown by app.treelune.core.ui.rememberShown<ReadoutShown?>("readout:${readout.id}") { null }
-    var version by remember { mutableStateOf(0) }
-    LaunchedEffect(readout.toolsRead) {
-        DataChangeNotifier.changes.collect { event ->
-            val read = event is DataChangeEvent.ToolDataChanged &&
-                (event.toolInstanceId in readout.toolsRead || VariableService.ANY_TOOL in readout.toolsRead)
-            if (read || event is DataChangeEvent.VariablesChanged) version++
-        }
-    }
-    LaunchedEffect(readout, version) { shown = readoutShown(readout.id, context) }
+    val shown by app.treelune.core.ui.rememberReading("readout:${readout.id}", readout.settings.toString(), lane = app.treelune.core.ui.ReadTogether.LANE, affected = { event ->
+        event is DataChangeEvent.VariablesChanged || event is DataChangeEvent.ToolDataChanged &&
+            (event.toolInstanceId in readout.toolsRead || VariableService.ANY_TOOL in readout.toolsRead)
+    }) { app.treelune.core.ui.ReadTogether.read { at -> readoutShown(readout.id, context, at) } }
     return shown
 }
 
-/** What the readout [readoutId] says now (rememberReadoutShown), read once: a widget reads it so. A read that fails says why in its place. */
-suspend fun readoutShown(readoutId: String, context: android.content.Context): ReadoutShown {
+/** What the readout [readoutId] says at [at], now by default (rememberReadoutShown), read once: a widget reads it so. A read that fails says why in its place. */
+suspend fun readoutShown(readoutId: String, context: android.content.Context, at: Long = System.currentTimeMillis()): ReadoutShown {
     val s = Strings.`for`(context = context)
-    val result = Coordinator(context).processUserAction("readouts.read", mapOf("readout_id" to readoutId))
+    val result = Coordinator(context).processUserAction("readouts.read", mapOf("readout_id" to readoutId, "at" to at))
     return if (!result.isSuccess) (result.error ?: s.shared("field_reference_unreadable")).let { ReadoutShown(it, it, null, false) }
     else ReadoutShown(result.data?.get("core") as? String ?: "", result.data?.get("text") as? String ?: "",
         IconColor.of(result.data?.get("color") as? String), result.data?.get("signal") == true,

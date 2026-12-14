@@ -59,11 +59,11 @@ data class VariableRow(
 /** One value of a variable as its tile shows it: its [key], its label (null for a variable of one value) and its value written, or why it has none. */
 data class ShownValue(val label: String?, val text: String, val key: String? = null)
 
-/** [variable]'s values now as its tile shows them (rememberVariableValues), read once: a widget reads them so. */
-suspend fun variableValues(variable: VariableRow, context: android.content.Context): List<ShownValue> {
+/** [variable]'s values at [at], now by default, as its tile shows them (rememberVariableValues), read once: a widget reads them so. */
+suspend fun variableValues(variable: VariableRow, context: android.content.Context, at: Long = System.currentTimeMillis()): List<ShownValue> {
     val s = Strings.`for`(context = context)
     val result = Coordinator(context).processUserAction("variables.evaluate", mapOf(
-        "variable_id" to variable.id, "at" to listOf(System.currentTimeMillis())
+        "variable_id" to variable.id, "at" to listOf(at)
     ))
     if (!result.isSuccess) return listOf(ShownValue(null, result.error ?: s.shared("field_reference_unreadable")))
     val results = (result.data?.get("results") as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
@@ -90,17 +90,10 @@ suspend fun variableValues(variable: VariableRow, context: android.content.Conte
 @Composable
 fun rememberVariableValues(variable: VariableRow): List<ShownValue>? {
     val context = LocalContext.current
-    val s = remember { Strings.`for`(context = context) }
-    var shown by app.treelune.core.ui.rememberShown<List<ShownValue>?>("variable:${variable.id}") { null }
-    var version by remember { mutableStateOf(0) }
-    LaunchedEffect(variable.toolsRead) {
-        DataChangeNotifier.changes.collect { event ->
-            val read = event is DataChangeEvent.ToolDataChanged &&
-                (event.toolInstanceId in variable.toolsRead || app.treelune.core.services.VariableService.ANY_TOOL in variable.toolsRead)
-            if (read || event is DataChangeEvent.VariablesChanged) version++
-        }
-    }
-    LaunchedEffect(variable, version) { shown = variableValues(variable, context) }
+    val shown by app.treelune.core.ui.rememberReading("variable:${variable.id}", variable.name, lane = app.treelune.core.ui.ReadTogether.LANE, affected = { event ->
+        event is DataChangeEvent.VariablesChanged || event is DataChangeEvent.ToolDataChanged &&
+            (event.toolInstanceId in variable.toolsRead || app.treelune.core.services.VariableService.ANY_TOOL in variable.toolsRead)
+    }) { app.treelune.core.ui.ReadTogether.read { at -> variableValues(variable, context, at) } }
     return shown
 }
 

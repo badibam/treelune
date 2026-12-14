@@ -49,34 +49,29 @@ fun SchemaScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigure
     val scope = rememberCoroutineScope()
     val s = remember { Strings.`for`(tool = "schema", context = context) }
 
-    var config by app.treelune.core.ui.rememberShown<JSONObject?>("page:$toolInstanceId:config") { null }
-    var reading by app.treelune.core.ui.rememberShown<DiagramReading?>("page:$toolInstanceId:reading") { null }
-    var version by remember { mutableIntStateOf(0) }
+    // Its config, null when it cannot be read, and what it draws
+    val page by app.treelune.core.ui.rememberReading<Pair<JSONObject?, DiagramReading>>("page:$toolInstanceId:reading") {
+        val tool = coordinator.processUserAction("tools.get", mapOf("tool_instance_id" to toolInstanceId))
+        @Suppress("UNCHECKED_CAST")
+        val loaded = ((tool.data?.get("tool_instance") as? Map<*, *>)?.get("config") as? Map<String, Any?>)?.let { JsonUtils.toJSONObject(it) }
+        loaded to if (loaded == null) DiagramReading.Problem(tool.error ?: s.shared("tools_loading_config")) else schemaReading(loaded, context)
+    }
+    val config = page?.first
+    val reading = page?.second
+    // The config the folded groups were taken from
+    var foldedOf by remember { mutableStateOf<String?>(null) }
     // Groups folded for this visit, starting from what the config says; a config changed starts over
     var folded by remember { mutableStateOf<Set<String>?>(null) }
     // The box whose whole text is open in a window
     var opened by remember { mutableStateOf<DiagramTouch.Box?>(null) }
     val pageScrollState = rememberScrollState()
 
-    LaunchedEffect(toolInstanceId, version) {
-        val tool = coordinator.processUserAction("tools.get", mapOf("tool_instance_id" to toolInstanceId))
-        @Suppress("UNCHECKED_CAST")
-        val loaded = ((tool.data?.get("tool_instance") as? Map<*, *>)?.get("config") as? Map<String, Any?>)?.let { JsonUtils.toJSONObject(it) }
-        if (loaded == null) {
-            reading = DiagramReading.Problem(tool.error ?: s.shared("tools_loading_config"))
-            return@LaunchedEffect
-        }
-        val changed = loaded.toString() != config?.toString()
-        val read = schemaReading(loaded, context)
-        config = loaded
-        reading = read
-        if (changed || folded == null) {
-            folded = (read as? DiagramReading.Drawn)?.spec?.let { spec -> spec.nodes.filter { it.fold == app.treelune.core.drawing.diagram.DiagramFold.FOLDED && it.id in spec.holders }.map { it.id }.toSet() }.orEmpty()
-            opened = null
-        }
-    }
-    LaunchedEffect(toolInstanceId) {
-        DataChangeNotifier.changes.collect { event -> if (event.mayChangeReadings()) version++ }
+    LaunchedEffect(page) {
+        val (loaded, read) = page ?: return@LaunchedEffect
+        if (loaded == null || (folded != null && loaded.toString() == foldedOf)) return@LaunchedEffect
+        folded = (read as? DiagramReading.Drawn)?.spec?.let { spec -> spec.nodes.filter { it.fold == app.treelune.core.drawing.diagram.DiagramFold.FOLDED && it.id in spec.holders }.map { it.id }.toSet() }.orEmpty()
+        foldedOf = loaded.toString()
+        opened = null
     }
 
     Column(

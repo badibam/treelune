@@ -39,7 +39,7 @@ import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import app.treelune.core.ui.components.ButtonRow
 import app.treelune.core.ui.pageScroll
-import app.treelune.core.ui.rememberShown
+import app.treelune.core.ui.rememberReading
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.tools.path.PathRows
 import app.treelune.tools.path.PathToolType
@@ -65,10 +65,7 @@ fun PathScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureCl
     // The bricks the visit unfolded or folded against what their states say, for the time the page stays (docs/design/path-folding.md)
     var unfoldedHere by rememberSaveable(runId) { mutableStateOf(listOf<String>()) }
     var foldedHere by rememberSaveable(runId) { mutableStateOf(listOf<String>()) }
-    var read by rememberShown<PathShown?>("page:$toolInstanceId:run:$runId") { null }
-    var version by remember { mutableIntStateOf(0) }
-    LaunchedEffect(toolInstanceId, runId, version) { read = shown(context, toolInstanceId, runId) }
-    LaunchedEffect(toolInstanceId) { DataChangeNotifier.changes.collect { event -> if (event.mayChangeReadings()) version++ } }
+    val read by rememberReading("page:$toolInstanceId:run:$runId") { shown(context, toolInstanceId, runId) }
     // A stage named from outside (a notification) opens its window, once, on its run
     var opened by rememberSaveable { mutableStateOf(false) }
     (openAt as? OpenAt.Entry)?.let { entry ->

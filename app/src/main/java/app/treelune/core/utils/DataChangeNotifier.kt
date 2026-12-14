@@ -39,13 +39,30 @@ object DataChangeNotifier {
     )
     val changes: SharedFlow<DataChangeEvent> = _changes.asSharedFlow()
 
+    private val writes = java.util.concurrent.atomic.AtomicLong()
+
+    /**
+     * How many changes of what a reading reads were told so far (entries, tools, variables, zones,
+     * settings): the same number at two moments, nothing was written between them.
+     */
+    val written: Long get() = writes.get()
+
+    private fun tell(event: DataChangeEvent) {
+        when (event) {
+            is DataChangeEvent.ToolDataChanged, is DataChangeEvent.ToolsChanged, DataChangeEvent.VariablesChanged,
+            DataChangeEvent.ZonesChanged, DataChangeEvent.AppConfigChanged -> writes.incrementAndGet()
+            DataChangeEvent.IdentitiesChanged, is DataChangeEvent.TaskRunChanged, is DataChangeEvent.AISessionsChanged -> Unit
+        }
+        _changes.tryEmit(event)
+    }
+
     /**
      * Notify that zones have changed (created, updated, deleted)
      * Triggers MainScreen reload
      */
     fun notifyZonesChanged() {
         LogManager.coordination("DataChangeNotifier: zones changed", "DEBUG")
-        _changes.tryEmit(DataChangeEvent.ZonesChanged)
+        tell(DataChangeEvent.ZonesChanged)
     }
 
     /**
@@ -56,7 +73,7 @@ object DataChangeNotifier {
      */
     fun notifyToolsChanged(zoneId: String) {
         LogManager.coordination("DataChangeNotifier: tools changed in zone $zoneId", "DEBUG")
-        _changes.tryEmit(DataChangeEvent.ToolsChanged(zoneId))
+        tell(DataChangeEvent.ToolsChanged(zoneId))
     }
 
     /**
@@ -68,7 +85,7 @@ object DataChangeNotifier {
      */
     fun notifyToolDataChanged(toolInstanceId: String, zoneId: String) {
         LogManager.coordination("DataChangeNotifier: data changed in tool $toolInstanceId (zone $zoneId)", "DEBUG")
-        _changes.tryEmit(DataChangeEvent.ToolDataChanged(toolInstanceId, zoneId))
+        tell(DataChangeEvent.ToolDataChanged(toolInstanceId, zoneId))
     }
 
     /**
@@ -77,13 +94,13 @@ object DataChangeNotifier {
      */
     fun notifyVariablesChanged() {
         LogManager.coordination("DataChangeNotifier: variables changed", "DEBUG")
-        _changes.tryEmit(DataChangeEvent.VariablesChanged)
+        tell(DataChangeEvent.VariablesChanged)
     }
 
     /** Notify that the identities have changed (created, updated, imported, deleted): their screens reread them. */
     fun notifyIdentitiesChanged() {
         LogManager.coordination("DataChangeNotifier: identities changed", "DEBUG")
-        _changes.tryEmit(DataChangeEvent.IdentitiesChanged)
+        tell(DataChangeEvent.IdentitiesChanged)
     }
 
     /**
@@ -92,13 +109,13 @@ object DataChangeNotifier {
      */
     fun notifyAppConfigChanged() {
         LogManager.coordination("DataChangeNotifier: app config changed", "DEBUG")
-        _changes.tryEmit(DataChangeEvent.AppConfigChanged)
+        tell(DataChangeEvent.AppConfigChanged)
     }
 
     /** Notify that a Task's run moved on (a step done, a job asked about): its screen reads it again. */
     fun notifyTaskRunChanged(runId: String) {
         LogManager.coordination("DataChangeNotifier: task run $runId changed", "DEBUG")
-        _changes.tryEmit(DataChangeEvent.TaskRunChanged(runId))
+        tell(DataChangeEvent.TaskRunChanged(runId))
     }
 
     /**
@@ -109,7 +126,7 @@ object DataChangeNotifier {
      */
     fun notifyAISessionsChanged(routineId: String? = null) {
         LogManager.coordination("DataChangeNotifier: AI sessions changed for routine ${routineId ?: "all"}", "DEBUG")
-        _changes.tryEmit(DataChangeEvent.AISessionsChanged(routineId))
+        tell(DataChangeEvent.AISessionsChanged(routineId))
     }
 }
 

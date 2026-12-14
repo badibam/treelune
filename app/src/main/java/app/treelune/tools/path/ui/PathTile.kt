@@ -20,7 +20,7 @@ import app.treelune.core.themes.TagColor
 import app.treelune.core.tools.ToolTile
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
-import app.treelune.core.ui.rememberShown
+import app.treelune.core.ui.rememberReading
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.tools.path.PathRows
 
@@ -48,10 +48,7 @@ private fun Small(run: PathShown.Run) {
 fun rememberPathTile(tool: ToolInstance): ToolTile {
     val context = LocalContext.current
     val s = remember { Strings.`for`(tool = PathRows.TOOLTYPE, context = context) }
-    var read by rememberShown<PathShown?>("tile:${tool.id}:run") { null }
-    var version by remember { mutableIntStateOf(0) }
-    LaunchedEffect(tool.id, tool.config_json, version) { read = shown(context, tool.id) }
-    LaunchedEffect(tool.id) { DataChangeNotifier.changes.collect { event -> if (event.mayChangeReadings()) version++ } }
+    val read by rememberReading("tile:${tool.id}:run", tool.config_json) { shown(context, tool.id) }
     return remember(tool.id) {
         object : ToolTile {
             @Composable

@@ -42,23 +42,19 @@ fun ChartScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureC
     val coordinator = remember { Coordinator(context) }
     val s = remember { Strings.`for`(tool = "chart", context = context) }
 
-    var config by app.treelune.core.ui.rememberShown<JSONObject?>("page:${toolInstanceId}:config") { null }
-    var reading by app.treelune.core.ui.rememberShown<ChartReading?>("page:${toolInstanceId}:reading") { null }
-    var version by remember { mutableIntStateOf(0) }
-    // What a touch found: a passing look, gone with a rotation like any tooltip, never produced by the user
-    var touched by remember { mutableStateOf<Hit?>(null) }
-
-    LaunchedEffect(toolInstanceId, version) {
+    // Its config, null when it cannot be read, and what it reads
+    val page by app.treelune.core.ui.rememberReading<Pair<JSONObject?, ChartReading>>("page:${toolInstanceId}:reading") {
         val tool = coordinator.processUserAction("tools.get", mapOf("tool_instance_id" to toolInstanceId))
         @Suppress("UNCHECKED_CAST")
         val loaded = ((tool.data?.get("tool_instance") as? Map<*, *>)?.get("config") as? Map<String, Any?>)?.let { JsonUtils.toJSONObject(it) }
-        reading = if (loaded == null) ChartReading.Problem(tool.error ?: s.shared("tools_loading_config"))
-            else ChartReading.of(loaded, context).also { config = loaded }
-        touched = null
+        loaded to if (loaded == null) ChartReading.Problem(tool.error ?: s.shared("tools_loading_config")) else ChartReading.of(loaded, context)
     }
-    LaunchedEffect(toolInstanceId) {
-        DataChangeNotifier.changes.collect { event -> if (event.mayChangeReadings()) version++ }
-    }
+    val config = page?.first
+    val reading = page?.second
+    // What a touch found: a passing look, gone with a rotation like any tooltip, never produced by the user
+    var touched by remember { mutableStateOf<Hit?>(null) }
+
+    LaunchedEffect(page) { touched = null }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(vertical = UI.Space.L).pageScroll(),
