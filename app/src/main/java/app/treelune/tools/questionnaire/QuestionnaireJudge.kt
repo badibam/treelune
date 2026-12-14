@@ -14,7 +14,7 @@ import app.treelune.core.terms.TermReader
 import org.json.JSONObject
 
 /**
- * The one judge of a questionnaire's passing (docs/design/questionnaire-conditions.md), for the
+ * The one judge of a questionnaire's passing (docs/TOOLS.md, « Questionnaire »), for the
  * screen and the AI: from the question where the passing stands, the next to ask, each question's
  * condition (`ask_if` in its element of `extra_fields`, always asked without one) judged on
  * arriving at it. A condition false, or that cannot say (an answer before left empty, a reading
