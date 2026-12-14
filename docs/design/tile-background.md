@@ -32,6 +32,8 @@ Attachée à **la scène** (la montagne, la cabane, sa fenêtre allumée), elle 
 
 **Le mouvement** est une planche : une image PNG où les étapes du mouvement sont côte à côte, montrées l'une après l'autre. Préférée au GIF, dont un pixel est opaque ou transparent, sans halo possible ; la vitesse est alors un simple nombre. L'IA produit la planche ou convertit un GIF. Aujourd'hui l'app ne garde que la première image d'un fichier animé.
 
+**La texture** (`Texture`) reste ce qu'elle est, tout en dessous : la matière de la tuile, un nom que chaque thème dessine à sa façon et qui survit à un changement de thème. La pile d'images se pose dessus ; un paysage plein la cache, une liane la laisse voir autour. La texture est le décor facile, la scène le décor sur mesure.
+
 ## Les deux modes
 
 Un fond se définit en mode clair et en mode sombre, comme un thème a ses deux palettes. Les couches et les noms de leurs candidats sont communs aux deux modes ; l'image, la force et la couleur se donnent par mode (proposé, pas discuté). Qui règle `lucioles` sur `beaucoup` n'a donc pas à connaître le mode, et des lucioles sans image en mode clair ne se montrent qu'en mode sombre.
@@ -85,6 +87,5 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 - Un mode laissé vide : prend-il les images de l'autre ?
 - Jusqu'où vont les réglages de couleur d'une couche : essayés, la saturation et la luminosité changent l'ambiance, tourner la teinte donne vite un résultat étrange, aucun ne change le sujet.
 - Le changement de format de la tuile : le cadrage ci-dessus suffit-il, ou faut-il pouvoir donner un dessin par format.
-- Ce que devient la texture actuelle (`Texture`), qui est déjà un motif répété, dessiné par chaque thème.
 - Le coût d'un accueil plein de tuiles animées, à mesurer.
 - Où vivent les images, et ce qu'en font les sauvegardes et l'export d'une partie.
