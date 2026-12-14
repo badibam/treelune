@@ -38,7 +38,6 @@ lucioles : aucune · beaucoup           barque-2    heure: nuit
 
 - L'heure et la saison se règlent chacune de leur côté, par deux Tâches qui ne se connaissent pas ; la barque suit l'heure sans rien savoir de la saison. Préféré à une ambiance unique pour la scène, qui demande de nommer chaque combinaison (`nuit-été`, `nuit-hiver`) : c'est le même modèle limité à une seule dimension, avec les mêmes images.
 - Une valeur sans image ne montre rien (`aucune`). Un nom absent des listes est refusé.
-- **Une valeur qui ne se voit pas en ce moment le dit**, à l'endroit même de son réglage : sous `beaucoup`, « ne se voit pas en ce moment : il faut heure : nuit ». L'app le sait, chaque image disant quand elle se montre.
 - **Les noms sont libres.** Un vocabulaire commun (`heure : jour, crépuscule, nuit`) est proposé à l'IA comme un choix : utile à qui veut partager sa scène ou l'accorder avec d'autres, jamais une règle qui borde l'invention. La formulation vient plus tard.
 - Un passage plus fin demande une valeur de plus et ses images (`fin d'après-midi`), et de la viser : de `jour` droit à `nuit`, seules ces deux images se mélangent.
 - **La limite est par couche**, trois dimensions au plus : ses images sont le produit de leurs valeurs (trois heures, deux saisons et deux modes en font douze). La scène peut en déclarer davantage, une dimension suivie par une seule couche (`lucioles`) ne coûtant que ses propres images.
@@ -109,6 +108,8 @@ N'importe qui : l'utilisateur à la main, l'IA, une routine, une Tâche. La tuil
 
 Une allure qui suit les données passe par une Tâche. Pour des lucioles selon les séances de la semaine : elle se déclenche quand une entrée de l'outil est créée, modifiée ou supprimée, et chaque matin ; elle compte (une Lecture), compare (une Condition), et règle la dimension. Un état nommé de toute la scène vit dans une brique existante (l'état d'une étape de Parcours, la dernière valeur d'un Suivi), et un événement se branche par la Tâche qui l'écoute.
 
+- Une Tâche vise une tuile, ou toutes celles qui ont la dimension.
+- **Changer la scène d'une tuile** : une dimension présente des deux côtés avec les mêmes valeurs garde son réglage ; une nouvelle prend la valeur de départ que la scène déclare ; une disparue n'est plus réglée. La Tâche qui la réglait échoue en le disant si elle vise cette tuile, et passe simplement à côté si elle vise toutes celles qui ont la dimension. L'app le dit au moment du changement (« la Tâche Séances règle `lucioles`, que cette scène n'a pas »), sans l'empêcher.
 - Il manque pour ça une étape de Tâche « régler une dimension » : d'après la doc, aucune des sept sortes ne touche à l'apparence.
 - La scène (dimensions, couches, images), rarement modifiée, et ses réglages du moment, qui peuvent changer dix fois par jour, se gardent à part : l'historique des écritures s'encombrerait sinon.
 - Accepté en échange : l'allure date du dernier passage de la Tâche, et une Tâche mal écrite montre du faux. La config pourrait dire qui a réglé chaque dimension, et quand.
@@ -117,7 +118,6 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 
 ## Ouvert
 
-- Changer la scène d'une tuile, quand la nouvelle n'a pas les mêmes dimensions : ce que deviennent les poids, et la Tâche qui réglait une dimension disparue. Comment une Tâche vise : une tuile, ou toutes celles qui ont la dimension.
 - La position d'une couche plus petite que la scène (la fenêtre, la barque) : il faut la dire dans la scène, sans quoi chaque image, et chaque étape d'une planche, aurait la taille de la scène entière.
 - Jusqu'où vont les réglages de couleur d'une couche : essayés, la saturation et la luminosité changent l'ambiance, tourner la teinte donne vite un résultat étrange, aucun ne change le sujet.
 - Le changement de format de la tuile : le cadrage ci-dessus suffit-il, ou faut-il pouvoir donner un dessin par format.
