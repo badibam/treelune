@@ -10,7 +10,7 @@ import org.json.JSONObject
  * What `self` reaches on the stage a rule judges (« Les règles »): its facts (its id, name, kind,
  * parent, position, the stage before it, its siblings and content, its links of a type, its last
  * move and its date, its run's dates), its fields, and the state computed for it so far with its
- * `since`. A side `{"self": "…"}` of a comparison is read here with the type of what it is; met
+ * `since`, the date of the move that gave it: none for a state its rule computes. A side `{"self": "…"}` of a comparison is read here with the type of what it is; met
  * inside a reading's filters or a date's `from`, it is put in its place as a written value before
  * the reading goes to the core, which never meets it (Term.SELF).
  */
@@ -49,7 +49,7 @@ object PathSelf {
         fun content(): List<Stage>
         /** Its last move, virtual ones included; null when it has none. */
         fun lastMove(): Move?
-        /** Its state computed so far and since when; null before it is computed. */
+        /** Its state computed so far, with the date of the move that gave it, null without one; null before it is computed. */
         fun state(): Pair<String, Long?>?
         fun runStart(): Long?
         fun runEnd(): Long?
@@ -93,6 +93,13 @@ object PathSelf {
      */
     fun substituted(json: Any?, of: Of, text: (String) -> String): Any? =
         SelfTerms.substituted(json, { value(it, of, text).value }) { key, offset -> text(if (offset) "path_error_self_offset" else "path_error_self_from").format(key) }
+
+    /** Whether [json], a rule or any part of a kind, reads the fact [key] of `self`, anywhere in it. */
+    fun reads(json: Any?, key: String): Boolean = when (json) {
+        is JSONObject -> json.optString(Term.SELF) == key || json.keys().asSequence().any { reads(json.opt(it), key) }
+        is org.json.JSONArray -> (0 until json.length()).any { reads(json.opt(it), key) }
+        else -> false
+    }
 
     /** The facts of a stage `self` reaches, in the order the screen offers them; links come once per link type. */
     private val FACTS = listOf(ID, NAME, KIND, PARENT, POSITION, PREVIOUS, SIBLINGS, CONTENT, STATE, SINCE, LAST_MOVE, LAST_MOVE_AT, RUN_START, RUN_END)

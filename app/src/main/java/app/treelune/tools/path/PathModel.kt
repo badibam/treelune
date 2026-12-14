@@ -138,6 +138,9 @@ data class StateRule(
 ) {
     /** Whether it is active through the stage's last move alone. */
     val byMove: Boolean get() = manual || record
+
+    /** Whether the replay judges its rule: computed, not written by the judge. */
+    val computed: Boolean get() = whenRule != null && !record
 }
 
 /** A mark of a kind: an indicator computed beside the state, top-down, never read by a state's rule. */
@@ -212,6 +215,14 @@ data class PathGrammar(
     val nextPlan: NextPlan = NextPlan.COPY
 ) {
     fun kind(key: String): Kind? = kinds.firstOrNull { it.key == key }
+
+    /**
+     * Whether the states of today depend on those of before, so that a run's moves are replayed
+     * one by one: an effect goes off when its condition becomes true, and a computed state's rule
+     * that reads the stage's own state reads the one it had. Without either, the moves are all
+     * there is to read, and the states are judged once.
+     */
+    val followsHistory: Boolean by lazy { kinds.any { kind -> kind.effects.isNotEmpty() || kind.states.any { it.computed && PathSelf.reads(it.whenRule, PathSelf.STATE) } } }
 
     /** For runs opened on a schedule, its first start after [after]; null otherwise, or when none is to come. */
     fun nextStart(after: Long): Long? = (schedule as? app.treelune.core.utils.StoredSchedule.Readable)?.takeIf { opens == Opens.SCHEDULED }

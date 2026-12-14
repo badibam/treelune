@@ -11,14 +11,17 @@ import org.json.JSONArray
  * The replay of a Path (« Les `marks` et les `effects` », the replay): the state of each stage
  * computed from its moves, never stored.
  *
- * An open run's moves are replayed in the order of their instant; after each, the states are
+ * An open run whose grammar neither has effects nor reads a stage's state of before
+ * (PathGrammar.followsHistory) is judged once, at the instant read, on all its moves. Otherwise
+ * its moves are replayed in the order of their instant; after each, the states are
  * computed in the order of computation (PathOrder), then each effect whose `on` has just become
  * true gives its virtual moves at the same instant, and the states are computed again while an
  * effect goes off — at most [CEILING] virtual moves per real move. After the last, the states are
  * judged once more at the instant read; when it judges, the Path's judge writes there each
  * `record` state whose rule holds on a stage not in it, one per stage, the stages computed after
  * it seeing it. Then the marks, top-down. A run done computes nothing: its stages show the
- * state frozen on them; nor does a run prepared, whose stages have no state yet.
+ * state frozen on them; nor does a run prepared, whose stages have no state yet. A state given by
+ * a move has its date (`since`); one its rule computes has none.
  *
  * @param grammar The Path's config read
  * @param pathId The Path's tool, which its rules' readings name
@@ -41,6 +44,7 @@ class PathReplay(
     data class StageState(
         val state: String?,
         val by: ActiveBy?,
+        /** The date of the move that gave the state; null for a state its rule computes, or its kind's default. */
         val since: Long?,
         val lastMove: Move?,
         val marks: List<String>,
@@ -103,7 +107,7 @@ class PathReplay(
         return PathRows.Known(
             stage = stage,
             state = stage.finalState.takeIf { done },
-            since = moves.lastOrNull()?.at,
+            since = moves.lastOrNull()?.takeIf { it.state == stage.finalState }?.at,
             lastMove = moves.lastOrNull(),
             previous = PathOrder.previous(stage, children)?.id,
             ancestors = ancestors(stage, byId),
@@ -161,6 +165,21 @@ class PathReplay(
             }
             stages.forEach { refreshRow(it) }
             val real = stages.flatMap { stage -> stage.moves.filter { it.at <= now }.map { stage to it } }.sortedBy { it.second.at }
+            if (!grammar.followsHistory) real.forEach { (stage, move) -> applied.getValue(stage.id) += move to false }
+            else replayMoves(order, real)
+            stages.forEach { refreshRow(it) }
+            computeAll(order, now, judge)
+            // The marks, top-down: a mark may read its parent's
+            for (stage in PathOrder.planOrder(stages)) {
+                val kind = grammar.kind(stage.kind) ?: continue
+                marks[stage.id] = kind.marks.filter { mark -> holds(mark.whenRule, stage, now, "${kind.name} › ${mark.name}") == true }.map { it.key }
+                refreshRow(stage)
+            }
+            return outcome()
+        }
+
+        /** The moves [real] given one by one, in the order of their instant: after each, the states, then the effects that go off. */
+        private suspend fun replayMoves(order: List<Stage>, real: List<Pair<Stage, Move>>) {
             // Before the first move: what each effect's `on` already says, which going off is measured against
             val first = real.firstOrNull()?.second?.at ?: runStart ?: now
             computeAll(order, first, judge = false)
@@ -171,14 +190,6 @@ class PathReplay(
                 computeAll(order, move.at, judge = false)
                 effects(order, move.at, fire = true)
             }
-            computeAll(order, now, judge)
-            // The marks, top-down: a mark may read its parent's
-            for (stage in PathOrder.planOrder(stages)) {
-                val kind = grammar.kind(stage.kind) ?: continue
-                marks[stage.id] = kind.marks.filter { mark -> holds(mark.whenRule, stage, now, "${kind.name} › ${mark.name}") == true }.map { it.key }
-                refreshRow(stage)
-            }
-            return outcome()
         }
 
         private fun outcome(): Outcome = Outcome(
@@ -232,14 +243,7 @@ class PathReplay(
                 found = kind.defaultState?.let { kind.state(it) }
                 if (found != null) by = ActiveBy.DEFAULT
             }
-            val before = states[stage.id]
-            val key = found?.key
-            val since = when {
-                by == ActiveBy.MOVE -> last?.at
-                before?.first == key -> before?.second
-                else -> at
-            }
-            states[stage.id] = key to since
+            states[stage.id] = found?.key to last?.at?.takeIf { by == ActiveBy.MOVE }
             if (by != null) activeBy[stage.id] = by else activeBy.remove(stage.id)
             refreshRow(stage)
         }

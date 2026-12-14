@@ -209,7 +209,7 @@ private fun States(shown: WindowShown.Found, toolId: String, writer: PathWriter,
                 val since = state.since?.let { DateUtils.formatFullDateTime(it) } ?: ""
                 val how = when (state.by) {
                     PathReplay.ActiveBy.MOVE -> s.tool(if (state.byEffect) "window_by_effect" else if (rule.manual) "window_by_note" else "window_by_record").format(since)
-                    PathReplay.ActiveBy.RULE -> s.tool("window_by_rule").format(since)
+                    PathReplay.ActiveBy.RULE -> s.tool("window_by_rule")
                     PathReplay.ActiveBy.DEFAULT -> s.tool("window_by_default")
                     null -> null
                 }

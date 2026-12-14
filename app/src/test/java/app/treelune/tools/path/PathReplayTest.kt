@@ -69,7 +69,8 @@ class PathReplayTest {
         val noted = stages.map { if (it.id == "s2") it.copy(moves = listOf(Move(t0 + 2 * day, "done"))) else it }
         val after = replay(PLAN, noted, t0 + 3 * day)
         assertEquals("done", after.states.of("july"))
-        assertEquals(t0 + 2 * day, after.states.getValue("july").since)
+        assertEquals("noted, its date the note's", t0 + 2 * day, after.states.getValue("s2").since)
+        assertNull("computed, it has none", after.states.getValue("july").since)
         assertTrue(after.problems.isEmpty())
     }
 
@@ -137,6 +138,38 @@ class PathReplayTest {
         assertEquals(listOf(Move(t0 + day, "current")), outcome.virtual["p2"])
         val undone = replay(REHAB, stages.map { if (it.id == "p1") it.copy(moves = emptyList()) else it }, t0 + 2 * day)
         assertEquals("waiting", undone.states.of("p2"))
+    }
+
+    @Test
+    fun `the states are judged once, today, unless an effect or a rule on the stage's own state follows the history`() {
+        val instants = mutableListOf<Long>()
+        val told = PathRules(PATH, { _, at -> instants += at; TermReader.Read.Value(if (at >= t0 + 3 * day) 9 else 0, FieldReading.COUNT_FIELD) },
+            { TimeResolver(it, zone, 4, "MONDAY") }, { it }, { it })
+        val practised = """{"left": {"reading": {"selection": {"target": {"kind": "TOOL_INSTANCE", "id": "practice"}}, "reduction": "COUNT"}}, "op": ">", "right": {"constant": 5}}"""
+        fun config(ready: String, effects: String = "[]") = """{"root_kind": "run", "kinds": [{"key": "run", "contains": ["skill"]}, {"key": "skill", "default_state": "todo", "effects": $effects, "states": [
+            {"key": "done", "manual": true}, {"key": "ready", "when": $ready}, {"key": "todo"}]}]}"""
+        val stages = listOf(root(kind = "run"), stage("a", "skill", "root", 0, listOf(Move(t0 + day, "done"))), stage("b", "skill", "root", 1))
+        val now = t0 + 5 * day
+
+        val once = replay(config(practised), stages, now, rules = told)
+        assertEquals(listOf("done", "ready"), listOf("a", "b").map { once.states.of(it) })
+        assertEquals("the past is not judged", setOf(now), instants.toSet())
+
+        // Ready once, ready as long as it was: the rule reads the state the stage had
+        val stays = """{"any": [$practised, {"left": {"self": "state"}, "op": "in", "right": {"constant": ["ready"]}}]}"""
+        assertTrue(PathGrammar.fromJson(JSONObject(config(stays))).followsHistory)
+        val effect = """[{"on": {"left": {"self": "state"}, "op": "in", "right": {"constant": ["done"]}}, "set": {"filters": [], "state": "done"}}]"""
+        assertTrue(PathGrammar.fromJson(JSONObject(config(practised, effect))).followsHistory)
+        assertTrue(!PathGrammar.fromJson(JSONObject(config(practised))).followsHistory)
+    }
+
+    @Test
+    fun `the date of a state is refused to a kind whose states are all computed`() {
+        fun config(manual: Boolean) = JSONObject("""{"root_kind": "run", "kinds": [{"key": "run", "name": "Run", "contains": ["skill"]}, {"key": "skill", "name": "Skill", "default_state": "todo", "states": [
+            {"key": "ready", "manual": $manual ${if (manual) "" else ", \"when\": {\"left\": {\"self\": \"position\"}, \"op\": \">\", \"right\": {\"constant\": 0}}"}}, {"key": "todo"}],
+            "marks": [{"key": "old", "when": {"left": {"self": "since"}, "op": "<", "right": {"self": "run_end"}}}]}]}""")
+        assertEquals("path_check_since", PathCheck.refuse(config(manual = false)) { it })
+        assertNull(PathCheck.refuse(config(manual = true)) { it })
     }
 
     @Test

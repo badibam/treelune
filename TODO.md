@@ -31,7 +31,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 ## Décidé, à coder
 
 - Le sélecteur de condition unifié (2026-12-11), à voir sur le téléphone dans le test d'une couche de Graphique et dans « Colorer quand » d'un repère.
-- Un Parcours dont chaque mouvement rejuge toutes les briques (`PathReplay`, `computeAll` à chaque mouvement) : 0,6 s le 12/12 pour 7 briques et 2 mouvements, et le coût croît comme les briques fois les mouvements. Pistes : sans effets dans la grammaire, ne rejuger à un mouvement que sa brique et celles dont une règle la lit ; une même lecture filtrée sur chaque brique (les contacts d'une personne), faite une fois pour toutes. À vérifier d'abord : `since`, qui dépend des états intermédiaires. C'est aussi la dernière attente d'un geste à l'écran : toucher un état attend que le Parcours se soit rejugé, les autres écritures n'attendant plus rien (`AfterWrites`).
+- Un Parcours qui a des effets, ou une règle d'état qui lit l'état de sa propre brique, est encore rejugé en entier à chaque mouvement (`PathGrammar.followsHistory`) ; les autres ne le sont plus qu'une fois. À voir avec le délai de figeage d'un Parcours (« En provenance du tel »), et seulement si un vrai Parcours à effets est lent.
 
 
 ## À concevoir

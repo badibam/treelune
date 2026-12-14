@@ -6,7 +6,7 @@ import app.treelune.core.fields.FieldType
 /**
  * The rows of a Path's two views (« Les vues »), shaped as entries are given
  * (ToolDataEntries.toMap), their values under `data.`: [STAGES], a row per stage of every run,
- * its state and `since`, its run; [MOVES], a row per move. A run is the row of its root.
+ * its state and `since` (the date of the move that gave it, none for a state its rule computes), its run; [MOVES], a row per move. A run is the row of its root.
  */
 object PathRows {
 

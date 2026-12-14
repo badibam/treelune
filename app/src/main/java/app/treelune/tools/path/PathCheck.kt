@@ -13,7 +13,8 @@ import org.json.JSONObject
  *    a stage's row holding one value per name;
  * 3. states with keys of their own, never `start` nor `end`; a `record` with its rule, a
  *    `note_if` on a manual state, `closes_run` on the root's kind; a kind's default among its
- *    states, and each state able to be a stage's: noted, with a rule, or the default;
+ *    states, and each state able to be a stage's: noted, with a rule, or the default; `since`
+ *    read on `self` only where a move may give a state, the others having no date;
  * 4. an effect giving a state some kind has; link types with keys of their own;
  * 5. a state's rule reading the state of stages (on `stages`) anchored on a relation of `self`
  *    computed before it: its descendants, its links of a type, the stage before it.
@@ -53,6 +54,7 @@ object PathCheck {
             }
             kind.defaultState?.let { key -> if (kind.state(key) == null) return own("path_check_default_state").format(kind.name, key, kind.states.joinToString(", ") { it.key }.ifEmpty { "-" }) }
             kind.states.firstOrNull { !it.byMove && it.whenRule == null && it.key != kind.defaultState }?.let { return own("path_check_state_never").format(kind.name, it.name) }
+            if (kind.states.none { it.byMove } && rulesOf(kind).any { PathSelf.reads(it, PathSelf.SINCE) }) return own("path_check_since").format(kind.name)
             kind.readout?.let { readout -> refuseReadout(kind, readout, own)?.let { return it } }
             for (effect in kind.effects) {
                 if (grammar.kinds.none { it.state(effect.setState) != null }) return own("path_check_effect_state").format(kind.name, effect.setState)
@@ -60,6 +62,10 @@ object PathCheck {
         }
         return null
     }
+
+    /** Everything of [kind] that reads `self`. */
+    private fun rulesOf(kind: Kind): List<Any?> = kind.states.flatMap { listOf(it.whenRule, it.noteIf) } + kind.marks.map { it.whenRule } +
+        kind.effects.flatMap { listOf(it.on, it.setFilters) } + kind.readout
 
     /** Why [kind]'s readout cannot be computed: a value without its name or twice, a name its short form or its gauge writes that no value has, a gauge that does not read. */
     private fun refuseReadout(kind: Kind, readout: JSONObject, own: (String) -> String): String? {
