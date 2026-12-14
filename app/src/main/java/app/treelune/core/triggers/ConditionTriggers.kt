@@ -262,12 +262,8 @@ object ConditionTriggers {
     }
 
     /** The tools the variable [id] reads (`tools_read`); null when it cannot be read. */
-    private suspend fun variableTools(context: Context, id: String): List<String>? {
-        val result = Coordinator(context).processUserAction("variables.get", mapOf("variable_id" to id))
-        if (result.status != app.treelune.core.commands.CommandStatus.SUCCESS) return null
-        val variable = result.data?.get("variable") as? Map<*, *> ?: return null
-        return (variable["tools_read"] as? List<*>)?.map { it.toString() } ?: emptyList()
-    }
+    private suspend fun variableTools(context: Context, id: String): Set<String>? =
+        app.treelune.core.variables.VariableTools.now(context).of(context, id)
 
     /**
      * The terms on the sides of [condition], and those a grouped reading's groups are compared

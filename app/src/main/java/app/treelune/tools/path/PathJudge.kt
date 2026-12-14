@@ -10,6 +10,7 @@ import app.treelune.core.database.AppDatabase
 import app.treelune.core.database.entities.ToolInstance
 import app.treelune.core.selection.ReferenceKind
 import app.treelune.core.services.VariableService
+import app.treelune.core.variables.VariableTools
 import app.treelune.core.tools.ToolScheduler
 import app.treelune.core.utils.LogManager
 import kotlinx.coroutines.CoroutineScope
@@ -32,14 +33,17 @@ object PathJudge : ToolScheduler {
 
     /**
      * The Paths whose rules read what a step wrote in another tool, the others waiting for the
-     * tick: the writer waits for the judge, whatever it wrote. A step that wrote Paths alone
+     * tick: a writer that is not a screen waits for the judge, whatever it wrote (AfterWrites). A step that wrote Paths alone
      * starts nothing: a Path's own operation judges itself, and the judge's writes, which pass
      * here too, must not start it again while it runs.
      */
     suspend fun afterWrites(context: Context, written: Set<String>) {
         val paths = pathIds(context)
         if (written.all { it in paths }) return
-        detached { judgeAll(context) { mayRead(context, it, written) } }
+        detached {
+            val variables = VariableTools.now(context)
+            judgeAll(context) { mayRead(context, it, written, variables) }
+        }
     }
 
     /**
@@ -47,15 +51,21 @@ object PathJudge : ToolScheduler {
      * config names, or that a variable its config names reads. One that names an entry is taken
      * to read any tool.
      */
-    private suspend fun mayRead(context: Context, path: ToolInstance, written: Set<String>): Boolean {
-        val named = IdWords.words(JSONObject(path.config_json)).toSet()
+    private suspend fun mayRead(context: Context, path: ToolInstance, written: Set<String>, variables: VariableTools.Known): Boolean {
+        val named = named(path)
         if (named.any { it in written } || ReferenceKind.ENTRY.name in named) return true
-        return AppDatabase.getDatabase(context).variableDao().getAll().filter { it.id in named }.any { variable ->
-            val result = Coordinator(context).processUserAction("variables.get", mapOf("variable_id" to variable.id))
-            val read = (result.data?.get("variable") as? Map<*, *>)?.get("tools_read") as? List<*> ?: return true
+        return variables.ids.filter { it in named }.any { id ->
+            val read = variables.of(context, id) ?: return true
             read.any { it == VariableService.ANY_TOOL || it in written }
         }
     }
+
+    /** The words of each Path's config, by its id, with the config they were found in. */
+    private val words = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Set<String>>>()
+
+    /** The words of [path]'s config (IdWords), the ids it names among them, found once per config. */
+    private fun named(path: ToolInstance): Set<String> = words[path.id]?.takeIf { it.first == path.config_json }?.second
+        ?: IdWords.words(JSONObject(path.config_json)).toSet().also { words[path.id] = path.config_json to it }
 
     private suspend fun pathIds(context: Context): Set<String> =
         AppDatabase.getDatabase(context).toolInstanceDao().getAllToolInstances().filter { it.tooltype == PathRows.TOOLTYPE }.map { it.id }.toSet()

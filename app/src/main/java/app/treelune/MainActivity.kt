@@ -79,6 +79,17 @@ class MainActivity : ComponentActivity() {
         intent.getStringExtra(EXTRA_PLACE)?.let { openPlace = it }
     }
 
+    // On screen, a gesture does not wait for what its write starts (AfterWrites)
+    override fun onStart() {
+        super.onStart()
+        app.treelune.core.triggers.AfterWrites.onScreen = true
+    }
+
+    override fun onStop() {
+        app.treelune.core.triggers.AfterWrites.onScreen = false
+        super.onStop()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         read(intent)

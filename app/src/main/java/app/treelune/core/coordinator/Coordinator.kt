@@ -179,10 +179,10 @@ class Coordinator(private val context: Context) {
                 service.verbalize(operation, named, context)
             }
             // The entries the step wrote start what listens to them, in the writer's context for
-            // its chain; a long operation (an import, a backup, the demo) reloads data and starts nothing
+            // its chain, behind a gesture on a screen (AfterWrites); a long operation (an import, a backup, the demo) reloads data and starts nothing
             if (running == null && result.success && operation !in service.longOperations) {
                 try {
-                    app.treelune.core.triggers.EntryTriggers.dispatch(context) { app.treelune.core.triggers.EntryWrites.ofStep(context, step.id) }
+                    app.treelune.core.triggers.AfterWrites.follow(context, byScreen = command.source == Source.USER) { app.treelune.core.triggers.EntryWrites.ofStep(context, step.id) }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {
