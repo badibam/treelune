@@ -41,7 +41,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 - Un écran quitté pendant qu'il lit perd sa lecture : elle est annulée avec l'écran (`LaunchedEffect`), rien n'arrive dans ce que `Shown` garde, et le retour la refait depuis le début. La laisser finir hors de l'écran, gardée dans `Shown`, le retour rejoignant celle en cours.
 - Une étape de Tâche répétée pour chaque entrée d'une sélection (outil, filtres, tri, limite) : `for_each` ne parcourt que la liste rendue par une API (`TaskSteps`, `TaskRunner.repeated`). Chaque tour lit les champs de l'entrée par `item`, les champs calculés compris (`TaskSteps.entryMap` ne les porte pas). Premier usage : chaque matin, une notification par fiche cochée dont l'anniversaire tombe aujourd'hui (`MONTH_DAY`), avec le nom et l'âge ; l'envoi par l'opération `messages.execute`, qui envoie aussitôt. Autres : les tâches en retard, les aliments bientôt périmés.
-- Le noir parmi les couleurs nommées (`TagColor`), pour une case de Graphique « au pire », au-delà du rouge, le gris se confondant avec un jour non noté. À définir dans chaque thème, en clair et en sombre, où un noir pur disparaît sur le fond ; en eink, le rouge est déjà l'encre pleine (`EinkPalette`). Offert aux icônes ou non (`IconColor`) : à trancher.
 
 ## À concevoir
 
@@ -128,6 +127,7 @@ Ce qui doit monter dans un module de sagesse (`/update push`).
 
 ## Écarté
 
+- Le noir parmi les couleurs nommées (`TagColor`), pour une case « au pire » au-delà du rouge (2026-12-14) : noir, il disparaît sur un fond sombre ; éclairci, il devient le gris, qui existe déjà.
 - Une pile en liste, chaque boîte d'une partie à la largeur de son cadre, le nom à gauche, la valeur à droite, la jauge sur toute la largeur (2026-12-05) : seule une partie d'une boîte pourrait le faire, des boîtes côte à côte restant des boîtes, et le même dessin parlerait deux langages ; les parties d'une pile, déjà à la même largeur, se lisent en bandes égales. Une liste voulue serait un autre affichage de tout le Parcours, comme le Plan.
 - L'IA qui crée un fournisseur (« Recette sur GitHub » demandé par l'IA d'un autre utilisateur, le 2026-11-27) : aucune commande de l'IA ne touche aux fournisseurs ; la création finirait sur l'écran de toute façon, le jeton n'étant jamais lu ni écrit par l'IA ; le gain, deux champs non secrets.
 - « Selon le contenu » comme taille par défaut d'une tuile (2026-11-30) : une tuile qui grandit avec ses entrées (Liste, Journal, Notes) deviendrait très longue ; la taille se choisit.
