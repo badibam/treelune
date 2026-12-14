@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr"><meta charset="utf-8"><title>Un décor derrière les tuiles</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#e9e7e2;color:#26262e}
+#intro{max-width:1180px;margin:0 auto;padding:34px 28px 20px}#intro h1{margin:0 0 4px;font-size:28px}#intro h2{font-size:19px;margin:30px 0 10px}.lead{font-size:17px;max-width:820px;margin:0}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}.idea{background:#fff;border-radius:14px;padding:16px}.idea h3{margin:10px 0 4px;font-size:16px}.idea p{margin:0 0 6px}
+.fig{height:136px;display:flex;gap:8px;align-items:center;justify-content:center;background:#f4f2ec;border-radius:10px;overflow:hidden;position:relative}.fig canvas{border-radius:6px;flex:none}.fig figure{margin:0;text-align:center;font-size:11px;color:#666}
+.fig .sheet{position:absolute;border:1px solid #0003;border-radius:6px;overflow:hidden;box-shadow:0 2px 6px #0002}.fig .tag{position:absolute;font-size:11px;color:#555}
+code{background:#eceae3;border-radius:4px;padding:1px 5px;font-size:13px}ul{margin:6px 0;padding-left:20px}.go{display:inline-block;margin:22px 0 0;background:#2f7a6b;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none}
+#stage{height:100vh;position:relative;overflow:hidden;background:#8a8a90}#fit{position:absolute;left:0;top:0;width:1520px;height:960px;transform-origin:0 0;display:flex;gap:22px;padding:34px 20px 20px}
+.col{position:relative;height:906px}.col>span{position:absolute;top:-25px;left:6px;color:#fff;font-weight:600;font-size:14px}
+.phone{--bg:#f3efe6;--surface:#fffdf7;--ink:#2a2a33;--line:#d8d0c0;--accent:#2f7a6b;position:relative;width:504px;height:906px;border-radius:26px;overflow:hidden;background:var(--bg);color:var(--ink);border:6px solid #222}
+.phone.dark{--bg:#14151c;--surface:#23252f;--ink:#ecebf2;--line:#383b49;--accent:#7fd0ba}
+.scroll{position:absolute;inset:0;overflow-y:auto;padding:14px 14px 260px;scrollbar-width:none}.phone>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.phone h1{font-size:20px;margin:4px 2px 12px;line-height:1.3;width:max-content}.grid{display:grid;grid-template-columns:repeat(4,110px);grid-auto-rows:110px;gap:8px;grid-auto-flow:dense}
+.tile{position:relative;border-radius:14px;overflow:hidden;background:var(--surface);border:1px solid var(--line);cursor:pointer}.tile canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.on{outline:3px solid #ff5c7a;outline-offset:1px}.phone.on{outline-offset:0;outline-width:5px}
+.in{position:absolute;inset:0;padding:10px;display:flex;gap:8px;align-items:flex-start}.in.colm{flex-direction:column;gap:6px}.in.mid{align-items:center;justify-content:center}
+.laid .plate{background:color-mix(in srgb,var(--surface) var(--plate),transparent);border-radius:8px;padding:4px 8px}.plate b{display:block;font-size:15px}.plate small{opacity:.8;font-size:13px}
+.pieces{display:flex;gap:8px;margin-top:auto;align-items:center}svg.i{width:44px;height:44px;flex:none;overflow:visible}svg.i.s{width:28px;height:28px;margin:4px}
+svg.i path{fill:none;stroke-linecap:round;stroke-linejoin:round}svg.i .o{stroke:var(--surface);stroke-width:0}.laid svg.i .o{stroke-width:calc(2px + var(--outline))}svg.i .l{stroke:var(--accent);stroke-width:2}
+#panel{width:430px;height:906px;background:#fff;border-radius:14px;padding:14px 16px;overflow-y:auto;font-size:14px;line-height:1.4}
+#panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#777;margin:18px 0 6px;border-top:1px solid #eee;padding-top:12px}#panel h2:first-child{margin-top:0;border:0;padding:0}#panel .big{font-size:18px;font-weight:650;margin:0 0 4px}
+.row{display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap}.row label,.row .lab{width:150px}.row input[type=range]{flex:1;min-width:110px}.row output{width:40px;text-align:right;font-variant-numeric:tabular-nums}
+button{font:inherit;padding:3px 9px;border:1px solid #bbb;border-radius:7px;background:#f6f6f6;cursor:pointer}button.on{background:#2f7a6b;color:#fff;border-color:#2f7a6b;outline:0}button.lab{text-align:left}
+.dim{border-left:3px solid #cfe3de;padding-left:10px;margin:10px 0}.hint{color:#777;font-size:12px}.pile div{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border:1px solid #ddd;margin:3px 0;border-radius:7px}.pile .content{background:#fff2cf;border-color:#e2c56a;font-weight:600}
+#log{font-size:13px;line-height:1.45;background:#f4f2ec;border-radius:8px;padding:8px;min-height:60px;white-space:pre-wrap}
+</style>
+<body>
+<section id="intro">
+<h1>Un décor derrière les tuiles</h1>
+<p class="lead">Dans Treelune, une zone rassemble tout ce qui concerne un sujet, comme la maison ou le sport. On y range des outils, par exemple une liste ou un graphique. Chaque zone et chaque outil a une tuile, qu'on touche pour l'ouvrir.</p>
+<p class="lead" style="margin-top:10px">Avec un décor, on reconnaîtrait une tuile d'un coup d'œil, et on aurait plaisir à ouvrir l'app. On pourrait garder ce décor fixe, ou le faire changer avec l'heure, la saison ou ses propres données, comme le nombre de séances de sport de la semaine.</p>
+<p class="lead" style="margin-top:10px">L'app ne fournirait aucun décor. On le fabriquerait avec son IA, ou on en recevrait un de quelqu'un d'autre. Cette page est une maquette pour essayer l'idée, qui n'existe pas encore dans l'app.</p>
+<h2>Comment ça marche</h2>
+<div class="ideas" id="ideas"></div>
+<h2>Essayer la maquette</h2>
+<ul>
+<li>Tu vois trois colonnes, avec l'accueil et ses zones à gauche, la page d'une zone et ses outils au milieu, et les réglages à droite.</li>
+<li>Pour changer une tuile, <b>clique dessus</b>. Un cadre rose l'entoure et ses réglages s'affichent à droite. Si c'est une zone, sa page s'ouvre aussi au milieu.</li>
+<li>Pour changer le décor d'une page, <b>clique sur son fond</b>, entre deux outils.</li>
+<li>Pour voir la nuit tomber, <b>clique sur « nuit »</b> dans les réglages. Pour t'arrêter en chemin, bouge plutôt les curseurs.</li>
+<li>Pour voir les décors changer tout seuls, descends dans les réglages jusqu'à « Tâches simulées », puis <b>clique sur « Faire passer une journée »</b>.</li>
+<li>Rien n'est enregistré. Recharge la page pour retrouver la maquette du début.</li>
+</ul>
+<a class="go" href="#stage">Voir la maquette ↓</a>
+</section>
+<section id="stage"><div id="fit">
+<div class="col"><span>L'accueil et ses zones</span><div class="phone" id="home"><div class="scroll"><h1>Accueil</h1><div class="grid"></div></div></div></div>
+<div class="col"><span id="pagename"></span><div class="phone" id="page"><canvas class="back"></canvas><div class="scroll"><h1><span class="plate"></span></h1><div class="grid"></div></div><canvas class="front"></canvas></div></div>
+<div class="col"><span>Les réglages</span><div id="panel"></div></div>
+</div></section>
+<script src="scenes.js"></script>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],CELL=110,copy=o=>JSON.parse(JSON.stringify(o));
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const app={dark:false,move:true,plate:82,outline:4,seconds:3,hour:13,sessions:0,day:false};let scale=1;
+const SIZES=['1x1','2x1','4x1','1x2','2x2','4x2','4x3'],TITLES=['icône','icône et nom à côté','icône et nom dessous','vide'];
+const ICONS={house:'M3 10.5 12 3l9 7.5V21H3z M9 21v-7h6v7',tree:'M12 2 5 12h3l-4 6h16l-4-6h3z M12 18v4',list:'M9 6h12 M9 12h12 M9 18h12 M4 6h.01 M4 12h.01 M4 18h.01',heart:'M12 20 4 12a5 5 0 0 1 8-6 5 5 0 0 1 8 6z',leaf:'M5 19C4 9 10 4 20 4c0 10-5 16-15 15z M5 19 13 11',book:'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z M12 6v14',bolt:'M13 2 5 14h6l-1 8 8-12h-6z',case:'M3 8h18v12H3z M8 8V4h8v4 M3 13h18',wind:'M3 9h11a3 3 0 1 0-3-3 M3 14h15a3 3 0 1 1-3 3',plus:'M12 5v14 M5 12h14',chart:'M4 4v16h16 M8 15l4-5 3 3 5-7'};
+const icon=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24"><path class="o" d="${ICONS[n]}"/><path class="l" d="${ICONS[n]}"/></svg>`;
+const plate=(t,s)=>`<div class="plate"><b>${t}</b>${s?`<small>${s}</small>`:''}</div>`;
+
+/* What a tile keeps: its scene, the weights of its dimensions, the content's place, a framing for the tile and one for the page. */
+const whole=(values,v)=>Object.fromEntries(values.map(x=>[x,x==v?100:0]));
+function look(scene,set={},frame={},page={}){
+  const sc=SCENES[scene]||{dimensions:{},layers:[],content:0};
+  return {scene,w:Object.fromEntries(Object.entries(sc.dimensions).map(([d,v])=>[d,whole(v,set[d]||v[0])])),going:{},content:sc.content,speed:Object.fromEntries(sc.layers.map(l=>[l.name,l.speed])),shows:Object.fromEntries(sc.layers.map(l=>[l.name,'les deux'])),
+    tile:{fit:'fenêtre',x:50,y:50,zoom:1,strength:100,...frame},page:{on:true,fit:'fenêtre',x:56,y:25,zoom:1,strength:100,rows:2,...page}};
+}
+const zone=(name,ic,size,title,k,pieces)=>({kind:'zone',name,ic,size,title,look:k,html(){const t=this.title,n=plate(name),i=icon(ic);
+  const head=t=='vide'?'':t=='icône'?i:t=='icône et nom dessous'?`<div>${i}${n}</div>`:`${i}${n}`;
+  return pieces?`<div class="in colm"><div style="display:flex;gap:8px">${head}</div><div class="pieces">${pieces()}</div></div>`:`<div class="in ${t=='icône'?'mid':''}">${head}</div>`}});
+const tool=(name,size,k,html)=>({kind:'outil',name,size,look:k,html});
+const zones=[
+ zone('Maison','house','2x2','icône et nom à côté',look('cabane')),
+ zone('Jardin','tree','2x1','icône et nom à côté',look('forêt',{feu:'allumé',heure:'crépuscule'},{x:74})),
+ zone('Refuge','tree','1x1','vide',look('forêt',{saison:'hiver'},{zoom:.75,y:60})),
+ zone('Santé','heart','1x1','icône',look('aucune')),
+ zone('Sport','bolt','4x2','icône et nom à côté',look('cabane',{heure:'nuit',lucioles:'beaucoup'},{x:74}),()=>`${icon('chart','s')}${icon('plus','s')}<div class="plate"><small>${app.sessions} séance${app.sessions>1?'s':''} cette semaine</small></div>`),
+ zone('Lectures','book','2x1','icône et nom à côté',look('liane')),
+ zone('Travail','case','2x1','icône et nom à côté',look('aucune')),
+];
+const tools=[
+ tool('À faire','2x2',look('aucune'),()=>`<div class="in colm"><div style="display:flex;gap:8px">${icon('list')}${plate('À faire')}</div><div class="plate">☐ Arroser<br>☐ Plombier<br>☑ Pain</div></div>`),
+ tool('Notes','2x1',look('liane'),()=>`<div class="in">${icon('book')}${plate('Notes','12 notes')}</div>`),
+ tool('Respirer','1x1',look('cabane',{heure:'crépuscule'},{x:100,y:70}),()=>`<div class="in mid">${icon('wind')}</div>`),
+ tool('Humeur','1x1',look('aucune'),()=>`<div class="in mid">${icon('heart')}</div>`),
+ tool('Semaine','4x2',look('forêt',{},{x:78,y:62,strength:40}),()=>{const h=[30,62,45,80,20,55,70];return `<div class="in colm"><div style="display:flex;gap:8px">${icon('chart')}${plate('Semaine','minutes par jour')}</div><div class="plate" style="width:100%;flex:1"><svg viewBox="0 0 420 96" style="width:100%;height:100%">${h.map((v,i)=>`<rect x="${i*60+12}" y="${92-v}" width="34" height="${v}" rx="4" fill="var(--accent)"/>`).join('')}</svg></div></div>`}),
+];
+let open=zones[0],chosen=zones[0];           // chosen: a zone, a tool, or 'page'
+const subject=()=>chosen=='page'?open:chosen,framing=()=>chosen=='page'?open.look.page:chosen.look.tile;
+
+/* Drawing: a layer is the sum of its images, each at the product of the weights of the values it names. */
+const images={},scratch=el('canvas');
+const total=w=>Object.values(w).reduce((a,b)=>a+b,0),share=(w,v)=>{const s=total(w);return s?w[v]/s:0};
+const weight=(k,im)=>Object.entries(im.when).reduce((p,[d,v])=>p*(d=='mode'?+((v=='sombre')==app.dark):share(k.w[d],v)),1);
+const frameOf=(k,l,t)=>app.move&&l.frames>1?Math.floor(t/1000*k.speed[l.name])%l.frames:0;
+function draw(back,front,k,frame,where,time){
+  const r=(devicePixelRatio||1)*(back.still?1:scale),W=Math.round(back.clientWidth*r),H=Math.round(back.clientHeight*r),sc=SCENES[k.scene];if(!W)return;
+  const layers=sc&&frame.on!==false?sc.layers.map((l,i)=>({l,i,f:frameOf(k,l,time),im:l.images.map(im=>[im,weight(k,im)]).filter(x=>x[1]>.002)})).filter(x=>x.im.length&&(k.shows[x.l.name]=='les deux'||k.shows[x.l.name]==where)):[];
+  const key=JSON.stringify([W,H,frame,k.content,layers.map(x=>[x.i,x.f,x.im.map(y=>[y[0].name,y[1].toFixed(3)])])]);if(back.key==key)return;back.key=key;   // nothing moved: nothing drawn
+  for(const c of [back,front])if(c){if(c.width!=W||c.height!=H){c.width=W;c.height=H}else c.getContext('2d').clearRect(0,0,W,H)}
+  if(!layers.length)return;const unit=(back.cell||CELL)*r/sc.cell;let z=unit,X=0,Y=0;
+  if(sc.width){const cover=Math.max(W/sc.width,H/sc.height);z=frame.fit=='remplir'?cover:frame.fit=='entier'?Math.min(W/sc.width,H/sc.height):Math.max(unit*frame.zoom,cover);
+    const at=(room,size,p,place)=>{const free=room-size*z;return Math.round(free>0?free/2:Math.min(0,Math.max(free,room*place/100-p*z)))};X=at(W,sc.width,sc.point[0],frame.x);Y=at(H,sc.height,sc.point[1],frame.y)}
+  if(scratch.width<W)scratch.width=W;if(scratch.height<H)scratch.height=H;const s=scratch.getContext('2d');
+  for(const {l,i,f,im} of layers){
+    s.globalCompositeOperation='source-over';s.globalAlpha=1;s.clearRect(0,0,W,H);s.globalCompositeOperation='lighter';s.imageSmoothingEnabled=false;
+    for(const [m,w] of im){const p=images[m.src];if(!p.complete)continue;s.globalAlpha=w;const pw=p.width/l.frames;
+      if(l.attached=='scène')s.drawImage(p,f*pw,0,pw,p.height,X+l.at[0]*z,Y+l.at[1]*z,pw*z,p.height*z);
+      else{const a=Math.round(pw*unit),b=Math.round(p.height*unit),x0=l.place.includes('right')?W-a:0,y0=l.place.includes('bottom')?H-b:0;
+        for(let x=x0;x<W;x+=a){for(let y=y0;y<H;y+=b){s.drawImage(p,f*pw,0,pw,p.height,x,y,a,b);if(!l.repeat.includes('y'))break}if(!l.repeat.includes('x'))break}}}
+    const g=(front&&i>=k.content?front:back).getContext('2d');g.globalAlpha=frame.strength/100;g.drawImage(scratch,0,0,W,H,0,0,W,H);
+  }
+}
+
+/* A new demand for a dimension replaces the one under way, from what is shown now; the other dimensions go on. */
+function ask(k,d,to,seconds=app.seconds){if(!k.w[d])return;const now=Object.fromEntries(Object.keys(k.w[d]).map(v=>[v,100*share(k.w[d],v)]));if(!seconds){k.w[d]={...to};delete k.going[d];return}k.going[d]={from:now,to,start:performance.now(),ms:seconds*1000}}
+function advance(k,t){for(const d in k.going){const g=k.going[d],p=Math.min(1,Math.max(0,(t-g.start)/g.ms));for(const v in g.to)k.w[d][v]=g.from[v]*(1-p)+100*share(g.to,v)*p;if(p>=1)delete k.going[d]}}
+
+/* The simulated Tasks: they read a made-up datum and set a dimension, nothing else. */
+const said=[];function say(line){if(said[0]==line)return;said.unshift(line);said.length=Math.min(said.length,4);const l=$('#log');if(l)l.textContent=said.join('\n')}
+const words=w=>Object.entries(w).filter(x=>x[1]>=1).map(([v,n])=>`${v} ${Math.round(n)}`).join(' et ');
+function hourWeights(h){const stops=[[0,'nuit'],[6,'nuit'],[7,'crépuscule'],[8.5,'jour'],[19,'jour'],[20.5,'crépuscule'],[22,'nuit'],[24,'nuit']],w={jour:0,'crépuscule':0,nuit:0};
+  for(let i=0;i<stops.length-1;i++){const [a,u]=stops[i],[b,v]=stops[i+1];if(h>=a&&h<=b){const p=(h-a)/(b-a);w[u]+=100*(1-p);w[v]+=100*p;break}}return w}
+function taskHour(){const w=hourWeights(app.hour);for(const t of [...zones,...tools])ask(t.look,'heure',w,0);say(`Il est ${Math.floor(app.hour)} h ${String(Math.floor(app.hour%1*60)).padStart(2,'0')}. La Tâche règle l'heure des décors sur ${words(w)}.`)}
+function taskSessions(){const v=app.sessions>=3?'beaucoup':app.sessions?'quelques-unes':'aucune';for(const t of zones)ask(t.look,'lucioles',whole(['aucune','quelques-unes','beaucoup'],v));say(`${app.sessions||'Aucune'} séance${app.sessions>1?'s':''} cette semaine. La Tâche ${v=='aucune'?'enlève les lucioles':v=='beaucoup'?'met beaucoup de lucioles':'met quelques lucioles'}.`)}
+
+/* Screens */
+const shown=k=>k.scene!='aucune'&&SCENES[k.scene];
+function tileNode(t){const d=el('div'),[w,h]=t.size.split('x');d.className='tile'+(t==chosen?' on':'')+(shown(t.look)?' laid':'');d.style.gridColumn='span '+w;d.style.gridRow='span '+h;d.innerHTML='<canvas></canvas>'+t.html()+'<canvas></canvas>';t.node=d;
+  d.onclick=e=>{e.stopPropagation();chosen=t;if(t.kind=='zone')open=t;build();panel(true)};return d}
+function build(){
+  for(const p of $$('.phone')){p.classList.toggle('dark',app.dark);p.style.setProperty('--plate',app.plate+'%');p.style.setProperty('--outline',app.outline+'px')}
+  $('#home .grid').replaceChildren(...zones.map(tileNode));$('#page .grid').replaceChildren(...tools.map(tileNode));
+  $('#page h1').className=shown(open.look)&&open.look.page.on?'laid':'';$('#page h1 span').textContent=open.name;$('#page .grid').style.marginTop=open.look.page.rows*118+'px';$('#pagename').textContent=`La page de « ${open.name} » et ses outils`;$('#page').classList.toggle('on',chosen=='page');
+}
+$('#page').onclick=()=>{chosen='page';build();panel(true)};
+
+/* Settings */
+const buttons=(values,now,pick)=>values.map(v=>el('button',{textContent:v,className:v==now?'on':'',onclick:()=>pick(v)}));
+function slider(label,o,key,min,max,step=1,after){const out=el('output',{textContent:max==100?Math.round(o[key]):o[key]}),i=el('input',{type:'range',min,max,step,value:o[key],oninput(){o[key]=+this.value;out.textContent=this.value;after&&after()}});return el('div',{className:'row'},typeof label=='string'?el('label',{textContent:label}):label,i,out)}
+function panel(top){
+  const p=$('#panel'),was=p.scrollTop,t=subject(),k=t.look,f=framing(),sc=SCENES[k.scene],again=()=>{build();panel()};p.replaceChildren();
+  const h=x=>p.append(el('h2',{textContent:x})),row=(...x)=>p.append(el('div',{className:'row'},...x)),lab=x=>el('span',{className:'lab',textContent:x}),hint=x=>p.append(el('div',{className:'hint',textContent:x}));
+  h('Ce que tu règles');p.append(el('p',{className:'big',textContent:chosen=='page'?`La page de « ${open.name} »`:`${t.kind=='zone'?'La zone':"L'outil"} « ${t.name} »`}));
+  if(chosen!='page'){row(lab('Taille'),...buttons(SIZES,t.size,v=>{t.size=v;again()}));if(t.kind=='zone')row(lab('Titre'),...buttons(TITLES,t.title,v=>{t.title=v;again()}))}
+  row(lab('Scène'),...buttons(['aucune',...Object.keys(SCENES)],k.scene,v=>{const n=look(v);for(const d in n.w)if(k.w[d]&&Object.keys(k.w[d]).join()==Object.keys(n.w[d]).join())n.w[d]=k.w[d];n.tile=k.tile;n.page=k.page;t.look=n;again()}));
+  if(chosen=='page')hint("Une zone a la même scène sur sa tuile et sur sa page. Si tu changes ici la scène ou l'une de ses dimensions, la tuile change aussi.");
+  if(sc){
+    h('Dimensions');hint('Clique sur un nom pour y arriver peu à peu. Bouge les curseurs pour doser le mélange toi-même.');
+    for(const d in sc.dimensions){const b=el('div',{className:'dim'},el('b',{textContent:d}));
+      for(const v of sc.dimensions[d]){const name=el('button',{className:'lab',textContent:v,onclick(){ask(k,d,whole(sc.dimensions[d],v))}}),s=slider(name,k.w[d],v,0,100,1,()=>{delete k.going[d]});s.dataset.w=d+'|'+v;b.append(s)}p.append(b)}
+    p.append(slider('Durée, en secondes',app,'seconds',0,20));
+    h(chosen=='page'?'Le paysage sur la page':'Le paysage dans la tuile');
+    if(chosen=='page')row(lab('Décor'),...buttons(['montré','caché'],f.on?'montré':'caché',v=>{f.on=v=='montré';again()})),p.append(slider('Lignes vides en haut',f,'rows',0,6,1,build));
+    if(sc.width){row(lab('Vue'),...buttons(['fenêtre','remplir','entier'],f.fit,v=>{f.fit=v;again()}));p.append(slider('De gauche à droite',f,'x',0,100),slider('De haut en bas',f,'y',0,100));if(f.fit=='fenêtre')p.append(slider('Zoom',f,'zoom',.5,3,.25))}
+    p.append(slider('Force du décor',f,'strength',0,100));
+    h('Couches, de la plus proche à la plus lointaine');hint('Avec les flèches, tu fais passer les textes devant ou derrière une couche. Avec le bouton de droite, tu choisis où voir la couche, sur la tuile, sur la page ou sur les deux.');const pile=el('div',{className:'pile'});
+    const line=(up,down)=>el('div',{className:'content'},el('span',{textContent:'icônes, textes et boutons'}),el('span',{},el('button',{textContent:'↑',disabled:!up,onclick(){k.content++;again()}}),' ',el('button',{textContent:'↓',disabled:!down,onclick(){k.content--;again()}})));
+    for(let i=sc.layers.length;i>=0;i--){if(i==k.content)pile.append(line(i<sc.layers.length,i>0));if(i>0){const l=sc.layers[i-1];pile.append(el('div',{},el('span',{textContent:l.name},el('span',{className:'hint',textContent:l.attached=='scène'?'':l.repeat=='xy'?' (partout)':' (au bord)'})),el('button',{textContent:k.shows[l.name],onclick(){const o=['les deux','tuile','page'];k.shows[l.name]=o[(o.indexOf(k.shows[l.name])+1)%3];this.textContent=k.shows[l.name]}})))}}
+    p.append(pile);
+    const moving=sc.layers.filter(l=>l.frames>1);if(moving.length){h('Vitesse des animations');for(const l of moving)p.append(slider(l.name,k.speed,l.name,0,24))}
+  }
+  h('Tâches simulées');hint("Dans l'app, ces Tâches se lanceraient toutes seules. Ici, change l'heure et le nombre de séances pour voir ce qu'elles feraient.");const hour=slider('Heure',app,'hour',0,24,.25,()=>{app.day=false;taskHour()});hour.id='hour';
+  p.append(hour,slider(el('label',{innerHTML:'Séances<br><small>(ne se voit que la nuit)</small>',style:'width:150px;line-height:1.25'}),app,'sessions',0,5,1,()=>{taskSessions();build()}));row(el('button',{textContent:app.day?'Arrêter la journée':'Faire passer une journée',onclick(){app.day=!app.day;panel()}}));
+  p.append(el('div',{id:'log',textContent:said.join('\n')||'Bouge un curseur pour voir ce que fait la Tâche.'}));
+  h('Téléphone et thème');row(lab('Mode'),...buttons(['clair','sombre'],app.dark?'sombre':'clair',v=>{app.dark=v=='sombre';again()}));row(lab('Mouvement'),...buttons(['animé','immobile'],app.move?'animé':'immobile',v=>{app.move=v=='animé';panel()}));
+  p.append(slider('Plaque sous les textes',app,'plate',0,100,1,build),slider('Contour des icônes',app,'outline',0,8,1,build));p.scrollTop=top?0:was;
+}
+
+/* The explanation's figures, drawn by the very code of the screens */
+const stills=[];function still(k,w,h,cell,frame={}){const c=el('canvas');c.style.cssText=`width:${w}px;height:${h}px`;c.still=true;c.cell=cell;stills.push([c,k,{...k.tile,...frame}]);return c}
+const fig=(...k)=>el('div',{className:'fig'},...k),captioned=(c,t)=>el('figure',{},c,el('div',{textContent:t}));
+function idea(f,title,...html){$('#ideas').append(el('div',{className:'idea'},f,el('h3',{textContent:title}),...html.map(x=>el('p',{innerHTML:x}))))}
+function intro(){
+  const only=(names)=>{const k=look('cabane',{heure:'nuit',lucioles:'beaucoup'});for(const n in k.shows)k.shows[n]=names.includes(n)?'les deux':'page';return k};
+  const pile=fig();[['paysage'],['barque','fenêtre'],null,['lucioles']].forEach((n,i)=>{const s=el('div',{className:'sheet'});s.style.cssText=`left:${8+i*74}px;top:${30-i*6}px;width:88px;height:88px;background:${n&&i?'#1a2450cc':'#fffdf7e6'}`;if(n)s.append(still(only(n),88,88,52));else{s.style.setProperty('--surface','#fff');s.style.setProperty('--accent','#2f7a6b');s.innerHTML=`<div class="in mid">${icon('house')}</div>`}pile.append(s,el('span',{className:'tag',textContent:['paysage','fenêtre','icônes','lucioles'][i],style:`left:${9+i*74}px;top:${119-i*6}px`}))});
+  idea(pile,'Des images empilées','Un décor s\'appelle une <b>scène</b>. C\'est une pile d\'images que l\'app affiche l\'une sur l\'autre, par exemple un paysage, puis une fenêtre allumée, puis des lucioles. Chaque image de la pile est une <b>couche</b>.','On choisit aussi à quel étage vont les icônes, les textes et les boutons de la tuile. Ici, les lucioles passent devant. On peut quand même toucher un bouton caché par une luciole.');
+  const table=fig();for(const [h,s] of [['jour','été'],['nuit','été'],['jour','hiver'],['nuit','hiver']])table.append(captioned(still(look('forêt',{heure:h,saison:s}),76,92,60),`${h}, ${s}`));
+  idea(table,'Des images pour chaque moment','Pour montrer la même forêt le jour, la nuit, en été et en hiver, on prépare une image pour chaque cas. On donne un nom à ce qui change, ici l\'heure et la saison. Ce sont les <b>dimensions</b> de la scène.','On règle chaque dimension à part. On peut donc passer en hiver sans changer l\'heure. On peut aussi préparer des images pour le mode sombre, que l\'app affiche d\'elle-même quand le téléphone y passe.');
+  const blend=fig();for(const n of [0,35,70,100]){const k=look('cabane');k.w.heure={jour:100-n,'crépuscule':0,nuit:n};blend.append(captioned(still(k,76,92,48),`nuit ${n}`))}
+  idea(blend,'Une nuit qui tombe peu à peu','Entre deux images, on peut régler un mélange. Avec 30 de jour et 70 de nuit, il fait déjà presque nuit.','On dose ce mélange soi-même, ou on demande à l\'app d\'arriver à la nuit en 40 minutes. Si on change d\'avis en chemin, l\'app repart de ce qu\'on voit à ce moment-là.');
+  const win=fig();for(const [w,h,t] of [[46,46,'1×1'],[95,46,'2×1'],[95,95,'2×2'],[62,112,'la page']])win.append(captioned(still(look('cabane',{heure:'crépuscule'}),w,h,t=='la page'?15:46,t=='la page'?{y:70}:{}),t));
+  idea(win,'Une fenêtre sur le paysage','On regarde la scène à travers la tuile, comme par une fenêtre. Quand on agrandit la tuile, on voit plus de paysage et les dessins gardent leur taille. Quand on ouvre la zone, on retrouve le même lieu en grand, derrière ses outils.','On peut préférer agrandir la scène jusqu\'à <b>remplir</b> la tuile, ou la réduire pour la voir en <b>entier</b>.');
+  idea(el('div',{className:'fig',style:'font-size:14px;line-height:2'},el('div',{innerHTML:'3 séances cette semaine &nbsp;→&nbsp; beaucoup de lucioles<br>22 h &nbsp;→&nbsp; la nuit'})),'Un décor qui suit ses données','Dans Treelune, une <b>Tâche</b> est une suite d\'actions que l\'app fait toute seule, par exemple chaque matin ou quand on note quelque chose. Une Tâche pourrait compter les séances de la semaine, puis ajouter des lucioles quand il y en a assez.','On peut aussi régler le décor à la main, ou le demander à l\'IA. Le dernier réglage remplace le précédent.');
+  const read=el('div',{className:'fig phone',style:'width:auto;height:136px;border:0;border-radius:10px;background:#f4f2ec;--plate:82%;--outline:4px'});for(const [s,n] of [[100,'force 100'],[40,'force 40']]){const d=el('div',{className:'tile laid',style:'width:150px;height:92px'}),c=still(look('forêt',{},{strength:s,x:75}),148,90,74);d.append(c);d.insertAdjacentHTML('beforeend',`<div class="in">${icon('tree')}${plate('Jardin')}</div>`);read.append(captioned(d,n))}
+  idea(read,'Des textes faciles à lire','Pour qu\'on lise bien les textes sur un paysage, l\'app pose une plaque dessous. Elle entoure aussi les icônes d\'un contour. Si le décor gêne encore, on l\'estompe en baissant sa <b>force</b>.','Quand on reconnaît une zone à son paysage, on peut se passer de son titre. On choisit alors un titre <b>vide</b>, et on touche le paysage pour entrer.');
+}
+function tick(t){
+  if(app.day){app.hour=(app.hour+(t-(tick.last||t))/1000)%24;taskHour();const i=$('#hour');if(i){$('input',i).value=app.hour;$('output',i).textContent=Math.floor(app.hour)+' h'}}tick.last=t;
+  for(const x of [...zones,...tools]){advance(x.look,t);const [a,b]=$$('canvas',x.node);draw(a,b,x.look,x.look.tile,'tuile',t)}
+  draw($('#page .back'),$('#page .front'),open.look,open.look.page,'page',t);
+  const k=subject().look;for(const r of $$('[data-w]')){const [d,v]=r.dataset.w.split('|');if(!k.w[d])continue;const n=Math.round(k.w[d][v]),i=$('input',r);if(+i.value!=n){i.value=n;$('output',r).textContent=n}}
+  for(const [c,k,f] of stills)draw(c,null,k,f,'tuile',0);
+}
+function fit(){const s=$('#stage'),W=s.clientWidth,H=s.clientHeight;scale=Math.min(W/1520,H/960);$('#fit').style.transform=`translate(${(W-1520*scale)/2}px,${(H-960*scale)/2}px) scale(${scale})`}
+for(const sc of Object.values(SCENES))for(const l of sc.layers)for(const im of l.images)if(!images[im.src]){const i=el('img',{src:im.src,hidden:true});images[im.src]=i;document.body.append(i)}
+const q=new URLSearchParams(location.search);if(q.has('dark'))app.dark=true;if(q.has('hour')){app.hour=+q.get('hour');taskHour()}if(q.has('winter'))for(const t of [...zones,...tools])ask(t.look,'saison',whole(['été','hiver'],'hiver'),0);if(q.has('page'))chosen='page';if(q.has('stage'))$('#intro').style.display='none';
+intro();fit();build();panel();addEventListener('resize',fit);addEventListener('load',()=>{for(const [c] of stills)c.key=0;$$('canvas').forEach(c=>c.key=0);tick(performance.now())});
+addEventListener('error',e=>{document.title='ERREUR '+e.message});
+(function loop(t){tick(t);setTimeout(()=>requestAnimationFrame(loop),30)})(performance.now());
+</script>
