@@ -46,6 +46,8 @@ lucioles : aucune · beaucoup           barque-2    heure: nuit
 - Un mélange superpose des images, il n'en invente pas une intermédiaire. Juste entre deux images du même dessin en d'autres couleurs (la nuit qui tombe), il montre deux dessins différents l'un à travers l'autre : entre `quelques-unes` et `beaucoup`, des lucioles à moitié effacées, jamais « un peu plus de lucioles ».
 - Une durée, facultative, adoucit le passage d'un mélange au suivant (« vers la nuit, en 40 minutes ») : une commodité, sans laquelle une Tâche devrait repasser sans cesse. Une nouvelle demande remplace celle en cours et part de ce qui est affiché, sans saut ni file d'attente ; les autres dimensions continuent leur passage.
 
+**La couleur de la zone ou de l'outil.** Une image peut avoir une partie colorable, comme une icône en couleurs (`docs/design/coloured-icons.md`) : un PNG en gris de même taille, nommé comme elle suivi de `.tint` (`paysage-1.tint.png`), posé de la même façon, la nuance par la lumière crue, la force par la transparence, dans la couleur réglée de la zone ou de l'outil telle que le thème la rend pour ses dessins. Sans couleur réglée, l'image telle que dessinée. Une partie par image, pas par couche : d'une combinaison à l'autre la forme change (le toit enneigé l'hiver). Une scène partagée ne porte ainsi aucune couleur choisie, et la même cabane a sur deux zones deux toits différents.
+
 **Le mouvement** est une planche : une image PNG où les étapes du mouvement sont côte à côte, montrées l'une après l'autre. Préférée au GIF, dont un pixel est opaque ou transparent, sans halo possible ; la vitesse est alors un simple nombre. L'IA produit la planche ou convertit un GIF. Aujourd'hui l'app ne garde que la première image d'un fichier animé.
 
 **La texture** (`Texture`) reste ce qu'elle est, tout en dessous : la matière de la tuile, un nom que chaque thème dessine à sa façon et qui survit à un changement de thème. La pile d'images se pose dessus ; un paysage plein la cache, une liane la laisse voir autour. La texture est le décor facile, la scène le décor sur mesure.
@@ -137,7 +139,6 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 
 ## Ouvert
 
-- Une couche qui prend la couleur réglée pour la zone ou l'outil, comme la partie colorable d'une icône (piste, pas discutée) : le drapeau du paysage accordé au toit de l'icône.
 - Le changement de format de la tuile : le cadrage ci-dessus suffit-il, ou faut-il pouvoir donner un dessin par format.
 - Le coût d'un accueil plein de tuiles animées, à mesurer à l'usage.
 - Les détails de la bibliothèque, remis à plus tard : supprimer une scène utilisée, en remplacer une dont une valeur montrée a disparu, ce qu'en font les sauvegardes et l'export d'une partie.
