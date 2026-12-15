@@ -122,7 +122,7 @@ La scène porte son rendu (pixels nets ou image lissée), et combien de ses pixe
 
 Essayé sur trois scènes carrées de 56 pixels, en six formats : en 4×1, on ne voit qu'un quart de la hauteur, et couvrir la tuile en agrandissant la scène rend les pixels du dessin quatre fois plus gros qu'en 1×1. D'où un grain fixe, sur une scène dessinée plus large que la tuile.
 
-Essayé dans une maquette (navigateur, pas le téléphone ; `docs/design/tile-background-mockup/`, dont `make_scenes.py` dessine les scènes et écrit la page, d'un seul fichier, dans `tmp/tile-background/`) : deux scènes de 288×640 pixels, à 56 pixels la case (chiffres choisis pour le téléphone de la maquette, 4 colonnes de cases de 110 pixels d'écran, pas pour un vrai), suffisent de 1×1 à 4×3 et pour une page entière, au même grain partout. Une scène se dessine donc en hauteur, pour la page. La maquette cadre encore par un point important.
+Essayé dans une maquette (navigateur, pas le téléphone ; `docs/design/tile-background-mockup/`, dont `make_scenes.py` dessine les scènes et écrit la page, d'un seul fichier, dans `tmp/tile-background/`) : deux scènes de 288×640 pixels, à 56 pixels la case (chiffres choisis pour le téléphone de la maquette, 4 colonnes de cases de 110 pixels d'écran, pas pour un vrai), suffisent de 1×1 à 4×3 et pour une page entière, au même grain partout. Une scène se dessine donc en hauteur, pour la page. Refaite le 2026-12-15 sur le modèle d'aujourd'hui : la composition, deux lots de décors (« nature », « halloween »), le cadrage en trois nombres, les compagnons `.dark` ; pas de partie colorable.
 
 ## Les tuiles d'outil
 

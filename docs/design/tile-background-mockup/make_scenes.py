@@ -212,6 +212,56 @@ def moss(winter=False):
         h = int(13 * (1 - x / 34) ** 1.4 + 2.4 * r.random()); d.line((x, 17, x, 17 - h), fill=rgb('7a98a0' if winter else '2f7a48')); d.line((x, 17 - h, x, 17 - h + 2), fill=rgb(r.choice(tops)))
     return im
 
+def grass(winter=False): # repeats along the bottom edge: its two ends meet
+    im = Image.new('RGBA', (28, 12)); r = random.Random(9); d = ImageDraw.Draw(im); blade, top = map(rgb, ('9ab4c0', 'f2f6fa') if winter else ('3a8a48', '8fd66e'))
+    for x in range(28):
+        h = 4 + int(4 * (.5 + .5 * math.sin(x / 28 * 6.283 * 3))) + r.randint(0, 3); d.line((x, 11, x, 11 - h), fill=blade); d.point((x, 11 - h), fill=top)
+    return im
+
+def knot():
+    im = Image.new('RGBA', (6, 16)); d = ImageDraw.Draw(im); d.ellipse((0, 0, 5, 5), fill=rgb('8a5a3a')); d.point((2, 2), fill=rgb('c08a5a')); return im
+def flags(): # a garland's middle, repeated along the top edge: the string meets itself at both ends
+    im = Image.new('RGBA', (28, 16)); d = ImageDraw.Draw(im)
+    for x in range(28): d.point((x, 3 + round(1.5 * math.sin(math.pi * x / 28))), fill=rgb('6a4a3a'))
+    for x0, c in ((3, 'e8503c'), (16, 'f2c040')):
+        y0 = 4 + round(1.5 * math.sin(math.pi * (x0 + 4) / 28)); d.polygon([(x0, y0), (x0 + 9, y0), (x0 + 4, y0 + 10)], fill=rgb(c)); d.line((x0, y0, x0 + 9, y0), fill=mix(rgb(c), (255, 255, 255), .4))
+    return im
+
+def lantern(lit):
+    out = []
+    for f in (1, .85, .95, .8):
+        im = Image.new('RGBA', (30, 40)); d = ImageDraw.Draw(im)
+        if lit: glow(im, 15, 21, rgb('ffb84a'), 14, .5 * f)
+        d.line((15, 0, 15, 10), fill=rgb('3a3a44')); d.rectangle((10, 10, 20, 12), fill=rgb('3a3a44'))
+        d.rectangle((11, 13, 19, 27), fill=mix(rgb('ffd070'), rgb('fff2b0'), f) if lit else rgb('6a7080')); d.line((15, 13, 15, 27), fill=rgb('3a3a44')); d.rectangle((10, 28, 20, 30), fill=rgb('3a3a44'))
+        out.append(im)
+    return sheet(out)
+
+def web():
+    im = Image.new('RGBA', (34, 34)); d = ImageDraw.Draw(im)
+    for a in range(0, 91, 18): t = math.radians(a); d.line((0, 0, 33 * math.cos(t), 33 * math.sin(t)), fill=(238, 238, 248, 210))
+    for rad in (7, 13, 20, 27):
+        pts = [(rad * math.cos(math.radians(a)), rad * math.sin(math.radians(a))) for a in range(0, 91, 18)]; d.line(pts, fill=(226, 226, 240, 170))
+    return im
+
+def ghost(): # floats where it is laid: the bobbing is in its frames
+    out = []
+    for f in range(8):
+        im = Image.new('RGBA', (26, 38)); d = ImageDraw.Draw(im); dy = round(2 * math.sin(f / 8 * 6.283)); w = (240, 244, 255, 220); e = (40, 40, 64, 255)
+        d.ellipse((3, 2 + dy, 22, 21 + dy), fill=w); d.rectangle((3, 11 + dy, 22, 28 + dy), fill=w)
+        for i in range(4): x = 3 + i * 5; d.polygon([(x, 28 + dy), (x + 5, 28 + dy), (x + 2 + (f + i) % 2, 32 + dy)], fill=w)
+        d.rectangle((8, 10 + dy, 10, 13 + dy), fill=e); d.rectangle((15, 10 + dy, 17, 13 + dy), fill=e); d.ellipse((11, 16 + dy, 14, 20 + dy), fill=e)
+        out.append(im)
+    return sheet(out)
+
+def pumpkin(lit):
+    im = Image.new('RGBA', (22, 20)); d = ImageDraw.Draw(im)
+    if lit: glow(im, 11, 12, rgb('ffb84a'), 10, .35)
+    d.rectangle((10, 0, 11, 4), fill=rgb('4a7a3a')); d.ellipse((1, 4, 20, 19), fill=rgb('e8782c')); d.ellipse((6, 4, 15, 19), fill=rgb('f08c38')); d.line((10, 5, 10, 18), fill=rgb('c05a20'))
+    eye = rgb('ffe070') if lit else rgb('5a2a10')
+    d.polygon([(4, 10), (8, 10), (6, 7)], fill=eye); d.polygon([(13, 10), (17, 10), (15, 7)], fill=eye); d.rectangle((6, 13, 15, 15), fill=eye)
+    return im
+
 def snowfall():
     r = random.Random(12); flakes = [(r.randrange(56), r.randrange(56), r.choice((0, 0, 1)), r.random() * 6.28) for _ in range(13)]; out = []
     for f in range(14):
@@ -228,35 +278,46 @@ def uri(im, name):
     return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 
 NAMED = {'jour': 'jour', 'crepuscule': 'crépuscule', 'nuit': 'nuit'}
-def image(im, name, **when): return dict(when=when, name=name, src=uri(im, name))
-def hours(make, name, **when): # an image by hour, the day and the dusk with one of their own in the dark mode
-    out = []
-    for k in PALETTES:
-        im = make(k)
-        if k == 'nuit': out.append(image(im, f'{name}-nuit', heure='nuit', **when))
-        else: out += [image(im, f'{name}-{k}', heure=NAMED[k], mode='clair', **when), image(deeper(im), f'{name}-{k}-sombre', heure=NAMED[k], mode='sombre', **when)]
-    return out
+def image(im, name, dark=None, **when): # an image, and its companion for the dark mode when it has one
+    return dict(when=when, name=name, src=uri(im, name), **({'dark': uri(dark, name + '.dark')} if dark else {}))
+def hours(make, name, **when): # an image by hour, the day and the dusk with a dark companion of their own
+    return [image(make(k), f'{name}-{k}', deeper(make(k)) if k != 'nuit' else None, heure=NAMED[k], **when) for k in PALETTES]
 def landscape(draw, name): return hours(lambda k: draw(PALETTES[k]), name + '-ete', saison='été') + hours(lambda k: draw(WINTERS[k]), name + '-hiver', saison='hiver')
-def layer(name, images, attached='scène', at=None, frames=1, speed=0, **more): return dict(name=name, images=images, attached=attached, at=at or [0, 0], frames=frames, speed=speed, **more)
-def glowing(box_at, name): return layer('fenêtre', [image(window([(13, 14, 18, 18)], (32, 32)), name, heure='nuit'), image(window([(13, 14, 18, 18)], (32, 32)), name, heure='crépuscule')], at=box_at, frames=4, speed=3)
+def layer(name, images, at=None, frames=1, speed=0): return dict(name=name, images=images, at=at or [0, 0], frames=frames, speed=speed)
+def glowing(box_at, name): return layer('fenêtre', [image(window([(13, 14, 18, 18)], (32, 32)), name, heure='nuit'), image(window([(13, 14, 18, 18)], (32, 32)), name + '-c', heure='crépuscule')], at=box_at, frames=4, speed=3)
 def flies(at): return layer('lucioles', [image(fireflies(6, 1), 'lucioles-quelques-unes', heure='nuit', lucioles='quelques-unes'), image(fireflies(26, 8), 'lucioles-beaucoup', heure='nuit', lucioles='beaucoup')], at=at, frames=12, speed=8)
-def snow(): return layer('neige', [image(snowfall(), 'neige', saison='hiver')], 'tuile', place='center', repeat='xy', frames=14, speed=9)
+def piece(kind, images, frames=1, speed=0): return dict(kind=kind, images=images, frames=frames, speed=speed)
+def by_hour(make, name): return [image(make(False), name + '-jour', heure='jour'), image(make(True), name + '-crepuscule', heure='crépuscule'), image(make(True), name + '-nuit', heure='nuit')]
 
 HOUR, SEASON, FLIES = ['jour', 'crépuscule', 'nuit'], ['été', 'hiver'], ['aucune', 'quelques-unes', 'beaucoup']
+FX, FY = Image.Transpose.FLIP_LEFT_RIGHT, Image.Transpose.FLIP_TOP_BOTTOM   # each place's drawing, made here by turning one: a lot's author draws them
 scenes = {
-    'cabane': dict(width=W, height=H, cell=56, point=[151, 258], dimensions=dict(heure=HOUR, saison=SEASON, lucioles=FLIES), content=3, layers=[
+    'cabane': dict(width=W, height=H, cell=56, dimensions=dict(heure=HOUR, saison=SEASON, lucioles=FLIES), content=3, pieces=[dict(lot='nature', name='neige')], layers=[
         layer('paysage', landscape(sea_scene, 'mer')),
         layer('barque', hours(lambda k: lit(boat(), k), 'barque'), at=[190, 254], frames=6, speed=4),
-        glowing([140, 241], 'fenetre-mer'), flies([52, 196]), snow()]),
-    'forêt': dict(width=W, height=H, cell=56, point=[152, 272], dimensions=dict(heure=HOUR, saison=SEASON, lucioles=FLIES, feu=['éteint', 'allumé']), content=3, layers=[
+        glowing([140, 241], 'fenetre-mer'), flies([52, 196])]),
+    'forêt': dict(width=W, height=H, cell=56, dimensions=dict(heure=HOUR, saison=SEASON, lucioles=FLIES, feu=['éteint', 'allumé']), content=3, pieces=[dict(lot='nature', name='neige')], layers=[
         layer('paysage', landscape(forest_scene, 'foret')), glowing([134, 248], 'fenetre-foret'),
-        layer('feu', [image(fire(), 'feu', feu='allumé')], at=[144, 245], frames=6, speed=8), flies([52, 190]), snow()]),
-    'liane': dict(cell=56, dimensions=dict(saison=SEASON), content=1, layers=[
-        layer('mousse', [image(moss(), 'mousse-ete', saison='été'), image(moss(True), 'mousse-hiver', saison='hiver')], 'tuile', place='bottom-left', repeat=''),
-        layer('liane', [image(vine(), 'liane-ete', saison='été'), image(vine(True), 'liane-hiver', saison='hiver')], 'tuile', place='right', repeat='y')]),
+        layer('feu', [image(fire(), 'feu', feu='allumé')], at=[144, 245], frames=6, speed=8), flies([52, 190])]),
+}
+w = web()
+lots = {
+    'nature': dict(cell=56, dimensions=dict(saison=SEASON, heure=HOUR), pieces={
+        'mousse': piece('coin', {'bg': [image(moss(), 'mousse-bg-ete', saison='été'), image(moss(True), 'mousse-bg-hiver', saison='hiver')],
+                                 'bd': [image(moss().transpose(FX), 'mousse-bd-ete', saison='été'), image(moss(True).transpose(FX), 'mousse-bd-hiver', saison='hiver')]}),
+        'liane': piece('frise', {'droite.milieu': [image(vine(), 'liane-droite-ete', saison='été'), image(vine(True), 'liane-droite-hiver', saison='hiver')],
+                                 'gauche.milieu': [image(vine().transpose(FX), 'liane-gauche-ete', saison='été'), image(vine(True).transpose(FX), 'liane-gauche-hiver', saison='hiver')]}),
+        'herbe': piece('frise', {'bas.milieu': [image(grass(), 'herbe-ete', saison='été'), image(grass(True), 'herbe-hiver', saison='hiver')]}),
+        'fanions': piece('frise', {'haut.debut': [image(knot(), 'fanions-debut')], 'haut.milieu': [image(flags(), 'fanions-milieu')], 'haut.fin': [image(knot().transpose(FX), 'fanions-fin')]}),
+        'lanterne': piece('bord', {'haut': by_hour(lantern, 'lanterne')}, frames=4, speed=3),
+        'neige': piece('ambiance', {'tout': [image(snowfall(), 'neige', saison='hiver')]}, frames=14, speed=9)}),
+    'halloween': dict(cell=56, dimensions=dict(heure=HOUR), pieces={
+        'toile': piece('coin', {'hg': [image(w, 'toile-hg')], 'hd': [image(w.transpose(FX), 'toile-hd')], 'bg': [image(w.transpose(FY), 'toile-bg')], 'bd': [image(w.transpose(FX).transpose(FY), 'toile-bd')]}),
+        'fantôme': piece('tuile', {'libre': [image(ghost(), 'fantome')]}, frames=8, speed=6),
+        'citrouille': piece('bord', {'bas': by_hour(pumpkin, 'citrouille')})}),
 }
 page = open(HERE + '/index.html', encoding='utf-8').read()
 call = '<script src="scenes.js"></script>'
 assert page.count(call) == 1
 with open(OUT + '/fond-de-tuile.html', 'w', encoding='utf-8') as out:
-    out.write(page.replace(call, '<script>\nconst SCENES = ' + json.dumps(scenes, ensure_ascii=False) + ';\n</script>'))
+    out.write(page.replace(call, '<script>\nconst SCENES = ' + json.dumps(scenes, ensure_ascii=False) + ';\nconst LOTS = ' + json.dumps(lots, ensure_ascii=False) + ';\n</script>'))

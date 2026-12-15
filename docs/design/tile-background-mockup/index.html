@@ -25,6 +25,7 @@ svg.i path{fill:none;stroke-linecap:round;stroke-linejoin:round}svg.i .o{stroke:
 button{font:inherit;padding:3px 9px;border:1px solid #bbb;border-radius:7px;background:#f6f6f6;cursor:pointer}button.on{background:#2f7a6b;color:#fff;border-color:#2f7a6b;outline:0}button.lab{text-align:left}
 .dim{border-left:3px solid #cfe3de;padding-left:10px;margin:10px 0}.hint{color:#777;font-size:12px}.pile div{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border:1px solid #ddd;margin:3px 0;border-radius:7px}.pile .content{background:#fff2cf;border-color:#e2c56a;font-weight:600}
 #log{font-size:13px;line-height:1.45;background:#f4f2ec;border-radius:8px;padding:8px;min-height:60px;white-space:pre-wrap}
+.pile .piece{background:#eef4ff;border-color:#b8cbea}.pile .row{margin:0}.set{border-left:3px solid #d8e2f2;padding-left:10px;margin:8px 0}
 </style>
 <body>
 <section id="intro">
@@ -38,9 +39,10 @@ button{font:inherit;padding:3px 9px;border:1px solid #bbb;border-radius:7px;back
 <ul>
 <li>Tu vois trois colonnes, avec l'accueil et ses zones à gauche, la page d'une zone et ses outils au milieu, et les réglages à droite.</li>
 <li>Pour changer une tuile, <b>clique dessus</b>. Un cadre rose l'entoure et ses réglages s'affichent à droite. Si c'est une zone, sa page s'ouvre aussi au milieu.</li>
-<li>Pour changer le décor d'une page, <b>clique sur son fond</b>, entre deux outils.</li>
+<li>Pour régler le cadre et la force du décor sur la page, <b>clique sur son fond</b>, entre deux outils. Fais défiler la page pour voir le paysage descendre avec elle.</li>
+<li>Pour ajouter un décor, descends jusqu'à « Ajouter une pièce » et <b>clique sur une pièce</b>. Elle arrive devant tout ; les flèches la font passer derrière.</li>
 <li>Pour voir la nuit tomber, <b>clique sur « nuit »</b> dans les réglages. Pour t'arrêter en chemin, bouge plutôt les curseurs.</li>
-<li>Pour voir les décors changer tout seuls, descends dans les réglages jusqu'à « Tâches simulées », puis <b>clique sur « Faire passer une journée »</b>.</li>
+<li>Dans « Tâches simulées », <b>clique sur « Faire passer une journée »</b> pour voir les décors changer tout seuls, ou sur <b>« Faire passer le fantôme »</b>.</li>
 <li>Rien n'est enregistré. Recharge la page pour retrouver la maquette du début.</li>
 </ul>
 <a class="go" href="#stage">Voir la maquette ↓</a>
@@ -52,118 +54,157 @@ button{font:inherit;padding:3px 9px;border:1px solid #bbb;border-radius:7px;back
 </div></section>
 <script src="scenes.js"></script>
 <script>
-const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],CELL=110,copy=o=>JSON.parse(JSON.stringify(o));
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],CELL=110;
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
-const app={dark:false,move:true,plate:82,outline:4,seconds:3,hour:13,sessions:0,day:false};let scale=1;
+const app={dark:false,move:true,plate:82,outline:4,seconds:3,hour:13,sessions:0,day:false};let scale=1,uid=0;
 const SIZES=['1x1','2x1','4x1','1x2','2x2','4x2','4x3'],TITLES=['icône','icône et nom à côté','icône et nom dessous','vide'];
+const PLACES={hg:'en haut à gauche',hd:'en haut à droite',bg:'en bas à gauche',bd:'en bas à droite',haut:'en haut',bas:'en bas',gauche:'à gauche',droite:'à droite',libre:'où tu veux',tout:'partout'};
+const KINDS={coin:'coin',bord:'bord',tuile:'tuile',frise:'frise',ambiance:'ambiance'};
 const ICONS={house:'M3 10.5 12 3l9 7.5V21H3z M9 21v-7h6v7',tree:'M12 2 5 12h3l-4 6h16l-4-6h3z M12 18v4',list:'M9 6h12 M9 12h12 M9 18h12 M4 6h.01 M4 12h.01 M4 18h.01',heart:'M12 20 4 12a5 5 0 0 1 8-6 5 5 0 0 1 8 6z',leaf:'M5 19C4 9 10 4 20 4c0 10-5 16-15 15z M5 19 13 11',book:'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z M12 6v14',bolt:'M13 2 5 14h6l-1 8 8-12h-6z',case:'M3 8h18v12H3z M8 8V4h8v4 M3 13h18',wind:'M3 9h11a3 3 0 1 0-3-3 M3 14h15a3 3 0 1 1-3 3',plus:'M12 5v14 M5 12h14',chart:'M4 4v16h16 M8 15l4-5 3 3 5-7'};
 const icon=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24"><path class="o" d="${ICONS[n]}"/><path class="l" d="${ICONS[n]}"/></svg>`;
 const plate=(t,s)=>`<div class="plate"><b>${t}</b>${s?`<small>${s}</small>`:''}</div>`;
 
-/* What a tile keeps: its scene, the weights of its dimensions, the content's place, a framing for the tile and one for the page. */
+/* A tile's composition: one ordered list, from the back to the front, of its scene's layers, the decoration's pieces and its content.
+   Its page shares it; each element says where it shows. The weights of the dimensions are the composition's, whoever names them. */
 const whole=(values,v)=>Object.fromEntries(values.map(x=>[x,x==v?100:0]));
-function look(scene,set={},frame={},page={}){
-  const sc=SCENES[scene]||{dimensions:{},layers:[],content:0};
-  return {scene,w:Object.fromEntries(Object.entries(sc.dimensions).map(([d,v])=>[d,whole(v,set[d]||v[0])])),going:{},content:sc.content,speed:Object.fromEntries(sc.layers.map(l=>[l.name,l.speed])),shows:Object.fromEntries(sc.layers.map(l=>[l.name,'les deux'])),
-    tile:{fit:'fenêtre',x:50,y:50,zoom:1,strength:100,...frame},page:{on:true,fit:'fenêtre',x:56,y:25,zoom:1,strength:100,rows:2,...page}};
-}
+const positions=def=>[...new Set(Object.keys(def.images).map(k=>k.split('.')[0]))];
+const pieceDims=(lot,def)=>{const names=new Set(Object.values(def.images).flat().flatMap(im=>Object.keys(im.when)));return Object.fromEntries([...names].map(d=>[d,LOTS[lot].dimensions[d]]))};
+function dims(k){const sc=SCENES[k.scene],out={...(sc?sc.dimensions:{})};for(const x of k.items)if(x.t=='piece')for(const [d,v] of Object.entries(pieceDims(x.lot,LOTS[x.lot].pieces[x.name])))if(!out[d])out[d]=v;return out}
+function syncDims(k){const want=dims(k);for(const d in k.w)if(!want[d])delete k.w[d];for(const [d,v] of Object.entries(want))if(!k.w[d]||Object.keys(k.w[d]).join()!=v.join())k.w[d]=whole(v,v[0])}
+function addPiece(k,p){const def=LOTS[p.lot].pieces[p.name];k.items.push({t:'piece',id:++uid,shows:'les deux',pos:positions(def)[0],at:50,x:50,y:50,zoom:1,...p});syncDims(k)}
+/* A scene arrives as a block, with the place it gives the content; the pieces laid gather at the end, in their order; its own default pieces are added. */
+function setScene(k,name){const kept=k.items.filter(x=>x.t=='piece'),sc=SCENES[name],block=sc?sc.layers.map((l,i)=>({t:'layer',i,shows:'les deux'})):[];
+  block.splice(sc?sc.content:0,0,{t:'content'});k.scene=name;k.items=[...block,...kept];if(sc)for(const p of sc.pieces)addPiece(k,{...p});syncDims(k)}
+function look(scene,set={},tile={},page={},pieces=[]){
+  const k={scene:'aucune',items:[],w:{},going:{},num:[],tile:{x:50,y:50,zoom:1,strength:100,bright:100,sat:100,...tile},page:{on:true,x:50,zoom:1,strength:100,bright:100,sat:100,rows:2,...page}};
+  setScene(k,scene);if(set.sans){k.items=k.items.filter(x=>x.t!="piece");syncDims(k)}for(const p of pieces)addPiece(k,p);for(const d in set)if(k.w[d])k.w[d]=whole(Object.keys(k.w[d]),set[d]);return k}
+const P=(lot,name,more={})=>({lot,name,...more});
 const zone=(name,ic,size,title,k,pieces)=>({kind:'zone',name,ic,size,title,look:k,html(){const t=this.title,n=plate(name),i=icon(ic);
   const head=t=='vide'?'':t=='icône'?i:t=='icône et nom dessous'?`<div>${i}${n}</div>`:`${i}${n}`;
   return pieces?`<div class="in colm"><div style="display:flex;gap:8px">${head}</div><div class="pieces">${pieces()}</div></div>`:`<div class="in ${t=='icône'?'mid':''}">${head}</div>`}});
 const tool=(name,size,k,html)=>({kind:'outil',name,size,look:k,html});
 const zones=[
- zone('Maison','house','2x2','icône et nom à côté',look('cabane')),
- zone('Jardin','tree','2x1','icône et nom à côté',look('forêt',{feu:'allumé',heure:'crépuscule'},{x:74})),
- zone('Refuge','tree','1x1','vide',look('forêt',{saison:'hiver'},{zoom:.75,y:60})),
+ zone('Maison','house','2x2','icône et nom à côté',look('cabane',{},{y:42})),
+ zone('Jardin','tree','2x1','icône et nom à côté',look('forêt',{feu:'allumé',heure:'crépuscule'},{x:60,y:42},{},[P('nature','lanterne',{at:80})])),
+ zone('Refuge','tree','1x1','vide',look('forêt',{saison:'hiver'},{y:42})),
  zone('Santé','heart','1x1','icône',look('aucune')),
- zone('Sport','bolt','4x2','icône et nom à côté',look('cabane',{heure:'nuit',lucioles:'beaucoup'},{x:74}),()=>`${icon('chart','s')}${icon('plus','s')}<div class="plate"><small>${app.sessions} séance${app.sessions>1?'s':''} cette semaine</small></div>`),
- zone('Lectures','book','2x1','icône et nom à côté',look('liane')),
- zone('Travail','case','2x1','icône et nom à côté',look('aucune')),
+ zone('Sport','bolt','4x2','icône et nom à côté',look('cabane',{heure:'nuit',lucioles:'beaucoup'},{x:70,y:42}),()=>`${icon('chart','s')}${icon('plus','s')}<div class="plate"><small>${app.sessions} séance${app.sessions>1?'s':''} cette semaine</small></div>`),
+ zone('Lectures','book','2x1','icône et nom à côté',look('aucune',{},{},{},[P('nature','mousse',{pos:'bg'}),P('nature','liane',{pos:'droite'})])),
+ zone('Travail','case','2x1','icône et nom à côté',look('aucune',{},{},{},[P('halloween','toile',{pos:'hd'}),P('halloween','citrouille',{at:85}),P('halloween','fantôme',{x:70,y:30})])),
 ];
 const tools=[
- tool('À faire','2x2',look('aucune'),()=>`<div class="in colm"><div style="display:flex;gap:8px">${icon('list')}${plate('À faire')}</div><div class="plate">☐ Arroser<br>☐ Plombier<br>☑ Pain</div></div>`),
- tool('Notes','2x1',look('liane'),()=>`<div class="in">${icon('book')}${plate('Notes','12 notes')}</div>`),
- tool('Respirer','1x1',look('cabane',{heure:'crépuscule'},{x:100,y:70}),()=>`<div class="in mid">${icon('wind')}</div>`),
+ tool('À faire','2x2',look('aucune',{},{},{},[P('nature','fanions'),P('nature','herbe')]),()=>`<div class="in colm" style="padding-top:22px"><div style="display:flex;gap:8px">${icon('list')}${plate('À faire')}</div><div class="plate">☐ Arroser<br>☐ Plombier<br>☑ Pain</div></div>`),
+ tool('Notes','2x1',look('aucune',{},{},{},[P('nature','liane',{pos:'gauche'})]),()=>`<div class="in" style="padding-left:30px">${icon('book')}${plate('Notes','12 notes')}</div>`),
+ tool('Respirer','1x1',look('cabane',{heure:'crépuscule',sans:1},{x:62,y:42}),()=>`<div class="in mid">${icon('wind')}</div>`),
  tool('Humeur','1x1',look('aucune'),()=>`<div class="in mid">${icon('heart')}</div>`),
- tool('Semaine','4x2',look('forêt',{},{x:78,y:62,strength:40}),()=>{const h=[30,62,45,80,20,55,70];return `<div class="in colm"><div style="display:flex;gap:8px">${icon('chart')}${plate('Semaine','minutes par jour')}</div><div class="plate" style="width:100%;flex:1"><svg viewBox="0 0 420 96" style="width:100%;height:100%">${h.map((v,i)=>`<rect x="${i*60+12}" y="${92-v}" width="34" height="${v}" rx="4" fill="var(--accent)"/>`).join('')}</svg></div></div>`}),
+ tool('Semaine','4x2',look('forêt',{sans:1},{x:78,y:44,strength:40}),()=>{const h=[30,62,45,80,20,55,70];return `<div class="in colm"><div style="display:flex;gap:8px">${icon('chart')}${plate('Semaine','minutes par jour')}</div><div class="plate" style="width:100%;flex:1"><svg viewBox="0 0 420 96" style="width:100%;height:100%">${h.map((v,i)=>`<rect x="${i*60+12}" y="${92-v}" width="34" height="${v}" rx="4" fill="var(--accent)"/>`).join('')}</svg></div></div>`}),
 ];
 let open=zones[0],chosen=zones[0];           // chosen: a zone, a tool, or 'page'
 const subject=()=>chosen=='page'?open:chosen,framing=()=>chosen=='page'?open.look.page:chosen.look.tile;
 
-/* Drawing: a layer is the sum of its images, each at the product of the weights of the values it names. */
+/* Drawing: an element is the sum of its images, each at the product of the weights of the values it names, its dark companion in the dark mode. */
 const images={},scratch=el('canvas');
-const total=w=>Object.values(w).reduce((a,b)=>a+b,0),share=(w,v)=>{const s=total(w);return s?w[v]/s:0};
-const weight=(k,im)=>Object.entries(im.when).reduce((p,[d,v])=>p*(d=='mode'?+((v=='sombre')==app.dark):share(k.w[d],v)),1);
-const frameOf=(k,l,t)=>app.move&&l.frames>1?Math.floor(t/1000*k.speed[l.name])%l.frames:0;
-function draw(back,front,k,frame,where,time){
-  const r=(devicePixelRatio||1)*(back.still?1:scale),W=Math.round(back.clientWidth*r),H=Math.round(back.clientHeight*r),sc=SCENES[k.scene];if(!W)return;
-  const layers=sc&&frame.on!==false?sc.layers.map((l,i)=>({l,i,f:frameOf(k,l,time),im:l.images.map(im=>[im,weight(k,im)]).filter(x=>x[1]>.002)})).filter(x=>x.im.length&&(k.shows[x.l.name]=='les deux'||k.shows[x.l.name]==where)):[];
-  const key=JSON.stringify([W,H,frame,k.content,layers.map(x=>[x.i,x.f,x.im.map(y=>[y[0].name,y[1].toFixed(3)])])]);if(back.key==key)return;back.key=key;   // nothing moved: nothing drawn
+const total=w=>Object.values(w).reduce((a,b)=>a+b,0),share=(w,v)=>{const s=total(w||{});return s?w[v]/s:0};
+const weight=(k,im)=>Object.entries(im.when).reduce((p,[d,v])=>p*share(k.w[d],v),1);
+const pic=im=>images[app.dark&&im.dark?im.dark:im.src];
+const step=(frames,speed,t)=>app.move&&frames>1?Math.floor(t/1000*speed)%frames:0;
+const weighted=(k,list)=>list.map(im=>[im,weight(k,im)]).filter(x=>x[1]>.002);
+function blit(s,p,f,frames,x,y,u){const pw=p.width/frames;s.drawImage(p,f*pw,0,pw,p.height,Math.round(x),Math.round(y),Math.round(pw*u),Math.round(p.height*u))}
+const sizeOf=(p,frames,u)=>[Math.round(p.width/frames*u),Math.round(p.height*u)];
+/* A piece is placed by its kind: a corner, an edge and a place along it, anywhere, along an edge as a frieze, or repeated everywhere. */
+function drawPiece(s,k,x,W,H,u,f){
+  const def=LOTS[x.lot].pieces[x.name],n=def.frames,part=name=>weighted(k,def.images[name]||[]);
+  for(const [im,w] of part(def.kind=='frise'?x.pos+'.milieu':x.pos)){const p=pic(im);if(!p.complete)continue;s.globalAlpha=w;const [a,b]=sizeOf(p,n,u);
+    if(def.kind=='coin')blit(s,p,f,n,x.pos.endsWith('d')?W-a:0,x.pos.startsWith('b')?H-b:0,u);
+    else if(def.kind=='bord'){const along=t=>(t-(x.pos=='haut'||x.pos=='bas'?a:b))*x.at/100;blit(s,p,f,n,x.pos=='gauche'?0:x.pos=='droite'?W-a:along(W),x.pos=='haut'?0:x.pos=='bas'?H-b:along(H),u)}
+    else if(def.kind=='tuile')blit(s,p,f,n,(W-a)*x.x/100,(H-b)*x.y/100,u);
+    else if(def.kind=='ambiance'){for(let X=0;X<W;X+=a)for(let Y=0;Y<H;Y+=b)blit(s,p,f,n,X,Y,u)}
+    else{const across=x.pos=='haut'||x.pos=='bas',ends=['debut','fin'].map(e=>part(x.pos+'.'+e)[0]).map(e=>e?sizeOf(pic(e[0]),n,u)[across?0:1]:0);   // a frieze: its middle repeated, the last one overflowing
+      const room=across?W:H;for(let o=ends[0];o<room-ends[1];o+=across?a:b)blit(s,p,f,n,across?o:x.pos=='droite'?W-a:0,across?(x.pos=='bas'?H-b:0):o,u)}}
+  if(def.kind=='frise')for(const e of ['debut','fin'])for(const [im,w] of part(x.pos+'.'+e)){const p=pic(im);if(!p.complete)continue;s.globalAlpha=w;const [a,b]=sizeOf(p,n,u),across=x.pos=='haut'||x.pos=='bas',end=e=='fin';
+    blit(s,p,f,n,across?(end?W-a:0):(x.pos=='droite'?W-a:0),across?(x.pos=='bas'?H-b:0):(end?H-b:0),u)}
+}
+function draw(back,front,k,frame,where,time,scroll=0){
+  const r=(devicePixelRatio||1)*(back.still?1:scale),W=Math.round(back.clientWidth*r),H=Math.round(back.clientHeight*r),sc=SCENES[k.scene],cell=(back.cell||CELL)*r;if(!W)return;
+  const items=k.items.filter(x=>x.t=='content'||(frame.on!==false&&(x.shows=='les deux'||x.shows==where))),ci=items.findIndex(x=>x.t=='content');
+  const parts=items.map((x,j)=>x.t=='layer'?{x,j,f:step(sc.layers[x.i].frames,sc.layers[x.i].speed,time),im:weighted(k,sc.layers[x.i].images)}:x.t=='piece'?{x,j,f:step(LOTS[x.lot].pieces[x.name].frames,LOTS[x.lot].pieces[x.name].speed,time),im:weighted(k,Object.values(LOTS[x.lot].pieces[x.name].images).flat())}:null).filter(p=>p&&p.im.length);
+  const key=JSON.stringify([W,H,frame,Math.round(scroll*400),app.dark,ci,parts.map(p=>[p.j,p.f,p.x.pos,p.x.at,p.x.x,p.x.y,p.x.zoom,p.im.map(y=>[y[0].name,y[1].toFixed(3)])])]);if(back.key==key)return;back.key=key;   // nothing moved: nothing drawn
   for(const c of [back,front])if(c){if(c.width!=W||c.height!=H){c.width=W;c.height=H}else c.getContext('2d').clearRect(0,0,W,H)}
-  if(!layers.length)return;const unit=(back.cell||CELL)*r/sc.cell;let z=unit,X=0,Y=0;
-  if(sc.width){const cover=Math.max(W/sc.width,H/sc.height);z=frame.fit=='remplir'?cover:frame.fit=='entier'?Math.min(W/sc.width,H/sc.height):Math.max(unit*frame.zoom,cover);
-    const at=(room,size,p,place)=>{const free=room-size*z;return Math.round(free>0?free/2:Math.min(0,Math.max(free,room*place/100-p*z)))};X=at(W,sc.width,sc.point[0],frame.x);Y=at(H,sc.height,sc.point[1],frame.y)}
+  if(!parts.length)return;let z=1,X=0,Y=0;
+  if(sc){z=Math.max(cell/sc.cell*frame.zoom,W/sc.width,H/sc.height);X=(W-sc.width*z)*frame.x/100;Y=(H-sc.height*z)*(where=='page'?scroll:frame.y/100)}   // as CSS's background-position
   if(scratch.width<W)scratch.width=W;if(scratch.height<H)scratch.height=H;const s=scratch.getContext('2d');
-  for(const {l,i,f,im} of layers){
+  for(const {x,j,f,im} of parts){
     s.globalCompositeOperation='source-over';s.globalAlpha=1;s.clearRect(0,0,W,H);s.globalCompositeOperation='lighter';s.imageSmoothingEnabled=false;
-    for(const [m,w] of im){const p=images[m.src];if(!p.complete)continue;s.globalAlpha=w;const pw=p.width/l.frames;
-      if(l.attached=='scène')s.drawImage(p,f*pw,0,pw,p.height,X+l.at[0]*z,Y+l.at[1]*z,pw*z,p.height*z);
-      else{const a=Math.round(pw*unit),b=Math.round(p.height*unit),x0=l.place.includes('right')?W-a:0,y0=l.place.includes('bottom')?H-b:0;
-        for(let x=x0;x<W;x+=a){for(let y=y0;y<H;y+=b){s.drawImage(p,f*pw,0,pw,p.height,x,y,a,b);if(!l.repeat.includes('y'))break}if(!l.repeat.includes('x'))break}}}
-    const g=(front&&i>=k.content?front:back).getContext('2d');g.globalAlpha=frame.strength/100;g.drawImage(scratch,0,0,W,H,0,0,W,H);
+    if(x.t=='layer'){const l=sc.layers[x.i];for(const [m,w] of im){const p=pic(m);if(!p.complete)continue;s.globalAlpha=w;blit(s,p,f,l.frames,X+l.at[0]*z,Y+l.at[1]*z,z)}}
+    else drawPiece(s,k,x,W,H,cell/LOTS[x.lot].cell*x.zoom,f);
+    const g=(front&&j>ci?front:back).getContext('2d');g.globalAlpha=frame.strength/100;g.filter=`brightness(${frame.bright}%) saturate(${frame.sat}%)`;g.drawImage(scratch,0,0,W,H,0,0,W,H);g.filter='none';
   }
 }
 
-/* A new demand for a dimension replaces the one under way, from what is shown now; the other dimensions go on. */
+/* A new demand replaces the one under way, from what is shown now: a dimension's weights, or any number of the framing, the look or a piece. */
 function ask(k,d,to,seconds=app.seconds){if(!k.w[d])return;const now=Object.fromEntries(Object.keys(k.w[d]).map(v=>[v,100*share(k.w[d],v)]));if(!seconds){k.w[d]={...to};delete k.going[d];return}k.going[d]={from:now,to,start:performance.now(),ms:seconds*1000}}
-function advance(k,t){for(const d in k.going){const g=k.going[d],p=Math.min(1,Math.max(0,(t-g.start)/g.ms));for(const v in g.to)k.w[d][v]=g.from[v]*(1-p)+100*share(g.to,v)*p;if(p>=1)delete k.going[d]}}
+function askNumber(k,o,key,to,seconds){k.num=k.num.filter(n=>!(n.o==o&&n.key==key));k.num.push({o,key,from:o[key],to,start:performance.now(),ms:seconds*1000})}
+function advance(k,t){for(const d in k.going){const g=k.going[d],p=Math.min(1,Math.max(0,(t-g.start)/g.ms));for(const v in g.to)k.w[d][v]=g.from[v]*(1-p)+100*share(g.to,v)*p;if(p>=1)delete k.going[d]}
+  for(const n of k.num){const p=Math.min(1,Math.max(0,(t-n.start)/n.ms));n.o[n.key]=n.from+(n.to-n.from)*p}k.num=k.num.filter(n=>t<n.start+n.ms)}
 
-/* The simulated Tasks: they read a made-up datum and set a dimension, nothing else. */
+/* The simulated Tasks: they read a made-up datum and set a dimension or a number, nothing else. */
 const said=[];function say(line){if(said[0]==line)return;said.unshift(line);said.length=Math.min(said.length,4);const l=$('#log');if(l)l.textContent=said.join('\n')}
 const words=w=>Object.entries(w).filter(x=>x[1]>=1).map(([v,n])=>`${v} ${Math.round(n)}`).join(' et ');
 function hourWeights(h){const stops=[[0,'nuit'],[6,'nuit'],[7,'crépuscule'],[8.5,'jour'],[19,'jour'],[20.5,'crépuscule'],[22,'nuit'],[24,'nuit']],w={jour:0,'crépuscule':0,nuit:0};
   for(let i=0;i<stops.length-1;i++){const [a,u]=stops[i],[b,v]=stops[i+1];if(h>=a&&h<=b){const p=(h-a)/(b-a);w[u]+=100*(1-p);w[v]+=100*p;break}}return w}
-function taskHour(){const w=hourWeights(app.hour);for(const t of [...zones,...tools])ask(t.look,'heure',w,0);say(`Il est ${Math.floor(app.hour)} h ${String(Math.floor(app.hour%1*60)).padStart(2,'0')}. La Tâche règle l'heure des décors sur ${words(w)}.`)}
+const all=()=>[...zones,...tools];
+function taskHour(){const w=hourWeights(app.hour);for(const t of all())ask(t.look,'heure',w,0);say(`Il est ${Math.floor(app.hour)} h ${String(Math.floor(app.hour%1*60)).padStart(2,'0')}. La Tâche règle l'heure des décors sur ${words(w)}.`)}
 function taskSessions(){const v=app.sessions>=3?'beaucoup':app.sessions?'quelques-unes':'aucune';for(const t of zones)ask(t.look,'lucioles',whole(['aucune','quelques-unes','beaucoup'],v));say(`${app.sessions||'Aucune'} séance${app.sessions>1?'s':''} cette semaine. La Tâche ${v=='aucune'?'enlève les lucioles':v=='beaucoup'?'met beaucoup de lucioles':'met quelques lucioles'}.`)}
+function taskGhost(){let n=0;for(const t of all())for(const x of t.look.items)if(x.name=='fantôme'){x.x=0;askNumber(t.look,x,'x',100,6);n++}say(n?'La Tâche fait passer la place du fantôme de 0 à 100 % en 6 secondes.':"Aucune tuile n'a de fantôme : ajoute-en un, dans la zone Travail par exemple.")}
 
 /* Screens */
-const shown=k=>k.scene!='aucune'&&SCENES[k.scene];
-function tileNode(t){const d=el('div'),[w,h]=t.size.split('x');d.className='tile'+(t==chosen?' on':'')+(shown(t.look)?' laid':'');d.style.gridColumn='span '+w;d.style.gridRow='span '+h;d.innerHTML='<canvas></canvas>'+t.html()+'<canvas></canvas>';t.node=d;
+const laid=k=>k.items.some(x=>x.t!='content');
+function tileNode(t){const d=el('div'),[w,h]=t.size.split('x');d.className='tile'+(t==chosen?' on':'')+(laid(t.look)?' laid':'');d.style.gridColumn='span '+w;d.style.gridRow='span '+h;d.innerHTML='<canvas></canvas>'+t.html()+'<canvas></canvas>';t.node=d;
   d.onclick=e=>{e.stopPropagation();chosen=t;if(t.kind=='zone')open=t;build();panel(true)};return d}
 function build(){
   for(const p of $$('.phone')){p.classList.toggle('dark',app.dark);p.style.setProperty('--plate',app.plate+'%');p.style.setProperty('--outline',app.outline+'px')}
   $('#home .grid').replaceChildren(...zones.map(tileNode));$('#page .grid').replaceChildren(...tools.map(tileNode));
-  $('#page h1').className=shown(open.look)&&open.look.page.on?'laid':'';$('#page h1 span').textContent=open.name;$('#page .grid').style.marginTop=open.look.page.rows*118+'px';$('#pagename').textContent=`La page de « ${open.name} » et ses outils`;$('#page').classList.toggle('on',chosen=='page');
+  $('#page h1').className=laid(open.look)&&open.look.page.on?'laid':'';$('#page h1 span').textContent=open.name;$('#page .grid').style.marginTop=open.look.page.rows*118+'px';$('#pagename').textContent=`La page de « ${open.name} » et ses outils`;$('#page').classList.toggle('on',chosen=='page');
 }
 $('#page').onclick=()=>{chosen='page';build();panel(true)};
+const pageScroll=()=>{const s=$('#page .scroll'),room=s.scrollHeight-s.clientHeight;return room>0?s.scrollTop/room:0};
 
 /* Settings */
-const buttons=(values,now,pick)=>values.map(v=>el('button',{textContent:v,className:v==now?'on':'',onclick:()=>pick(v)}));
-function slider(label,o,key,min,max,step=1,after){const out=el('output',{textContent:max==100?Math.round(o[key]):o[key]}),i=el('input',{type:'range',min,max,step,value:o[key],oninput(){o[key]=+this.value;out.textContent=this.value;after&&after()}});return el('div',{className:'row'},typeof label=='string'?el('label',{textContent:label}):label,i,out)}
+const buttons=(values,now,pick,label=v=>v)=>values.map(v=>el('button',{textContent:label(v),className:v==now?'on':'',onclick:()=>pick(v)}));
+function slider(label,o,key,min,max,step=1,after){const out=el('output',{textContent:step>=1?Math.round(o[key]):o[key]}),i=el('input',{type:'range',min,max,step,value:o[key],oninput(){o[key]=+this.value;out.textContent=this.value;after&&after()}});i.dataset.o='';return el('div',{className:'row'},typeof label=='string'?el('label',{textContent:label}):label,i,out)}
+const nameOf=(k,x)=>x.t=='content'?'icônes, textes et boutons':x.t=='layer'?SCENES[k.scene].layers[x.i].name:`${x.name} ${PLACES[x.pos]}`;
 function panel(top){
-  const p=$('#panel'),was=p.scrollTop,t=subject(),k=t.look,f=framing(),sc=SCENES[k.scene],again=()=>{build();panel()};p.replaceChildren();
+  const p=$('#panel'),was=p.scrollTop,t=subject(),k=t.look,f=framing(),sc=SCENES[k.scene],again=()=>{build();panel()},page=chosen=='page',zoneish=t.kind=='zone';p.replaceChildren();
   const h=x=>p.append(el('h2',{textContent:x})),row=(...x)=>p.append(el('div',{className:'row'},...x)),lab=x=>el('span',{className:'lab',textContent:x}),hint=x=>p.append(el('div',{className:'hint',textContent:x}));
-  h('Ce que tu règles');p.append(el('p',{className:'big',textContent:chosen=='page'?`La page de « ${open.name} »`:`${t.kind=='zone'?'La zone':"L'outil"} « ${t.name} »`}));
-  if(chosen!='page'){row(lab('Taille'),...buttons(SIZES,t.size,v=>{t.size=v;again()}));if(t.kind=='zone')row(lab('Titre'),...buttons(TITLES,t.title,v=>{t.title=v;again()}))}
-  row(lab('Scène'),...buttons(['aucune',...Object.keys(SCENES)],k.scene,v=>{const n=look(v);for(const d in n.w)if(k.w[d]&&Object.keys(k.w[d]).join()==Object.keys(n.w[d]).join())n.w[d]=k.w[d];n.tile=k.tile;n.page=k.page;t.look=n;again()}));
-  if(chosen=='page')hint("Une zone a la même scène sur sa tuile et sur sa page. Si tu changes ici la scène ou l'une de ses dimensions, la tuile change aussi.");
-  if(sc){
-    h('Dimensions');hint('Clique sur un nom pour y arriver peu à peu. Bouge les curseurs pour doser le mélange toi-même.');
-    for(const d in sc.dimensions){const b=el('div',{className:'dim'},el('b',{textContent:d}));
-      for(const v of sc.dimensions[d]){const name=el('button',{className:'lab',textContent:v,onclick(){ask(k,d,whole(sc.dimensions[d],v))}}),s=slider(name,k.w[d],v,0,100,1,()=>{delete k.going[d]});s.dataset.w=d+'|'+v;b.append(s)}p.append(b)}
-    p.append(slider('Durée, en secondes',app,'seconds',0,20));
-    h(chosen=='page'?'Le paysage sur la page':'Le paysage dans la tuile');
-    if(chosen=='page')row(lab('Décor'),...buttons(['montré','caché'],f.on?'montré':'caché',v=>{f.on=v=='montré';again()})),p.append(slider('Lignes vides en haut',f,'rows',0,6,1,build));
-    if(sc.width){row(lab('Vue'),...buttons(['fenêtre','remplir','entier'],f.fit,v=>{f.fit=v;again()}));p.append(slider('De gauche à droite',f,'x',0,100),slider('De haut en bas',f,'y',0,100));if(f.fit=='fenêtre')p.append(slider('Zoom',f,'zoom',.5,3,.25))}
-    p.append(slider('Force du décor',f,'strength',0,100));
-    h('Couches, de la plus proche à la plus lointaine');hint('Avec les flèches, tu fais passer les textes devant ou derrière une couche. Avec le bouton de droite, tu choisis où voir la couche, sur la tuile, sur la page ou sur les deux.');const pile=el('div',{className:'pile'});
-    const line=(up,down)=>el('div',{className:'content'},el('span',{textContent:'icônes, textes et boutons'}),el('span',{},el('button',{textContent:'↑',disabled:!up,onclick(){k.content++;again()}}),' ',el('button',{textContent:'↓',disabled:!down,onclick(){k.content--;again()}})));
-    for(let i=sc.layers.length;i>=0;i--){if(i==k.content)pile.append(line(i<sc.layers.length,i>0));if(i>0){const l=sc.layers[i-1];pile.append(el('div',{},el('span',{textContent:l.name},el('span',{className:'hint',textContent:l.attached=='scène'?'':l.repeat=='xy'?' (partout)':' (au bord)'})),el('button',{textContent:k.shows[l.name],onclick(){const o=['les deux','tuile','page'];k.shows[l.name]=o[(o.indexOf(k.shows[l.name])+1)%3];this.textContent=k.shows[l.name]}})))}}
-    p.append(pile);
-    const moving=sc.layers.filter(l=>l.frames>1);if(moving.length){h('Vitesse des animations');for(const l of moving)p.append(slider(l.name,k.speed,l.name,0,24))}
-  }
+  h('Ce que tu règles');p.append(el('p',{className:'big',textContent:page?`La page de « ${open.name} »`:`${zoneish?'La zone':"L'outil"} « ${t.name} »`}));
+  if(!page){row(lab('Taille'),...buttons(SIZES,t.size,v=>{t.size=v;again()}));if(zoneish)row(lab('Titre'),...buttons(TITLES,t.title,v=>{t.title=v;again()}))}
+  if(zoneish)hint(page?'La page et la tuile de la zone partagent la même composition : ce que tu changes ici vaut pour les deux, sauf le cadre et la force, propres à la page.':'La tuile et la page de la zone partagent la même composition.');
+  h('Scène');row(...buttons(['aucune',...Object.keys(SCENES)],k.scene,v=>{setScene(k,v);again()}));
+  hint("Quand tu changes de scène, ses couches remplacent les anciennes d'un bloc. Les pièces déjà posées passent en fin de liste, et celles que la nouvelle scène prévoit s'ajoutent : tu retires ce que tu ne veux plus.");
+  const ds=dims(k);if(Object.keys(ds).length){h('Dimensions');hint('Clique sur un nom pour y arriver peu à peu. Bouge les curseurs pour doser le mélange toi-même.');
+    for(const [d,values] of Object.entries(ds)){const b=el('div',{className:'dim'},el('b',{textContent:d}));
+      for(const v of values){const name=el('button',{className:'lab',textContent:v,onclick(){ask(k,d,whole(values,v))}}),s=slider(name,k.w[d],v,0,100,1,()=>{delete k.going[d]});s.dataset.w=d+'|'+v;b.append(s)}p.append(b)}
+    p.append(slider('Durée, en secondes',app,'seconds',0,20))}
+  h(page?'Le décor sur la page':'Le décor dans la tuile');
+  if(page)row(lab('Décor'),...buttons(['montré','caché'],f.on?'montré':'caché',v=>{f.on=v=='montré';again()})),p.append(slider('Lignes vides en haut',f,'rows',0,6,1,build));
+  if(sc){p.append(slider('De gauche à droite, %',f,'x',0,100));if(!page)p.append(slider('De haut en bas, %',f,'y',0,100));else hint('En hauteur, le paysage suit le défilement de la page : fais-la défiler.');p.append(slider('Zoom',f,'zoom',1,3,.5))}
+  p.append(slider('Force',f,'strength',0,100),slider('Luminosité, %',f,'bright',40,160,5),slider('Saturation, %',f,'sat',0,200,5));
+  h('Composition, de l\'avant vers le fond');hint(zoneish?'Les flèches déplacent une pièce de décor. Le bouton de droite dit où un élément se montre : sur la tuile, sur la page ou les deux.':'Les flèches déplacent une pièce de décor.');
+  const pile=el('div',{className:'pile'}),move=(x,d)=>{const i=k.items.indexOf(x),j=i+d;if(j<0||j>=k.items.length)return;[k.items[i],k.items[j]]=[k.items[j],k.items[i]];again()};
+  for(const x of [...k.items].reverse()){const right=el('span');
+    if(x.t=='piece')right.append(el('button',{textContent:'↑',onclick(){move(x,1)}}),' ',el('button',{textContent:'↓',onclick(){move(x,-1)}}),' ',el('button',{textContent:'✕',onclick(){k.items.splice(k.items.indexOf(x),1);syncDims(k);again()}}),' ');
+    if(zoneish&&x.t!='content')right.append(el('button',{textContent:x.shows,onclick(){const o=['les deux','tuile','page'];x.shows=o[(o.indexOf(x.shows)+1)%3];this.textContent=x.shows}}));
+    pile.append(el('div',{className:x.t=='content'?'content':x.t=='piece'?'piece':''},el('span',{textContent:nameOf(k,x)},el('span',{className:'hint',textContent:x.t=='piece'?` (${x.lot}, ${KINDS[LOTS[x.lot].pieces[x.name].kind]})`:x.t=='layer'?' (scène)':''})),right))}
+  p.append(pile);
+  const pieces=k.items.filter(x=>x.t=='piece');if(pieces.length){h('Pièces posées');for(const x of pieces){const def=LOTS[x.lot].pieces[x.name],b=el('div',{className:'set'},el('b',{textContent:`${x.name} (${KINDS[def.kind]})`}));
+    const ps=positions(def);if(ps.length>1)b.append(el('div',{className:'row'},...buttons(ps,x.pos,v=>{x.pos=v;again()},v=>PLACES[v])));
+    if(def.kind=='bord')b.append(slider('Place le long du bord, %',x,'at',0,100));if(def.kind=='tuile')b.append(slider('De gauche à droite, %',x,'x',0,100),slider('De haut en bas, %',x,'y',0,100));
+    b.append(slider('Zoom',x,'zoom',1,3,.5));p.append(b)}}
+  h('Ajouter une pièce');for(const [lot,L] of Object.entries(LOTS))row(lab(`Lot « ${lot} »`),...Object.keys(L.pieces).map(n=>el('button',{textContent:n,onclick(){addPiece(k,P(lot,n));again()}})));
+  hint('Chaque pièce est dessinée pour les places qu\'elle prévoit : la toile pour les quatre coins, la lanterne pour le haut seulement.');
   h('Tâches simulées');hint("Dans l'app, ces Tâches se lanceraient toutes seules. Ici, change l'heure et le nombre de séances pour voir ce qu'elles feraient.");const hour=slider('Heure',app,'hour',0,24,.25,()=>{app.day=false;taskHour()});hour.id='hour';
-  p.append(hour,slider(el('label',{innerHTML:'Séances<br><small>(ne se voit que la nuit)</small>',style:'width:150px;line-height:1.25'}),app,'sessions',0,5,1,()=>{taskSessions();build()}));row(el('button',{textContent:app.day?'Arrêter la journée':'Faire passer une journée',onclick(){app.day=!app.day;panel()}}));
+  p.append(hour,slider(el('label',{innerHTML:'Séances<br><small>(ne se voit que la nuit)</small>',style:'width:150px;line-height:1.25'}),app,'sessions',0,5,1,()=>{taskSessions();build()}));
+  row(el('button',{textContent:app.day?'Arrêter la journée':'Faire passer une journée',onclick(){app.day=!app.day;panel()}}),el('button',{textContent:'Faire passer le fantôme',onclick:taskGhost}));
   p.append(el('div',{id:'log',textContent:said.join('\n')||'Bouge un curseur pour voir ce que fait la Tâche.'}));
   h('Téléphone et thème');row(lab('Mode'),...buttons(['clair','sombre'],app.dark?'sombre':'clair',v=>{app.dark=v=='sombre';again()}));row(lab('Mouvement'),...buttons(['animé','immobile'],app.move?'animé':'immobile',v=>{app.move=v=='animé';panel()}));
   p.append(slider('Plaque sous les textes',app,'plate',0,100,1,build),slider('Contour des icônes',app,'outline',0,8,1,build));p.scrollTop=top?0:was;
@@ -174,29 +215,33 @@ const stills=[];function still(k,w,h,cell,frame={}){const c=el('canvas');c.style
 const fig=(...k)=>el('div',{className:'fig'},...k),captioned=(c,t)=>el('figure',{},c,el('div',{textContent:t}));
 function idea(f,title,...html){$('#ideas').append(el('div',{className:'idea'},f,el('h3',{textContent:title}),...html.map(x=>el('p',{innerHTML:x}))))}
 function intro(){
-  const only=(names)=>{const k=look('cabane',{heure:'nuit',lucioles:'beaucoup'});for(const n in k.shows)k.shows[n]=names.includes(n)?'les deux':'page';return k};
-  const pile=fig();[['paysage'],['barque','fenêtre'],null,['lucioles']].forEach((n,i)=>{const s=el('div',{className:'sheet'});s.style.cssText=`left:${8+i*74}px;top:${30-i*6}px;width:88px;height:88px;background:${n&&i?'#1a2450cc':'#fffdf7e6'}`;if(n)s.append(still(only(n),88,88,52));else{s.style.setProperty('--surface','#fff');s.style.setProperty('--accent','#2f7a6b');s.innerHTML=`<div class="in mid">${icon('house')}</div>`}pile.append(s,el('span',{className:'tag',textContent:['paysage','fenêtre','icônes','lucioles'][i],style:`left:${9+i*74}px;top:${119-i*6}px`}))});
-  idea(pile,'Des images empilées','Un décor s\'appelle une <b>scène</b>. C\'est une pile d\'images que l\'app affiche l\'une sur l\'autre, par exemple un paysage, puis une fenêtre allumée, puis des lucioles. Chaque image de la pile est une <b>couche</b>.','On choisit aussi à quel étage vont les icônes, les textes et les boutons de la tuile. Ici, les lucioles passent devant. On peut quand même toucher un bouton caché par une luciole.');
-  const table=fig();for(const [h,s] of [['jour','été'],['nuit','été'],['jour','hiver'],['nuit','hiver']])table.append(captioned(still(look('forêt',{heure:h,saison:s}),76,92,60),`${h}, ${s}`));
-  idea(table,'Des images pour chaque moment','Pour montrer la même forêt le jour, la nuit, en été et en hiver, on prépare une image pour chaque cas. On donne un nom à ce qui change, ici l\'heure et la saison. Ce sont les <b>dimensions</b> de la scène.','On règle chaque dimension à part. On peut donc passer en hiver sans changer l\'heure. On peut aussi préparer des images pour le mode sombre, que l\'app affiche d\'elle-même quand le téléphone y passe.');
-  const blend=fig();for(const n of [0,35,70,100]){const k=look('cabane');k.w.heure={jour:100-n,'crépuscule':0,nuit:n};blend.append(captioned(still(k,76,92,48),`nuit ${n}`))}
+  const only=names=>{const k=look('cabane',{heure:'nuit',lucioles:'beaucoup',sans:1});for(const x of k.items)if(x.t=='layer')x.shows=names.includes(SCENES.cabane.layers[x.i].name)?'les deux':'page';return k};
+  const pile=fig();[['paysage'],['barque','fenêtre'],null,['lucioles']].forEach((n,i)=>{const s=el('div',{className:'sheet'});s.style.cssText=`left:${8+i*74}px;top:${30-i*6}px;width:88px;height:88px;background:${n&&i?'#1a2450cc':'#fffdf7e6'}`;if(n)s.append(still(only(n),88,88,52,{y:42}));else{s.style.setProperty('--surface','#fff');s.style.setProperty('--accent','#2f7a6b');s.innerHTML=`<div class="in mid">${icon('house')}</div>`}pile.append(s,el('span',{className:'tag',textContent:['paysage','fenêtre','icônes','lucioles'][i],style:`left:${9+i*74}px;top:${119-i*6}px`}))});
+  idea(pile,'Des images empilées','Un décor de paysage s\'appelle une <b>scène</b>. C\'est une pile d\'images que l\'app affiche l\'une sur l\'autre, par exemple un paysage, puis une fenêtre allumée, puis des lucioles. Chaque image de la pile est une <b>couche</b>.','La scène arrive sur la tuile d\'un bloc, avec l\'étage qu\'elle prévoit pour les icônes, les textes et les boutons. Ici, les lucioles passent devant. On peut quand même toucher un bouton caché par une luciole.');
+  const table=fig();for(const [h,s] of [['jour','été'],['nuit','été'],['jour','hiver'],['nuit','hiver']])table.append(captioned(still(look('forêt',{heure:h,saison:s,sans:1}),76,92,60,{y:42}),`${h}, ${s}`));
+  idea(table,'Des images pour chaque moment','Pour montrer la même forêt le jour, la nuit, en été et en hiver, on prépare une image pour chaque cas. On donne un nom à ce qui change, ici l\'heure et la saison. Ce sont les <b>dimensions</b>.','On règle chaque dimension à part. On peut donc passer en hiver sans changer l\'heure. Une image peut aussi avoir, à côté d\'elle, sa version pour le mode sombre, que l\'app affiche d\'elle-même quand le téléphone y passe.');
+  const blend=fig();for(const n of [0,35,70,100]){const k=look('cabane',{sans:1});k.w.heure={jour:100-n,'crépuscule':0,nuit:n};blend.append(captioned(still(k,76,92,48,{y:42}),`nuit ${n}`))}
   idea(blend,'Une nuit qui tombe peu à peu','Entre deux images, on peut régler un mélange. Avec 30 de jour et 70 de nuit, il fait déjà presque nuit.','On dose ce mélange soi-même, ou on demande à l\'app d\'arriver à la nuit en 40 minutes. Si on change d\'avis en chemin, l\'app repart de ce qu\'on voit à ce moment-là.');
-  const win=fig();for(const [w,h,t] of [[46,46,'1×1'],[95,46,'2×1'],[95,95,'2×2'],[62,112,'la page']])win.append(captioned(still(look('cabane',{heure:'crépuscule'}),w,h,t=='la page'?15:46,t=='la page'?{y:70}:{}),t));
-  idea(win,'Une fenêtre sur le paysage','On regarde la scène à travers la tuile, comme par une fenêtre. Quand on agrandit la tuile, on voit plus de paysage et les dessins gardent leur taille. Quand on ouvre la zone, on retrouve le même lieu en grand, derrière ses outils.','On peut préférer agrandir la scène jusqu\'à <b>remplir</b> la tuile, ou la réduire pour la voir en <b>entier</b>.');
-  idea(el('div',{className:'fig',style:'font-size:14px;line-height:2'},el('div',{innerHTML:'3 séances cette semaine &nbsp;→&nbsp; beaucoup de lucioles<br>22 h &nbsp;→&nbsp; la nuit'})),'Un décor qui suit ses données','Dans Treelune, une <b>Tâche</b> est une suite d\'actions que l\'app fait toute seule, par exemple chaque matin ou quand on note quelque chose. Une Tâche pourrait compter les séances de la semaine, puis ajouter des lucioles quand il y en a assez.','On peut aussi régler le décor à la main, ou le demander à l\'IA. Le dernier réglage remplace le précédent.');
-  const read=el('div',{className:'fig phone',style:'width:auto;height:136px;border:0;border-radius:10px;background:#f4f2ec;--plate:82%;--outline:4px'});for(const [s,n] of [[100,'force 100'],[40,'force 40']]){const d=el('div',{className:'tile laid',style:'width:150px;height:92px'}),c=still(look('forêt',{},{strength:s,x:75}),148,90,74);d.append(c);d.insertAdjacentHTML('beforeend',`<div class="in">${icon('tree')}${plate('Jardin')}</div>`);read.append(captioned(d,n))}
-  idea(read,'Des textes faciles à lire','Pour qu\'on lise bien les textes sur un paysage, l\'app pose une plaque dessous. Elle entoure aussi les icônes d\'un contour. Si le décor gêne encore, on l\'estompe en baissant sa <b>force</b>.','Quand on reconnaît une zone à son paysage, on peut se passer de son titre. On choisit alors un titre <b>vide</b>, et on touche le paysage pour entrer.');
+  const win=fig();for(const [w,h,t,fr] of [[46,46,'1×1',{y:42}],[95,46,'2×1',{y:42}],[46,46,'x à 0 %',{x:0,y:42}],[46,46,'y à 0 %',{y:0}]])win.append(captioned(still(look('cabane',{heure:'crépuscule',sans:1}),w,h,46,fr),t));
+  idea(win,'Une fenêtre sur le paysage','On regarde la scène à travers la tuile, comme par une fenêtre. Quand on agrandit la tuile, on voit plus de paysage et les dessins gardent leur taille. Quand on ouvre la zone, on retrouve le même lieu en grand, derrière ses outils, et il descend quand on fait défiler la page.','On choisit où regarder avec deux curseurs : à 0 %, on voit le bord gauche ou le haut de la scène ; à 100 %, le bord droit ou le bas. Un <b>zoom</b> rapproche le paysage.');
+  const deco=fig(),pieces=[P('halloween','toile',{pos:'hg'}),P('halloween','citrouille',{at:80}),P('halloween','fantôme',{x:55,y:35}),P('nature','fanions'),P('nature','herbe')];
+  deco.style.cssText='background:#23252f;color:#ccc';for(const [w,h,t] of [[46,46,'1×1'],[95,46,'2×1'],[95,95,'2×2']])deco.append(captioned(still(look('aucune',{heure:'nuit'},{},{},pieces),w,h,46),t));
+  idea(deco,'Des décors autour','Une toile dans un coin, une frise de fanions, une citrouille sur le bord, un fantôme qui flotte, de l\'herbe en bas : ce sont des <b>pièces de décor</b>. Elles ornent le cadre de la tuile et ne bougent pas avec le paysage. Elles viennent par <b>lots</b>, comme « Halloween », et on pose celles qu\'on veut.','Chaque pièce garde sa taille sur toutes les tuiles. Une frise répète son milieu tout le long du bord. Une scène peut proposer les siennes : la cabane arrive avec sa neige, qu\'on voit en hiver.');
+  idea(el('div',{className:'fig',style:'font-size:14px;line-height:2'},el('div',{innerHTML:'3 séances cette semaine &nbsp;→&nbsp; beaucoup de lucioles<br>22 h &nbsp;→&nbsp; la nuit<br>une Tâche &nbsp;→&nbsp; le fantôme traverse'})),'Un décor qui suit ses données','Dans Treelune, une <b>Tâche</b> est une suite d\'actions que l\'app fait toute seule, par exemple chaque matin ou quand on note quelque chose. Une Tâche pourrait compter les séances de la semaine, puis ajouter des lucioles quand il y en a assez.','Elle peut aussi changer un nombre peu à peu, comme la place d\'un fantôme, qui traverse alors la tuile. On peut régler le décor à la main, ou le demander à l\'IA. Le dernier réglage remplace le précédent.');
+  const read=el('div',{className:'fig phone',style:'width:auto;height:136px;border:0;border-radius:10px;background:#f4f2ec;--plate:82%;--outline:4px'});for(const [s,n] of [[100,'force 100'],[40,'force 40']]){const d=el('div',{className:'tile laid',style:'width:150px;height:92px'}),c=still(look('forêt',{sans:1},{strength:s,x:75,y:42}),148,90,74);d.append(c);d.insertAdjacentHTML('beforeend',`<div class="in">${icon('tree')}${plate('Jardin')}</div>`);read.append(captioned(d,n))}
+  idea(read,'Des textes faciles à lire','Pour qu\'on lise bien les textes sur un paysage, l\'app pose une plaque dessous. Elle entoure aussi les icônes d\'un contour. Si le décor gêne encore, on l\'estompe en baissant sa <b>force</b>, ou on l\'accorde au thème avec sa luminosité et sa saturation.','Quand on reconnaît une zone à son paysage, on peut se passer de son titre. On choisit alors un titre <b>vide</b>, et on touche le paysage pour entrer.');
 }
 function tick(t){
   if(app.day){app.hour=(app.hour+(t-(tick.last||t))/1000)%24;taskHour();const i=$('#hour');if(i){$('input',i).value=app.hour;$('output',i).textContent=Math.floor(app.hour)+' h'}}tick.last=t;
-  for(const x of [...zones,...tools]){advance(x.look,t);const [a,b]=$$('canvas',x.node);draw(a,b,x.look,x.look.tile,'tuile',t)}
-  draw($('#page .back'),$('#page .front'),open.look,open.look.page,'page',t);
+  for(const x of all()){advance(x.look,t);const [a,b]=$$('canvas',x.node);draw(a,b,x.look,x.look.tile,'tuile',t)}
+  draw($('#page .back'),$('#page .front'),open.look,open.look.page,'page',t,pageScroll());
   const k=subject().look;for(const r of $$('[data-w]')){const [d,v]=r.dataset.w.split('|');if(!k.w[d])continue;const n=Math.round(k.w[d][v]),i=$('input',r);if(+i.value!=n){i.value=n;$('output',r).textContent=n}}
   for(const [c,k,f] of stills)draw(c,null,k,f,'tuile',0);
 }
 function fit(){const s=$('#stage'),W=s.clientWidth,H=s.clientHeight;scale=Math.min(W/1520,H/960);$('#fit').style.transform=`translate(${(W-1520*scale)/2}px,${(H-960*scale)/2}px) scale(${scale})`}
-for(const sc of Object.values(SCENES))for(const l of sc.layers)for(const im of l.images)if(!images[im.src]){const i=el('img',{src:im.src,hidden:true});images[im.src]=i;document.body.append(i)}
-const q=new URLSearchParams(location.search);if(q.has('dark'))app.dark=true;if(q.has('hour')){app.hour=+q.get('hour');taskHour()}if(q.has('winter'))for(const t of [...zones,...tools])ask(t.look,'saison',whole(['été','hiver'],'hiver'),0);if(q.has('page'))chosen='page';if(q.has('stage'))$('#intro').style.display='none';
+const every=[...Object.values(SCENES).flatMap(sc=>sc.layers.flatMap(l=>l.images)),...Object.values(LOTS).flatMap(L=>Object.values(L.pieces).flatMap(p=>Object.values(p.images).flat()))];
+for(const im of every)for(const src of [im.src,im.dark])if(src&&!images[src]){const i=el('img',{src,hidden:true});images[src]=i;document.body.append(i)}
+const q=new URLSearchParams(location.search);if(q.has('dark'))app.dark=true;if(q.has('hour')){app.hour=+q.get('hour');taskHour()}if(q.has('winter'))for(const t of all())ask(t.look,'saison',whole(['été','hiver'],'hiver'),0);if(q.has('page'))chosen='page';if(q.has('zone'))open=chosen=zones[+q.get('zone')];if(q.has('stage'))$('#intro').style.display='none';if(q.has('scroll'))addEventListener('load',()=>{const e=$('#page .scroll');e.scrollTop=e.scrollHeight*+q.get('scroll')});
 intro();fit();build();panel();addEventListener('resize',fit);addEventListener('load',()=>{for(const [c] of stills)c.key=0;$$('canvas').forEach(c=>c.key=0);tick(performance.now())});
 addEventListener('error',e=>{document.title='ERREUR '+e.message});
 (function loop(t){tick(t);setTimeout(()=>requestAnimationFrame(loop),30)})(performance.now());
