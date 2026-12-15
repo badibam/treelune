@@ -24,7 +24,7 @@ Devant une envie nouvelle, se demander si une image de plus ferait l'affaire. Si
 
 Un fond est une seule liste de couches, dans l'ordre où elles s'empilent. Chaque couche a un nom, ses images, une vitesse si elles sont animées, et ce à quoi elle est **attachée** : la scène ou la tuile.
 
-Attachée à **la scène** (la montagne, la cabane, sa fenêtre allumée), elle suit le cadrage commun, sans réglage de pose à elle : la fenêtre reste sur la cabane à tous les formats. Plus petite que la scène, elle y a un rectangle, en pixels de la scène (`"place": [x, y, largeur, hauteur]`), que toutes ses images et toutes les étapes de ses planches ont pour taille : une barque de 30×12 ne coûte pas un paysage. L'import refuse une image d'une autre taille, en disant laquelle. Une image qui déborde plus que les autres (un toit enneigé l'hiver) fait une couche à part, ou agrandit le rectangle, du transparent autour. Sans rectangle, la couche couvre toute la scène. Attachée à **la tuile** (une liane sur un bord, une mousse dans un coin), elle a sa place (bord, coin, centre) et sa répétition (aucune, en largeur, en hauteur), comme `background-repeat`. Un fond peut n'avoir que des couches attachées à la tuile.
+Attachée à **la scène** (la montagne, la cabane, sa fenêtre allumée), elle suit le cadrage commun, sans réglage de pose à elle : la fenêtre reste sur la cabane à tous les formats. Plus petite que la scène, elle y a un rectangle, en pixels de la scène (`"place": [x, y, largeur, hauteur]`), que toutes ses images et toutes les étapes de ses planches ont pour taille : une barque de 30×12 ne coûte pas un paysage. L'import refuse une image d'une autre taille, en disant laquelle. Une image qui déborde plus que les autres (un toit enneigé l'hiver) fait une couche à part, ou agrandit le rectangle, du transparent autour. Sans rectangle, la couche couvre toute la scène. Attachée à **la tuile** (une liane sur un bord, une mousse dans un coin), elle a sa place (bord, coin, centre) et sa répétition (aucune, en largeur, en hauteur), comme `background-repeat`, et ne suit pas le cadrage : ni le décalage, ni le zoom, elle garde le grain de la scène. Un fond peut n'avoir que des couches attachées à la tuile.
 
 **La place du contenu.** Le contenu de la tuile (icônes, plaques, textes, boutons) est un élément de la pile : les couches au-dessus de lui passent devant, une liane ou des lucioles. Sans place donnée, il est devant tout. Sur la page d'une zone, la même place vaut, le contenu défilant derrière ces couches. Une plaque ne protège pas un texte de ce qui passe devant : c'est l'affaire de qui compose, avec un conseil dans le guide que lit l'IA (devant, du petit, du transparent ou du bord).
 
@@ -54,7 +54,7 @@ lucioles : aucune · beaucoup           barque-2    heure: nuit
 
 ## La bibliothèque
 
-Une scène vit dans une bibliothèque de l'app, comme les paquets d'icônes importés : un dossier, ses images et un fichier qui décrit ses dimensions, ses couches et son point important, importé d'un `.zip`. L'IA le fabrique hors de l'app, et il s'échange entre utilisateurs sans aucune donnée. Une tuile nomme sa scène et garde son cadrage et ses poids : deux tuiles montrent la même cabane, l'une avec des lucioles, l'autre sans.
+Une scène vit dans une bibliothèque de l'app, comme les paquets d'icônes importés : un dossier, ses images et un fichier qui décrit ses dimensions, ses couches, importé d'un `.zip`. L'IA le fabrique hors de l'app, et il s'échange entre utilisateurs sans aucune donnée. Une tuile nomme sa scène et garde son cadrage et ses poids : deux tuiles montrent la même cabane, l'une avec des lucioles, l'autre sans.
 
 ## Le poids des images
 
@@ -89,21 +89,20 @@ L'app dit au thème qu'une icône ou un texte est posé sur un décor, et le th�
 
 ## Le cadrage
 
-Les mots de CSS, que l'IA connaît déjà. La taille, au choix :
+Trois nombres sur la tuile, rien sur la scène :
 
-| Option | Ce qu'on voit | En CSS |
-|---|---|---|
-| `fenêtre` | échelle fixe : une tuile plus grande montre plus de paysage | `auto` |
-| `remplir` | la scène couvre la tuile, ses bords coupés | `cover` |
-| `entier` | toute la scène, du vide autour si le format diffère | `contain` |
+- **le zoom** : 1, le grain de la scène, le même sur toutes les tuiles ; plus grand, on s'approche. Jamais en dessous de ce qui couvre la tuile : aucun vide.
+- **x et y**, de 0 à 100 %, comme `background-position` en CSS : 0 % colle le bord gauche (ou haut) de la scène contre celui de la tuile, 100 % le bord droit (ou bas), 50 % le milieu, au milieu par défaut.
 
-- **La scène porte** son point important (la porte de la cabane), son rendu (pixels nets ou image lissée), et combien de ses pixels font une case, ce qui donne le même grain à toutes les tuiles.
-- **La tuile porte** la taille, la place où tombe ce point, le zoom en `fenêtre`, la couleur du vide en `entier`. Une même scène sert ainsi à plusieurs tuiles, cadrée autrement.
-- En `fenêtre`, une scène plus petite que la tuile est agrandie juste assez pour la remplir (proposé, pas discuté).
+Un format qui change garde les pourcentages : à 0 % on voit toujours le bord gauche, à 50 % le milieu ; seul un sujet entre les deux glisse un peu. Une même scène sert ainsi à plusieurs tuiles, cadrée autrement, et le guide que lit l'IA conseille de dessiner le sujet au milieu.
 
-Essayé sur trois scènes carrées de 56 pixels, en six formats : en 1×2 et 1×3, cadrer autour du point garde le sujet entier là où le centre le coupe ; en 4×1, il ne suffit pas, on ne voit qu'un quart de la hauteur, et `remplir` rend les pixels du dessin quatre fois plus gros qu'en 1×1. D'où `fenêtre`, sur une scène dessinée plus large que la tuile.
+La scène porte son rendu (pixels nets ou image lissée), et combien de ses pixels font une case, ce qui donne le même grain à toutes les tuiles.
 
-Essayé dans une maquette (navigateur, pas le téléphone ; `docs/design/tile-background-mockup/`, dont `make_scenes.py` dessine les scènes et écrit la page, d'un seul fichier, dans `tmp/tile-background/`) : deux scènes de 288×640 pixels, à 56 pixels la case (chiffres choisis pour le téléphone de la maquette, 4 colonnes de cases de 110 pixels d'écran, pas pour un vrai), suffisent à `fenêtre` de 1×1 à 4×3 et pour une page entière, au même grain partout. Une scène se dessine donc en hauteur, pour la page, son point important loin des bords. À 480 de haut, la page remplissait presque toute la scène et le point ne pouvait plus bouger.
+Écartés : un point important déclaré par la scène, où la tuile disait où il tombe (les pourcentages, comptés sur la tuile, n'atteignaient pas les bords d'une scène plus large qu'elle), ou sur lequel elle se centrait (une zone morte près des bords) ; trois tailles au choix (`fenêtre`, `remplir`, `entier`) : remplir est le zoom au plus bas, et du vide autour d'un décor ne sert à rien.
+
+Essayé sur trois scènes carrées de 56 pixels, en six formats : en 4×1, on ne voit qu'un quart de la hauteur, et couvrir la tuile en agrandissant la scène rend les pixels du dessin quatre fois plus gros qu'en 1×1. D'où un grain fixe, sur une scène dessinée plus large que la tuile.
+
+Essayé dans une maquette (navigateur, pas le téléphone ; `docs/design/tile-background-mockup/`, dont `make_scenes.py` dessine les scènes et écrit la page, d'un seul fichier, dans `tmp/tile-background/`) : deux scènes de 288×640 pixels, à 56 pixels la case (chiffres choisis pour le téléphone de la maquette, 4 colonnes de cases de 110 pixels d'écran, pas pour un vrai), suffisent de 1×1 à 4×3 et pour une page entière, au même grain partout. Une scène se dessine donc en hauteur, pour la page. La maquette cadre encore par un point important.
 
 ## Les tuiles d'outil
 
@@ -114,14 +113,14 @@ Aucun cas particulier : l'apparence est commune à toutes les tuiles, leur fond 
 La page d'une zone ou d'un outil montre la même scène que sa tuile, par une plus grande fenêtre, et s'active à part. La scène n'existe qu'une fois ; la page n'a en propre que ce qui ne peut pas être le même :
 
 - **commun** : les dimensions, les couches, les images, les poids et la vitesse ;
-- **propre à la tuile et à la page** : activé ou non, le cadrage (taille, place du point, zoom), une force générale, un seul nombre qui estompe tout le fond (une tuile vive, une page estompée), et sa luminosité et sa saturation, qui accordent une scène reçue à son thème sans refaire ses images ; pas de teinte tournée, vite étrange dans la maquette, ni de réglage de couleur par couche, une autre ambiance étant d'autres images ;
+- **propre à la tuile et à la page** : activé ou non, le cadrage (zoom, x et y ; la page n'a que x, sa hauteur suivant le défilement), une force générale, un seul nombre qui estompe tout le fond (une tuile vive, une page estompée), et sa luminosité et sa saturation, qui accordent une scène reçue à son thème sans refaire ses images ; pas de teinte tournée, vite étrange dans la maquette, ni de réglage de couleur par couche, une autre ambiance étant d'autres images ;
 - **par couche** : « se montre sur » la tuile, la page ou les deux (les deux par défaut). Un autre paysage sur la page est une couche « page seulement ».
 
 Une page peut garder des **lignes vides en haut ou en bas**, un réglage de la page, pour laisser voir le paysage que ses tuiles couvrent. La grille ne change pas : elle referme toujours une ligne vide entre deux tuiles (`Grid`).
 
 L'accueil a lui aussi une scène, avec les réglages d'une page de zone.
 
-**La scène parcourt sa hauteur pendant le défilement de la page** : en haut de la page, le haut de la scène ; en bas, le bas ; entre les deux, elle glisse plus lentement que le contenu, d'autant plus que la page est longue, sans jamais arriver au bout avant elle. Une page qui tient dans l'écran ne bouge pas. Qui dessine choisit seulement la hauteur : un écran pour une scène presque fixe, deux pour une vraie descente, du ciel au sol. Écartés : la scène fixe, derrière une vitre (une scène d'un écran de haut y revient), et la scène qui défile au rythme du contenu, qui devrait être aussi haute qu'une page qui s'allonge à chaque tuile. Le point important ne place plus la scène en hauteur sur la page, le défilement le fait ; il la place en largeur, et sur les tuiles. Les cartes des thèmes sont déjà pleines, sans motif dessous (proposé, pas discuté).
+**La scène parcourt sa hauteur pendant le défilement de la page** : en haut de la page, le haut de la scène ; en bas, le bas ; entre les deux, elle glisse plus lentement que le contenu, d'autant plus que la page est longue, sans jamais arriver au bout avant elle. Une page qui tient dans l'écran ne bouge pas. Qui dessine choisit seulement la hauteur : un écran pour une scène presque fixe, deux pour une vraie descente, du ciel au sol. Écartés : la scène fixe, derrière une vitre (une scène d'un écran de haut y revient), et la scène qui défile au rythme du contenu, qui devrait être aussi haute qu'une page qui s'allonge à chaque tuile. Les cartes des thèmes sont déjà pleines, sans motif dessous (proposé, pas discuté).
 
 ## Qui règle les dimensions
 
@@ -139,6 +138,5 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 
 ## Ouvert
 
-- Le changement de format de la tuile : le cadrage ci-dessus suffit-il, ou faut-il pouvoir donner un dessin par format.
 - Le coût d'un accueil plein de tuiles animées, à mesurer à l'usage.
 - Les détails de la bibliothèque, remis à plus tard : supprimer une scène utilisée, en remplacer une dont une valeur montrée a disparu, ce qu'en font les sauvegardes et l'export d'une partie.
