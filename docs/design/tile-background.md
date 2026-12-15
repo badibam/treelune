@@ -62,6 +62,7 @@ Un seul fichier par combinaison de valeurs (« nuit, été »), pour toutes les 
 - Une image tient en mémoire une fois, partagée par toutes les tuiles et la page : des versions par taille en prendraient plus, sans rien accélérer. Un paysage de 288×640 prend 0,7 Mo. Seules les images montrées sont chargées, deux pendant un passage.
 - Aucune image n'est bornée ni réduite à l'import : la réduction des photos des messages (`Images.LONG_SIDE`, 1568 pixels) rendrait floue une page en photo, et fausserait le rectangle d'une couche.
 - **Une tuile ne lit que le morceau d'une image fixe qu'elle montre** (`BitmapRegionDecoder`) : elle coûte sa surface, quelle que soit la scène ; une photo de deux écrans de haut en pèserait 35 sur ce téléphone, entière. La page lit l'image entière, qu'elle parcourt ; une planche se lit entière, petite par son rectangle.
+- **Une réserve des images de scène** pour toute l'app, à part de celle des icônes, la moins récemment vue jetée d'abord : sa taille est une part de ce qu'Android accorde à l'app (`memoryClass`), pas un chiffre fixe, puisqu'elle ne refuse rien, elle garde plus ou moins ; elle se vide quand Android demande de la mémoire (`onTrimMemory`, à quoi rien ne réagit aujourd'hui dans l'app). Une page rouverte n'a pas à relire son image.
 - **Une image que le téléphone n'a pas la mémoire de charger** laisse sa couche vide, et l'app le dit sur la tuile et dans la config de la scène : le téléphone a manqué de mémoire pour cette couche, une image moins grande en demandera moins. Jamais l'image dite trop lourde, ni sa place en mémoire donnée pour sa taille : le manque dépend de tout ce qui est chargé à ce moment.
 - Une planche se dessine au plus près de ce qui bouge : les lucioles de la maquette (200×120, 12 étapes) prennent 1,1 Mo, plus que le paysage.
 - Le risque est la page animée : environ dix fois la surface d'une tuile 2×2, par couche et par étape.
@@ -139,5 +140,5 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 - Jusqu'où vont les réglages de couleur d'une couche : essayés, la saturation et la luminosité changent l'ambiance, tourner la teinte donne vite un résultat étrange, aucun ne change le sujet.
 - Une couche qui prend la couleur réglée pour la zone ou l'outil, comme la partie colorable d'une icône (piste, pas discutée) : le drapeau du paysage accordé au toit de l'icône.
 - Le changement de format de la tuile : le cadrage ci-dessus suffit-il, ou faut-il pouvoir donner un dessin par format.
-- Le coût d'un accueil plein de tuiles animées, à mesurer.
+- Le coût d'un accueil plein de tuiles animées, à mesurer à l'usage.
 - Les détails de la bibliothèque, remis à plus tard : supprimer une scène utilisée, en remplacer une dont une valeur montrée a disparu, ce qu'en font les sauvegardes et l'export d'une partie.
