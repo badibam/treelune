@@ -22,9 +22,7 @@ Devant une envie nouvelle, se demander si une image de plus ferait l'affaire. Si
 
 ## Les couches
 
-Un fond est une seule liste de couches, dans l'ordre où elles s'empilent. Chaque couche a un nom, ses images, une vitesse si elles sont animées, et ce à quoi elle est **attachée** : la scène ou la tuile.
-
-Attachée à **la scène** (la montagne, la cabane, sa fenêtre allumée), elle suit le cadrage commun, sans réglage de pose à elle : la fenêtre reste sur la cabane à tous les formats. Plus petite que la scène, elle y a un rectangle, en pixels de la scène (`"place": [x, y, largeur, hauteur]`), que toutes ses images et toutes les étapes de ses planches ont pour taille : une barque de 30×12 ne coûte pas un paysage. L'import refuse une image d'une autre taille, en disant laquelle. Une image qui déborde plus que les autres (un toit enneigé l'hiver) fait une couche à part, ou agrandit le rectangle, du transparent autour. Sans rectangle, la couche couvre toute la scène. Attachée à **la tuile** (une liane sur un bord, une mousse dans un coin), elle a sa place (bord, coin, centre) et sa répétition (aucune, en largeur, en hauteur), comme `background-repeat`, et ne suit pas le cadrage : ni le décalage, ni le zoom, elle garde le grain de la scène. Un fond peut n'avoir que des couches attachées à la tuile.
+Un fond est une seule liste de couches, dans l'ordre où elles s'empilent. Chaque couche a un nom, ses images, une vitesse si elles sont animées. Une couche (la montagne, la cabane, sa fenêtre allumée) suit le cadrage commun, sans réglage de pose à elle : la fenêtre reste sur la cabane à tous les formats. Plus petite que la scène, elle y a un rectangle, en pixels de la scène (`"place": [x, y, largeur, hauteur]`), que toutes ses images et toutes les étapes de ses planches ont pour taille : une barque de 30×12 ne coûte pas un paysage. L'import refuse une image d'une autre taille, en disant laquelle. Une image qui déborde plus que les autres (un toit enneigé l'hiver) fait une couche à part, ou agrandit le rectangle, du transparent autour. Sans rectangle, la couche couvre toute la scène.
 
 **La place du contenu.** Le contenu de la tuile (icônes, plaques, textes, boutons) est un élément de la pile : les couches au-dessus de lui passent devant, une liane ou des lucioles. Sans place donnée, il est devant tout. Sur la page d'une zone, la même place vaut, le contenu défilant derrière ces couches. Une plaque ne protège pas un texte de ce qui passe devant : c'est l'affaire de qui compose, avec un conseil dans le guide que lit l'IA (devant, du petit, du transparent ou du bord).
 
@@ -50,7 +48,16 @@ lucioles : aucune · beaucoup           barque-2    heure: nuit
 
 **Le mouvement** est une planche : une image PNG où les étapes du mouvement sont côte à côte, montrées l'une après l'autre. Préférée au GIF, dont un pixel est opaque ou transparent, sans halo possible ; la vitesse est alors un simple nombre. L'IA produit la planche ou convertit un GIF. Aujourd'hui l'app ne garde que la première image d'un fichier animé.
 
-**La texture** (`Texture`) reste ce qu'elle est, tout en dessous : la matière de la tuile, un nom que chaque thème dessine à sa façon et qui survit à un changement de thème. La pile d'images se pose dessus ; un paysage plein la cache, une liane la laisse voir autour. La texture est le décor facile, la scène le décor sur mesure.
+**Les décors** (posé le 2026-12-15) ornent le cadre de la tuile, pas le monde du paysage : une toile dans un coin, une frise, une lanterne. Ils ne sont pas dans la scène.
+
+- **Un lot** de décors (« Halloween ») est une chose à part entière, dans la bibliothèque comme une scène ; une scène peut en fournir un. Il propose des pièces, qu'on pioche une à une : la toile en haut à gauche et la neige, sur une tuile ou sur toutes.
+- **Trois sortes de pièces** : posée, de taille fixe, accrochée à un coin ou à un bord (une toile, une lanterne, une liane qui ne descend pas jusqu'en bas) ; le long d'un bord, qu'elle couvre en entier par un début, un milieu répété et une fin (une frise, de l'herbe) ; sur toute la surface, un motif répété (la neige). Un cadre complet est quatre coins et quatre bords.
+- **Une pièce contient une image par position qu'elle prévoit**, déjà orientée : l'app ne retourne ni ne tourne rien. Une toile prévue pour les quatre coins en a quatre ; une lanterne, qui ne se retourne jamais, n'a qu'une image, pour le haut. Les noms des fichiers disent la position, comme ceux des icônes en couleurs (`toile.hg.png`, `frise.haut.debut.png`). Une autre toile est une autre pièce (`toile-2`). Côté dessin plus de fichiers, que l'IA produit sans peine ; côté réglage, rien sur l'orientation.
+- **Sur un bord, une pièce posée a sa place de 0 à 100 %**, 0 % contre le coin gauche (ou haut), comme le cadrage ; on peut poser la même pièce plusieurs fois.
+- **Une pièce a la même taille sur toutes les tuiles**, fixée par le lot ; une toile plus grande est une autre pièce. Le lot porte sa référence de taille comme la scène (combien de ses pixels font une case), comme un moteur de jeu (« Pixels Per Unit » d'Unity).
+- **Une pièce nomme les dimensions qu'elle suit**, et suit le réglage de la tuile comme toute couche. Un vocabulaire partagé dans une installation (`saison : été · hiver`) fait suivre à une scène et à un décor venus de sources différentes le même réglage ; rien de plus.
+
+**La texture** (`Texture`) reste ce qu'elle est, tout en dessous : la matière de la tuile, un nom que chaque thème dessine à sa façon et qui survit à un changement de thème. La pile d'images se pose dessus ; un paysage plein la cache, une liane la laisse voir autour. La texture est le fond facile, la scène le fond sur mesure.
 
 ## La bibliothèque
 
@@ -140,4 +147,5 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 ## Ouvert
 
 - Le coût d'un accueil plein de tuiles animées, à mesurer à l'usage.
+- L'unité de la référence de taille d'une scène ou d'un lot (la case, une densité) et son arrondi à un facteur entier pour des pixels nets, qu'applique le thème rétro (`RetroGrid`) : deux tailles de pixels côte à côte, une scène et un lot de finesses différentes, l'affaire de qui compose.
 - Les détails de la bibliothèque, remis à plus tard : supprimer une scène utilisée, en remplacer une dont une valeur montrée a disparu, ce qu'en font les sauvegardes et l'export d'une partie.
