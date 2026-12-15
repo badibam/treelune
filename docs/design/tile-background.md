@@ -16,7 +16,7 @@ La tuile montre ce qu'on lui a dit de montrer, et rien d'autre.
 - **L'app ne dessine pas** : elle pose des images terminées, faites ailleurs. Ni éditeur, ni format de dessin.
 - **Le fond ne contient ni condition, ni calcul, ni hasard** : seulement des réglages nommés.
 - **Le décor ne gêne pas l'usage** : un toucher le traverse, même là où il passe devant le contenu ; il ne porte ni texte, ni chiffre. Retiré, aucune information n'est perdue.
-- **Tout est compté** : peu de réglages par couche, un nombre maximum de couches (six ? à essayer).
+- **Peu de réglages par couche.** Le reste n'est pas compté : ni les couches, ni les dimensions, ni le poids des images ; c'est le choix de qui compose, et on voit à l'usage si ça pèse. Le guide que lit l'IA conseille.
 
 Devant une envie nouvelle, se demander si une image de plus ferait l'affaire. Sinon, on touche à la limite et on en discute : une jauge dessinée dans le paysage est le travail d'un repère.
 
@@ -40,7 +40,7 @@ lucioles : aucune · beaucoup           barque-2    heure: nuit
 - Une valeur sans image ne montre rien (`aucune`). Un nom absent des listes est refusé.
 - **Les noms sont libres.** Un vocabulaire commun (`heure : jour, crépuscule, nuit`) est proposé à l'IA comme un choix : utile à qui veut partager sa scène ou l'accorder avec d'autres, jamais une règle qui borde l'invention. La formulation vient plus tard.
 - Un passage plus fin demande une valeur de plus et ses images (`fin d'après-midi`), et de la viser : de `jour` droit à `nuit`, seules ces deux images se mélangent.
-- **La limite est par couche**, trois dimensions au plus : ses images sont le produit de leurs valeurs (trois heures, deux saisons et deux modes en font douze). La scène peut en déclarer davantage, une dimension suivie par une seule couche (`lucioles`) ne coûtant que ses propres images.
+- **Trois dimensions par couche au plus**, un conseil du guide que lit l'IA, que l'app ne vérifie pas : les images d'une couche sont le produit de leurs valeurs (trois heures, deux saisons et deux modes en font douze). Une dimension suivie par une seule couche (`lucioles`) ne coûte que ses propres images.
 
 **Le mélange.** Une dimension se règle par un poids sur chacune de ses valeurs : `heure : jour 30, nuit 70`. N'en montrer qu'une, c'est lui donner tout le poids. N'importe quel nombre peut piloter les poids : l'heure, l'avancement d'un projet, une température. Une image qui cite plusieurs dimensions se montre au produit de ses poids. Mélangée à `aucune`, une couche est plus ou moins présente : sa force n'est pas un réglage à part.
 - Un mélange superpose des images, il n'en invente pas une intermédiaire. Juste entre deux images du même dessin en d'autres couleurs (la nuit qui tombe), il montre deux dessins différents l'un à travers l'autre : entre `quelques-unes` et `beaucoup`, des lucioles à moitié effacées, jamais « un peu plus de lucioles ».
@@ -60,7 +60,9 @@ Un seul fichier par combinaison de valeurs (« nuit, été »), pour toutes les 
 
 - Dessiner coûte selon la surface couverte à l'écran, pas selon la taille de l'image : montrer un coin d'une grande scène ne coûte pas plus qu'une petite image découpée exprès.
 - Une image tient en mémoire une fois, partagée par toutes les tuiles et la page : des versions par taille en prendraient plus, sans rien accélérer. Un paysage de 288×640 prend 0,7 Mo. Seules les images montrées sont chargées, deux pendant un passage.
-- Une photo est réduite à l'import, sa taille bornée, comme celles des messages (`Images.LONG_SIDE`, 1568 pixels, environ 7 Mo).
+- Aucune image n'est bornée ni réduite à l'import : la réduction des photos des messages (`Images.LONG_SIDE`, 1568 pixels) rendrait floue une page en photo, et fausserait le rectangle d'une couche.
+- **Une tuile ne lit que le morceau d'une image fixe qu'elle montre** (`BitmapRegionDecoder`) : elle coûte sa surface, quelle que soit la scène ; une photo de deux écrans de haut en pèserait 35 sur ce téléphone, entière. La page lit l'image entière, qu'elle parcourt ; une planche se lit entière, petite par son rectangle.
+- **Une image que le téléphone n'a pas la mémoire de charger** laisse sa couche vide, et l'app le dit sur la tuile et dans la config de la scène : le téléphone a manqué de mémoire pour cette couche, une image moins grande en demandera moins. Jamais l'image dite trop lourde, ni sa place en mémoire donnée pour sa taille : le manque dépend de tout ce qui est chargé à ce moment.
 - Une planche se dessine au plus près de ce qui bouge : les lucioles de la maquette (200×120, 12 étapes) prennent 1,1 Mo, plus que le paysage.
 - Le risque est la page animée : environ dix fois la surface d'une tuile 2×2, par couche et par étape.
 - Mesuré le 2026-12-15 (`adb shell dumpsys meminfo`, un Galaxy S10+ sous Android 16, écran 1440×3040, 8 Go, thème rétro) : l'app pèse 173 Mo sur l'accueil après un démarrage, 189 à 244 Mo dans une grosse zone, 217 Mo sur un graphique, 109 Mo en arrière-plan. Toutes ses images ensemble (100 à 266) font 0,3 à 2,9 Mo. Pas mesuré : un téléphone modeste, ni l'app après une longue journée d'usage.
