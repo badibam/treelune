@@ -63,6 +63,7 @@ Un seul fichier par combinaison de valeurs (« nuit, été »), pour toutes les 
 - Une photo est réduite à l'import, sa taille bornée, comme celles des messages (`Images.LONG_SIDE`, 1568 pixels, environ 7 Mo).
 - Une planche se dessine au plus près de ce qui bouge : les lucioles de la maquette (200×120, 12 étapes) prennent 1,1 Mo, plus que le paysage.
 - Le risque est la page animée : environ dix fois la surface d'une tuile 2×2, par couche et par étape.
+- Mesuré le 2026-12-15 (`adb shell dumpsys meminfo`, un Galaxy S10+ sous Android 16, écran 1440×3040, 8 Go, thème rétro) : l'app pèse 173 Mo sur l'accueil après un démarrage, 189 à 244 Mo dans une grosse zone, 217 Mo sur un graphique, 109 Mo en arrière-plan. Toutes ses images ensemble (100 à 266) font 0,3 à 2,9 Mo. Pas mesuré : un téléphone modeste, ni l'app après une longue journée d'usage.
 
 ## Les deux modes
 
