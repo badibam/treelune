@@ -24,7 +24,7 @@ Devant une envie nouvelle, se demander si une image de plus ferait l'affaire. Si
 
 Un fond est une seule liste de couches, dans l'ordre où elles s'empilent. Chaque couche a un nom, ses images, une vitesse si elles sont animées. Une couche (la montagne, la cabane, sa fenêtre allumée) suit le cadrage commun, sans réglage de pose à elle : la fenêtre reste sur la cabane à tous les formats. Plus petite que la scène, elle y a un rectangle, en pixels de la scène (`"place": [x, y, largeur, hauteur]`), que toutes ses images et toutes les étapes de ses planches ont pour taille : une barque de 30×12 ne coûte pas un paysage. L'import refuse une image d'une autre taille, en disant laquelle. Une image qui déborde plus que les autres (un toit enneigé l'hiver) fait une couche à part, ou agrandit le rectangle, du transparent autour. Sans rectangle, la couche couvre toute la scène.
 
-**La place du contenu.** Le contenu de la tuile (icônes, plaques, textes, boutons) est un élément de la pile : les couches au-dessus de lui passent devant, une liane ou des lucioles. Sans place donnée, il est devant tout. Sur la page d'une zone, la même place vaut, le contenu défilant derrière ces couches. Une plaque ne protège pas un texte de ce qui passe devant : c'est l'affaire de qui compose, avec un conseil dans le guide que lit l'IA (devant, du petit, du transparent ou du bord).
+**La composition.** Une tuile a une composition : une seule liste ordonnée, du fond vers l'avant, où se rangent les couches de sa scène, les pièces de décor et le contenu de la tuile (icônes, plaques, textes, boutons). Ce qui est au-dessus du contenu passe devant lui. La scène arrive en bloc : toutes ses couches, dans son ordre, avec la place qu'elle prévoit pour le contenu. Les pièces de décor s'ajoutent, se retirent et se glissent où on veut, y compris entre deux couches de la scène ; une scène peut en ajouter par défaut, des pièces ordinaires. Quand on change de scène, le nouveau bloc remplace l'ancien, les pièces posées se regroupent en fin de liste, dans leur ordre, et celles de la nouvelle scène s'y ajoutent ; on fait le ménage soi-même. Une plaque ne protège pas un texte de ce qui passe devant : c'est l'affaire de qui compose, avec un conseil dans le guide que lit l'IA.
 
 **Les dimensions.** La scène déclare ce qui peut changer en elle : des dimensions, chacune une liste fermée de valeurs nommées. On règle une dimension, jamais une couche. Chaque image dit les valeurs où elle se montre, et ne cite que les dimensions qui la concernent :
 
@@ -48,14 +48,25 @@ lucioles : aucune · beaucoup           barque-2    heure: nuit
 
 **Le mouvement** est une planche : une image PNG où les étapes du mouvement sont côte à côte, montrées l'une après l'autre. Préférée au GIF, dont un pixel est opaque ou transparent, sans halo possible ; la vitesse est alors un simple nombre. L'IA produit la planche ou convertit un GIF. Aujourd'hui l'app ne garde que la première image d'un fichier animé.
 
-**Les décors** (posé le 2026-12-15) ornent le cadre de la tuile, pas le monde du paysage : une toile dans un coin, une frise, une lanterne. Ils ne sont pas dans la scène.
+**Les décors** ornent le cadre de la tuile, pas le monde du paysage : une toile dans un coin, une frise, une lanterne. Ils ne sont pas dans la scène.
 
-- **Un lot** de décors (« Halloween ») est une chose à part entière, dans la bibliothèque comme une scène ; une scène peut en fournir un. Il propose des pièces, qu'on pioche une à une : la toile en haut à gauche et la neige, sur une tuile ou sur toutes.
-- **Trois sortes de pièces** : posée, de taille fixe, accrochée à un coin ou à un bord (une toile, une lanterne, une liane qui ne descend pas jusqu'en bas) ; le long d'un bord, qu'elle couvre en entier par un début, un milieu répété et une fin (une frise, de l'herbe) ; sur toute la surface, un motif répété (la neige). Un cadre complet est quatre coins et quatre bords.
-- **Une pièce contient une image par position qu'elle prévoit**, déjà orientée : l'app ne retourne ni ne tourne rien. Une toile prévue pour les quatre coins en a quatre ; une lanterne, qui ne se retourne jamais, n'a qu'une image, pour le haut. Les noms des fichiers disent la position, comme ceux des icônes en couleurs (`toile.hg.png`, `frise.haut.debut.png`). Une autre toile est une autre pièce (`toile-2`). Côté dessin plus de fichiers, que l'IA produit sans peine ; côté réglage, rien sur l'orientation.
-- **Sur un bord, une pièce posée a sa place de 0 à 100 %**, 0 % contre le coin gauche (ou haut), comme le cadrage ; on peut poser la même pièce plusieurs fois.
-- **Une pièce a la même taille sur toutes les tuiles**, fixée par le lot ; une toile plus grande est une autre pièce. Le lot porte sa référence de taille comme la scène (combien de ses pixels font une case), comme un moteur de jeu (« Pixels Per Unit » d'Unity).
-- **Une pièce nomme les dimensions qu'elle suit**, et suit le réglage de la tuile comme toute couche. Un vocabulaire partagé dans une installation (`saison : été · hiver`) fait suivre à une scène et à un décor venus de sources différentes le même réglage ; rien de plus.
+- Un décor est une chose à part entière. Les décors viennent par lots (« Halloween ») : un lot propose des pièces, qu'on pose une à une, et se décrit par un fichier (chaque pièce, sa sorte, ses images par position, ses dimensions, sa vitesse ; la référence de taille du lot). Une scène peut fournir un lot.
+- Cinq sortes de pièces, chacune avec ce qu'on choisit en la posant :
+
+  | Sorte | Ce qu'on choisit | Dessins |
+  |---|---|---|
+  | Coin | lequel | un par coin prévu |
+  | Bord | lequel, et la place de 0 à 100 % | un par bord prévu |
+  | Tuile | x et y de 0 à 100 % | un seul |
+  | Frise | le bord | un par bord prévu |
+  | Ambiance | rien | un motif répété sur toute la surface |
+
+- L'orientation d'une pièce selon sa position est l'affaire du dessin : l'app ne retourne ni ne tourne rien. Une autre variante est une autre pièce (`toile-1`, `toile-2`).
+- Une frise répète son milieu tout le long du bord, avec des extrémités facultatives ; la dernière répétition déborde, coupée par le bord, sans ajustement.
+- Une pièce bouge sur place, par sa planche : la neige qui tombe (un motif qui boucle en hauteur), un fantôme qui flotte.
+- Une pièce a la taille que lui donne la référence de son lot, la même sur toutes les tuiles, et un zoom par pièce posée, 1 par défaut.
+- Une pièce nomme les dimensions qu'elle suit et suit le réglage de la tuile, comme toute couche ; `aucune` la cache. Un vocabulaire partagé dans une installation (`saison : été · hiver`) permet à une scène et à un décor venus de sources différentes de suivre le même réglage.
+- Écartés pour l'instant : le cadre, une pièce qui ferait tout le tour, le bord de la tuile étant dessiné par le thème ; une pièce qui traverse la tuile, que l'app déplacerait (trajet, vitesse, fréquence, la question du hasard).
 
 **La texture** (`Texture`) reste ce qu'elle est, tout en dessous : la matière de la tuile, un nom que chaque thème dessine à sa façon et qui survit à un changement de thème. La pile d'images se pose dessus ; un paysage plein la cache, une liane la laisse voir autour. La texture est le fond facile, la scène le fond sur mesure.
 
@@ -117,11 +128,10 @@ Aucun cas particulier : l'apparence est commune à toutes les tuiles, leur fond 
 
 ## La page (piste)
 
-La page d'une zone ou d'un outil montre la même scène que sa tuile, par une plus grande fenêtre, et s'active à part. La scène n'existe qu'une fois ; la page n'a en propre que ce qui ne peut pas être le même :
+La page d'une zone ou d'un outil a son propre fond, et s'active à part :
 
-- **commun** : les dimensions, les couches, les images, les poids et la vitesse ;
+- **La page a sa propre composition**, qui reprend par défaut la scène de sa tuile. Ses coins, ses bords et ses frises sont ceux de l'écran : ils restent en place pendant que le contenu défile.
 - **propre à la tuile et à la page** : activé ou non, le cadrage (zoom, x et y ; la page n'a que x, sa hauteur suivant le défilement), une force générale, un seul nombre qui estompe tout le fond (une tuile vive, une page estompée), et sa luminosité et sa saturation, qui accordent une scène reçue à son thème sans refaire ses images ; pas de teinte tournée, vite étrange dans la maquette, ni de réglage de couleur par couche, une autre ambiance étant d'autres images ;
-- **par couche** : « se montre sur » la tuile, la page ou les deux (les deux par défaut). Un autre paysage sur la page est une couche « page seulement ».
 
 Une page peut garder des **lignes vides en haut ou en bas**, un réglage de la page, pour laisser voir le paysage que ses tuiles couvrent. La grille ne change pas : elle referme toujours une ligne vide entre deux tuiles (`Grid`).
 
