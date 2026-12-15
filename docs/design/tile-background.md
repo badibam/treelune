@@ -112,7 +112,7 @@ Aucun cas particulier : l'apparence est commune à toutes les tuiles, leur fond 
 La page d'une zone ou d'un outil montre la même scène que sa tuile, par une plus grande fenêtre, et s'active à part. La scène n'existe qu'une fois ; la page n'a en propre que ce qui ne peut pas être le même :
 
 - **commun** : les dimensions, les couches, les images, les poids et la vitesse ;
-- **propre à la tuile et à la page** : activé ou non, le cadrage (taille, place du point, zoom), et une force générale, un seul nombre qui estompe tout le fond (une tuile vive, une page estompée) ;
+- **propre à la tuile et à la page** : activé ou non, le cadrage (taille, place du point, zoom), une force générale, un seul nombre qui estompe tout le fond (une tuile vive, une page estompée), et sa luminosité et sa saturation, qui accordent une scène reçue à son thème sans refaire ses images ; pas de teinte tournée, vite étrange dans la maquette, ni de réglage de couleur par couche, une autre ambiance étant d'autres images ;
 - **par couche** : « se montre sur » la tuile, la page ou les deux (les deux par défaut). Un autre paysage sur la page est une couche « page seulement ».
 
 Une page peut garder des **lignes vides en haut ou en bas**, un réglage de la page, pour laisser voir le paysage que ses tuiles couvrent. La grille ne change pas : elle referme toujours une ligne vide entre deux tuiles (`Grid`).
@@ -137,7 +137,6 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 
 ## Ouvert
 
-- Jusqu'où vont les réglages de couleur d'une couche : essayés, la saturation et la luminosité changent l'ambiance, tourner la teinte donne vite un résultat étrange, aucun ne change le sujet.
 - Une couche qui prend la couleur réglée pour la zone ou l'outil, comme la partie colorable d'une icône (piste, pas discutée) : le drapeau du paysage accordé au toit de l'icône.
 - Le changement de format de la tuile : le cadrage ci-dessus suffit-il, ou faut-il pouvoir donner un dessin par format.
 - Le coût d'un accueil plein de tuiles animées, à mesurer à l'usage.
