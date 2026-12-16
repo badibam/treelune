@@ -160,4 +160,5 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 
 - Le coût d'un accueil plein de tuiles animées, à mesurer à l'usage.
 - L'unité de la référence de taille d'une scène ou d'un lot (la case, une densité) et son arrondi à un facteur entier pour des pixels nets, qu'applique le thème rétro (`RetroGrid`) : deux tailles de pixels côte à côte, une scène et un lot de finesses différentes, l'affaire de qui compose.
+- Une scène faite d'une grille de carrés, comme un vieux RPG : une manière de fabriquer les images hors de l'app, que le guide lu par l'IA peut conseiller, l'app n'en sachant rien. Dans l'app, seulement si une page animée pèse trop à la mesure, et pour les seuls carrés animés (l'eau d'une rivière : un carré en quelques étapes au lieu d'une planche de toute la largeur). Écartée : une Tâche qui change une case à la fois, une jauge dessinée.
 - Les détails de la bibliothèque, remis à plus tard : supprimer une scène utilisée, en remplacer une dont une valeur montrée a disparu, ce qu'en font les sauvegardes et l'export d'une partie.
