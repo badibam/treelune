@@ -1,6 +1,6 @@
 # Le fond d'une tuile (Tile background)
 
-Exploration du 2026-12-14, en brainstorming : rien n'est décidé, rien n'est à coder. Partie d'une note (un fond choisi pour une tuile, avec les options de CSS) et de l'essai d'un utilisateur sur une copie de l'app : un thème en pixels dont les tuiles de zone montrent un paysage, de jour ou de nuit, avec de petits dessins animés sur les bords.
+Conçu en brainstorming du 2026-12-14 au 2026-12-16 : le modèle est posé, rien n'est codé, et ce qui reste à trancher avant de coder est à la fin (« Ouvert »). Partie d'une note (un fond choisi pour une tuile, avec les options de CSS) et de l'essai d'un utilisateur sur une copie de l'app : un thème en pixels dont les tuiles de zone montrent un paysage, de jour ou de nuit, avec de petits dessins animés sur les bords.
 
 ## Ce qu'on cherche
 
@@ -177,6 +177,10 @@ La config montre ce qui est actif en tant que config, pas l'instant : les valeur
 
 ## Ouvert
 
+- La place et le zoom d'une pièce qui se montre sur la tuile et sur la page : les mêmes nombres pour les deux, ou chacun les siens ; et donc ce qu'un programme qui la fait bouger vise, la tuile, la page ou les deux. À trancher avant de coder.
+- La page et l'accueil dans un programme lancé sur toutes les tuiles : visés eux aussi, ou non.
+- Un programme écrit sur le moment par une Tâche : s'il paraît dans la config pendant qu'il tourne, et sous quel nom.
+- L'éditeur d'étapes au-delà du choix de ce qu'une ligne règle : le dessin d'une valeur tirée au hasard, une boucle lisible d'un coup d'œil ; avec la maquette de l'écran.
 - Le coût d'un accueil plein de tuiles animées, à mesurer à l'usage.
 - L'unité de la référence de taille d'une scène ou d'un lot (la case, une densité) et son arrondi à un facteur entier pour des pixels nets, qu'applique le thème rétro (`RetroGrid`) : deux tailles de pixels côte à côte, une scène et un lot de finesses différentes, l'affaire de qui compose.
 - Une scène faite d'une grille de carrés, comme un vieux RPG : une manière de fabriquer les images hors de l'app, que le guide lu par l'IA peut conseiller, l'app n'en sachant rien. Dans l'app, seulement si une page animée pèse trop à la mesure, et pour les seuls carrés animés (l'eau d'une rivière : un carré en quelques étapes au lieu d'une planche de toute la largeur). Écartée : une Tâche qui change une case à la fois, une jauge dessinée.
