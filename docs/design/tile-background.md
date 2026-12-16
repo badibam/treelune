@@ -161,6 +161,17 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 
 Écarté pour l'instant : des conditions dans le fond ou dans la config de la tuile, qui liraient les données à l'affichage ; l'apparence dépendrait des données, quand les Tâches savent déjà le faire. Et toute allure que l'app déciderait d'elle-même (« une zone délaissée s'endort »).
 
+## L'écran de réglage
+
+Une page « Fond » de la config de la zone ou de l'outil, à côté de l'icône, de la couleur et de la texture (`lookEditors`) : le fond se règle avec le reste de l'allure. De haut en bas :
+
+- **un aperçu** de la tuile ou de la page, choisi par une bascule ; sans lui, ni un cadrage ni `dehors à gauche` ne se règlent ;
+- **ce qui est propre à la tuile ou à la page**, suivant la bascule : activé, cadrage, force, luminosité, saturation ;
+- **les dimensions** et leurs poids, communes aux deux ;
+- **la composition**, au centre : la liste ordonnée, du fond vers l'avant, le bloc de la scène, les pièces, le contenu de la tuile ; toucher la scène la change ou montre ses couches, toucher une pièce ouvre sa place, son zoom et où elle se montre ; « Ajouter une pièce » en fin de liste.
+
+Une valeur qu'une suite fait bouger le dit à côté d'elle (« bouge avec une suite lancée par la Tâche Fantôme ») : la modifier arrête toute la suite, et sans ce mot on ne comprendrait pas pourquoi le fantôme ne revient plus. Écartés : un écran à part, ouvert depuis la tuile ; des sections par sortes de réglages (scène, décors, cadrage, apparence), où l'ordre d'empilement ne se verrait nulle part.
+
 ## Ouvert
 
 - Le coût d'un accueil plein de tuiles animées, à mesurer à l'usage.
