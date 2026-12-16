@@ -165,10 +165,10 @@ Une allure qui suit les données passe par une Tâche. Pour des lucioles selon l
 
 Une page « Fond » de la config de la zone ou de l'outil, à côté de l'icône, de la couleur et de la texture (`lookEditors`) : le fond se règle avec le reste de l'allure. De haut en bas :
 
-- **un aperçu** de la tuile ou de la page, choisi par une bascule ; sans lui, ni un cadrage ni `dehors à gauche` ne se règlent ;
+- **un aperçu** de la tuile ou de la page, choisi par une bascule, fixé en haut pendant que les réglages défilent dessous, réduit pour tenir dans une hauteur maximale (une page entière y tient donc, en petit) ; sans lui, ni un cadrage ni `dehors à gauche` ne se règlent. On le regarde seulement : chaque nombre se règle au curseur, l'aperçu suivant en direct, avec un champ pour la valeur exacte, et les raccourcis d'une place sont des boutons. Agir dans l'aperçu (glisser le cadrage, pincer le zoom, déplacer une pièce) viendra peut-être plus tard, sans rien changer au modèle ;
 - **ce qui est propre à la tuile ou à la page**, suivant la bascule : activé, cadrage, force, luminosité, saturation ;
 - **les dimensions** et leurs poids, communes aux deux ;
-- **la composition**, au centre : la liste ordonnée, du fond vers l'avant, le bloc de la scène, les pièces, le contenu de la tuile ; toucher la scène la change ou montre ses couches, toucher une pièce ouvre sa place, son zoom et où elle se montre ; « Ajouter une pièce » en fin de liste.
+- **la composition**, au centre : la liste ordonnée, du fond vers l'avant, le bloc de la scène, les pièces, le contenu de la tuile ; toucher la scène la change ou montre ses couches, toucher un élément le sélectionne, l'entoure dans l'aperçu et montre ses réglages juste sous l'aperçu (une pièce : sa place, son zoom, où elle se montre), sans ouvrir d'autre écran qui cacherait l'aperçu ; « Ajouter une pièce » en fin de liste.
 
 Une valeur qu'une suite fait bouger le dit à côté d'elle (« bouge avec une suite lancée par la Tâche Fantôme ») : la modifier arrête toute la suite, et sans ce mot on ne comprendrait pas pourquoi le fantôme ne revient plus. Écartés : un écran à part, ouvert depuis la tuile ; des sections par sortes de réglages (scène, décors, cadrage, apparence), où l'ordre d'empilement ne se verrait nulle part.
 
