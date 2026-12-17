@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -45,6 +46,27 @@ class Ground(
  * ([tileGround]); none outside a tile's frame, so that a frame drawn inside the content draws none.
  */
 val LocalTileGround = staticCompositionLocalOf<Ground?> { null }
+
+/** Where the page being shown is scrolled, from 0 at its top to 1 at its bottom, which the page's scroll writes (pageScroll); none outside a page with a background. */
+val LocalPageScroll = staticCompositionLocalOf<MutableFloatState?> { null }
+
+/**
+ * [content], a page, laid over [owner]'s background on its page: the scene running through its
+ * height as the page scrolls, the pieces fixed on the screen, what comes in front over the content.
+ */
+@Composable
+fun PageGround(owner: String?, color: TagColor?, content: @Composable () -> Unit) {
+    val ground = rememberGround(owner, GroundSurface.PAGE, PAGE_CELLS, color)
+    if (ground == null) return content()
+    androidx.compose.runtime.CompositionLocalProvider(LocalTileGround provides ground) {
+        androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize().tileGround()) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalTileGround provides null, LocalPageScroll provides ground.scroll) { content() }
+        }
+    }
+}
+
+/** How many cells of the grid a page is wide. */
+private const val PAGE_CELLS = 4
 
 /**
  * [owner]'s background on [surface], read and kept moving; null when it has none, or shows nothing

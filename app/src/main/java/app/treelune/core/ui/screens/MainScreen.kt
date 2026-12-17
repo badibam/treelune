@@ -249,7 +249,13 @@ private fun PlaceScreen(place: Place, zones: ZonesState, demoInstalled: Boolean)
     if (place is Place.Tool) return ToolPlace(place.id, place.zoneId, place, zone!!.name)
     if (place is Place.ToolPart) return ToolPlace(place.id, place.zoneId, place, zone!!.name)
     val texture = if (place is Place.Zone) ItemTexture.of(zone!!.texture, zone.icon_name, IconColor.of(zone.icon_color)) else null
-    Page(texture) {
+    // A zone's page and the home screen over their background
+    val ground = when (place) {
+        is Place.Zone -> app.treelune.core.background.BackgroundOwner.of("zone", zone!!.id)
+        Place.Home -> app.treelune.core.background.BackgroundOwner.HOME
+        else -> null
+    }
+    Page(texture, ground, if (place is Place.Zone) IconColor.of(zone!!.icon_color) else null) {
         when (place) {
             Place.Home -> {
                 name(s.shared("nav_home"))
@@ -402,11 +408,12 @@ private fun PlaceScreen(place: Place, zones: ZonesState, demoInstalled: Boolean)
  * among them, which would take the choice for one left unsaved and put the stored theme back.
  */
 @Composable
-private fun Page(texture: ItemTexture?, content: @Composable () -> Unit) {
+private fun Page(texture: ItemTexture?, ground: String? = null, color: app.treelune.core.themes.TagColor? = null, content: @Composable () -> Unit) {
     val page = remember { movableContentOf { shown: @Composable () -> Unit ->
         Box(modifier = Modifier.fillMaxSize().padding(horizontal = UI.Space.EDGE)) { shown() }
     } }
-    CurrentTheme.current.PageGround(texture) { page(content) }
+    // Its background over the theme's ground, under and over its content
+    CurrentTheme.current.PageGround(texture) { app.treelune.core.background.ui.PageGround(ground, color) { page(content) } }
 }
 
 /**
@@ -447,7 +454,7 @@ private fun ToolPlace(toolId: String, zoneId: String, place: Place, zoneName: St
     val texture = ItemTexture.of(settings.string(app.treelune.core.themes.Texture.KEY), settings.string("icon_name"), IconColor.of(settings.string(IconColor.KEY)))
     val toolType = ToolTypeManager.getToolType(tooltype) ?: return
     val parts = remember(toolId, zoneId) { app.treelune.core.tools.ToolParts { Navigator.push(Place.ToolPart(toolId, zoneId, it)) } }
-    Page(texture) {
+    Page(texture, app.treelune.core.background.BackgroundOwner.of("tool", toolId), IconColor.of(settings.string(IconColor.KEY))) {
         CompositionLocalProvider(app.treelune.core.tools.LocalToolParts provides parts) {
             app.treelune.core.ui.components.ShownScreen {
                 when (place) {

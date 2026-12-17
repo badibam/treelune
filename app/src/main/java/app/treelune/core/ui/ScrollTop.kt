@@ -57,6 +57,12 @@ fun Modifier.pageScroll(state: ScrollState? = null, chatSpace: Boolean = true): 
         // A screen down: the visible height, once laid out
         ScrollTop.Followed(far = { scroll.viewportSize > 0 && scroll.value > scroll.viewportSize }, toTop = { scroll.animateScrollTo(0) })
     }
+    // Where the page is scrolled, which its background's scene runs through (docs/design/tile-background.md, « La page »)
+    val pageScroll = app.treelune.core.background.ui.LocalPageScroll.current
+    if (pageScroll != null) androidx.compose.runtime.LaunchedEffect(scroll, pageScroll) {
+        androidx.compose.runtime.snapshotFlow { if (scroll.maxValue in 1 until Int.MAX_VALUE) scroll.value.toFloat() / scroll.maxValue else 0f }
+            .collect { pageScroll.floatValue = it }
+    }
     verticalScroll(scroll).let { if (chatSpace) it.chatButtonSpace() else it }
 }
 
