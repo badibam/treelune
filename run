@@ -6,6 +6,7 @@ without requiring questionary.
 """
 
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -814,7 +815,17 @@ def task_install_release():
     if apk is None:
         print("No release APK was produced.", file=sys.stderr)
         return 1
-    subprocess.run(["adb", "install", "-r", str(apk)], check=False)
+    # The build lasts minutes, long enough for the phone to be unplugged. Launching after a
+    # failed install would open the version already there, which looks like a success.
+    code = subprocess.run(["adb", "install", "-r", str(apk)], check=False).returncode
+    if code != 0:
+        print(
+            f"\nThe APK is built and signed, but NOT installed: {apk}\n"
+            "Once the phone is connected, install it without building again:\n"
+            f"  adb install -r {shlex.quote(str(apk))}",
+            file=sys.stderr,
+        )
+        return code
     launch(APPLICATION_ID)
     return 0
 
