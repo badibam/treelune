@@ -395,6 +395,11 @@ object CosyTheme : ThemeContract {
     }
 
     /** Rounded dashes across the width, in the shadows' colour. */
+        /** A part of a tile over its background set off its way: its icon already stands on a full pill; a text on a rounded plate. */
+    @Composable
+    override fun OnDecor(icon: Boolean, color: androidx.compose.ui.graphics.Color?, content: @Composable () -> Unit) =
+        app.treelune.core.themes.DecorPlate(app.treelune.core.themes.DecorStyle.ROUND, icon, color, bareIcon = true, content = content)
+
     @Composable
     override fun Divider() {
         val size = cosySize()

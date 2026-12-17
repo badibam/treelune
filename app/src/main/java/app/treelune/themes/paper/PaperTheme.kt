@@ -419,6 +419,11 @@ object PaperTheme : ThemeContract {
     }
 
     /** A thin torn strip across the width, in the brown of the dashes. */
+        /** A part of a tile over its background set off its way: its icon already stands on its cut round; a text on a rounded plate. */
+    @Composable
+    override fun OnDecor(icon: Boolean, color: androidx.compose.ui.graphics.Color?, content: @Composable () -> Unit) =
+        app.treelune.core.themes.DecorPlate(app.treelune.core.themes.DecorStyle.ROUND, icon, color, bareIcon = true, content = content)
+
     @Composable
     override fun Divider() {
         Box(modifier = Modifier.padding(vertical = paperSize().dp(8f))) { TornStrip(paperSize().dp(3f), paperColors.rule.srgb, 0f) }

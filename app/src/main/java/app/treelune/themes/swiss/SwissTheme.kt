@@ -399,6 +399,11 @@ object SwissTheme : ThemeContract {
     }
 
     /** A rule of 1 dp across the width, in the ink. */
+        /** A part of a tile over its background set off its way: a square plate, the grid's. */
+    @Composable
+    override fun OnDecor(icon: Boolean, color: androidx.compose.ui.graphics.Color?, content: @Composable () -> Unit) =
+        app.treelune.core.themes.DecorPlate(app.treelune.core.themes.DecorStyle.SQUARE, icon, color, bareIcon = false, content = content)
+
     @Composable
     override fun Divider() {
         Box(modifier = Modifier.fillMaxWidth().padding(vertical = swissSize().dp(8f)).height(swissStroke(1f)).background(swissColors.ink.srgb))

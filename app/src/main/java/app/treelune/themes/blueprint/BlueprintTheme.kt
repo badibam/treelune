@@ -420,6 +420,11 @@ object BlueprintTheme : ThemeContract {
     }
 
     /** A fine dashed line across the width, in the secondary ink. */
+        /** A part of a tile over its background set off its way: a label pinned on the drawing, edged with the ink. */
+    @Composable
+    override fun OnDecor(icon: Boolean, color: androidx.compose.ui.graphics.Color?, content: @Composable () -> Unit) =
+        app.treelune.core.themes.DecorPlate(app.treelune.core.themes.DecorStyle.LABEL, icon, color, bareIcon = false, content = content)
+
     @Composable
     override fun Divider() {
         DashedRule(Modifier.padding(vertical = blueprintSize().dp(8f)), blueprintColors.dim.srgb)

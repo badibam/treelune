@@ -410,6 +410,11 @@ object EinkTheme : ThemeContract {
     }
 
     /** A rule of 2 dp across the width, in the ink. */
+        /** A part of a tile over its background set off its way: a label edged with the ink. */
+    @Composable
+    override fun OnDecor(icon: Boolean, color: androidx.compose.ui.graphics.Color?, content: @Composable () -> Unit) =
+        app.treelune.core.themes.DecorPlate(app.treelune.core.themes.DecorStyle.LABEL, icon, color, bareIcon = false, content = content)
+
     @Composable
     override fun Divider() {
         Box(modifier = Modifier.fillMaxWidth().padding(vertical = einkSize().dp(8f)).height(einkStroke(FRAME)).background(einkColors.ink))

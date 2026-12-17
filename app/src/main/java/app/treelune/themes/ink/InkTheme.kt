@@ -389,6 +389,11 @@ object InkTheme : ThemeContract {
     }
 
     /** A thin stroke of the brush across the width. */
+        /** A part of a tile over its background set off its way: a stain of the ground fading out at its edge. */
+    @Composable
+    override fun OnDecor(icon: Boolean, color: androidx.compose.ui.graphics.Color?, content: @Composable () -> Unit) =
+        app.treelune.core.themes.DecorPlate(app.treelune.core.themes.DecorStyle.STAIN, icon, color, bareIcon = false, content = content)
+
     @Composable
     override fun Divider() {
         val size = inkSize()

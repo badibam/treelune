@@ -433,6 +433,11 @@ object MetroTheme : ThemeContract {
     }
 
     /** A hairline of 1 dp across the width, in the grey of a rail. */
+        /** A part of a tile over its background set off its way: the ring of an icon filled, a text on a rounded plate. */
+    @Composable
+    override fun OnDecor(icon: Boolean, color: androidx.compose.ui.graphics.Color?, content: @Composable () -> Unit) =
+        app.treelune.core.themes.DecorPlate(app.treelune.core.themes.DecorStyle.ROUND, icon, color, bareIcon = false, content = content)
+
     @Composable
     override fun Divider() {
         Box(modifier = Modifier.fillMaxWidth().padding(vertical = metroSize().dp(8f)).height(metroStroke(1f)).background(metroColors.track.srgb))

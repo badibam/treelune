@@ -453,6 +453,11 @@ object RetroTheme : ThemeContract {
     }
 
     /** The top edge of a frame across the width, both tones. */
+        /** A part of a tile over its background set off its way: a square plate, as square as its frames. */
+    @Composable
+    override fun OnDecor(icon: Boolean, color: androidx.compose.ui.graphics.Color?, content: @Composable () -> Unit) =
+        app.treelune.core.themes.DecorPlate(app.treelune.core.themes.DecorStyle.SQUARE, icon, color, bareIcon = false, content = content)
+
     @Composable
     override fun Divider() {
         val grid = retroGrid()
