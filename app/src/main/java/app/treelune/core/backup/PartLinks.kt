@@ -6,10 +6,11 @@ import org.json.JSONObject
  * What a link of a part goes from or to: an element that can be ticked, the entries of a tool
  * (kept by its switch, [id] being the tool's), a routine's provider, which never goes, an
  * event, which goes with what names it (PartLinks.carried), or, beside the zones, an icon pack,
- * a scene or a lot of decorations (`scene/<id>`, `lot/<id>`), which what uses it always carries.
+ * a scene or a lot of decorations (`scene/<id>`, `lot/<id>`), which what uses it always carries, or a session recipe of
+ * the GitHub repository, by its folder's name.
  */
 data class PartElement(val kind: Kind, val id: String) {
-    enum class Kind { ZONE, TOOL, ENTRIES, VARIABLE, ROUTINE, PROVIDER, IDENTITY, TASK, API, EVENT, PACK, BACKGROUND }
+    enum class Kind { ZONE, TOOL, ENTRIES, VARIABLE, ROUTINE, PROVIDER, IDENTITY, TASK, API, EVENT, PACK, BACKGROUND, RECIPE }
 }
 
 /**
@@ -140,6 +141,7 @@ object PartLinks {
         PartElement.Kind.API -> element.id in selection.apis
         PartElement.Kind.PACK -> element.id in selection.packs
         PartElement.Kind.BACKGROUND -> element.id in selection.backgrounds
+        PartElement.Kind.RECIPE -> element.id in selection.recipes
         PartElement.Kind.PROVIDER, PartElement.Kind.EVENT -> false
     }
 
@@ -186,8 +188,8 @@ object PartLinks {
             PartElement.Kind.API -> find("apis").getString("name")
             PartElement.Kind.EVENT -> find("events").getString("name")
             PartElement.Kind.PACK -> PartTree.packName(rows(data, app.treelune.core.services.BackupService.ICON_PACKS).first { it.getString("id") == element.id })
-            // A provider is never said by its name, a scene or a lot is at the end of no link
-            PartElement.Kind.PROVIDER, PartElement.Kind.BACKGROUND -> throw IllegalArgumentException("A ${element.kind} is never named here")
+            // A provider is never said by its name, a scene, a lot and a recipe are at the end of no link
+            PartElement.Kind.PROVIDER, PartElement.Kind.BACKGROUND, PartElement.Kind.RECIPE -> throw IllegalArgumentException("A ${element.kind} is never named here")
         }
     }
 

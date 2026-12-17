@@ -54,6 +54,10 @@ class RecipeApiTest {
         assertEquals(setOf("inputs", "values", "timeout_minutes", "secrets"), kept.keys().asSequence().toSet())
         assertEquals(45, kept.getInt("timeout_minutes"))
         assertEquals(listOf("CLAUDE_CODE_OAUTH_TOKEN", "INWORLD_KEY"), RecipeSpec.parse(hypnogen).secrets)
+        // What its author says of a secret is kept with it, for the API's card
+        val explained = RecipeSpec.parse(JSONObject(hypnogen).put("secrets_help", JSONObject().put("INWORLD_KEY", "From inworld.ai")).toString())
+        assertEquals("From inworld.ai", explained.toJson().getJSONObject("secrets_help").getString("INWORLD_KEY"))
+        assertEquals(explained.secretsHelp, RecipeSpec.parse(explained.toJson().toString()).secretsHelp)
     }
 
     @Test

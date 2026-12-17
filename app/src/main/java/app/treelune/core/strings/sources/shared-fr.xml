@@ -4077,4 +4077,25 @@
     <string name="share_element_lot">Lot de décors « %1$s »</string>
     <string name="share_import_background_differs">L\'app a déjà cette scène ou ce lot, mais différent. Elle garde le tien, sauf si tu choisis de le remplacer.</string>
     <string name="share_import_done_backgrounds">Scènes et lots de décors : %1$d ajoutés, %2$d remplacés.</string>
+    <string name="action_verbalize_backup_recipes">Lecture des recettes du dépôt GitHub</string>
+    <string name="share_recipes_title">Recettes</string>
+    <string name="share_recipes_help">Une recette de session est un programme que GitHub fait tourner dans un dépôt, et qui répond dans les conversations et les routines. Une recette d\'API n\'est pas dans cette liste : elle part avec son API.</string>
+    <string name="share_recipes_none">Ton dépôt n\'a pas de recette de session.</string>
+    <string name="share_recipes_unread">Les recettes de ton dépôt ne se lisent pas : %1$s</string>
+    <string name="share_element_recipe">Recette de session « %1$s »</string>
+    <string name="share_import_recipes_unread">Aucune recette ne peut arriver pour l\'instant : %1$s</string>
+    <string name="share_import_recipes_settings">Ouvrir Réglages › GitHub</string>
+    <string name="share_import_recipe_new">L\'app l\'écrira dans ton dépôt GitHub.</string>
+    <string name="share_import_recipe_same">Ton dépôt a déjà cette recette, la même.</string>
+    <string name="share_import_recipe_differs">Ton dépôt a déjà une recette de ce nom, mais différente. L\'app garde la tienne, sauf si tu choisis de la remplacer.</string>
+    <string name="share_import_recipe_replace">Remplacer la mienne</string>
+    <string name="share_import_recipe_program">C\'est un programme écrit par quelqu\'un d\'autre. GitHub le fera tourner dans ton dépôt, avec les secrets qu\'il demande. Prends-le seulement si tu fais confiance à son auteur.</string>
+    <string name="share_import_recipe_provider">Créer le fournisseur d\'IA qui l\'utilise</string>
+    <string name="share_import_recipe_provider_held">Un de tes fournisseurs d\'IA utilise déjà cette recette.</string>
+    <string name="share_import_recipe_undo">Si tu annules l\'import depuis l\'historique, la recette reste dans ton dépôt et le fournisseur d\'IA reste dans l\'app.</string>
+    <string name="share_import_done_recipes">Recettes ajoutées à ton dépôt : %1$d. Remplacées : %2$d.</string>
+    <string name="share_import_done_providers">Fournisseurs d\'IA créés : %1$s.</string>
+    <string name="recipe_secret_asked">Secret demandé : %1$s</string>
+    <string name="recipe_secrets_open">Ouvrir les secrets du dépôt</string>
+    <string name="github_error_recipe_outside">la recette « %1$s » se sert d\'un fichier rangé dans un autre dossier, qui ne partirait pas avec elle. Mets dans son dossier tout ce qu\'elle utilise.</string>
 </resources>

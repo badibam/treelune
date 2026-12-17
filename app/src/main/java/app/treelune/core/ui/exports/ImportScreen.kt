@@ -26,6 +26,11 @@ import app.treelune.core.backup.PartSelection
 import app.treelune.core.backup.PartTree
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
+import app.treelune.core.github.RecipeFiles
+import app.treelune.core.github.RecipeSecret
+import app.treelune.core.github.ui.AskedSecrets
+import app.treelune.core.navigation.Navigator
+import app.treelune.core.navigation.Place
 import app.treelune.core.strings.Strings
 import app.treelune.core.tools.ToolTypeManager
 import app.treelune.core.ui.ButtonAction
@@ -47,10 +52,22 @@ import org.json.JSONObject
  * @property held Each identity of the file the app holds, by its id: whether the app's is the same
  * @property heldApis Each API of the file the app holds, by its id: whether the app's is the same but for its key
  * @property takenApiNames The names of the app's APIs, which one arriving cannot take
+ * @property recipes How each session recipe of the file would arrive, by its name
+ * @property recipesUnread Why the GitHub repository cannot be read: no recipe can arrive then
+ * @property apiSecrets The secrets each API's recipe asks for, by the API's id
  * @property lookUnknown What a restore would replace in the look, the app not having it, in words
  */
 private data class Read(val tree: PartTree, val partial: Boolean, val takenNames: Set<String>, val held: Map<String, Boolean>,
-    val heldApis: Map<String, Boolean>, val takenApiNames: Set<String>, val heldPacks: Map<String, Boolean> = emptyMap(), val heldBackgrounds: Map<String, Boolean> = emptyMap(), val lookUnknown: List<String> = emptyList())
+    val heldApis: Map<String, Boolean>, val takenApiNames: Set<String>, val heldPacks: Map<String, Boolean> = emptyMap(), val heldBackgrounds: Map<String, Boolean> = emptyMap(), val lookUnknown: List<String> = emptyList(),
+    val recipes: Map<String, RecipeArriving> = emptyMap(), val recipesUnread: String? = null, val apiSecrets: Map<String, List<RecipeSecret>> = emptyMap())
+
+/**
+ * A session recipe of the file.
+ *
+ * @property state How it stands beside the repository's, null when that cannot be read
+ * @property answering Whether an AI provider of the app already runs it
+ */
+private data class RecipeArriving(val state: RecipeFiles.Held?, val secrets: List<RecipeSecret>, val answering: Boolean)
 
 /** A zone of the app a zone of the file may go into. */
 private data class AppZone(val id: String, val name: String, val group: String?)
@@ -60,7 +77,9 @@ private data class Imported(val zones: Int, val elements: Int, val entries: Int,
     val apisAdded: Int, val apisReplaced: Int, val otherNames: Map<String, String>,
     val linkIds: List<String>, val links: app.treelune.core.files.LinkSearch.Report?,
     val packsAdded: Int = 0, val packsReplaced: Int = 0, val packsMissing: List<String> = emptyList(),
-    val backgroundsAdded: Int = 0, val backgroundsReplaced: Int = 0)
+    val backgroundsAdded: Int = 0, val backgroundsReplaced: Int = 0,
+    val recipesAdded: Int = 0, val recipesReplaced: Int = 0, val providersMade: List<String> = emptyList(),
+    val secretsMissing: List<RecipeSecret> = emptyList(), val secretsPage: String? = null, val secretsUnread: String? = null)
 
 private val SelectionSaver: Saver<PartSelection?, String> = Saver(
     save = { it?.toJson()?.toString() ?: "" },
@@ -81,7 +100,9 @@ private val ArrivalsSaver: Saver<Map<String, String>, String> = Saver(
  * how it will arrive: a variable whose name is taken under another, a tool that may send
  * notifications, an identity added, the same as the app's, or different from it — kept then, or
  * replaced when chosen; an API likewise, or under another name when its own is taken, never with
- * its key; a Task switched off. Everything else is added, nothing replaced (backup.import_part).
+ * its key; a Task switched off; a session recipe into the GitHub repository, kept or replaced
+ * there likewise, with the secrets it asks for and the AI provider made for it, unticked while the
+ * repository cannot be read. Everything else is added, nothing replaced (backup.import_part).
  */
 @Composable
 fun ImportScreen(uri: String, onBack: () -> Unit) {
@@ -103,6 +124,10 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
     var replacedPacks by rememberSaveable { mutableStateOf(listOf<String>()) }
     // The scenes and lots the app holds, different, chosen to be replaced, as the packs
     var replacedBackgrounds by rememberSaveable { mutableStateOf(listOf<String>()) }
+    // The session recipes the repository holds, different, chosen to be replaced, as the packs
+    var replacedRecipes by rememberSaveable { mutableStateOf(listOf<String>()) }
+    // The session recipes no AI provider is to be made for: one is by default
+    var withoutProvider by rememberSaveable { mutableStateOf(listOf<String>()) }
     var opened by rememberSaveable { mutableStateOf(listOf<String>()) }
     var running by remember { mutableStateOf(false) }
     var imported by remember { mutableStateOf<Imported?>(null) }
@@ -138,9 +163,13 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
         read = Read(tree, partial, (data["taken_variable_names"] as List<String>).toSet(), (data["identities"] as Map<String, String>).mapValues { it.value == "same" },
             (data["apis"] as Map<String, String>).mapValues { it.value == "same" }, (data["taken_api_names"] as List<String>).toSet(),
             ((data["icon_packs"] as? Map<String, String>).orEmpty()).mapValues { it.value == "same" },
-            (data["backgrounds"] as Map<String, String>).mapValues { it.value == "same" }, data["look_unknown"] as List<String>)
+            (data["backgrounds"] as Map<String, String>).mapValues { it.value == "same" }, data["look_unknown"] as List<String>,
+            ((data["recipe_arrivals"] as Map<String, Any?>)["recipes"] as Map<String, Map<String, Any?>>).mapValues { (_, recipe) ->
+                RecipeArriving((recipe["state"] as String?)?.let { RecipeFiles.Held.valueOf(it.uppercase()) }, RecipeSecret.read(recipe["secrets"]), recipe["answering"] == true)
+            }, (data["recipe_arrivals"] as Map<String, Any?>)["unread"] as String?,
+            (data["api_secrets"] as Map<String, Any?>).mapValues { RecipeSecret.read(it.value) })
         // A share is meant whole, its entries included; a whole backup is taken from piece by piece
-        if (selection == null) selection = if (partial) everything(tree) else PartSelection(emptySet(), emptyMap(), emptySet(), emptySet(), emptySet())
+        if (selection == null) selection = if (partial) everything(tree).let { if (read?.recipesUnread != null) it.copy(recipes = emptySet()) else it } else PartSelection(emptySet(), emptyMap(), emptySet(), emptySet(), emptySet())
     }
 
     val shown = read
@@ -185,7 +214,12 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                 val names = PartImport.arrivalNames(variables.map { it.id to it.name }, shown.takenNames)
 
                 PartTreeChoice(
-                    shown.tree, chosen, { selection = it }, opened, { opened = it }, left,
+                    // No recipe can be ticked while the repository cannot be read: the note above them says why
+                    shown.tree, chosen, { selection = if (shown.recipesUnread != null) it.copy(recipes = emptySet()) else it }, opened, { opened = it }, left,
+                    recipesNote = shown.recipesUnread?.let { why -> {
+                        UI.Text(s.shared("share_import_recipes_unread").format(why), TextType.WARNING)
+                        UI.Button(type = ButtonType.DEFAULT, onClick = { Navigator.push(Place.SettingsPage("github")) }) { UI.Text(s.shared("share_import_recipes_settings"), TextType.LABEL) }
+                    } },
                     zoneExtra = { zone -> Arrival(zone, appZones, arrivals[zone.id]) { arrivals = if (it == null) arrivals - zone.id else arrivals + (zone.id to it) } },
                     elementExtra = { element ->
                         when {
@@ -196,9 +230,16 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                             element.kind == PartElement.Kind.IDENTITY -> IdentityArrival(shown.held[element.id], element.id in replaced) { on ->
                                 replaced = if (on) replaced + element.id else replaced - element.id
                             }
-                            element.kind == PartElement.Kind.API -> ApiArrival(shown.heldApis[element.id], PartImport.freeName(element.name, shown.takenApiNames),
-                                element.name, element.id in replacedApis) { on ->
-                                replacedApis = if (on) replacedApis + element.id else replacedApis - element.id
+                            element.kind == PartElement.Kind.API -> {
+                                ApiArrival(shown.heldApis[element.id], PartImport.freeName(element.name, shown.takenApiNames),
+                                    element.name, element.id in replacedApis) { on ->
+                                    replacedApis = if (on) replacedApis + element.id else replacedApis - element.id
+                                }
+                                AskedSecrets(shown.apiSecrets[element.id].orEmpty())
+                            }
+                            element.kind == PartElement.Kind.RECIPE -> shown.recipes[element.id]?.let { recipe ->
+                                RecipeArrival(recipe, element.id in replacedRecipes, { on -> replacedRecipes = if (on) replacedRecipes + element.id else replacedRecipes - element.id },
+                                    element.id !in withoutProvider, { on -> withoutProvider = if (on) withoutProvider - element.id else withoutProvider + element.id })
                             }
                             // A pack the app holds, different: kept, or replaced; offered only then
                             element.kind == PartElement.Kind.PACK && shown.heldPacks[element.id] == false -> Column(modifier = Modifier.padding(start = UI.Space.L)) {
@@ -224,8 +265,8 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                         UI.Button(
                             type = ButtonType.PRIMARY,
                             size = Size.M,
-                            // A part brings a zone, or APIs alone
-                            state = if (!running && (chosen.zones.isNotEmpty() || chosen.apis.isNotEmpty() || chosen.identities.isNotEmpty() || chosen.packs.isNotEmpty() || chosen.backgrounds.isNotEmpty()) && blocking == 0) ComponentState.NORMAL else ComponentState.DISABLED,
+                            // A part brings a zone, or one of the things beside the zones alone
+                            state = if (!running && !chosen.isEmpty && blocking == 0) ComponentState.NORMAL else ComponentState.DISABLED,
                             onClick = {
                                 running = true
                                 scope.launch {
@@ -237,7 +278,9 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                                         "replace_identities" to replaced.filter { it in chosen.identities && shown.held[it] == false },
                                         "replace_apis" to replacedApis.filter { it in chosen.apis && shown.heldApis[it] == false },
                                         "replace_packs" to replacedPacks.filter { it in chosen.packs && shown.heldPacks[it] == false },
-                                        "replace_backgrounds" to replacedBackgrounds.filter { it in chosen.backgrounds && shown.heldBackgrounds[it] == false }
+                                        "replace_backgrounds" to replacedBackgrounds.filter { it in chosen.backgrounds && shown.heldBackgrounds[it] == false },
+                                        "replace_recipes" to replacedRecipes.filter { it in chosen.recipes && shown.recipes[it]?.state == RecipeFiles.Held.DIFFERENT },
+                                        "recipe_providers" to chosen.recipes.filter { it !in withoutProvider && shown.recipes[it]?.answering == false }
                                     ))
                                     running = false
                                     if (result.isSuccess) {
@@ -252,7 +295,9 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                                             (data["links"] as? Map<*, *>)?.let { app.treelune.core.files.LinkSearch.Report.of(it) },
                                             (data["packs_added"] as Number).toInt(), (data["packs_replaced"] as Number).toInt(),
                                             (data["packs_missing"] as List<String>),
-                                            (data["backgrounds_added"] as Number).toInt(), (data["backgrounds_replaced"] as Number).toInt())
+                                            (data["backgrounds_added"] as Number).toInt(), (data["backgrounds_replaced"] as Number).toInt(),
+                                            (data["recipes_added"] as Number).toInt(), (data["recipes_replaced"] as Number).toInt(), data["providers_made"] as List<String>,
+                                            RecipeSecret.read(data["secrets_missing"]), data["secrets_page"] as? String, data["secrets_unread"] as? String)
                                     } else UI.Toast(result.error ?: "", app.treelune.core.ui.Duration.LONG)
                                 }
                             }
@@ -307,6 +352,12 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                     UI.Text(s.shared("share_import_done_packs").format(done.packsAdded, done.packsReplaced), TextType.CAPTION)
                 if (done.backgroundsAdded + done.backgroundsReplaced > 0)
                     UI.Text(s.shared("share_import_done_backgrounds").format(done.backgroundsAdded, done.backgroundsReplaced), TextType.CAPTION)
+                if (done.recipesAdded + done.recipesReplaced > 0)
+                    UI.Text(s.shared("share_import_done_recipes").format(done.recipesAdded, done.recipesReplaced), TextType.CAPTION)
+                if (done.providersMade.isNotEmpty())
+                    UI.Text(s.shared("share_import_done_providers").format(done.providersMade.joinToString(", ")), TextType.CAPTION)
+                app.treelune.core.github.ui.MissingSecrets(done.secretsMissing, done.secretsPage)
+                done.secretsUnread?.let { UI.Text(s.shared("api_secrets_unread").format(it), TextType.WARNING) }
                 if (done.packsMissing.isNotEmpty()) UI.Text(s.shared("share_import_packs_missing").format(done.packsMissing.joinToString(", ")), TextType.WARNING)
                 done.otherNames.forEach { (name, arrived) -> UI.Text(s.shared("share_import_done_renamed").format(name, arrived), TextType.CAPTION) }
                 if (done.filesMissing > 0) UI.Text(s.shared("share_import_files_missing").format(done.filesMissing), TextType.WARNING)
@@ -396,6 +447,33 @@ private fun ApiArrival(same: Boolean?, arriving: String, name: String, replace: 
     }
 }
 
+/**
+ * How a session recipe of the file arrives in the GitHub repository: written there, there
+ * already, or different from the one there — kept then, or replaced as [replace] says; what it
+ * asks for; and the AI provider made for it, as [provider] says, unless one already runs it.
+ */
+@Composable
+private fun RecipeArrival(recipe: RecipeArriving, replace: Boolean, onReplace: (Boolean) -> Unit, provider: Boolean, onProvider: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val s = remember { Strings.`for`(context = context) }
+    Column(modifier = Modifier.padding(start = UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+        when (recipe.state) {
+            null -> {}
+            RecipeFiles.Held.NEW -> UI.Text(s.shared("share_import_recipe_new"), TextType.CAPTION)
+            RecipeFiles.Held.SAME -> UI.Text(s.shared("share_import_recipe_same"), TextType.CAPTION)
+            RecipeFiles.Held.DIFFERENT -> {
+                UI.Text(s.shared("share_import_recipe_differs"), TextType.CAPTION)
+                UI.Switch(checked = replace, onCheckedChange = onReplace, label = s.shared("share_import_recipe_replace"))
+            }
+        }
+        UI.Text(s.shared("share_import_recipe_program"), TextType.WARNING)
+        AskedSecrets(recipe.secrets)
+        if (recipe.answering) UI.Text(s.shared("share_import_recipe_provider_held"), TextType.CAPTION)
+        else UI.Checkbox(checked = provider, onCheckedChange = onProvider, label = s.shared("share_import_recipe_provider"))
+        UI.Text(s.shared("share_import_recipe_undo"), TextType.CAPTION)
+    }
+}
+
 /** Everything [tree] holds ticked, each tool with its entries when it has some. */
 private fun everything(tree: PartTree): PartSelection = PartSelection(
     tree.zones.map { it.id }.toSet(),
@@ -407,5 +485,6 @@ private fun everything(tree: PartTree): PartSelection = PartSelection(
     tree.apis.map { it.id }.toSet(),
     tree.zones.map { it.id }.toSet(),
     tree.packs.map { it.id }.toSet(),
-    tree.backgrounds.map { it.id }.toSet()
+    tree.backgrounds.map { it.id }.toSet(),
+    tree.recipes.map { it.id }.toSet()
 )

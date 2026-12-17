@@ -80,14 +80,14 @@ class ApiService(private val context: Context) : ExecutableService {
 
     /**
      * Every API, and for each recipe the secrets it declares that the repository lacks
-     * (`secrets_missing`), read once for all; when GitHub cannot be read, why (`secrets_unread`),
+     * (`secrets_missing`, RecipeSecret's form) with the page where they are set (`secrets_page`), read once for all; when GitHub cannot be read, why (`secrets_unread`),
      * on each recipe, rather than a list said complete.
      */
     private suspend fun list(): OperationResult {
         val apis = dao.getAll()
         val recipes = apis.filter { ApiSettings.isRecipe(JSONObject(it.configJson)) }
-        val held: Result<Set<String>>? = if (recipes.isEmpty()) null else try {
-            Result.success(app.treelune.core.github.GitHubRepo.of(context).secretNames())
+        val held: Result<Pair<Set<String>, String>>? = if (recipes.isEmpty()) null else try {
+            Result.success(app.treelune.core.github.GitHubRepo.of(context).let { it.secretNames() to it.secretsPage })
         } catch (e: ApiCall.Failure) {
             Result.failure(IllegalStateException(failure(e)))
         }
@@ -95,7 +95,8 @@ class ApiService(private val context: Context) : ExecutableService {
             val config = JSONObject(api.configJson)
             if (!ApiSettings.isRecipe(config) || held == null) summary(api)
             else summary(api) + held.fold(
-                { names -> mapOf("secrets_missing" to RecipeSpec.of(config).secrets.filter { it !in names }) },
+                { (names, page) -> mapOf("secrets_missing" to app.treelune.core.github.RecipeSecret.of(JSONObject(config.getString(ApiSettings.RECIPE_SPEC)))
+                    .filter { it.name !in names }.map { it.toMap() }, "secrets_page" to page) },
                 { mapOf("secrets_unread" to (it.message ?: "")) })
         }))
     }

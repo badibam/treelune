@@ -100,6 +100,9 @@ class GitHubRepo(val repository: String, private val token: String) {
         return run.getString("status") to run.optString("conclusion").takeIf { it.isNotEmpty() && it != "null" }
     }
 
+    /** The page of GitHub where the user sets the repository's secrets. */
+    val secretsPage: String get() = "https://github.com/$repository/settings/secrets/actions"
+
     /** The names of the repository's secrets, never their values, which GitHub never gives. */
     suspend fun secretNames(): Set<String> =
         json(send(get("repos/$repository/actions/secrets?per_page=100"))).getJSONArray("secrets").let { list ->

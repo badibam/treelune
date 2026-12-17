@@ -12,6 +12,9 @@ import org.json.JSONObject
  * as they are at that moment; the import writes them into the repository of whoever imports,
  * before the API that names them is created. They go under the part's data key [KEY], one element
  * per recipe: `recipe`, and `files`, each its `path` inside the folder, `mode` and `content` in base64.
+ *
+ * A recipe an API runs goes with it. A session recipe, which an AI provider runs, is ticked alone,
+ * a provider never going; on arrival it is written last (PartImport), the provider made then.
  */
 object RecipeFiles {
 
@@ -22,16 +25,58 @@ object RecipeFiles {
 
     private val MODES = setOf("100644", "100755")
 
-    /** The recipes the APIs [apis] (rows of the `apis` table) name, read in the repository; empty when none names one. */
-    suspend fun read(context: Context, apis: List<JSONObject>): JSONArray {
-        val recipes = apis.map { JSONObject(it.getString("config_json")) }.filter { ApiSettings.isRecipe(it) }
-            .map { it.getString(ApiSettings.RECIPE) }.distinct()
+    private const val SPEC = "recipe.json"
+
+    /** `..` standing as a folder, in a command: `../other/run`, `cd ..`. */
+    private val PARENT = Regex("(?<![\\w.])\\.\\.(?![\\w.])")
+
+    /** Whether the `recipe.json` [spec] is a session recipe's, which answers an AI provider's sessions. */
+    fun isSession(spec: JSONObject): Boolean = spec.opt("session") == true
+
+    /**
+     * Whether the recipe of [spec] runs something outside its own folder, which would not go with
+     * it. Only its command and its setup are read: a script that opens another folder itself is not seen.
+     */
+    fun leavesItsFolder(spec: JSONObject): Boolean = listOf("command", "setup").any { PARENT.containsMatchIn(spec.optString(it)) }
+
+    /** The session recipes of [repo], each with its `recipe.json`; one that does not read is left out. */
+    suspend fun sessions(repo: GitHubRepo): List<Pair<String, JSONObject>> = repo.folderNames("recipes").mapNotNull { name ->
+        repo.file("recipes/$name/$SPEC")?.first?.let { parsed(it) }?.takeIf { isSession(it) }?.let { name to it }
+    }
+
+    /** The session recipes a backup's [data] carries, each with its `recipe.json`. */
+    fun sessionsIn(data: JSONObject): Map<String, JSONObject> = elements(data.optJSONArray(KEY)).mapNotNull { element ->
+        val files = element.getJSONArray("files")
+        (0 until files.length()).map { files.getJSONObject(it) }.firstOrNull { it.getString("path") == SPEC }
+            ?.let { parsed(String(java.util.Base64.getMimeDecoder().decode(it.getString("content")), Charsets.UTF_8)) }
+            ?.takeIf { isSession(it) }?.let { element.getString("recipe") to it }
+    }.toMap()
+
+    private fun parsed(text: String): JSONObject? = try {
+        JSONObject(text)
+    } catch (e: org.json.JSONException) {
+        null
+    }
+
+    private fun elements(carried: JSONArray?): List<JSONObject> = (0 until (carried?.length() ?: 0)).map { carried!!.getJSONObject(it) }
+
+    /**
+     * The recipes the APIs [apis] (rows of the `apis` table) name and the session recipes
+     * [sessions], read in the repository; empty when there is none. One that runs something
+     * outside its folder is refused: it would arrive without it.
+     */
+    suspend fun read(context: Context, apis: List<JSONObject>, sessions: Set<String>): JSONArray {
+        val recipes = (apis.map { JSONObject(it.getString("config_json")) }.filter { ApiSettings.isRecipe(it) }
+            .map { it.getString(ApiSettings.RECIPE) } + sessions).distinct()
         if (recipes.isEmpty()) return JSONArray()
         val repo = GitHubRepo.of(context)
         val out = JSONArray()
         recipes.forEach { recipe ->
             val files = JSONArray()
-            repo.folder("recipes/$recipe").forEach { (path, file) ->
+            val held = repo.folder("recipes/$recipe")
+            if (held[SPEC]?.let { parsed(String(it.bytes, Charsets.UTF_8)) }?.let { leavesItsFolder(it) } == true)
+                throw app.treelune.core.apis.ApiCall.Failure("github_error_recipe_outside", recipe)
+            held.forEach { (path, file) ->
                 files.put(JSONObject().put("path", path).put("mode", file.mode).put("content", Base64.encodeToString(file.bytes, Base64.NO_WRAP)))
             }
             if (files.length() == 0) throw app.treelune.core.apis.ApiCall.Failure("api_error_recipe_absent", recipe, repo.repository)
@@ -48,7 +93,7 @@ object RecipeFiles {
      * before anything is written, saying so; a folder identical is left as it is.
      */
     suspend fun write(context: Context, carried: JSONArray?, created: Set<String>, replaced: Set<String>) {
-        val wanted = (0 until (carried?.length() ?: 0)).map { carried!!.getJSONObject(it) }
+        val wanted = elements(carried)
             .filter { it.getString("recipe") in created || it.getString("recipe") in replaced }
             .associate { it.getString("recipe") to files(it) }
         if (wanted.isEmpty()) return
@@ -67,6 +112,39 @@ object RecipeFiles {
         // A repository still empty has no branch to commit onto: the workflow makes its first commit
         app.treelune.core.apis.RecipeCall.ensureWorkflow(repo, app.treelune.core.apis.RecipeCall.workflow(context))
         toWrite.forEach { (recipe, files) -> repo.replaceFolder("recipes/$recipe", files, "Recipe $recipe, imported") }
+    }
+
+    /** How a recipe of a part stands beside the repository's: absent there, the same files, or others. */
+    enum class Held { NEW, SAME, DIFFERENT }
+
+    /** How each recipe of [names] that [carried] holds stands beside the one of [repo]. */
+    suspend fun held(repo: GitHubRepo, carried: JSONArray?, names: Set<String>): Map<String, Held> =
+        elements(carried).filter { it.getString("recipe") in names }.associate { element ->
+            val held = repo.folder("recipes/" + element.getString("recipe"))
+            element.getString("recipe") to when {
+                held.isEmpty() -> Held.NEW
+                same(held, files(element)) -> Held.SAME
+                else -> Held.DIFFERENT
+            }
+        }
+
+    /**
+     * The session recipes [names] that [carried] holds, written into the repository: one it lacks
+     * added, one it holds identical left, one it holds different kept, or replaced when in
+     * [replaced]. The names added and those replaced. Everything is checked before the first write.
+     */
+    suspend fun writeSessions(context: Context, carried: JSONArray?, names: Set<String>, replaced: Set<String>): Pair<List<String>, List<String>> {
+        if (names.isEmpty()) return emptyList<String>() to emptyList()
+        val wanted = elements(carried).filter { it.getString("recipe") in names }.associate { it.getString("recipe") to files(it) }
+        val repo = GitHubRepo.of(context)
+        val states = held(repo, carried, names)
+        val added = states.filterValues { it == Held.NEW }.keys.toList()
+        val replacing = states.filterValues { it == Held.DIFFERENT }.keys.filter { it in replaced }
+        if (added.isEmpty() && replacing.isEmpty()) return added to replacing
+        // A repository still empty has no branch to commit onto: the workflow makes its first commit
+        app.treelune.core.ai.providers.GitHubSessions.ensureWorkflow(context, repo)
+        (added + replacing).forEach { repo.replaceFolder("recipes/$it", wanted.getValue(it), "Recipe $it, imported") }
+        return added to replacing
     }
 
     /** The files of [recipe], an element of [KEY], checked: inside its folder, plain or runnable. */

@@ -86,9 +86,7 @@ fun ApisScreen(onBack: () -> Unit) {
                         val where = if (recipe != null) listOf(s.shared("api_kind_github_recipe"), recipe)
                             else listOfNotNull(api["url"] as String, s.shared("api_response_deferred").takeIf { api["deferred"] == true })
                         UI.Text(text = where.joinToString(" · "), type = TextType.CAPTION)
-                        (api["secrets_missing"] as? List<*>)?.takeIf { it.isNotEmpty() }?.let { names ->
-                            UI.Text(text = s.shared("api_secrets_missing").format(names.joinToString(", ")), type = TextType.WARNING)
-                        }
+                        app.treelune.core.github.ui.MissingSecrets(app.treelune.core.github.RecipeSecret.read(api["secrets_missing"]), api["secrets_page"] as? String)
                         (api["secrets_unread"] as? String)?.let { UI.Text(text = s.shared("api_secrets_unread").format(it), type = TextType.WARNING) }
                         // An API that takes a key and holds none (declared by the AI): refused until it is entered
                         if (api["key_missing"] == true) UI.Text(text = s.shared("api_key_missing"), type = TextType.WARNING)

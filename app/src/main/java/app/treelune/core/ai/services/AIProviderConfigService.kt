@@ -6,6 +6,10 @@ import app.treelune.core.ai.database.AIProviderConfigEntity
 import app.treelune.core.ai.providers.AIProviderKind
 import app.treelune.core.ai.providers.AIProviderKinds
 import app.treelune.core.ai.providers.AIProviderSettings
+import app.treelune.core.ai.providers.GitHubRecipeProvider
+import app.treelune.core.apis.ApiCall
+import app.treelune.core.github.GitHubRepo
+import app.treelune.core.github.RecipeSecret
 import app.treelune.core.secrets.SecretBox
 import app.treelune.core.secrets.SecretSettings
 import app.treelune.core.coordinator.CancellationToken
@@ -37,6 +41,9 @@ import org.json.JSONObject
  * - .move_routines (provider_id, routine_ids, to: another provider, or null for the settings' choice):
  *   the routines named that call it, as first choice or as fallback, moved to [to], each keeping its
  *   role; all or none, one step of the history, undone at once
+ * - .missing_secrets: for each provider answered by a recipe of the GitHub repository, the secrets
+ *   its recipe asks for and the repository lacks (`providers`, by id), with the page where they
+ *   are set (`secrets_page`); or why GitHub cannot be read (`unread`). Asked apart: it goes over the network
  * - .set_default (provider_id), .set_fallback (provider_id, or none), .get_default
  */
 class AIProviderConfigService(private val context: Context) : ExecutableService {
@@ -58,6 +65,7 @@ class AIProviderConfigService(private val context: Context) : ExecutableService 
                     "kinds" -> listKinds()
                     "list" -> listProviders()
                     "get" -> getProvider(params)
+                    "missing_secrets" -> missingSecrets()
                     "create" -> createProvider(params)
                     "update" -> updateProvider(params)
                     "delete" -> deleteProvider(params)
@@ -122,6 +130,28 @@ class AIProviderConfigService(private val context: Context) : ExecutableService 
             "updated_at" to entity.updatedAt
         )
         return OperationResult.success(buildMap { found.forEach { (key, value) -> if (value != null) put(key, value) } })
+    }
+
+    private suspend fun missingSecrets(): OperationResult {
+        val recipes = dao.getAllProviderConfigs().filter { it.kind == GitHubRecipeProvider.KIND }
+            .associate { it.id to JSONObject(it.configJson).optString("model") }.filterValues { it.isNotEmpty() }
+        if (recipes.isEmpty()) return OperationResult.success(mapOf("providers" to emptyMap<String, Any>()))
+        return try {
+            val repo = GitHubRepo.of(context)
+            val held = repo.secretNames()
+            val asked = recipes.values.distinct().associateWith { recipe ->
+                // A recipe the repository lacks, or that does not read, asks for nothing here: its call says so
+                repo.file("recipes/$recipe/recipe.json")?.first?.let { text ->
+                    try { RecipeSecret.of(JSONObject(text)) } catch (e: org.json.JSONException) { null }
+                }.orEmpty()
+            }
+            OperationResult.success(mapOf(
+                "providers" to recipes.mapValues { (_, recipe) -> asked.getValue(recipe).filter { it.name !in held }.map { it.toMap() } },
+                "secrets_page" to repo.secretsPage
+            ))
+        } catch (e: ApiCall.Failure) {
+            OperationResult.success(mapOf("providers" to emptyMap<String, Any>(), "unread" to s.shared(e.key).format(*e.args)))
+        }
     }
 
     private suspend fun getDefault(): OperationResult {

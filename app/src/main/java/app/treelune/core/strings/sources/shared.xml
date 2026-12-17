@@ -4077,4 +4077,25 @@
     <string name="share_element_lot">Lot of decorations “%1$s”</string>
     <string name="share_import_background_differs">The app already has this scene or lot, but different. It keeps yours, unless you choose to replace it.</string>
     <string name="share_import_done_backgrounds">Scenes and lots of decorations: %1$d added, %2$d replaced.</string>
+    <string name="action_verbalize_backup_recipes">Reading the GitHub repository\'s recipes</string>
+    <string name="share_recipes_title">Recipes</string>
+    <string name="share_recipes_help">A session recipe is a program GitHub runs in a repository, which answers in the conversations and the routines. An API\'s recipe is not in this list: it goes with its API.</string>
+    <string name="share_recipes_none">Your repository has no session recipe.</string>
+    <string name="share_recipes_unread">The recipes of your repository cannot be read: %1$s</string>
+    <string name="share_element_recipe">Session recipe “%1$s”</string>
+    <string name="share_import_recipes_unread">No recipe can arrive for now: %1$s</string>
+    <string name="share_import_recipes_settings">Open Settings › GitHub</string>
+    <string name="share_import_recipe_new">The app will write it into your GitHub repository.</string>
+    <string name="share_import_recipe_same">Your repository already has this recipe, the same.</string>
+    <string name="share_import_recipe_differs">Your repository already has a recipe of this name, but different. The app keeps yours, unless you choose to replace it.</string>
+    <string name="share_import_recipe_replace">Replace mine</string>
+    <string name="share_import_recipe_program">This is a program written by someone else. GitHub will run it in your repository, with the secrets it asks for. Take it only if you trust its author.</string>
+    <string name="share_import_recipe_provider">Create the AI provider that uses it</string>
+    <string name="share_import_recipe_provider_held">One of your AI providers already uses this recipe.</string>
+    <string name="share_import_recipe_undo">If you undo the import from the history, the recipe stays in your repository and the AI provider stays in the app.</string>
+    <string name="share_import_done_recipes">Recipes added to your repository: %1$d. Replaced: %2$d.</string>
+    <string name="share_import_done_providers">AI providers created: %1$s.</string>
+    <string name="recipe_secret_asked">Secret asked for: %1$s</string>
+    <string name="recipe_secrets_open">Open the repository\'s secrets</string>
+    <string name="github_error_recipe_outside">the recipe “%1$s” uses a file kept in another folder, which would not go with it. Put everything it uses in its own folder.</string>
 </resources>

@@ -90,6 +90,16 @@ fun ExportScreen(onBack: () -> Unit) {
         } else treeError = result.error ?: ""
     }
 
+    // The session recipes of the GitHub repository, asked apart: without network, the rest of the
+    // export stands. Null until they are read, and when no repository is set
+    var recipes by remember { mutableStateOf<List<PartTree.Element>?>(null) }
+    var recipesError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        val result = Coordinator(context).processUserAction("backup.recipes")
+        if (!result.isSuccess) recipesError = result.error ?: ""
+        else if (result.data?.get("set") == true) recipes = (result.data?.get("names") as List<*>).map { PartTree.recipe(it as String) }
+    }
+
     // The app's folder, read again once one is chosen
     var folderState by remember { mutableStateOf<AutoBackup.State?>(null) }
     var folderRead by remember { mutableStateOf(0) }
@@ -102,7 +112,7 @@ fun ExportScreen(onBack: () -> Unit) {
     }
     val folderReady = folderState is AutoBackup.State.Ready || folderState is AutoBackup.State.Off
 
-    val shown = tree
+    val shown = tree?.copy(recipes = recipes.orEmpty())
     val left = shown?.let { PartLinks.left(it.links, selection) }.orEmpty()
     val blocking = left.count { it.blocking }
 
@@ -142,7 +152,10 @@ fun ExportScreen(onBack: () -> Unit) {
                 treeError != null -> UI.Text(treeError!!, TextType.ERROR)
                 shown == null -> UI.LoadingIndicator()
                 else -> {
-                    PartTreeChoice(shown, selection, { selection = it }, opened, { opened = it }, left)
+                    // Why the repository's recipes are not there, or that it has none
+                    val recipesNote: (@Composable () -> Unit)? = recipesError?.let { { UI.Text(s.shared("share_recipes_unread").format(it), TextType.WARNING) } }
+                        ?: recipes?.takeIf { it.isEmpty() }?.let { { UI.Text(s.shared("share_recipes_none"), TextType.BODY) } }
+                    PartTreeChoice(shown, selection, { selection = it }, opened, { opened = it }, left, recipesNote)
                     if (shown.demoLeftOut) Column(modifier = Modifier.padding(horizontal = UI.Space.L)) { UI.Text(s.shared("share_demo_left_out"), TextType.CAPTION) }
                 }
             }
@@ -154,8 +167,8 @@ fun ExportScreen(onBack: () -> Unit) {
                 UI.Button(
                     type = ButtonType.PRIMARY,
                     size = Size.M,
-                    // A part holds a zone, or APIs alone
-                    state = if (!running && folderReady && (!part || ((selection.zones.isNotEmpty() || selection.apis.isNotEmpty() || selection.identities.isNotEmpty() || selection.packs.isNotEmpty() || selection.backgrounds.isNotEmpty()) && blocking == 0))) ComponentState.NORMAL else ComponentState.DISABLED,
+                    // A part holds a zone, or one of the things beside the zones alone
+                    state = if (!running && folderReady && (!part || (!selection.isEmpty && blocking == 0))) ComponentState.NORMAL else ComponentState.DISABLED,
                     onClick = {
                         running = true
                         scope.launch {

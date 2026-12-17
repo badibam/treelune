@@ -31,13 +31,15 @@ data class PartSelection(
      * The scenes and lots kept (`scene/<id>`, `lot/<id>`), beside those the backgrounds of what is
      * kept use, which always go: none by default
      */
-    val backgrounds: Set<String> = emptySet()
+    val backgrounds: Set<String> = emptySet(),
+    /** The session recipes of the GitHub repository kept, by their folder's name; an API's goes with it, unticked */
+    val recipes: Set<String> = emptySet()
 ) {
     /**
      * The stored form: `{"zones": [id], "tools": [{"id", "entries"}], "variables": [id],
      * "routines": [id], "identities": [id], "tasks": [id], "apis": [id], "zone_details": [id],
-     * "icon_packs": [id], "backgrounds": ["scene/<id>" | "lot/<id>"]}`, the last two left out by a
-     * selection written before them.
+     * "icon_packs": [id], "backgrounds": ["scene/<id>" | "lot/<id>"], "recipes": [name]}`, the last
+     * three left out by a selection written before them.
      */
     fun toJson(): JSONObject = JSONObject()
         .put("zones", JSONArray(zones.toList()))
@@ -50,6 +52,10 @@ data class PartSelection(
         .put("zone_details", JSONArray(zoneDetails.toList()))
         .put("icon_packs", JSONArray(packs.toList()))
         .put("backgrounds", JSONArray(backgrounds.toList()))
+        .put("recipes", JSONArray(recipes.toList()))
+
+    /** Whether nothing is ticked: a part holds a zone, or one of the things beside the zones alone. */
+    val isEmpty: Boolean get() = listOf(zones, apis, identities, packs, backgrounds, recipes).all { it.isEmpty() }
 
     /**
      * The selection cut to what [tree] offers: a selection the connector gives may name what no
@@ -61,7 +67,7 @@ data class PartSelection(
             variables.filter { it in offered }.toSet(), routines.filter { it in offered }.toSet(), identities.filter { id -> tree.identities.any { it.id == id } }.toSet(),
             tasks.filter { it in offered }.toSet(), apis.filter { id -> tree.apis.any { it.id == id } }.toSet(),
             zoneDetails.filter { id -> tree.zones.any { it.id == id } }.toSet(), packs.filter { id -> tree.packs.any { it.id == id } }.toSet(),
-            backgrounds.filter { id -> tree.backgrounds.any { it.id == id } }.toSet())
+            backgrounds.filter { id -> tree.backgrounds.any { it.id == id } }.toSet(), recipes.filter { id -> tree.recipes.any { it.id == id } }.toSet())
     }
 
     companion object {
@@ -73,7 +79,8 @@ data class PartSelection(
             }
             val packs = json.optJSONArray("icon_packs")?.let { array -> (0 until array.length()).map { array.getString(it) }.toSet() }.orEmpty()
             return PartSelection(ids("zones"), tools, ids("variables"), ids("routines"), ids("identities"), ids("tasks"), ids("apis"), ids("zone_details"), packs,
-                json.optJSONArray("backgrounds")?.let { array -> (0 until array.length()).map { array.getString(it) }.toSet() }.orEmpty())
+                json.optJSONArray("backgrounds")?.let { array -> (0 until array.length()).map { array.getString(it) }.toSet() }.orEmpty(),
+                json.optJSONArray("recipes")?.let { array -> (0 until array.length()).map { array.getString(it) }.toSet() }.orEmpty())
         }
     }
 }
@@ -199,9 +206,9 @@ object BackupPart {
         val keptApis = apis.filter { it.getString("id") in selection.apis }.map { api ->
             copy(api).put("config_json", JSONObject(api.getString("config_json")).apply { apiSecrets.forEach { remove(it) } }.toString())
         }
-        // The recipes the APIs kept name, their files as the export read them in the repository
+        // The recipes the APIs kept name and the session recipes ticked, their files as the export read them in the repository
         val keptRecipeNames = keptApis.map { JSONObject(it.getString("config_json")) }
-            .filter { app.treelune.core.apis.ApiSettings.isRecipe(it) }.map { it.getString(app.treelune.core.apis.ApiSettings.RECIPE) }.toSet()
+            .filter { app.treelune.core.apis.ApiSettings.isRecipe(it) }.map { it.getString(app.treelune.core.apis.ApiSettings.RECIPE) }.toSet() + selection.recipes
         val keptRecipes = rows(data, app.treelune.core.github.RecipeFiles.KEY).filter { it.getString("recipe") in keptRecipeNames }
         // The events what goes names, each in the zone it arrives in
         val arrivals = PartTree.of(document).eventArrivals(selection)

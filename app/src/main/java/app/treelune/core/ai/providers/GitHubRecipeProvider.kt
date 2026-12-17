@@ -59,9 +59,7 @@ class GitHubRecipeProvider(private val context: Context) : AIProviderKind {
     /** The repository's session recipes, each saying whether it reads images when its `recipe.json` does. */
     override suspend fun listModels(config: JSONObject): ProviderModels = try {
         val repo = GitHubRepo.of(context)
-        ProviderModels(repo.folderNames("recipes").mapNotNull { name ->
-            val spec = repo.file("recipes/$name/recipe.json")?.first?.let { runCatching { JSONObject(it) }.getOrNull() }
-            if (spec?.optBoolean("session") != true) return@mapNotNull null
+        ProviderModels(app.treelune.core.github.RecipeFiles.sessions(repo).map { (name, spec) ->
             ProviderModel(name, name, readsImages = if (spec.has(ImageInput.READS_IMAGES)) spec.optBoolean(ImageInput.READS_IMAGES) else null)
         })
     } catch (e: ApiCall.Failure) {
@@ -75,6 +73,10 @@ class GitHubRecipeProvider(private val context: Context) : AIProviderKind {
 
     companion object {
         const val KIND = "github"
+
+        /** The config of a provider answered by the session recipe [recipe], whose `recipe.json` is [spec]. */
+        fun configOf(recipe: String, spec: JSONObject): JSONObject = JSONObject().put("model", recipe)
+            .apply { if (spec.has(ImageInput.READS_IMAGES)) put(ImageInput.READS_IMAGES, spec.optBoolean(ImageInput.READS_IMAGES)) }
     }
 }
 
@@ -204,10 +206,13 @@ internal object GitHubSessions {
         else -> fused.last()
     }
 
+    /** The sessions' workflow written into [repo] when it is missing there or differs; the branch it is on. */
+    suspend fun ensureWorkflow(context: Context, repo: GitHubRepo): String =
+        RecipeCall.ensureWorkflow(repo, context.assets.open(WORKFLOW_ASSET).bufferedReader().use { it.readText() }, WORKFLOW_PATH, "Treelune session workflow")
+
     /** A new job: the workflow in place, the session's branch holding its first file, the workflow dispatched. */
     private suspend fun start(context: Context, repo: GitHubRepo, prompt: PromptData, recipe: String, fixed: String, fused: List<FusedMessage>, datetime: String): GitHubJob {
-        val text = context.assets.open(WORKFLOW_ASSET).bufferedReader().use { it.readText() }
-        val branch = RecipeCall.ensureWorkflow(repo, text, WORKFLOW_PATH, "Treelune session workflow")
+        val branch = ensureWorkflow(context, repo)
         cleanUp(repo)
         val id = "${System.currentTimeMillis()}-${hex()}"
         val first = JSONObject()

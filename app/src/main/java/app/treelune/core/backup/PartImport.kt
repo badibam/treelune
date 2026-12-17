@@ -51,6 +51,10 @@ import org.json.JSONObject
  * switched off. An event is made before what may name it, without the values that are a tool's,
  * given back once the tools are made; its name taken in its zone, under « Name (2) ».
  *
+ * A session recipe ticked goes into the user's GitHub repository, once everything else but the
+ * identities replaced is written, and after the AI provider made for it when asked: GitHub
+ * refusing then takes all the rest out again.
+ *
  * The part arrives whole or not at all: a step refused removes what was written before it, and the
  * refusal names the step. The schedulers are held off meanwhile (SchedulersHeld).
  */
@@ -68,11 +72,15 @@ class PartImport(private val context: Context) {
      * @property identitiesReplaced The identities it held, replaced
      * @property apisAdded The APIs the app did not hold
      * @property apisReplaced The APIs it held, replaced
+     * @property recipesAdded The session recipes the repository did not hold
+     * @property recipesReplaced The session recipes it held, replaced
+     * @property providersMade The names of the AI providers made for them
      * @property otherNames Each API's and event's name in the file, and the one it arrived under when taken
      */
     data class Report(val zones: Int, val elements: Int, val entries: Int, val renamed: Map<String, String>, val filesMissing: Int,
         val identitiesAdded: Int, val identitiesReplaced: Int, val apisAdded: Int = 0, val apisReplaced: Int = 0,
-        val otherNames: Map<String, String> = emptyMap())
+        val otherNames: Map<String, String> = emptyMap(),
+        val recipesAdded: List<String> = emptyList(), val recipesReplaced: List<String> = emptyList(), val providersMade: List<String> = emptyList())
 
     private val coordinator = Coordinator(context)
     private val database = AppDatabase.getDatabase(context)
@@ -86,10 +94,15 @@ class PartImport(private val context: Context) {
      * @param replaced The identities of the part the app holds that replace its own; the others it
      *   holds are kept
      * @param replacedApis The APIs of the part the app holds that replace its own, as [replaced]
+     * @param replacedRecipes The session recipes of the part the repository holds that replace its
+     *   own, as [replaced]
+     * @param providers The session recipes of the part an AI provider is made for, unless one
+     *   already runs it
      * @throws Refused when a zone of arrival is gone, an identity of the part does not make a file,
      *   or a service refuses a step
      */
-    suspend fun run(part: JSONObject, staging: File, arrivals: Map<String, String>, replaced: Set<String>, replacedApis: Set<String> = emptySet()): Report {
+    suspend fun run(part: JSONObject, staging: File, arrivals: Map<String, String>, replaced: Set<String>, replacedApis: Set<String> = emptySet(),
+        replacedRecipes: Set<String> = emptySet(), providers: Set<String> = emptySet()): Report {
         val data = JSONObject(part.getJSONObject("data").toString())
         arrivals.values.firstOrNull { database.zoneDao().getZoneById(it) == null }?.let { throw Refused("No zone $it to arrive in") }
 
@@ -113,7 +126,7 @@ class PartImport(private val context: Context) {
         val written = Written()
         return try {
             withContext(GivenId.Made(made)) {
-                SchedulersHeld.during { write(data, staging, former, arrivals.values.toSet(), replaced, replacedApis, newApis, written) }
+                SchedulersHeld.during { write(data, staging, former, arrivals.values.toSet(), replaced, replacedApis, newApis, replacedRecipes, providers, written) }
             }.copy(filesMissing = filesMissing)
         } catch (e: Refused) {
             undo(written)
@@ -143,10 +156,12 @@ class PartImport(private val context: Context) {
         val inExisting = mutableListOf<Pair<String, JSONObject>>()
         /** The owners whose background was written */
         val backgrounds = mutableListOf<String>()
+        /** The AI providers made, by their ids */
+        val providers = mutableListOf<String>()
     }
 
     private suspend fun write(data: JSONObject, staging: File, former: Map<String, String>, existing: Set<String>, replaced: Set<String>,
-        replacedApis: Set<String>, newApis: Set<String>, written: Written): Report {
+        replacedApis: Set<String>, newApis: Set<String>, replacedRecipes: Set<String>, providers: Set<String>, written: Written): Report {
         val zones = rows(data, "zones")
         val newZones = zones.filter { it.getString("id") !in existing }
 
@@ -202,11 +217,8 @@ class PartImport(private val context: Context) {
         fun recipesOf(ids: Set<String>) = rows(data, "apis").filter { it.getString("id") in ids }
             .map { JSONObject(it.getString("config_json")) }.filter { app.treelune.core.apis.ApiSettings.isRecipe(it) }
             .map { it.getString(app.treelune.core.apis.ApiSettings.RECIPE) }.toSet()
-        try {
+        recipesWritten {
             app.treelune.core.github.RecipeFiles.write(context, data.optJSONArray(app.treelune.core.github.RecipeFiles.KEY), recipesOf(newApis), recipesOf(replacedApis))
-        } catch (e: app.treelune.core.apis.ApiCall.Failure) {
-            val s = app.treelune.core.strings.Strings.`for`(context = context)
-            throw Refused(s.shared("share_error_recipe_import").format(s.shared(e.key).format(*e.args)))
         }
 
         // The APIs the app lacks, under a free name, without their key; one it holds kept, or
@@ -424,12 +436,39 @@ class PartImport(private val context: Context) {
             run("tools.update", JSONObject().put("tool_instance_id", tool.getString("id")).put("config", JSONObject(tool.getString("config_json"))))
         }
 
+        // The AI providers of the session recipes, then the recipes themselves: what GitHub
+        // refuses leaves nothing in the app, when a recipe already written would stay in the repository
+        val sessions = app.treelune.core.github.RecipeFiles.sessionsIn(data)
+        val providersMade = mutableListOf<String>()
+        if (sessions.isNotEmpty()) {
+            val kind = app.treelune.core.ai.providers.GitHubRecipeProvider.KIND
+            val stored = database.aiDao().getAllProviderConfigs()
+            val answering = stored.filter { it.kind == kind }.map { JSONObject(it.configJson).optString("model") }.toSet()
+            sessions.filterKeys { it in providers && it !in answering }.forEach { (recipe, spec) ->
+                val name = freeName(recipe, stored.map { it.name } + providersMade)
+                written.providers += run("ai_provider_config.create", JSONObject().put("kind", kind).put("name", name)
+                    .put("config", app.treelune.core.ai.providers.GitHubRecipeProvider.configOf(recipe, spec)))["provider_id"] as String
+                providersMade += name
+            }
+        }
+        val (recipesAdded, recipesReplaced) = recipesWritten {
+            app.treelune.core.github.RecipeFiles.writeSessions(context, data.optJSONArray(app.treelune.core.github.RecipeFiles.KEY), sessions.keys, replacedRecipes)
+        }
+
         // The identities the app held, replaced last
         val replacing = identities.filter { it.identity.id in held && it.identity.id in replaced }
         replacing.forEach { run("identities.import", it.params(replace = true)) }
 
         return Report(newZones.size, elements.size + rows(data, "routines").size + rows(data, "tasks").size + rows(data, "readouts").size, entries.size, renamed, 0,
-            written.identities.size, replacing.size, written.apis.size, replacingApis.size, otherNames)
+            written.identities.size, replacing.size, written.apis.size, replacingApis.size, otherNames, recipesAdded, recipesReplaced, providersMade)
+    }
+
+    /** [write] done in the GitHub repository; its refusal is the import's, in words. */
+    private suspend fun <T> recipesWritten(write: suspend () -> T): T = try {
+        write()
+    } catch (e: app.treelune.core.apis.ApiCall.Failure) {
+        val s = app.treelune.core.strings.Strings.`for`(context = context)
+        throw Refused(s.shared("share_error_recipe_import").format(s.shared(e.key).format(*e.args)))
     }
 
     /** An identity of the part, as the file it imports from and the language it speaks. */
@@ -482,6 +521,8 @@ class PartImport(private val context: Context) {
     /** What was written taken out again, the last first: the part arrives whole or not at all. */
     private suspend fun undo(written: Written) {
         try {
+            // The last first: the one that became the default, made first, goes alone
+            written.providers.asReversed().forEach { run("ai_provider_config.delete", JSONObject().put("provider_id", it)) }
             written.inExisting.asReversed().forEach { (action, params) -> run(action, params) }
             written.zones.asReversed().forEach { run("zones.delete", JSONObject().put("zone_id", it)) }
             // Once nothing speaks as them, nor calls them, any more

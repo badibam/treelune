@@ -39,12 +39,16 @@ fun AIProvidersScreen(
     val coordinator = remember { Coordinator(context) }
 
     var providers by remember { mutableStateOf<List<Map<*, *>>?>(null) }
+    var secrets by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         val result = coordinator.processUserAction("ai_provider_config.list")
         if (result.status == CommandStatus.SUCCESS) providers = (result.data?.get("providers") as List<*>).map { it as Map<*, *> }
         else errorMessage = result.error ?: s.shared("error_unknown")
+        // Over the network, once the list shows: what the recipes that answer lack on GitHub
+        if (providers.orEmpty().any { it["kind"] == app.treelune.core.ai.providers.GitHubRecipeProvider.KIND })
+            secrets = coordinator.processUserAction("ai_provider_config.missing_secrets").data
     }
 
     // Error display (toast pattern)
@@ -94,6 +98,11 @@ fun AIProvidersScreen(
                             s.shared("ai_provider_first_choice").takeIf { provider["is_default"] == true },
                             s.shared("ai_provider_fallback_choice").takeIf { provider["is_fallback"] == true })
                         UI.Text(text = kindLine.joinToString(" · "), type = TextType.CAPTION)
+                        if (provider["kind"] == app.treelune.core.ai.providers.GitHubRecipeProvider.KIND) {
+                            app.treelune.core.github.ui.MissingSecrets(
+                                app.treelune.core.github.RecipeSecret.read((secrets?.get("providers") as? Map<*, *>)?.get(provider["id"])), secrets?.get("secrets_page") as? String)
+                            (secrets?.get("unread") as? String)?.let { UI.Text(text = s.shared("api_secrets_unread").format(it), type = TextType.WARNING) }
+                        }
                     }
                 }
             }

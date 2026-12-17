@@ -16,13 +16,18 @@ import org.json.JSONObject
 data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: List<Element> = emptyList(), val events: List<Event> = emptyList(),
                     val demoLeftOut: Boolean = false, val identities: List<Element> = emptyList(), val packs: List<Element> = emptyList(),
                     /** The scenes and the lots of decorations of the backgrounds' library, a scene first */
-                    val backgrounds: List<Element> = emptyList()) {
+                    val backgrounds: List<Element> = emptyList(),
+                    /**
+                     * The session recipes, in their folders' order: those a file carries; for the export, those
+                     * of the GitHub repository, which its screen asks for apart (backup.recipes), no backup holding them
+                     */
+                    val recipes: List<Element> = emptyList()) {
 
     data class Zone(val id: String, val name: String, val group: String?, val elements: List<Element>)
 
     /**
      * A tool, a variable, a routine, a Task, under the tool group [group] of its zone or none; or
-     * an API, an identity, an icon pack, a scene or a lot of decorations, beside the zones, each once whatever names it.
+     * an API, an identity, an icon pack, a scene, a lot of decorations or a session recipe, beside the zones, each once whatever names it.
      *
      * @property tooltype A tool's type, null for anything else
      * @property entries A tool's number of entries, 0 for anything else
@@ -40,6 +45,7 @@ data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: L
         PartElement.Kind.IDENTITY -> identities.first { it.id == element.id }.name
         PartElement.Kind.PACK -> packs.first { it.id == element.id }.name
         PartElement.Kind.BACKGROUND -> backgrounds.first { it.id == element.id }.name
+        PartElement.Kind.RECIPE -> recipes.first { it.id == element.id }.name
         PartElement.Kind.EVENT -> events.first { it.id == element.id }.name
         else -> elements.first { it.kind == element.kind && it.id == element.id }.name
     }
@@ -75,6 +81,7 @@ data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: L
         .put("identities", JSONArray(identities.map { element(it) }))
         .put("icon_packs", JSONArray(packs.map { element(it) }))
         .put("backgrounds", JSONArray(backgrounds.map { element(it) }))
+        .put("recipes", JSONArray(recipes.map { element(it) }))
         .put("events", JSONArray(events.map { JSONObject().put("id", it.id).put("name", it.name).put("zone_id", it.zoneId) }))
         .put("demo_left_out", demoLeftOut)
 
@@ -98,9 +105,10 @@ data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: L
             events.filter { it.zoneId !in demoZones },
             demoLeftOut = demoZones.isNotEmpty(),
             identities = identities.filter { !demo(PartElement(PartElement.Kind.IDENTITY, it.id)) || it.id in spoken },
-            // A pack, a scene and a lot are the user's: the demo has none
+            // A pack, a scene, a lot and a recipe are the user's: the demo has none
             packs = packs,
-            backgrounds = backgrounds
+            backgrounds = backgrounds,
+            recipes = recipes
         )
     }
 
@@ -157,8 +165,11 @@ data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: L
                     Element(PartElement.Kind.PACK, pack.getString("id"), packName(pack), null, null, 0)
                 }, backgrounds = rows(data, app.treelune.core.background.BackgroundBackup.LIBRARY).map { entry ->
                     Element(PartElement.Kind.BACKGROUND, app.treelune.core.background.BackgroundBackup.key(entry), app.treelune.core.background.BackgroundBackup.nameOf(entry), null, null, 0)
-                }).withoutDemo()
+                }, recipes = app.treelune.core.github.RecipeFiles.sessionsIn(data).keys.map { recipe(it) }).withoutDemo()
         }
+
+        /** The session recipe whose folder is [name], as the screens tick it. */
+        fun recipe(name: String): Element = Element(PartElement.Kind.RECIPE, name, name, null, null, 0)
 
         /** The tree in its stored form [json]; one that does not read throws (org.json's JSONException). */
         fun read(json: JSONObject): PartTree = PartTree(
@@ -181,7 +192,8 @@ data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: L
             json.getBoolean("demo_left_out"),
             json.getJSONArray("identities").let { identities -> (0 until identities.length()).map { treeElement(identities.getJSONObject(it)) } },
             json.optJSONArray("icon_packs")?.let { packs -> (0 until packs.length()).map { treeElement(packs.getJSONObject(it)) } }.orEmpty(),
-            json.optJSONArray("backgrounds")?.let { list -> (0 until list.length()).map { treeElement(list.getJSONObject(it)) } }.orEmpty()
+            json.optJSONArray("backgrounds")?.let { list -> (0 until list.length()).map { treeElement(list.getJSONObject(it)) } }.orEmpty(),
+            json.optJSONArray("recipes")?.let { list -> (0 until list.length()).map { treeElement(list.getJSONObject(it)) } }.orEmpty()
         )
 
         private fun element(element: PartElement): JSONObject = JSONObject().put("kind", element.kind.name).put("id", element.id)

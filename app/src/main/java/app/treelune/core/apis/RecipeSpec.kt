@@ -1,5 +1,6 @@
 package app.treelune.core.apis
 
+import app.treelune.core.github.RecipeSecret
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -14,7 +15,9 @@ class RecipeSpec private constructor(
     val inputs: JSONArray,
     val values: JSONArray,
     val timeoutMinutes: Int,
-    val secrets: List<String>
+    val secrets: List<String>,
+    /** What the recipe's author says of each secret, by its name; a secret it says nothing of is absent. */
+    val secretsHelp: Map<String, String>
 ) {
 
     /** The form the API stores. */
@@ -23,12 +26,13 @@ class RecipeSpec private constructor(
         .put(VALUES, values)
         .put(TIMEOUT, timeoutMinutes)
         .put(SECRETS, JSONArray(secrets))
+        .apply { if (secretsHelp.isNotEmpty()) put(RecipeSecret.SECRETS_HELP, JSONObject(secretsHelp)) }
 
     companion object {
         private const val INPUTS = "inputs"
         private const val VALUES = "values"
         private const val TIMEOUT = "timeout_minutes"
-        private const val SECRETS = "secrets"
+        private const val SECRETS = RecipeSecret.SECRETS
 
         /** The longest run the workflow lets a recipe have (its RECIPE_MAX_MINUTES). */
         const val MAX_MINUTES = 50
@@ -59,7 +63,8 @@ class RecipeSpec private constructor(
             if (timeout == null || timeout !in 1..MAX_MINUTES) throw ApiCall.Failure("api_error_recipe_spec", "$TIMEOUT: 1..$MAX_MINUTES")
             val secrets = json.optJSONArray(SECRETS)?.let { list -> (0 until list.length()).map { list.optString(it) } }.orEmpty()
             secrets.firstOrNull { !SECRET_FORM.matches(it) }?.let { throw ApiCall.Failure("api_error_recipe_spec", "$SECRETS: $it") }
-            return RecipeSpec(inputs, values, timeout, secrets)
+            val help = RecipeSecret.of(json).mapNotNull { secret -> secret.help?.let { secret.name to it } }.toMap()
+            return RecipeSpec(inputs, values, timeout, secrets, help)
         }
 
         /** The list [key] of [json], each element reduced to its `name` and `type`, both checked. */

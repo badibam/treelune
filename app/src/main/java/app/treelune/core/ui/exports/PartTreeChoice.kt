@@ -27,11 +27,12 @@ import app.treelune.core.ui.UI
 
 /**
  * The boxes of [tree]: its zones under their home group, each opened on its elements under their
- * tool group, then its APIs, then its icon packs, then its scenes and lots; [left] the links from what is ticked to what is not, each said under
+ * tool group, then its APIs, then its icon packs, then its scenes and lots, then its session recipes; [left] the links from what is ticked to what is not, each said under
  * its element, a zone's under the zone, an event's under the zone it arrives in, with the event
  * itself when it comes from another zone (PartTree.eventArrivals).
  * Under a zone ticked, [zoneExtra]; under an element ticked, [elementExtra]: what the screen adds
- * (where a zone arrives, how an element will).
+ * (where a zone arrives, how an element will). [recipesNote], what the screen says above the
+ * recipes, shows their section even without any.
  */
 @Composable
 fun PartTreeChoice(
@@ -41,6 +42,7 @@ fun PartTreeChoice(
     opened: List<String>,
     onOpened: (List<String>) -> Unit,
     left: Set<PartLink>,
+    recipesNote: (@Composable () -> Unit)? = null,
     zoneExtra: @Composable (PartTree.Zone) -> Unit = {},
     elementExtra: @Composable (PartTree.Element) -> Unit = {}
 ) {
@@ -156,6 +158,18 @@ fun PartTreeChoice(
             tree.backgrounds.forEach { background -> ElementChoice(tree, null, background, selection, onSelection, left, elementExtra) }
         }
     }
+
+    // The session recipes, beside the zones: an API's goes with it, and is not listed
+    if (tree.recipes.isNotEmpty() || recipesNote != null) {
+        UI.Card(type = CardType.SECTION_HEADER) {
+            Box(modifier = Modifier.fillMaxWidth().padding(UI.Space.M)) { UI.Text(s.shared("share_recipes_title"), TextType.HEADING) }
+        }
+        Column(modifier = Modifier.padding(horizontal = UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+            UI.Text(s.shared("share_recipes_help"), TextType.CAPTION)
+            recipesNote?.invoke()
+            tree.recipes.forEach { recipe -> ElementChoice(tree, null, recipe, selection, onSelection, left, elementExtra) }
+        }
+    }
 }
 
 /** An element's box, a tool's switch for its entries, and what its links left say; a Task ticked, how it arrives. */
@@ -185,6 +199,7 @@ private fun ElementChoice(
                 PartElement.Kind.API -> s.shared("share_element_api").format(element.name)
                 PartElement.Kind.PACK -> s.shared("share_element_pack").format(element.name)
                 PartElement.Kind.BACKGROUND -> s.shared(if (element.id.startsWith("scene/")) "share_element_scene" else "share_element_lot").format(element.name)
+                PartElement.Kind.RECIPE -> s.shared("share_element_recipe").format(element.name)
                 else -> s.shared("share_element_routine").format(element.name)
             }
         )
@@ -277,6 +292,7 @@ internal object Ticks {
             }
             PartElement.Kind.API -> selection.copy(apis = if (on) selection.apis + element.id else selection.apis - element.id)
             PartElement.Kind.PACK -> selection.copy(packs = if (on) selection.packs + element.id else selection.packs - element.id)
+            PartElement.Kind.RECIPE -> selection.copy(recipes = if (on) selection.recipes + element.id else selection.recipes - element.id)
             PartElement.Kind.BACKGROUND -> selection.copy(backgrounds = if (on) selection.backgrounds + element.id else selection.backgrounds - element.id)
             else -> {
                 // A routine ticked takes the identity it speaks as, which can be unticked on its own

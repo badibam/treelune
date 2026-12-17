@@ -97,7 +97,7 @@ Récrit le 2026-11-22, codé le 2026-11-23 (`GitHubRecipeProvider`, `assets/gith
 
 ## Partager une recette
 
-Conçu le 2026-12-17, à coder une fois commité le partage des scènes et des décors, qui touche les mêmes fichiers (`PartSelection`, `PartTree`, `PartLinks`, les écrans d'export et d'import) et donne le modèle : une chose à côté des zones, cochée seule.
+Conçu et codé le 2026-12-17 (`RecipeFiles`, `RecipeSecret`, `PartImport`), jamais essayé contre un vrai dépôt depuis l'app : reste un export puis un import vers un second dépôt vide.
 
 - **La règle** : si la chose qui utilise la recette peut se partager, la recette part avec elle ; sinon elle se coche seule, et l'import propose de créer ce qui lui manque. Une recette d'API part donc avec son API, et seulement ainsi : une API neuve créée à l'arrivée n'aurait aucun lien avec les Tâches qui l'appellent. Une recette de session se coche seule, un fournisseur d'IA ne partant jamais.
 - **Pas de champ `type` dans `recipe.json`** : `"session": true` dit déjà lequel des deux c'est. Un champ viendrait avec un troisième type (une veille que GitHub lance à heure fixe, par exemple).
@@ -107,10 +107,9 @@ Conçu le 2026-12-17, à coder une fois commité le partage des scènes et des d
 - **Sans dépôt réglé**, la recette est montrée décochée, avec un bouton vers Réglages › GitHub ; le reste du fichier s'importe.
 - **Le fournisseur** : pour une recette de session, une case « Créer le fournisseur d'IA qui l'utilise », cochée d'avance. Il porte le nom de la recette, qui est son modèle, et ne devient le premier choix que si l'app n'a aucun autre fournisseur (`createProvider` le fait déjà).
 - **Un fournisseur déjà là** : si l'un d'eux emploie déjà cette recette, la case n'est pas proposée. Un nom déjà pris donne « claude-opus (2) », `nameRefusal` refusant un doublon.
-- **L'ordre de l'import** : la recette de session s'écrit dans le dépôt après tout le reste de la partie, puis le fournisseur se crée. Un refus de GitHub annule alors ce qui vient d'être écrit dans l'app (`PartImport.undo`) ; écrite en premier, elle resterait dans le dépôt quand l'app refuse la suite. La recette d'une API s'écrit toujours avant son API, qui la lit en s'enregistrant.
-- **Annuler l'import depuis l'historique** ne touche pas au dépôt : la recette y reste, et l'écran d'import le dit.
-- **L'explication d'un secret** voyage dans la recette : `recipe.json` prend un objet facultatif `secrets_help`, un texte par nom de secret (d'où il vient, comment l'obtenir), que les workflows ignorent. L'app le montre à l'import et partout où elle signale un secret manquant, sur la carte de l'API comme sur celle du fournisseur, qui ne le signale pas encore ; à côté, un bouton ouvre la page des secrets du dépôt sur GitHub. L'app ne voit jamais la valeur d'un secret et ne sait rien du programme : seul l'auteur de la recette sait d'où vient le jeton.
-- **Dans le dépôt de l'utilisateur**, avant d'essayer : `session.py` copié dans `claude-opus` et `claude-sonnet`, leur commande sans `../`, leur `secrets_help` écrit.
+- **L'ordre de l'import** : le reste de la partie, puis le fournisseur, puis la recette de session dans le dépôt. Un refus de GitHub annule alors ce qui vient d'être écrit dans l'app, fournisseur compris (`PartImport.undo`) ; écrite plus tôt, la recette resterait dans le dépôt quand l'app refuse la suite. La recette d'une API s'écrit toujours avant son API, qui la lit en s'enregistrant.
+- **Annuler l'import depuis l'historique** ne touche ni au dépôt ni aux fournisseurs, qui ne passent pas par l'historique : la recette et son fournisseur restent, et l'écran d'import le dit.
+- **L'explication d'un secret** voyage dans la recette : `recipe.json` prend un objet facultatif `secrets_help`, un texte par nom de secret (d'où il vient, comment l'obtenir), que les workflows ignorent. L'app le montre à l'import et partout où elle signale un secret manquant, sur la carte de l'API comme sur celle du fournisseur ; à côté, un bouton ouvre la page des secrets du dépôt sur GitHub. L'app ne voit jamais la valeur d'un secret et ne sait rien du programme : seul l'auteur de la recette sait d'où vient le jeton.
 - **À relire avant de partager une recette qui lance `claude`** : « Ce qui est permis », plus haut. Chacun avec son propre abonnement et son propre jeton.
 
 ## Écarté

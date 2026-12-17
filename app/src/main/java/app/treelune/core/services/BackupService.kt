@@ -64,9 +64,14 @@ import app.treelune.core.ai.data.LegacyCatchUp
  *   there holds, for the import's, with `partial`, `taken_variable_names` and `identities`, each
  *   identity of the file the app holds by its id, `same` or `different` (Identity.sameAs), and
  *   `look_unknown`, what a restore would replace in the interface's look, in words (BackupLook)
+ *   and, when the file carries session recipes, `recipe_arrivals` (recipeArrivals), read in the
+ *   GitHub repository
+ * - recipes: the session recipes of the GitHub repository, for the export's screen, asked apart
+ *   as they come over the network: `names`, and `set`, false when no repository is set
  * - auto: the automatic backup's copy (AutoBackup), into the folder chosen, rolled; none when the
  *   data did not change since the last one. Answer: `written`
- * - import_part: `uri`, `selection`, `arrivals`, `replace_identities`?, `replace_apis`?: a part of the backup
+ * - import_part: `uri`, `selection`, `arrivals`, `replace_identities`?, `replace_apis`?,
+ *   `replace_recipes`?, `recipe_providers`? (the session recipes an AI provider is made for): a part of the backup
  *   there added to the app (performImportPart, PartImport), one step of the history; an identity
  *   the app holds kept unless listed in `replace_identities`. Answer: `zones` (the new ones),
  *   `elements`, `entries`, `renamed` (each variable's name in the file and the one it took),
@@ -225,6 +230,7 @@ class BackupService(private val context: Context) : ExecutableService {
             when (operation) {
                 "export" -> if (params.has("selection")) performExportPart(params, token) else performExport(token)
                 "tree" -> performTree(params, token)
+                "recipes" -> performRecipes()
                 "auto" -> performAuto(token)
                 "import" -> performImport(params.optString("uri"), token)
                 "import_part" -> performImportPart(params, token)
@@ -263,7 +269,8 @@ class BackupService(private val context: Context) : ExecutableService {
         }
         val whole = build(token) ?: return OperationResult.cancelled()
         // Only what the export's screen would offer: the demo never goes
-        val selection = asked.within(app.treelune.core.backup.PartTree.of(whole.json))
+        // The recipes are the repository's, no backup's: one gone since is said when it is read, below
+        val selection = asked.within(app.treelune.core.backup.PartTree.of(whole.json)).copy(recipes = asked.recipes)
         val part = try {
             app.treelune.core.backup.BackupPart.cut(whole.json, selection, app.treelune.core.secrets.SecretSettings.names(app.treelune.core.apis.ApiSettings.nodes(context)), ::holderName)
         } catch (e: IllegalArgumentException) {
@@ -274,10 +281,10 @@ class BackupService(private val context: Context) : ExecutableService {
             return OperationResult.error(app.treelune.core.backup.PartLinks.text(link, { app.treelune.core.backup.PartLinks.name(whole.json, it) }, s::shared))
         }
         // An identity arrives as its identity file imports: one that does not make a file stops here, not on the other phone
-        // The recipes its APIs name go with it, read in the repository as they are now
+        // The recipes its APIs name and those ticked go with it, read in the repository as they are now
         try {
             val apis = part.getJSONObject("data").optJSONArray("apis")?.let { rows -> (0 until rows.length()).map { rows.getJSONObject(it) } }.orEmpty()
-            app.treelune.core.github.RecipeFiles.read(context, apis).takeIf { it.length() > 0 }
+            app.treelune.core.github.RecipeFiles.read(context, apis, selection.recipes).takeIf { it.length() > 0 }
                 ?.let { part.getJSONObject("data").put(app.treelune.core.github.RecipeFiles.KEY, it) }
         } catch (e: app.treelune.core.apis.ApiCall.Failure) {
             return OperationResult.error(s.shared("share_error_recipe").format(s.shared(e.key).format(*e.args)))
@@ -341,7 +348,8 @@ class BackupService(private val context: Context) : ExecutableService {
         }
 
         val data = built.json.getJSONObject("data")
-        val elements = listOf("tool_instances", "variables", "routines", "identities", "tasks", "apis", "readouts").sumOf { data.optJSONArray(it)?.length() ?: 0 }
+        val elements = listOf("tool_instances", "variables", "routines", "identities", "tasks", "apis", "readouts").sumOf { data.optJSONArray(it)?.length() ?: 0 } +
+            app.treelune.core.github.RecipeFiles.sessionsIn(data).size
         val entries = data.optJSONArray("tool_data")?.length() ?: 0
         LogManager.service("Backup: ${written.second} written, $elements elements, $entries entries, ${built.files.size} files, ${built.missing} without their file")
         return OperationResult.success(mapOf(
@@ -402,7 +410,17 @@ class BackupService(private val context: Context) : ExecutableService {
                 },
                 // Each scene and lot of the file the app holds, whether its files are the same
                 "backgrounds" to app.treelune.core.background.BackgroundBackup.held(document.getJSONObject("data").optJSONArray(app.treelune.core.background.BackgroundBackup.LIBRARY),
-                    app.treelune.core.background.Backgrounds.library(context), { s.shared(it) }).mapValues { if (it.value) "same" else "different" }
+                    app.treelune.core.background.Backgrounds.library(context), { s.shared(it) }).mapValues { if (it.value) "same" else "different" },
+                "recipe_arrivals" to recipeArrivals(document.getJSONObject("data")),
+                // The secrets each API's recipe asks for, by the API's id
+                "api_secrets" to (document.getJSONObject("data").optJSONArray("apis") ?: JSONArray()).let { rows ->
+                    (0 until rows.length()).map { rows.getJSONObject(it) }.mapNotNull { api ->
+                        val config = JSONObject(api.getString("config_json"))
+                        val spec = config.optString(app.treelune.core.apis.ApiSettings.RECIPE_SPEC)
+                        if (!app.treelune.core.apis.ApiSettings.isRecipe(config) || spec.isEmpty()) null
+                        else api.getString("id") to app.treelune.core.github.RecipeSecret.of(JSONObject(spec)).map { it.toMap() }
+                    }.toMap()
+                }
             ))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -412,6 +430,59 @@ class BackupService(private val context: Context) : ExecutableService {
         } finally {
             staging.deleteRecursively()
             packsImportDir().deleteRecursively(); app.treelune.core.background.BackgroundBackup.importDir(context.filesDir).deleteRecursively()
+        }
+    }
+
+    /** The session recipes of the repository Settings › GitHub holds, none when it holds none. */
+    private suspend fun performRecipes(): OperationResult = try {
+        val repo = app.treelune.core.github.GitHubRepo.of(context)
+        OperationResult.success(mapOf("set" to true, "names" to app.treelune.core.github.RecipeFiles.sessions(repo).map { it.first }))
+    } catch (e: app.treelune.core.apis.ApiCall.Failure) {
+        if (e.key == "github_error_unset") OperationResult.success(mapOf("set" to false, "names" to emptyList<String>()))
+        else OperationResult.error(s.shared(e.key).format(*e.args))
+    }
+
+    /**
+     * How the session recipes of [data] would arrive: `recipes`, by name, each with the `secrets`
+     * it asks for, whether an AI provider already runs it (`answering`) and, beside the one of
+     * the repository, its `state` (`new`, `same`, `different`); `unread`, why the repository
+     * cannot be read, none of them then having a state nor being able to arrive. Nothing is asked
+     * of GitHub for a file without any.
+     */
+    private suspend fun recipeArrivals(data: JSONObject): Map<String, Any> {
+        val sessions = app.treelune.core.github.RecipeFiles.sessionsIn(data)
+        if (sessions.isEmpty()) return mapOf("recipes" to emptyMap<String, Any>())
+        val answering = database.aiDao().getAllProviderConfigs().filter { it.kind == app.treelune.core.ai.providers.GitHubRecipeProvider.KIND }
+            .map { JSONObject(it.configJson).optString("model") }.toSet()
+        val states = try {
+            Result.success(app.treelune.core.github.RecipeFiles.held(app.treelune.core.github.GitHubRepo.of(context), data.optJSONArray(app.treelune.core.github.RecipeFiles.KEY), sessions.keys))
+        } catch (e: app.treelune.core.apis.ApiCall.Failure) {
+            Result.failure(IllegalStateException(s.shared(e.key).format(*e.args)))
+        }
+        return buildMap {
+            put("recipes", sessions.mapValues { (name, spec) -> buildMap<String, Any> {
+                put("secrets", app.treelune.core.github.RecipeSecret.of(spec).map { it.toMap() })
+                put("answering", name in answering)
+                states.getOrNull()?.get(name)?.let { put("state", it.name.lowercase()) }
+            } })
+            states.exceptionOrNull()?.let { put("unread", it.message ?: "") }
+        }
+    }
+
+    /**
+     * What the session recipes of [data], just arrived, still need: `secrets_missing`, those they
+     * ask for and the repository lacks, with the page where they are set (`secrets_page`), or why
+     * it cannot be read (`secrets_unread`): the import is done whatever it says.
+     */
+    private suspend fun secretsLeft(data: JSONObject): Map<String, Any> {
+        val asked = app.treelune.core.github.RecipeFiles.sessionsIn(data).values.flatMap { app.treelune.core.github.RecipeSecret.of(it) }.distinctBy { it.name }
+        if (asked.isEmpty()) return emptyMap()
+        return try {
+            val repo = app.treelune.core.github.GitHubRepo.of(context)
+            val held = repo.secretNames()
+            mapOf("secrets_missing" to asked.filter { it.name !in held }.map { it.toMap() }, "secrets_page" to repo.secretsPage)
+        } catch (e: app.treelune.core.apis.ApiCall.Failure) {
+            mapOf("secrets_unread" to s.shared(e.key).format(*e.args))
         }
     }
 
@@ -1073,6 +1144,7 @@ class BackupService(private val context: Context) : ExecutableService {
             val replaced = params.optJSONArray("replace_identities")?.let { ids -> (0 until ids.length()).map { ids.getString(it) }.toSet() }.orEmpty()
             val replacedApis = params.optJSONArray("replace_apis")?.let { ids -> (0 until ids.length()).map { ids.getString(it) }.toSet() }.orEmpty()
             val replacedPacks = params.optJSONArray("replace_packs")?.let { ids -> (0 until ids.length()).map { ids.getString(it) }.toSet() }.orEmpty()
+            fun recipes(key: String) = params.optJSONArray(key)?.let { names -> (0 until names.length()).map { names.getString(it) }.toSet() }.orEmpty()
             val part = try {
                 app.treelune.core.backup.BackupPart.cut(document, selection, app.treelune.core.secrets.SecretSettings.names(app.treelune.core.apis.ApiSettings.nodes(context)), ::holderName)
             } catch (e: IllegalArgumentException) {
@@ -1106,7 +1178,8 @@ class BackupService(private val context: Context) : ExecutableService {
             // A slash is written escaped by Android's JSON, twice in a JSON kept as a string
             val packsNamed = Regex("\"icon(?:_name)?\\\\?\":\\\\?\"([a-z0-9-]+)\\\\*/[a-z0-9-]+").findAll(part.getJSONObject("data").toString()).map { it.groupValues[1] }.toSet()
             val report = try {
-                app.treelune.core.icons.Icons.awaiting(packsNamed) { app.treelune.core.backup.PartImport(context).run(part, staging, arrivals, replaced, replacedApis) }
+                app.treelune.core.icons.Icons.awaiting(packsNamed) { app.treelune.core.backup.PartImport(context).run(part, staging, arrivals, replaced, replacedApis,
+                    recipes("replace_recipes"), recipes("recipe_providers")) }
             } catch (e: app.treelune.core.backup.PartImport.Refused) {
                 LogManager.service("Part import refused: ${e.message}", "ERROR")
                 held().let { (scenes, lots) -> (scenes - libraryBefore.first).forEach { library.deleteScene(it) }; (lots - libraryBefore.second).forEach { library.deleteLot(it) } }
@@ -1144,8 +1217,11 @@ class BackupService(private val context: Context) : ExecutableService {
                 "backgrounds_added" to (arriving?.length() ?: 0) - heldBackgrounds.size,
                 "backgrounds_replaced" to formerFiles.size,
                 "other_names" to report.otherNames,
+                "recipes_added" to report.recipesAdded.size,
+                "recipes_replaced" to report.recipesReplaced.size,
+                "providers_made" to report.providersMade,
                 "link_ids" to arrivedLinks
-            ) + (links?.let { mapOf("links" to it.toMap()) } ?: emptyMap()))
+            ) + secretsLeft(part.getJSONObject("data")) + (links?.let { mapOf("links" to it.toMap()) } ?: emptyMap()))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1981,6 +2057,7 @@ class BackupService(private val context: Context) : ExecutableService {
         return when (operation) {
             "export" -> s.shared("action_verbalize_backup_export")
             "tree" -> s.shared("action_verbalize_backup_tree")
+            "recipes" -> s.shared("action_verbalize_backup_recipes")
             "import" -> s.shared("action_verbalize_backup_import")
             "import_part" -> s.shared("action_verbalize_backup_import_part")
             "reset" -> s.shared("action_verbalize_backup_reset")
