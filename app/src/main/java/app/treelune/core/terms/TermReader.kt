@@ -36,6 +36,8 @@ class TermReader(private val context: Context) {
         is Term.Constant -> Read.Value(term.value, null)
         // Read by the thing judged alone, which puts its value in its place first
         is Term.Self -> throw IllegalStateException(app.treelune.core.strings.Strings.`for`(context = context).shared("term_error_self").format(term.key))
+        // Drawn by the place that takes it, in the type of what receives it (a Task's step): never read here
+        is Term.Drawn -> throw IllegalStateException(app.treelune.core.strings.Strings.`for`(context = context).shared("term_error_draw").format(term.toJson().toString()))
         is Term.Variable -> {
             val result = Coordinator(context).processUserAction("variables.evaluate", mapOf("variable_id" to term.id, "value" to term.value, "at" to listOf(at)))
             if (!result.isSuccess) throw IllegalStateException(result.error ?: "")

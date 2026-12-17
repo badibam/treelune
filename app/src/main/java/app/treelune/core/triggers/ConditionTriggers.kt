@@ -244,7 +244,7 @@ object ConditionTriggers {
         for (term in terms(condition)) {
             when (term) {
                 // A thing judged is never listened to: only a Path judges one, in its rules
-                is Term.Constant, is Term.Self -> Unit
+                is Term.Constant, is Term.Self, is Term.Drawn -> Unit
                 is Term.Reading -> {
                     val target = term.selection.target
                     when (target.kind) {
@@ -284,7 +284,7 @@ object ConditionTriggers {
         when (term) {
             is Term.Reading -> app.treelune.core.access.AccessRules.reach("readings", "read", mapOf("selection" to JsonUtils.toMap(term.selection.toJson())), isToolType)
             is Term.Variable -> app.treelune.core.access.AccessRules.reach("variables", "evaluate", mapOf("variable_id" to term.id), isToolType)
-            is Term.Constant, is Term.Self -> emptyList()
+            is Term.Constant, is Term.Self, is Term.Drawn -> emptyList()
         }
     }
 

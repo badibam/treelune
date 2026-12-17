@@ -137,6 +137,7 @@ class VariableEvaluator(
         is Term.Reading -> if (term.perEntry != null) perEntry(term, name, at) else named(sources.read(term, at), name)
         // The service refuses it: a variable judges nothing
         is Term.Self -> error("the term '$name' reads a thing judged")
+        is Term.Drawn -> error("the term '$name' is drawn at random, which a formula refuses")
     }
 
     /** Another variable's value at the same instant; its causes named by it. */

@@ -4062,4 +4062,5 @@
     <string name="background_step_in">in %1$s</string>
     <string name="background_step_wait_line">Wait %1$s</string>
     <string name="background_step_base_line">Set the base to: %1$s</string>
+    <string name="term_error_draw">“%1$s” is drawn at random, which this place refuses: it reads the same value each time.</string>
 </resources>

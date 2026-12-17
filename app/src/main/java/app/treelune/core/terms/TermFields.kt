@@ -44,6 +44,8 @@ object TermFields {
         // Typed by whoever declares a thing judged (ConditionCheck), refused here where none is
         is Term.Self -> throw IllegalArgumentException(text("term_error_self").format(name))
         is Term.Reading -> reading(term, name, text, targetFields)
+        // Drawn in the type of what receives it
+        is Term.Drawn -> null
     }
 
     /**

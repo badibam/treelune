@@ -18,7 +18,7 @@ sealed interface Term {
      * The kind of a term, which a setting offers among (SettingNode.Term): its stored form's key.
      * [SELF] is offered only where the context declares an element (SelfTerms.SelfKeys).
      */
-    enum class Kind(val key: String) { CONSTANT("constant"), VARIABLE("variable"), READING("reading"), SELF("self") }
+    enum class Kind(val key: String) { CONSTANT("constant"), VARIABLE("variable"), READING("reading"), SELF("self"), DRAW("draw") }
 
 
     /**
@@ -78,6 +78,14 @@ sealed interface Term {
     data class Self(val key: String, val type: String? = null) : Term
 
     /**
+     * A value drawn at random (Draw), in the type of what receives it: two bounds and a step, or one
+     * option among several. A fact made once, when the place that holds it says (a Task step's
+     * input, at each run, which its result keeps): only a place that declares DRAW among the kinds
+     * it takes accepts it, every other refusing it in words. `{"draw": {"between": [1, 6], "step": 1}}`.
+     */
+    data class Drawn(val draw: Draw) : Term
+
+    /**
      * What a reading of an instant is worth when no entry is selected, set by hand on the term:
      * [NOW], the instant it is read at — the first meal of today not taken yet is at the
      * earliest now. Only a date and time reduced to one of its entries' takes it (checkIfNone);
@@ -102,6 +110,7 @@ sealed interface Term {
         })
         is Variable -> JSONObject().put("variable", id).put(VARIABLE_VALUE, value)
         is Self -> JSONObject().put(SELF, key).apply { type?.let { put(SELF_TYPE, it) } }
+        is Drawn -> JSONObject().put(DRAW, when (val d = draw) { is Draw.Between -> d.toJson(); is Draw.OneOf -> d.toJson() })
     }
 
     companion object {
@@ -110,6 +119,9 @@ sealed interface Term {
 
         /** The key of the value of a variable a term reads, beside `variable`. */
         const val VARIABLE_VALUE = "value"
+
+        /** The key of a value drawn at random (Drawn). */
+        const val DRAW = "draw"
 
         /** The key of a value read on the thing judged (Self), and of the link type it reads. */
         const val SELF = "self"
@@ -157,6 +169,15 @@ sealed interface Term {
             json.optString("variable").isNotEmpty() -> Variable(json.getString("variable"),
                 json.optString(VARIABLE_VALUE).takeIf { it.isNotEmpty() } ?: throw IllegalArgumentException(text("term_error_variable_value").format(name)))
             json.optString(SELF).isNotEmpty() -> Self(json.getString(SELF), json.optString(SELF_TYPE).takeIf { it.isNotEmpty() })
+            // Its form alone here: what receives it checks its bounds against its own type (TaskSteps)
+            json.optJSONObject(DRAW) != null -> json.getJSONObject(DRAW).let { draw ->
+                Drawn(when {
+                    draw.has(Draw.BETWEEN) -> try { Draw.between(draw, 0.0, text) } catch (e: Draw.Refused) { throw IllegalArgumentException("$name › ${e.message}") }
+                    draw.has(Draw.ONE_OF) -> Draw.OneOf(draw.optJSONArray(Draw.ONE_OF)?.let { a -> (0 until a.length()).map { a.optString(it) } }?.takeIf { it.isNotEmpty() }
+                        ?: throw IllegalArgumentException(text("draw_error_options").format(draw.toString())))
+                    else -> throw IllegalArgumentException(text("draw_error_bounds").format(draw.toString()))
+                })
+            }
             // A relative date stands only inside a constant: say how it is written
             json.has("relative") -> throw IllegalArgumentException(text("term_error_relative").format(name, JSONObject().put("constant", json).toString()))
             else -> throw IllegalArgumentException(text("variable_error_term").format(name) + " " + text("term_error_forms"))

@@ -192,6 +192,7 @@ object SettingsSchemaGenerator {
                 app.treelune.core.terms.Term.Kind.VARIABLE -> JSONObject().put("type", "string")
                 app.treelune.core.terms.Term.Kind.READING -> JSONObject().put("type", "object")
                 app.treelune.core.terms.Term.Kind.SELF -> JSONObject().put("type", "string")
+                app.treelune.core.terms.Term.Kind.DRAW -> JSONObject().put("type", "object")
             })
             // A variable's value names its key beside the variable, a link of the element its type beside self
             if (kind == app.treelune.core.terms.Term.Kind.VARIABLE) properties.put(app.treelune.core.terms.Term.VARIABLE_VALUE, JSONObject().put("type", "string"))

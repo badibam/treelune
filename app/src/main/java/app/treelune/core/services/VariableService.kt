@@ -339,6 +339,8 @@ class VariableService(private val context: Context) : ExecutableService {
             is Term.Constant -> if (term.value !is Number) relativeOf(term, name)
             is Term.Variable -> if (others.none { it.id == term.id && term.value in keysOf(it) }) throw Refused(s.shared("variable_error_not_found").format("${term.id}.${term.value}"))
             is Term.Self -> throw Refused(s.shared("term_error_self").format(name))
+            // A formula reads the same value each time it is read again: no draw
+            is Term.Drawn -> throw Refused(s.shared("term_error_draw").format(name))
             is Term.Reading -> {
                 fieldOf(term, name)
                 if (term.perEntry != null) when (val parsed = Formula.parse(term.perEntry, aliases)) {

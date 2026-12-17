@@ -37,7 +37,7 @@ import org.json.JSONObject
  */
 @Composable
 fun TermPicker(term: JSONObject, constantField: FieldDefinition, onChange: (JSONObject) -> Unit, s: StringsContext, where: ReadingContext,
-               kinds: Set<Term.Kind> = Term.Kind.entries.toSet(), instants: Boolean = false,
+               kinds: Set<Term.Kind> = Term.Kind.entries.toSet() - Term.Kind.DRAW, instants: Boolean = false,
                row: Map<String, FieldDefinition>? = null, parts: Boolean = false) {
     val context = LocalContext.current
     val file = constantField.type == FieldType.FILE
