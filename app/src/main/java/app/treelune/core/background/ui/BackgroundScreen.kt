@@ -443,6 +443,7 @@ private fun SceneChoice(scenes: List<Map<*, *>>, current: String?, s: app.treelu
             UI.Button(type = ButtonType.DEFAULT, size = Size.M, onClick = { picker.launch(arrayOf("application/zip", "application/octet-stream")) }) {
                 UI.Text(s.shared("background_import"), TextType.LABEL)
             }
+            app.treelune.core.ui.components.PackFormatButton(app.treelune.core.ui.components.PackFormat.BACKGROUNDS)
         }
     }
 }
@@ -463,6 +464,7 @@ private fun PieceChoice(lots: List<Map<*, *>>, s: app.treelune.core.strings.Stri
                     UI.Button(type = ButtonType.DEFAULT, size = Size.M, onClick = { picker.launch(arrayOf("application/zip", "application/octet-stream")) }) {
                         UI.Text(s.shared("background_import"), TextType.LABEL)
                     }
+                    app.treelune.core.ui.components.PackFormatButton(app.treelune.core.ui.components.PackFormat.BACKGROUNDS)
                 }
                 piece == null -> (lot!!["pieces"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }.forEach { p ->
                     UI.Button(type = ButtonType.DEFAULT, size = Size.M, onClick = {

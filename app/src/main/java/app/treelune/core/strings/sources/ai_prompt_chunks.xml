@@ -538,10 +538,12 @@ Searches the icons a zone or a tool can take: Lucide\'s, built in, and those of 
 - Without parameters: `total`, the `packs` (`id`, `name`, `count`), the `categories` (`id`, `count`) and `max_results`. No icon is listed.
 - With parameters: at most `max_results` `icons` (`name`, `tags`), Lucide\'s first, best first; `total`; `truncated`; `count_by_category` and `count_by_pack`, which say where to narrow a search too wide to list.
 
-An icon\'s `name` is the one to store as `icon_name`: Lucide\'s bare, a pack\'s with its id (`tabler/barbell`). A pack\'s icon may be a picture in its own colours: the color set for the zone or the tool then shows around it, as the theme does, and on the part its author drew for it, if any. Parameters together: an icon must match each.]]></string>
+An icon\'s `name` is the one to store as `icon_name`: Lucide\'s bare, a pack\'s with its id (`tabler/barbell`). A pack is made outside the app, in the format published at https://github.com/badibam/treelune/blob/main/docs/ICON_PACK.md, and imported by the user in Settings › Interface › Icons. A pack\'s icon may be a picture in its own colours: the color set for the zone or the tool then shows around it, as the theme does, and on the part its author drew for it, if any. Parameters together: an icon must match each.]]></string>
     <string name="ai_command_backgrounds"><![CDATA[### BACKGROUNDS
 
-Reads a background: the images laid behind a tile and on its page, which only show, never say anything. Without `owner`, the library: the scenes and the lots of decorations the user imported, each with its dimensions, its layers or its pieces (`name`, `kind`, the `spots` it goes to).
+Reads a background: the images laid behind a tile and on its page, which only show, never say anything. Without `owner`, the library: the scenes and the lots of decorations the user imported, each with its `description` when its author wrote one (what it shows and where, to frame a scene you do not see), its dimensions, its layers or its pieces, the decorations (`name`, `kind`, the `spots` it goes to).
+
+The images are made outside the app, never by it, in the format published at https://github.com/badibam/treelune/blob/main/docs/BACKGROUND_PACK.md; the user imports the pack, a `.zip`, from the Background page of a zone\'s or a tool\'s settings.
 
 **Parameters**:
 
@@ -966,7 +968,7 @@ Emits an event of EVENTS: every Task and routine whose triggers listen to it sta
 - `values` (object, optional): by the event\'s value names, every one it declares given, of its type, nothing else; an `entry` value is the entry\'s id]]></string>
     <string name="ai_command_set_background"><![CDATA[### SET_BACKGROUND
 
-Writes what a background holds. The app draws no image itself: a scene (layers from the back to the front, which change with named dimensions such as `time: day, night`) and lots of decorations (pieces for a corner, an edge, anywhere, a frieze along an edge, or an ambiance over everything) come from the library, which the user fills by importing a `.zip` an AI prepared outside the app (BACKGROUNDS without owner lists it). Nothing here reads the data: a background changes only when someone sets it, by hand, by a Task, or by you.
+Writes what a background holds. The app draws no image itself: a scene (layers from the back to the front, which change with named dimensions such as `time: day, night`) and lots of decorations (pieces for a corner, an edge, anywhere, a frieze along an edge, or an ambiance over everything) come from the library the user imported (BACKGROUNDS without owner lists it, and says where a new one comes from). Nothing here reads the data: a background changes only when someone sets it, by hand, by a Task, or by you.
 
 **Parameters**:
 

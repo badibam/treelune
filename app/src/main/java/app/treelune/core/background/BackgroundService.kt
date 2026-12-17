@@ -111,11 +111,11 @@ class BackgroundService(private val context: Context) : ExecutableService {
         "scenes" to Backgrounds.scenes(context).values.sortedBy { it.name.lowercase() }.map { scene ->
             mapOf("id" to scene.id, "name" to scene.name, "credit" to scene.credit, "size" to listOf(scene.width, scene.height), "cell" to scene.cell,
                 "render" to scene.render.stored, "dimensions" to scene.dimensions.map { dimensionMap(it) },
-                "layers" to scene.layers.map { mapOf("name" to it.name, "moves" to (it.frames > 1)) })
+                "layers" to scene.layers.map { mapOf("name" to it.name, "moves" to (it.frames > 1)) }) + (scene.description?.let { mapOf("description" to it) } ?: emptyMap())
         },
         "lots" to Backgrounds.lots(context).values.sortedBy { it.name.lowercase() }.map { lot ->
             mapOf("id" to lot.id, "name" to lot.name, "credit" to lot.credit, "dimensions" to lot.dimensions.map { dimensionMap(it) },
-                "pieces" to lot.pieces.map { p -> mapOf("name" to p.name, "kind" to p.kind.stored, "spots" to p.spots.map { it.stored }, "moves" to (p.frames > 1)) })
+                "pieces" to lot.pieces.map { p -> mapOf("name" to p.name, "kind" to p.kind.stored, "spots" to p.spots.map { it.stored }, "moves" to (p.frames > 1)) }) + (lot.description?.let { mapOf("description" to it) } ?: emptyMap())
         }
     ))
 

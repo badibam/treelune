@@ -23,7 +23,7 @@ import app.treelune.core.ui.components.rememberIconPlace
 import kotlinx.coroutines.launch
 
 /**
- * Settings › Icons (docs/reference.md, « Icons »): the vocabulary browsed as the picker browses it
+ * Settings › Icons (docs/ICONS.md): the vocabulary browsed as the picker browses it
  * (IconBrowser), its first page the packs, Lucide built in and always there, then each pack
  * imported, and under them an import from a `.zip` or SVGs chosen together, named at once, its
  * refused files said. At the head of a pack opened: its credit, whether every theme restyles it,
@@ -124,6 +124,7 @@ fun IconPacksScreen(onBack: () -> Unit) {
         IconBrowser(index, place, current = "", packHead = { Head(it) }, onIcon = { opened = it })
         if (place.atHome) UI.FormActions {
             UI.Button(type = ButtonType.PRIMARY, onClick = { picker.launch(types) }) { UI.Text(s.shared("icon_pack_import"), TextType.BODY) }
+            app.treelune.core.ui.components.PackFormatButton(app.treelune.core.ui.components.PackFormat.ICONS)
         }
     }
 

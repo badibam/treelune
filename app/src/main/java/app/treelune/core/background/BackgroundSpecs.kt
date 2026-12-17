@@ -46,7 +46,8 @@ data class Layer(val name: String, val place: Rect?, val frames: Int, val fps: F
  * A scene (docs/design/tile-background.md, « Les couches »): its layers from the back to the front,
  * the dimensions they follow, its size in its own pixels, how many of them make a cell of the
  * tiles' grid ([cell]), how its pixels are drawn. [contentAbove] names the layer the tile's content
- * comes right above, the content in front of every layer without it.
+ * comes right above, the content in front of every layer without it. [description], what it shows
+ * and where, in its author's words, for the AI, which does not see it.
  */
 data class Scene(
     val id: String,
@@ -58,7 +59,8 @@ data class Scene(
     val render: Render,
     val dimensions: List<Dimension>,
     val layers: List<Layer>,
-    val contentAbove: String?
+    val contentAbove: String?,
+    val description: String? = null
 )
 
 /** The five kinds of pieces of decoration, each placed its own way. */
@@ -125,7 +127,7 @@ data class PieceSpec(
 
 /**
  * A lot of decorations (« Halloween »): pieces placed one by one, the dimensions they follow, the
- * size of their pixels as a scene's ([cell]).
+ * size of their pixels as a scene's ([cell]), what they show, in their author's words ([description]).
  */
 data class Lot(
     val id: String,
@@ -134,7 +136,8 @@ data class Lot(
     val cell: Int,
     val render: Render,
     val dimensions: List<Dimension>,
-    val pieces: List<PieceSpec>
+    val pieces: List<PieceSpec>,
+    val description: String? = null
 )
 
 /**
@@ -233,7 +236,7 @@ object BackgroundSpecs {
         layers.groupBy { it.name }.filterValues { it.size > 1 }.keys.firstOrNull()?.let { refuse(words, "background_error_layer_twice", it) }
         val contentAbove = root.text("content_above")
         if (contentAbove != null && layers.none { it.name == contentAbove }) refuse(words, "background_error_content_above", contentAbove)
-        return Scene(id, root.text("name") ?: id, root.optString("credit"), width, height, cell(root, words), render(root, words), dimensions, layers, contentAbove)
+        return Scene(id, root.text("name") ?: id, root.optString("credit"), width, height, cell(root, words), render(root, words), dimensions, layers, contentAbove, root.text("description"))
     }
 
     /** A lot's `lot.json`, read and checked in itself; its images, by [check]. @throws BackgroundRefused saying why */
@@ -266,7 +269,7 @@ object BackgroundSpecs {
         }
         if (pieces.isEmpty()) refuse(words, "background_error_lot_pieces")
         pieces.groupBy { it.name }.filterValues { it.size > 1 }.keys.firstOrNull()?.let { refuse(words, "background_error_piece_twice", it) }
-        return Lot(id, root.text("name") ?: id, root.optString("credit"), cell(root, words), render(root, words), dimensions, pieces)
+        return Lot(id, root.text("name") ?: id, root.optString("credit"), cell(root, words), render(root, words), dimensions, pieces, root.text("description"))
     }
 
     /**

@@ -22,7 +22,7 @@ class BackgroundLibraryTest {
 
     private fun png(width: Int, height: Int) = JavaPictureCodec.encode(Pixels(width, height, IntArray(width * height) { Pixels.argbOf(255, 10, 20, 30) }))
 
-    private val sceneJson = """{"id": "Lake", "name": "Lake", "size": [40, 80], "cell": 20, "render": "pixels",
+    private val sceneJson = """{"id": "Lake", "name": "Lake", "description": "A boat near the bottom.", "size": [40, 80], "cell": 20, "render": "pixels",
         "dimensions": [{"name": "time", "values": ["day", "night"]}],
         "layers": [
           {"name": "sky", "images": [{"file": "sky-day.png", "when": {"time": "day"}}, {"file": "sky-night.png", "when": {"time": "night"}}]},
@@ -51,6 +51,7 @@ class BackgroundLibraryTest {
         assertEquals("lake", scene.id)
         assertEquals(Render.PIXELS, scene.render)
         assertEquals("day", scene.dimensions.single().start)
+        assertEquals("A boat near the bottom.", scene.description)
         assertEquals(Rect(10, 60, 6, 3), scene.layers[1].place)
         assertEquals("sky", scene.contentAbove)
         assertNotNull(library.sceneFile("lake", "sky-day.dark.png"))
@@ -83,6 +84,7 @@ class BackgroundLibraryTest {
         val lot = library.import(lotFiles(), replace = false) { it }.lot!!
         assertEquals(listOf(Spot.TOP_LEFT, Spot.TOP_RIGHT), lot.pieces[0].spots)
         assertEquals(0.0, lot.pieces[1].x, 0.0)
+        assertNull(lot.description)
         assertEquals(50.0, lot.pieces[1].y, 0.0)
         assertEquals(FriezePart.MIDDLE, lot.pieces[2].images.single().part)
         val cornerWithoutAt = lotJson.replace(", \"at\": \"top_right\"", "")

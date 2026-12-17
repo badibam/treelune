@@ -1,6 +1,6 @@
 # Background packs
 
-A scene and a lot of decorations are what a tile's background is made of. The app draws no image itself: whoever makes a background (the user with an AI, outside the app) writes its images and its description, puts them in a `.zip`, and the user imports it from a tile's Background page (« Import… »). A pack holds no data of the user's and can be shared as it is.
+A background, what a tile or a page shows behind its content, is made of a scene (a landscape), of decorations, or of both. The app draws no image itself: whoever makes them, by hand, with a tool of their own or with an AI, makes the images outside the app, describes them in a JSON file and puts all of it in a pack, a `.zip`. The user imports it from the Background page of a zone's or a tool's settings (« Import a pack »). A pack holds no data of the user's and can be shared as it is.
 
 A `.zip` holds a `scene.json`, a `lot.json`, or both (a scene that brings its own decorations), and the PNG images they name, anywhere in the archive. Anything else is left out.
 
@@ -10,6 +10,7 @@ A `.zip` holds a `scene.json`, a `lot.json`, or both (a scene that brings its ow
 {
   "id": "lake",
   "name": "Lake at night",
+  "description": "A wooden hut in the middle, a lake across the lower third, a boat on it, the moon at the top right.",
   "credit": "Drawn by …",
   "size": [288, 640],
   "cell": 56,
@@ -32,6 +33,7 @@ A `.zip` holds a `scene.json`, a `lot.json`, or both (a scene that brings its ow
 ```
 
 - `id`: the name the app keeps it under, lower case and hyphens; an import of an id the app has already asks before replacing it.
+- `description`, optional: what it shows and where, and what each dimension changes. The app's AI, which sees no image, frames the scene by it; a lot takes one too.
 - `size`: the scene's width and height in its own pixels. Draw it taller than a tile: the same scene serves every size of tile and the page, which runs through its height as it scrolls. Two screens high for a real descent from the sky to the ground, one for a scene that barely moves.
 - `cell`: how many of its pixels make one cell of the tiles' grid (a quarter of the grid's width). The grain is then the same on every tile and every phone, and a 1×1 tile shows the same part of the drawing everywhere. Draw the subject in the middle: a tile frames the scene by a position in percent, the middle by default.
 - `render`: `pixels` (each pixel drawn as a square of whole screen pixels, never smoothed) or `smooth` (a picture, by default).
@@ -47,6 +49,7 @@ A `.zip` holds a `scene.json`, a `lot.json`, or both (a scene that brings its ow
 {
   "id": "halloween",
   "name": "Halloween",
+  "description": "Cobwebs, a lantern lit at night, a ghost that floats, a vine, falling snow.",
   "cell": 56,
   "render": "pixels",
   "dimensions": [{"name": "time", "values": ["day", "night"]}],
