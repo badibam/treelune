@@ -118,7 +118,7 @@ Trois nombres sur la tuile, rien sur la scène :
 
 Un format qui change garde les pourcentages : à 0 % on voit toujours le bord gauche, à 50 % le milieu ; seul un sujet entre les deux glisse un peu. Une même scène sert ainsi à plusieurs tuiles, cadrée autrement, et le guide que lit l'IA conseille de dessiner le sujet au milieu.
 
-La scène porte son rendu (pixels nets ou image lissée), et combien de ses pixels font une case, ce qui donne le même grain à toutes les tuiles.
+La scène porte son rendu (pixels nets ou image lissée), et combien de ses pixels font une case de la grille des tuiles (quatre colonnes, `Grid.COLUMNS`), ce qui donne le même grain à toutes les tuiles et montre le même morceau du dessin sur tout téléphone ; un lot dit sa référence de taille de même, en pixels par case. Jamais une densité : un téléphone plus large montrerait plus de paysage. En pixels nets, le nombre de pixels d'écran par pixel du dessin, zoom compris, est arrondi à l'entier le plus proche, 1 au moins : 4,7 devient 5, et la tuile montre un peu moins du dessin, aux pixels égaux. Image lissée, rien n'est arrondi. Chaque image a son facteur, sans s'aligner sur la grille du thème rétro (`RetroGrid`) : deux tailles de pixels côte à côte, une scène et un lot de finesses différentes, sont l'affaire de qui compose.
 
 Écartés : un point important déclaré par la scène, où la tuile disait où il tombe (les pourcentages, comptés sur la tuile, n'atteignaient pas les bords d'une scène plus large qu'elle), ou sur lequel elle se centrait (une zone morte près des bords) ; trois tailles au choix (`fenêtre`, `remplir`, `entier`) : remplir est le zoom au plus bas, et du vide autour d'un décor ne sert à rien.
 
@@ -179,6 +179,5 @@ La config montre ce qui est actif en tant que config, pas l'instant : les valeur
 
 - L'éditeur d'étapes au-delà du choix de ce qu'une ligne règle : le dessin d'une valeur tirée au hasard, une boucle lisible d'un coup d'œil ; avec la maquette de l'écran.
 - Le coût d'un accueil plein de tuiles animées, à mesurer à l'usage.
-- L'unité de la référence de taille d'une scène ou d'un lot (la case, une densité) et son arrondi à un facteur entier pour des pixels nets, qu'applique le thème rétro (`RetroGrid`) : deux tailles de pixels côte à côte, une scène et un lot de finesses différentes, l'affaire de qui compose.
 - Une scène faite d'une grille de carrés, comme un vieux RPG : une manière de fabriquer les images hors de l'app, que le guide lu par l'IA peut conseiller, l'app n'en sachant rien. Dans l'app, seulement si une page animée pèse trop à la mesure, et pour les seuls carrés animés (l'eau d'une rivière : un carré en quelques étapes au lieu d'une planche de toute la largeur). Écartée : une Tâche qui change une case à la fois, une jauge dessinée.
 - Les détails de la bibliothèque, remis à plus tard : supprimer une scène utilisée, en remplacer une dont une valeur montrée a disparu, ce qu'en font les sauvegardes et l'export d'une partie.
