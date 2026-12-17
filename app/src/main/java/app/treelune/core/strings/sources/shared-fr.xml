@@ -3956,7 +3956,6 @@
     <string name="background_piece_add">Ajouter un décor</string>
     <string name="background_piece_x">Place horizontale (%)</string>
     <string name="background_piece_y">Place verticale (%)</string>
-    <string name="background_piece_zoom">Zoom du décor</string>
     <string name="background_piece_remove_confirm">Retirer le décor « %1$s » de ce fond ?</string>
     <string name="background_on_tile">Tuile</string>
     <string name="background_on_page">Page</string>
@@ -3969,6 +3968,14 @@
     <string name="background_shortcut_against_top">Collé en haut</string>
     <string name="background_shortcut_against_bottom">Collé en bas</string>
     <string name="background_shortcut_outside_bottom">Dehors en bas</string>
+    <string name="background_shortcut_short_outside_left">Dehors</string>
+    <string name="background_shortcut_short_against_left">Gauche</string>
+    <string name="background_shortcut_short_against_right">Droite</string>
+    <string name="background_shortcut_short_outside_right">Dehors</string>
+    <string name="background_shortcut_short_outside_top">Dehors</string>
+    <string name="background_shortcut_short_against_top">Haut</string>
+    <string name="background_shortcut_short_against_bottom">Bas</string>
+    <string name="background_shortcut_short_outside_bottom">Dehors</string>
     <string name="background_kind_corner">coin</string>
     <string name="background_kind_edge">bord</string>
     <string name="background_kind_free">libre</string>

@@ -175,7 +175,7 @@ A touch beside a window, or back, asks before closing it when something was ente
 
 **UI.StatusIndicator** - a status pill: the screen names the status (`StatusColor`: success, warning, error, info, quiet), the theme gives its colour (`UI.statusColor` for an icon's tint).
 
-**UI.SliderField** - a scale; without an answer, no handle and "—".
+**UI.SliderField** - a scale; without an answer, no handle and "—". `showValue` false leaves its number out, for a caller that shows it in a field beside it (the « Background » page).
 
 **HueSlider** (the theme's) - the hue shift slider: its track is the colour each shift gives the theme, bordered, the thumb laid on it; a touch or a drag goes through `horizontalPick` and `RangePick`.
 

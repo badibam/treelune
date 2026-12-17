@@ -1518,7 +1518,8 @@ object DefaultTheme : ThemeContract {
         step: Double,
         minLabel: String,
         maxLabel: String,
-        required: Boolean
+        required: Boolean,
+        showValue: Boolean
     ) {
         val context = androidx.compose.ui.platform.LocalContext.current
         val s = app.treelune.core.strings.Strings.`for`(context = context)
@@ -1535,7 +1536,7 @@ object DefaultTheme : ThemeContract {
         ) {
             FieldLabel(label, required)
 
-            Row(
+            if (showValue) Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically

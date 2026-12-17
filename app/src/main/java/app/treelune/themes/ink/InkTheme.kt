@@ -1119,7 +1119,8 @@ object InkTheme : ThemeContract {
         step: Double,
         minLabel: String,
         maxLabel: String,
-        required: Boolean
+        required: Boolean,
+        showValue: Boolean
     ) {
         val size = inkSize()
         val c = inkColors
@@ -1128,7 +1129,7 @@ object InkTheme : ThemeContract {
         val decimals = SliderSteps.decimals(min, step)
         Column(verticalArrangement = Arrangement.spacedBy(size.dp(4f))) {
             FieldLabel(label, required)
-            Row(
+            if (showValue) Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(size.dp(16f)),
                 verticalAlignment = Alignment.CenterVertically

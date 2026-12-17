@@ -1222,7 +1222,8 @@ object RetroTheme : ThemeContract {
         step: Double,
         minLabel: String,
         maxLabel: String,
-        required: Boolean
+        required: Boolean,
+        showValue: Boolean
     ) {
         val grid = retroGrid()
         val s = retroSurface
@@ -1231,7 +1232,7 @@ object RetroTheme : ThemeContract {
         val decimals = SliderSteps.decimals(min, step)
         Column(verticalArrangement = Arrangement.spacedBy(grid.dp(3))) {
             FieldLabel(label, required)
-            Row(
+            if (showValue) Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(grid.steady(1), Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically

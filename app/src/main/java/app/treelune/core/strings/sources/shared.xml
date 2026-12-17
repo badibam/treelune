@@ -3956,7 +3956,6 @@
     <string name="background_piece_add">Add a decoration</string>
     <string name="background_piece_x">Horizontal place (%)</string>
     <string name="background_piece_y">Vertical place (%)</string>
-    <string name="background_piece_zoom">Zoom of the decoration</string>
     <string name="background_piece_remove_confirm">Remove the decoration “%1$s” from this background?</string>
     <string name="background_on_tile">Tile</string>
     <string name="background_on_page">Page</string>
@@ -3969,6 +3968,14 @@
     <string name="background_shortcut_against_top">Against the top</string>
     <string name="background_shortcut_against_bottom">Against the bottom</string>
     <string name="background_shortcut_outside_bottom">Out at the bottom</string>
+    <string name="background_shortcut_short_outside_left">Out</string>
+    <string name="background_shortcut_short_against_left">Left</string>
+    <string name="background_shortcut_short_against_right">Right</string>
+    <string name="background_shortcut_short_outside_right">Out</string>
+    <string name="background_shortcut_short_outside_top">Out</string>
+    <string name="background_shortcut_short_against_top">Top</string>
+    <string name="background_shortcut_short_against_bottom">Bottom</string>
+    <string name="background_shortcut_short_outside_bottom">Out</string>
     <string name="background_kind_corner">corner</string>
     <string name="background_kind_edge">edge</string>
     <string name="background_kind_free">free</string>

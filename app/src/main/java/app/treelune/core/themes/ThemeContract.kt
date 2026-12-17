@@ -714,7 +714,9 @@ interface ThemeContract {
         step: Double,
         minLabel: String,
         maxLabel: String,
-        required: Boolean
+        required: Boolean,
+        /** Whether its number stands over the track; without it, the caller shows it, and the slider is [required] (the number's line also empties it) */
+        showValue: Boolean
     )
 
     /**

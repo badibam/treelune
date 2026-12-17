@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -33,10 +34,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.treelune.core.background.BackgroundOwner
 import app.treelune.core.background.BackgroundSettings
+import app.treelune.core.background.PieceKind
 import app.treelune.core.background.Shortcut
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
@@ -70,7 +74,7 @@ import kotlin.math.roundToInt
  * scroll under it; what belongs to the tile or to the page (shown or not, its framing, its
  * strength, brightness and saturation); the dimensions and their weights, common to both; the
  * composition from the back to the front, the scene's block, the pieces and the tile's content,
- * a piece chosen showing its settings under the preview; the programs, kept and passengers.
+ * a piece chosen showing its settings under its line; the programs, kept and passengers.
  *
  * Every change is written at once: what is there through `backgrounds.set`, the base values
  * through `backgrounds.set_base`, the programs launched and stopped as they are touched. A number
@@ -165,22 +169,26 @@ fun BackgroundScreen(place: Place.Background) {
                 value = app.treelune.core.background.Backgrounds.load(context, owner)?.let { GroundImages.missing(context, it) }.orEmpty()
             }
             if (missing.isNotEmpty()) UI.Text(s.shared("background_memory_missing").format(missing.joinToString(", ")), TextType.WARNING)
-            selected?.let { name -> pieces.firstOrNull { it.optString("name") == name } }?.let { piece ->
-                PieceSettings(piece, settings, s, live, onBase = ::base, onClose = { selected = null },
-                    onOn = { on -> set { b -> b.getJSONArray("pieces").let { a -> (0 until a.length()).map { a.getJSONObject(it) }.first { it.optString("name") == piece.optString("name") }.put("on", on) } } },
-                    onRemove = {
-                        selected = null
-                        set { b ->
-                            b.put("pieces", JSONArray((0 until b.getJSONArray("pieces").length()).map { b.getJSONArray("pieces").getJSONObject(it) }.filter { it.optString("name") != piece.optString("name") }))
-                            b.remove("items")
-                        }
-                    })
-            }
             SurfaceSettings(if (page) BackgroundSettings.PAGE else BackgroundSettings.TILE, background, settings, s, live,
                 onShown = { shown -> set { it.put(if (page) "page" else "tile", shown) } }, onBase = ::base, onHalo = { halo -> set { it.put("halo", halo) } },
                 onRows = { key, rows -> set { it.put(key, rows) } })
             if (dimensions.isNotEmpty()) DimensionSettings(dimensions, settings, s, live, onBase = ::base)
             Composition(background, scenes, s, selected, onScene = { choosingScene = true }, onSelect = { selected = it }, onAdd = { addingPiece = true },
+                onRemove = { name ->
+                    selected = null
+                    set { b ->
+                        b.put("pieces", JSONArray((0 until b.getJSONArray("pieces").length()).map { b.getJSONArray("pieces").getJSONObject(it) }.filter { it.optString("name") != name }))
+                        b.remove("items")
+                    }
+                },
+                pieceSettings = { name ->
+                    pieces.firstOrNull { it.optString("name") == name }?.let { piece ->
+                        val kind = (lots.firstOrNull { it["id"] == piece.optString("lot") }?.get("pieces") as? List<*>).orEmpty()
+                            .mapNotNull { it as? Map<*, *> }.firstOrNull { it["name"] == piece.optString("piece") }?.get("kind")
+                        PieceSettings(piece, PieceKind.of(kind as? String), settings, s, live, onBase = ::base,
+                            onOn = { on -> set { b -> b.getJSONArray("pieces").let { a -> (0 until a.length()).map { a.getJSONObject(it) }.first { it.optString("name") == name }.put("on", on) } } })
+                    }
+                },
                 onLayerOn = { layer, on -> set { b -> b.put("layers_on", (b.optJSONObject("layers_on") ?: JSONObject()).put(layer, on)) } },
                 onItems = { items -> set { it.put("items", items) } })
             Programs(background, runs, (current["missing"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> },
@@ -325,7 +333,7 @@ private fun usual(key: String): Usual {
 
 /**
  * A number written in a field, sent once it reads and the typing pauses; with a [key], a setting's,
- * a slider under it over its usual values, the preview following it ([live]) unless a program
+ * on one line with a slider before it, its name over it, over its usual values, the preview following it ([live]) unless a program
  * holds the setting. A value past the slider leaves it at its end, untouched until it is moved.
  */
 @Composable
@@ -338,21 +346,30 @@ private fun NumberSetting(label: String, value: Double?, held: String?, s: app.t
         delay(if (slid) RESTS_AFTER else SEND_AFTER)
         onValue(read)
     }
+    val write = { t: String -> slid = false; text = t }
     Column {
-        UI.FormField(label = label, value = text, onChange = { t: String -> slid = false; text = t }, fieldType = app.treelune.core.ui.FieldType.NUMERIC, required = false)
-        if (key != null) {
+        if (key == null) UI.FormField(label = label, value = text, onChange = write, fieldType = app.treelune.core.ui.FieldType.NUMERIC, required = false)
+        else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
             val usual = usual(key)
-            UI.SliderField(label = "", value = (read ?: value)?.coerceIn(usual.min, usual.max), onValueChange = { v ->
-                if (v != null) {
-                    slid = true
-                    text = format(v)
-                    if (held == null) live?.move(key, app.treelune.core.background.Setting.Number(v))
-                }
-            }, min = usual.min, max = usual.max, step = usual.step, required = true)
+            Box(modifier = Modifier.weight(1f)) {
+                UI.SliderField(label = label, value = (read ?: value)?.coerceIn(usual.min, usual.max), onValueChange = { v ->
+                    if (v != null) {
+                        slid = true
+                        text = format(v)
+                        if (held == null) live?.move(key, app.treelune.core.background.Setting.Number(v))
+                    }
+                }, min = usual.min, max = usual.max, step = usual.step, required = true, showValue = false)
+            }
+            Box(modifier = Modifier.width(NUMBER_WIDTH.dp)) {
+                UI.FormField(label = "", value = text, onChange = write, fieldType = app.treelune.core.ui.FieldType.NUMERIC, required = true, contentDescription = label, labelAbove = false)
+            }
         }
         held?.let { UI.Text(s.shared("background_held_by").format(it), TextType.CAPTION) }
     }
 }
+
+/** The width of a number's field beside its slider: four digits and a sign. */
+private const val NUMBER_WIDTH = 84
 
 /** How long a slider rests before its value is written. */
 private const val RESTS_AFTER = 250L
@@ -433,45 +450,42 @@ private fun DimensionSettings(dimensions: List<Map<*, *>>, settings: Map<String,
     }
 }
 
-/** The settings of the piece chosen: its place, its zoom, where it shows; its removal. */
+/**
+ * The settings of the piece chosen, under its line in the pile: its place along the axes its
+ * [kind] has (a corner's, a frieze's and an ambiance's is fixed), its zoom, where it shows.
+ */
 @Composable
-private fun PieceSettings(piece: JSONObject, settings: Map<String, Map<*, *>>, s: app.treelune.core.strings.StringsContext, live: Live,
-                          onBase: (Map<String, Any?>) -> Unit, onOn: (String) -> Unit, onRemove: () -> Unit, onClose: () -> Unit) {
+private fun PieceSettings(piece: JSONObject, kind: PieceKind?, settings: Map<String, Map<*, *>>, s: app.treelune.core.strings.StringsContext, live: Live,
+                          onBase: (Map<String, Any?>) -> Unit, onOn: (String) -> Unit) {
     val name = piece.optString("name")
-    val at = piece.optString("at").takeIf { it.isNotEmpty() }
-    val spot = at?.let { app.treelune.core.background.Spot.of(it) }
-    UI.Card(type = CardType.DEFAULT, size = Size.M) {
-        Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.weight(1f)) { UI.Text(name, TextType.SUBTITLE) }
-                UI.ActionButton(ButtonAction.CANCEL, display = ButtonDisplay.ICON, onClick = onClose)
-            }
-            // A corner's piece has no place; an edge's its place along it; a free one both
-            val axes = when {
-                spot == null -> listOf(true, false)
-                spot.corner -> emptyList()
-                else -> listOf(spot.across)
-            }.takeIf { piece.optString("piece").isNotEmpty() }.orEmpty()
-            axes.forEach { across ->
-                val key = "$name.${if (across) BackgroundSettings.X else BackgroundSettings.Y}"
-                val base = settings[key]?.get("base")
-                NumberSetting(s.shared(if (across) "background_piece_x" else "background_piece_y"), (base as? Number)?.toDouble(), heldBy(settings, key), s, key, live) { onBase(mapOf(key to it)) }
-                (base as? String)?.let { UI.Text(s.shared("background_shortcut_$it"), TextType.CAPTION) }
-                app.treelune.core.ui.components.ButtonRow {
-                    Shortcut.entries.forEach { shortcut ->
-                        val stored = if (across) shortcut.x else shortcut.y
-                        UI.Button(type = if (base == stored) ButtonType.PRIMARY else ButtonType.DEFAULT, size = Size.XS, onClick = { onBase(mapOf(key to stored)) }) {
-                            UI.Text(s.shared("background_shortcut_$stored"), TextType.CAPTION)
+    Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+        val axes = when (kind) {
+            PieceKind.FREE -> listOf(true, false)
+            PieceKind.EDGE -> listOfNotNull(app.treelune.core.background.Spot.of(piece.optString("at"))?.across)
+            else -> emptyList()
+        }
+        axes.forEach { across ->
+            val key = "$name.${if (across) BackgroundSettings.X else BackgroundSettings.Y}"
+            val base = settings[key]?.get("base")
+            NumberSetting(s.shared(if (across) "background_piece_x" else "background_piece_y"), (base as? Number)?.toDouble(), heldBy(settings, key), s, key, live) { onBase(mapOf(key to it)) }
+            // The places a number cannot say, in their order along the axis, on one line
+            Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
+                Shortcut.entries.forEach { shortcut ->
+                    val stored = if (across) shortcut.x else shortcut.y
+                    val said = s.shared("background_shortcut_$stored")
+                    Box(modifier = Modifier.weight(1f).semantics { contentDescription = said }) {
+                        CompositionLocalProvider(app.treelune.core.ui.components.LocalButtonFill provides true) {
+                            UI.Button(type = if (base == stored) ButtonType.PRIMARY else ButtonType.DEFAULT, size = Size.XS, onClick = { onBase(mapOf(key to stored)) }) {
+                                UI.Text(s.shared("background_shortcut_short_$stored"), TextType.CAPTION)
+                            }
                         }
                     }
                 }
             }
-            NumberSetting(s.shared("background_piece_zoom"), baseNumber(settings, "$name.${BackgroundSettings.ZOOM}"), heldBy(settings, "$name.${BackgroundSettings.ZOOM}"), s, "$name.${BackgroundSettings.ZOOM}", live) {
-                onBase(mapOf("$name.${BackgroundSettings.ZOOM}" to it))
-            }
-            Surfaces(piece.optString("on", "both"), s, onOn)
-            UI.ActionButton(ButtonAction.DELETE, requireConfirmation = true, confirmMessage = s.shared("background_piece_remove_confirm").format(name), onClick = onRemove)
         }
+        val zoom = "$name.${BackgroundSettings.ZOOM}"
+        NumberSetting(s.shared("background_setting_zoom"), baseNumber(settings, zoom), heldBy(settings, zoom), s, zoom, live) { onBase(mapOf(zoom to it)) }
+        Surfaces(piece.optString("on", "both"), s, onOn)
     }
 }
 
@@ -487,11 +501,13 @@ private fun Surfaces(on: String, s: app.treelune.core.strings.StringsContext, on
  * always whole, so that what stands between two things is seen. A layer of the scene is a small
  * line that says so, without a handle, its order being the scene's; touched, it opens where it
  * shows. The pieces and the tile's content slide by their handle anywhere, between two layers
- * too; the piece chosen ([selected]) has its button filled. « Add a piece » at its end.
+ * too; the piece chosen ([selected]) has its button filled, what removes it at the end of its
+ * line, and its settings under it ([pieceSettings]). « Add a piece » at its end.
  */
 @Composable
 private fun Composition(background: JSONObject, scenes: List<Map<*, *>>, s: app.treelune.core.strings.StringsContext, selected: String?, onScene: () -> Unit, onSelect: (String?) -> Unit,
-                        onAdd: () -> Unit, onLayerOn: (String, String) -> Unit, onItems: (JSONArray) -> Unit) {
+                        onAdd: () -> Unit, onLayerOn: (String, String) -> Unit, onItems: (JSONArray) -> Unit,
+                        onRemove: (String) -> Unit, pieceSettings: @Composable (String) -> Unit) {
     val items = background.optJSONArray("items")?.let { a -> (0 until a.length()).map { a.get(it) } }.orEmpty()
     val sceneId = background.optString("scene").takeIf { background.has("scene") && it.isNotEmpty() }
     val sceneName = sceneId?.let { id -> scenes.firstOrNull { it["id"] == id }?.get("name")?.toString() ?: id }
@@ -535,13 +551,20 @@ private fun Composition(background: JSONObject, scenes: List<Map<*, *>>, s: app.
                         DragHandle()
                         UI.Text(s.shared("background_content"), TextType.STRONG)
                     }
-                    else -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    else -> {
                         val piece = key.removePrefix("piece:")
-                        DragHandle()
-                        Box(modifier = Modifier.weight(1f)) {
-                            UI.Button(type = if (piece == selected) ButtonType.PRIMARY else ButtonType.DEFAULT, size = Size.S, onClick = { onSelect(piece.takeIf { it != selected }) }) {
-                                UI.Text(piece, TextType.LABEL)
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                DragHandle()
+                                Box(modifier = Modifier.weight(1f)) {
+                                    UI.Button(type = if (piece == selected) ButtonType.PRIMARY else ButtonType.DEFAULT, size = Size.S, onClick = { onSelect(piece.takeIf { it != selected }) }) {
+                                        UI.Text(piece, TextType.LABEL)
+                                    }
+                                }
+                                if (piece == selected) UI.ActionButton(ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, requireConfirmation = true,
+                                    confirmMessage = s.shared("background_piece_remove_confirm").format(piece), onClick = { onRemove(piece) })
                             }
+                            if (piece == selected) Box(modifier = Modifier.padding(start = UI.Space.M, top = UI.Space.S, bottom = UI.Space.M)) { pieceSettings(piece) }
                         }
                     }
                 }

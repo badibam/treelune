@@ -774,11 +774,12 @@ object UI {
         step: Double,
         required: Boolean,
         minLabel: String = "",
-        maxLabel: String = ""
+        maxLabel: String = "",
+        showValue: Boolean = true
     ) {
         val sound = rememberUISound()
         val edits = app.treelune.core.ui.components.LocalDialogEdits.current
-        CurrentTheme.current.SliderField(label, value, { if (it != value) { sound(UISignal.STEP); edits?.mark() }; onValueChange(it) }, min, max, step, minLabel, maxLabel, required)
+        CurrentTheme.current.SliderField(label, value, { if (it != value) { sound(UISignal.STEP); edits?.mark() }; onValueChange(it) }, min, max, step, minLabel, maxLabel, required, showValue)
     }
     
     // =====================================
