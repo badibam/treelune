@@ -141,6 +141,8 @@ class PartImport(private val context: Context) {
         val toolGroups = mutableMapOf<String, String?>()
         /** Each thing created in a zone of the app: its operation of deletion and its params */
         val inExisting = mutableListOf<Pair<String, JSONObject>>()
+        /** The owners whose background was written */
+        val backgrounds = mutableListOf<String>()
     }
 
     private suspend fun write(data: JSONObject, staging: File, former: Map<String, String>, existing: Set<String>, replaced: Set<String>,
@@ -328,6 +330,16 @@ class PartImport(private val context: Context) {
             if (routine.getString("zone_id") in existing) written.inExisting += "routines.delete" to JSONObject().put("routine_id", routine.getString("id"))
         }
 
+        // The backgrounds of what arrives, under the new ids, before the Tasks that launch programs on
+        // them; a zone arriving into one of the app's keeps that zone's own
+        val dao = database.backgroundDao()
+        rows(data, app.treelune.core.background.BackgroundBackup.ROWS).filter { row -> row.getString("owner").let { owner -> !owner.startsWith("zone:") || owner.removePrefix("zone:") !in existing } }.forEach { row ->
+            app.treelune.core.history.Writes(context).putBackground(app.treelune.core.background.BackgroundEntity(row.getString("owner"), row.getString("background"), System.currentTimeMillis()))
+            written.backgrounds += row.getString("owner")
+            rows(data, app.treelune.core.background.BackgroundBackup.STATES).firstOrNull { it.getString("owner") == row.getString("owner") }?.let { dao.putState(app.treelune.core.background.BackgroundStateEntity(it.getString("owner"), it.getString("state"))) }
+        }
+        app.treelune.core.background.Backgrounds.changed(null)
+
         // The Tasks, off, after all their steps may name
         rows(data, "tasks").forEach { task ->
             run("tasks.create", app.treelune.core.tasks.TaskSettings.of(BackupService.taskOf(task)).apply {
@@ -416,13 +428,6 @@ class PartImport(private val context: Context) {
         val replacing = identities.filter { it.identity.id in held && it.identity.id in replaced }
         replacing.forEach { run("identities.import", it.params(replace = true)) }
 
-        // The backgrounds of what arrived, under the new ids; a zone arriving into one of the app's keeps that zone's own
-        val dao = database.backgroundDao()
-        rows(data, app.treelune.core.background.BackgroundBackup.ROWS).filter { row -> row.getString("owner").let { owner -> !owner.startsWith("zone:") || owner.removePrefix("zone:") !in existing } }.forEach { row ->
-            app.treelune.core.history.Writes(context).putBackground(app.treelune.core.background.BackgroundEntity(row.getString("owner"), row.getString("background"), System.currentTimeMillis()))
-            rows(data, app.treelune.core.background.BackgroundBackup.STATES).firstOrNull { it.getString("owner") == row.getString("owner") }?.let { dao.putState(app.treelune.core.background.BackgroundStateEntity(it.getString("owner"), it.getString("state"))) }
-        }
-        app.treelune.core.background.Backgrounds.changed(null)
         return Report(newZones.size, elements.size + rows(data, "routines").size + rows(data, "tasks").size + rows(data, "readouts").size, entries.size, renamed, 0,
             written.identities.size, replacing.size, written.apis.size, replacingApis.size, otherNames)
     }
@@ -488,6 +493,12 @@ class PartImport(private val context: Context) {
                 run("zones.update", JSONObject().put("zone_id", zone).put("tool_groups", groups?.let { JSONArray(it) } ?: JSONObject.NULL))
             }
             HomeGroups(::run).remove(written.homeGroups.toSet())
+            // A background outlives its owner (an undo finds it again): these never had one
+            written.backgrounds.forEach { owner ->
+                app.treelune.core.history.Writes(context).deleteBackground(owner)
+                database.backgroundDao().deleteState(owner)
+            }
+            app.treelune.core.background.Backgrounds.changed(null)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {

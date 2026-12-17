@@ -1080,10 +1080,19 @@ class BackupService(private val context: Context) : ExecutableService {
             if (token.isCancelled) return OperationResult.cancelled()
 
             val linksBefore = AppDatabase.getDatabase(context).fileDao().getLinked().map { it.id }.toSet()
+            // The scenes and lots its backgrounds use, before what is checked against them: one the
+            // app lacks added, one it holds kept; those added taken out again when the import is refused
+            val library = app.treelune.core.background.Backgrounds.library(context)
+            fun held() = library.scenes { s.shared(it) }.map { it.id }.toSet() to library.lots { s.shared(it) }.map { it.id }.toSet()
+            val libraryBefore = held()
+            app.treelune.core.background.BackgroundBackup.restore(part.getJSONObject("data").optJSONArray(app.treelune.core.background.BackgroundBackup.LIBRARY), library, context.filesDir, { s.shared(it) }, only = false) { _, _ -> false }
+            app.treelune.core.background.Backgrounds.libraryChanged()
             val report = try {
                 app.treelune.core.backup.PartImport(context).run(part, staging, arrivals, replaced, replacedApis)
             } catch (e: app.treelune.core.backup.PartImport.Refused) {
                 LogManager.service("Part import refused: ${e.message}", "ERROR")
+                held().let { (scenes, lots) -> (scenes - libraryBefore.first).forEach { library.deleteScene(it) }; (lots - libraryBefore.second).forEach { library.deleteLot(it) } }
+                app.treelune.core.background.Backgrounds.libraryChanged()
                 return OperationResult.error(s.shared("share_import_refused").format(e.message ?: ""))
             }
             // The packs ticked: one the app lacks added, one it holds kept unless chosen to be replaced
@@ -1092,9 +1101,6 @@ class BackupService(private val context: Context) : ExecutableService {
             val arrivingPacks = part.getJSONObject("data").optJSONArray(ICON_PACKS) ?: JSONArray()
             val packIds = (0 until arrivingPacks.length()).map { arrivingPacks.getJSONObject(it).getString("id") }
             writeIconPacks(arrivingPacks) { it in replacedPacks }
-            // The scenes and lots its backgrounds use: one the app lacks added, one it holds kept
-            app.treelune.core.background.BackgroundBackup.restore(part.getJSONObject("data").optJSONArray(app.treelune.core.background.BackgroundBackup.LIBRARY), app.treelune.core.background.Backgrounds.library(context), context.filesDir, { s.shared(it) }, only = false) { _, _ -> false }
-            app.treelune.core.background.Backgrounds.libraryChanged()
             // The packs what arrived uses and the app still lacks, by their ids, named in the report:
             // their icons show as two letters until they come, their stored names already right
             val nowHeld = store.all().map { it.packs.single().id }.toSet()
