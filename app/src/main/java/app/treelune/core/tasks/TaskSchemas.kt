@@ -7,6 +7,8 @@ import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.FieldValueSchema
 import app.treelune.core.fields.settings.SettingsSchemaGenerator
 import app.treelune.core.strings.Strings
+import app.treelune.core.terms.Draw
+import app.treelune.core.terms.FieldDraw
 import app.treelune.core.terms.Term
 import app.treelune.core.utils.AppConfigManager
 import app.treelune.core.utils.JsonUtils
@@ -104,7 +106,8 @@ object TaskSchemas {
             }
             whenConstants(step, index, given, received, values, context, s, convert)
             val fields = try {
-                fieldsOf(step, context, s)
+                // An event's values are stored as they are written
+                if (step.optString(TaskSteps.KIND) == TaskSteps.EMIT_EVENT) emptyMap() else TaskSteps.inputFields(step, context, s)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: IllegalStateException) {
@@ -116,6 +119,7 @@ object TaskSchemas {
                 holder.keys().asSequence().toList().forEach { name ->
                     val input = holder.optJSONObject(name)
                     val field = fields[name]
+                    input?.let { drawn(it, field, s, convert) }
                     if (input != null && field != null && input.has(Term.Kind.CONSTANT.key) && !input.isNull(Term.Kind.CONSTANT.key)) {
                         val converted = convert(JsonUtils.toValue(input.get(Term.Kind.CONSTANT.key)), FieldValueSchema.of(field))
                         // A list or an object comes back in Kotlin's form, put back in JSON's
@@ -158,14 +162,18 @@ object TaskSchemas {
         }
     }
 
-    /** The fields a step's inputs fill, by input name: a tool's entry fields, an operation's params, an API's inputs. */
-    private suspend fun fieldsOf(step: JSONObject, context: Context, s: app.treelune.core.strings.StringsContext): Map<String, FieldDefinition> = when (step.optString(TaskSteps.KIND)) {
-        TaskSteps.CREATE_ENTRY, TaskSteps.UPDATE_ENTRY -> step.optString(TaskSteps.TOOL_INSTANCE_ID).ifEmpty { null }
-            ?.let { TaskSteps.writableFields(it, context, s) }.orEmpty()
-        TaskSteps.TOOL_OPERATION -> TaskSteps.operationParams(step.optString(TaskSteps.TOOL_INSTANCE_ID), step.optString(TaskSteps.OPERATION), context)
-            ?.associateBy { it.name }.orEmpty()
-        TaskSteps.CALL_API -> app.treelune.core.database.AppDatabase.getDatabase(context).apiDao().get(step.optString(TaskSteps.API_ID))
-            ?.let { api -> ApiSettings.inputFields(JSONObject(api.configJson)).associateBy { it.name } }.orEmpty()
-        else -> emptyMap()
+    /**
+     * The values a draw of [input] holds (FieldDraw), its bounds and its step, converted by [convert],
+     * in place, as what it fills ([field]) says; a time drawn to be placed in a day too.
+     */
+    private fun drawn(input: JSONObject, field: FieldDefinition?, s: app.treelune.core.strings.StringsContext, convert: (Any?, JSONObject) -> Any?) {
+        input.optJSONObject(TaskSteps.DAY_AT)?.optJSONObject(TaskSteps.TIME)?.let { return drawn(it, TaskSteps.timeField(s), s, convert) }
+        val draw = input.optJSONObject(Term.DRAW)?.takeIf { field != null } ?: return
+        draw.optJSONArray(Draw.BETWEEN)?.let { bounds ->
+            for (i in 0 until bounds.length()) if (!bounds.isNull(i)) bounds.put(i, convert(JsonUtils.toValue(bounds.get(i)), FieldValueSchema.of(field!!)))
+        }
+        if (draw.has(Draw.STEP) && FieldDraw.stepsInTime(field!!.type)) {
+            draw.put(Draw.STEP, convert(JsonUtils.toValue(draw.get(Draw.STEP)), JSONObject().put("type", "integer").put("format", FieldValueSchema.DURATION_MILLIS)))
+        }
     }
 }

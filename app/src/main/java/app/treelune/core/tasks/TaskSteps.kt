@@ -48,7 +48,8 @@ import org.json.JSONObject
  * "computed.age"}}`), and by `id` as the entry itself —, all its writes one step of the history, undone whole when one
  * element fails; what it gives is read by no step after it.
  *
- * An input is a Term (`{"constant"}`, `{"variable"}`, `{"reading"}`), or what an earlier step gave:
+ * An input is a Term (`{"constant"}`, `{"variable"}`, `{"reading"}`, and, where a number, a scale, a
+ * duration, a date, a time or a choice goes, `{"draw"}`, drawn at random at each run, FieldDraw), or what an earlier step gave:
  * `{"result": {"step": 0, "value": "temperature"}}` for a value of an API's answer,
  * `{"result": {"step": 1}}` for the entry a step created; or what a trigger gave the run
  * (Triggers): `{"received": {}}` for the entry written, `{"received": {"field": "data.x"}}` for
@@ -549,6 +550,25 @@ object TaskSteps {
         return ToolOperations.find(type, operation, context)?.params?.filterIsInstance<SettingNode.Field>()?.map { it.definition }
     }
 
+    /**
+     * The fields the inputs of [step] fill, by input name: a tool's entry fields, an operation's
+     * parameters, an API's inputs, an event's values.
+     *
+     * @throws IllegalStateException when its tool does not read
+     */
+    suspend fun inputFields(step: JSONObject, context: Context, s: StringsContext): Map<String, FieldDefinition> = when (step.optString(KIND)) {
+        CREATE_ENTRY, UPDATE_ENTRY -> step.optString(TOOL_INSTANCE_ID).ifEmpty { null }?.let { writableFields(it, context, s) }.orEmpty()
+        TOOL_OPERATION -> operationParams(step.optString(TOOL_INSTANCE_ID), step.optString(OPERATION), context)?.associateBy { it.name }.orEmpty()
+        CALL_API -> AppDatabase.getDatabase(context).apiDao().get(step.optString(API_ID))
+            ?.let { api -> ApiSettings.inputFields(JSONObject(api.configJson)).associateBy { it.name } }.orEmpty()
+        EMIT_EVENT -> AppDatabase.getDatabase(context).eventDao().get(step.optString(EVENT_ID))
+            ?.let { event -> app.treelune.core.events.EventValues.read(event.valuesJson).associate { it.name to app.treelune.core.events.EventValues.field(it) } }.orEmpty()
+        else -> emptyMap()
+    }
+
+    /** What a time placed in a day is (Input.DayAt). */
+    fun timeField(s: StringsContext) = FieldDefinition(TIME, s.shared("task_day_at_time"), null, app.treelune.core.fields.FieldType.TIME, false, null)
+
     /** The terms the groups of the reading [input] stands for are compared with; none for anything else. */
     private fun keepTerms(input: JSONObject): List<Term> = try {
         (Term.fromJson(input, "", { it }) as? Term.Reading)?.keepTerms() ?: emptyList()
@@ -687,9 +707,26 @@ object TaskSteps {
             }
             // Whether a repeated step's elements are read by fields no declaration names (a list found by a path)
             val anyItem = repeats(step) && items == null
-            // One input as it may stand in this step; a time placed in a day, each of its parts
-            fun checked(input: Input, key: String): String? {
-                if (input is Input.DayAt) return checked(input.time, "$key › $TIME") ?: checked(input.from, "$key › $FROM")
+            // What each input of this step fills, for a value drawn to be one it takes
+            val filled = try {
+                inputFields(step, context, s)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: IllegalStateException) {
+                // Its tool does not read: refused below, named
+                emptyMap()
+            }
+            // One input as it may stand in this step, filling [field] when it fills one; a time placed in a day, each of its parts
+            fun checked(input: Input, key: String, field: FieldDefinition? = null): String? {
+                if (input is Input.DayAt) return checked(input.time, "$key › $TIME", timeField(s)) ?: checked(input.from, "$key › $FROM")
+                ((input as? Input.Of)?.term as? Term.Drawn)?.let { drawn ->
+                    field ?: return s.shared("draw_error_field").format("$number › $key")
+                    try {
+                        app.treelune.core.terms.FieldDraw.read(drawn, field, app.treelune.core.selection.TimeResolver.at(System.currentTimeMillis())) { s.shared(it) }
+                    } catch (e: app.treelune.core.terms.Draw.Refused) {
+                        return "$number › $key › ${e.message}"
+                    }
+                }
                 if (input is Input.Received && input.value != null) {
                     values ?: return s.shared("task_error_received_untriggered").format(number)
                     if (input.value !in values) return s.shared("task_error_received_value").format(number, input.value, values.keys.joinToString(", ").ifEmpty { "-" })
@@ -725,7 +762,8 @@ object TaskSteps {
                     } catch (e: IllegalArgumentException) {
                         return e.message
                     }
-                    checked(input, key)?.let { return it }
+                    // A holder whose keys are checked is the step's own, its inputs by what they fill
+                    checked(input, key, if (allowed != null) filled[key] else null)?.let { return it }
                 }
                 return null
             }
@@ -861,7 +899,8 @@ object TaskSteps {
             val time = placed.time
             if (time is Input.Of && time.term is Term.Constant) {
                 if (dayTime(time.term.value) == null) return s.shared("task_error_day_at_time").format(label, time.term.value.toString())
-            } else {
+            // A time drawn was checked as any input
+            } else if (time !is Input.Of || time.term !is Term.Drawn) {
                 // A variable's Time value, refused alone (TermFields.notATime), is what goes here
                 val field = try {
                     if (time is Input.Of && time.term is Term.Variable) app.treelune.core.conditions.AppConditionSources(context, null).let { sources ->

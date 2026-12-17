@@ -11,6 +11,7 @@ import app.treelune.core.fields.ReferenceTarget
 import app.treelune.core.reading.Reduction
 import app.treelune.core.selection.ReferenceKind
 import app.treelune.core.strings.StringsContext
+import app.treelune.core.terms.Draw
 import app.treelune.core.terms.Term
 import app.treelune.core.ui.UI
 import app.treelune.core.utils.JsonUtils
@@ -26,7 +27,8 @@ import org.json.JSONObject
  * each use: its reading is that field, reached through the browser.
  *
  * @param kinds The kinds the context takes (a chart's grid reads, and has no constant); a term
- *   of none yet starts as the first of them
+ *   of none yet starts as the first of them. A value drawn at random (DRAW) is offered only where
+ *   the context names it and [constantField]'s type is one that can be drawn (FieldDraw)
  * @param instants Whether a constant may also be a relative date, placed against the context's
  *   reference ([where]'s): a variable's formula, which subtracts instants (« bedtime − 22:00 of
  *   the day read »)
@@ -43,14 +45,15 @@ fun TermPicker(term: JSONObject, constantField: FieldDefinition, onChange: (JSON
     val file = constantField.type == FieldType.FILE
     val self = where.self?.takeIf { Term.Kind.SELF in kinds && !file }
     val offered = listOfNotNull((FIELD to s.shared("condition_kind_field")).takeIf { !row.isNullOrEmpty() }) +
-        (listOf(READING to s.shared(if (file) "term_follow_field" else "variable_term_reading"), CONSTANT to s.shared("variable_term_constant"), VARIABLE to s.shared("variable_term_variable"))
+        (listOf(READING to s.shared(if (file) "term_follow_field" else "variable_term_reading"), CONSTANT to s.shared("variable_term_constant"), VARIABLE to s.shared("variable_term_variable"), DRAW to s.shared("variable_term_draw"))
+        .filter { (key, _) -> key != DRAW || app.treelune.core.terms.FieldDraw.takes(constantField) }
         .filter { (key, _) -> kinds.any { it.key == key } } + listOfNotNull(self?.let { SELF to it.name }))
     val kind = offered.firstOrNull { term.has(it.first) }?.first ?: if (kinds.contains(Term.Kind.CONSTANT)) CONSTANT else offered.first().first
     if (offered.size > 1) UI.FormSelection(label = s.shared("variable_term_kind"), options = offered.map { it.second }, selected = offered.first { it.first == kind }.second, onSelect = { label ->
-        onChange(fresh(offered.first { it.second == label }.first))
+        onChange(fresh(offered.first { it.second == label }.first, constantField))
     }, required = true)
     // A term of none of the kinds offered yet shows as the one it starts as, written once chosen
-    val shown = if (term.has(kind)) term else fresh(kind)
+    val shown = if (term.has(kind)) term else fresh(kind, constantField)
     when (kind) {
         CONSTANT -> if (instants) NumberOrInstant(shown, constantField, s, where, onChange) else FieldInput(
             constantField.copy(displayName = s.shared("variable_value")),
@@ -60,6 +63,7 @@ fun TermPicker(term: JSONObject, constantField: FieldDefinition, onChange: (JSON
         )
         VARIABLE -> VariableValuePicker(shown, s, onChange)
         SELF -> SelfValuePicker(shown, self!!, s, onChange)
+        DRAW -> DrawPicker(shown.getJSONObject(DRAW), constantField, s) { onChange(JSONObject().put(DRAW, it)) }
         FIELD -> RowFieldPicker(shown, row!!, parts, s, onChange)
         else -> if (file) FollowedField(shown.getJSONObject(READING), constantField, s) { onChange(JSONObject().put(READING, it)) }
             else ReadingPicker(shown.getJSONObject(READING), s, where) { onChange(JSONObject().put(READING, it)) }
@@ -229,8 +233,58 @@ private fun RowFieldPicker(side: JSONObject, row: Map<String, FieldDefinition>, 
     )
 }
 
-/** A term of [kind] with nothing chosen yet. */
-private fun fresh(kind: String): JSONObject = when (kind) {
+/**
+ * A value drawn at random for [field] (FieldDraw), [draw] in its stored form: two values entered as
+ * the field enters its own, both included, and a step if one is wanted; or the options drawn among,
+ * ticked. It is drawn at each run, which the line under it says.
+ */
+@Composable
+private fun DrawPicker(draw: JSONObject, field: FieldDefinition, s: StringsContext, onChange: (JSONObject) -> Unit) {
+    val context = LocalContext.current
+    if (field.type == FieldType.CHOICE) {
+        val choice = app.treelune.core.fields.ChoiceSettings.fromConfig(field.config)
+        val picked = draw.optJSONArray(Draw.ONE_OF)?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
+        choice.options.forEach { option ->
+            UI.Checkbox(checked = option in picked, onCheckedChange = { on ->
+                // In the order of the options; the last one ticked stays
+                val next = choice.options.filter { if (it == option) on else it in picked }
+                if (next.isNotEmpty()) onChange(JSONObject().put(Draw.ONE_OF, org.json.JSONArray(next)))
+            }, label = choice.labelOf(option))
+        }
+    } else {
+        fun bound(i: Int): Any? = JsonUtils.toValue(draw.optJSONArray(Draw.BETWEEN)?.opt(i)?.takeIf { it != JSONObject.NULL })
+        fun with(change: JSONObject.() -> Unit) = onChange(JSONObject(draw.toString()).apply(change))
+        listOf("background_draw_from", "background_draw_to").forEachIndexed { i, label ->
+            FieldInput(field.copy(displayName = s.shared(label)), bound(i), { value ->
+                with { put(Draw.BETWEEN, org.json.JSONArray().apply { (0..1).forEach { put(it, (if (it == i) value else bound(it)) ?: JSONObject.NULL) } }) }
+            }, context, required = true)
+        }
+        FieldInput(stepField(field, s.shared("background_draw_step")), JsonUtils.toValue(draw.opt(Draw.STEP)), { value ->
+            with { if (value == null) remove(Draw.STEP) else put(Draw.STEP, value) }
+        }, context)
+    }
+    UI.Text(s.shared("draw_each_run"), app.treelune.core.ui.TextType.CAPTION)
+}
+
+/** What the step of a draw for [field] is entered as: a duration where its values are times, days for a date, a number as precise as its own otherwise. */
+private fun stepField(field: FieldDefinition, label: String): FieldDefinition {
+    val config: Map<String, Any> = when {
+        field.type == FieldType.DURATION -> field.config.orEmpty()
+        app.treelune.core.terms.FieldDraw.stepsInTime(field.type) -> mapOf(app.treelune.core.fields.DurationUnits.KEY to app.treelune.core.fields.DurationUnits.HOUR_MINUTE.name)
+        field.type == FieldType.SCALE -> mapOf("decimals" to app.treelune.core.ui.SliderSteps.decimals(0.0, (field.config?.get("step") as? Number)?.toDouble() ?: 1.0))
+        field.type == FieldType.DATE -> mapOf("decimals" to 0)
+        else -> mapOf("decimals" to ((field.config?.get("decimals") as? Number) ?: 0))
+    }
+    return FieldDefinition("step", label, null, if (app.treelune.core.terms.FieldDraw.stepsInTime(field.type)) FieldType.DURATION else FieldType.NUMERIC, false, config)
+}
+
+/** A term of [kind] with nothing chosen yet, for a value of [field]: a draw among every option of a choice, over a whole scale. */
+private fun fresh(kind: String, field: FieldDefinition): JSONObject = when (kind) {
+    DRAW -> JSONObject().put(DRAW, when (field.type) {
+        FieldType.CHOICE -> JSONObject().put(Draw.ONE_OF, org.json.JSONArray(app.treelune.core.terms.FieldDraw.options(field)))
+        FieldType.SCALE -> JSONObject().put(Draw.BETWEEN, org.json.JSONArray().put(field.config?.get("min") ?: 0).put(field.config?.get("max") ?: 10))
+        else -> JSONObject().put(Draw.BETWEEN, org.json.JSONArray().put(JSONObject.NULL).put(JSONObject.NULL))
+    })
     READING -> JSONObject().put(READING, JSONObject().put("selection", JSONObject()).put("reduction", Reduction.COUNT.name))
     VARIABLE -> JSONObject().put(VARIABLE, "")
     SELF -> JSONObject().put(SELF, "")
@@ -239,6 +293,7 @@ private fun fresh(kind: String): JSONObject = when (kind) {
 }
 
 private const val READING = "reading"
+private const val DRAW = Term.DRAW
 private const val FIELD = app.treelune.core.conditions.Conditions.FIELD
 private const val CONSTANT = "constant"
 private const val VARIABLE = "variable"

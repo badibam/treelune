@@ -10,8 +10,10 @@ import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.ServiceRegistry
 import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.database.AppDatabase
+import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.FieldType
 import app.treelune.core.fields.FileField
+import app.treelune.core.fields.formatValue
 import app.treelune.core.fields.json
 import app.treelune.core.files.FilePreparation
 import app.treelune.core.strings.Strings
@@ -437,13 +439,15 @@ object TaskRunner {
             else resolve(context, source, results, at, received) as? List<*> ?: throw StepFailed(s.shared("task_error_for_each").format(index + 1))
         val history = app.treelune.core.history.Step(app.treelune.core.coordinator.Source.SCHEDULER, isStep = true, sessionId = null)
         var made = 0
+        val drawn = linkedMapOf<String, String>()
         try {
             withContext(history) {
                 list.forEachIndexed { i, element ->
                     val item = (element as? Map<*, *>)?.entries?.associate { it.key.toString() to it.value }.orEmpty()
                     if (unmet(context, task, steps, index, results, at, received, item) != null) return@forEachIndexed
                     try {
-                        runStep(context, step, steps, results, at, received, item)
+                        // Each element draws its own
+                        runStep(context, step, steps, results, at, received, item).drawn.forEach { (name, value) -> drawn[name] = drawn[name]?.let { "$it · $value" } ?: value }
                     } catch (e: StepFailed) {
                         throw StepFailed(s.shared("task_error_element").format(i + 1, e.message ?: ""), e.raw)
                     }
@@ -471,12 +475,26 @@ object TaskRunner {
         } catch (e: Exception) {
             LogManager.service("Task ${task.id}: triggers of step ${index + 1} not run: ${e.message}", "ERROR", e)
         }
-        return TaskRun.StepResult(summary, repeated = made, at = System.currentTimeMillis())
+        return TaskRun.StepResult(summary, repeated = made, drawn = drawn, at = System.currentTimeMillis())
     }
 
-    /** [step] run: its inputs read, its operation through the dispatcher, what it gave. */
+    /** [step] run ([made]), its result keeping what its inputs drew at random: a draw is a fact. */
     private suspend fun runStep(context: Context, step: JSONObject, steps: org.json.JSONArray, results: List<TaskRun.StepResult>, at: Long, received: TaskRun.Received?,
                                 item: Map<String, Any?>? = null): TaskRun.StepResult {
+        val drawn = linkedMapOf<String, String>()
+        return try {
+            made(context, step, steps, results, at, received, item, drawn).copy(drawn = drawn)
+        } catch (e: Waits) {
+            throw Waits(e.result.copy(drawn = drawn), e.wait)
+        }
+    }
+
+    /** What an input fills, [field], for a value drawn at random to take its type, and where the value drawn is said ([keep]). */
+    private class Filling(val field: FieldDefinition, val keep: (Any) -> Unit)
+
+    /** [step]'s inputs read, what they draw said in [drawn], its operation through the dispatcher, what it gave. */
+    private suspend fun made(context: Context, step: JSONObject, steps: org.json.JSONArray, results: List<TaskRun.StepResult>, at: Long, received: TaskRun.Received?,
+                             item: Map<String, Any?>?, drawn: MutableMap<String, String>): TaskRun.StepResult {
         val s = Strings.`for`(context = context)
         val kind = step.getString(TaskSteps.KIND)
         // An object made: nothing written, the object given to the steps after it (StepObject)
@@ -493,10 +511,15 @@ object TaskRunner {
             TaskSteps.TOOL_OPERATION -> step.optJSONObject(TaskSteps.PARAMS)
             else -> null
         }
+        val filled = TaskSteps.inputFields(step, context, s)
         val resolved = buildMap<String, Any?> {
             holder?.keys()?.forEach { key ->
                 val input = TaskSteps.input(holder.getJSONObject(key), key) { s.shared(it) }
-                val value = resolve(context, input, results, at, received, item)
+                val filling = filled[key]?.let { fills ->
+                    val type = if (input is TaskSteps.Input.DayAt) TaskSteps.timeField(s) else fills
+                    Filling(type) { drawn[fills.displayName] = type.formatValue(it, context) }
+                }
+                val value = resolve(context, input, results, at, received, item, filling)
                 val field = fields[key]
                 put(key, when {
                     // A file an API gives comes down into the field, with that API's key on its server
@@ -769,9 +792,11 @@ object TaskRunner {
 
     /**
      * What [input] gives: a term read at [at], what an earlier step gave, the entry [received] as
-     * it is now, a field of the element [item] a repeated step stands at.
+     * it is now, a field of the element [item] a repeated step stands at, a value drawn for what it
+     * fills ([filling]).
      */
-    private suspend fun resolve(context: Context, input: TaskSteps.Input, results: List<TaskRun.StepResult>, at: Long, received: TaskRun.Received?, item: Map<String, Any?>? = null): Any? {
+    private suspend fun resolve(context: Context, input: TaskSteps.Input, results: List<TaskRun.StepResult>, at: Long, received: TaskRun.Received?, item: Map<String, Any?>? = null,
+                                filling: Filling? = null): Any? {
         val s = Strings.`for`(context = context)
         return when (input) {
             // A field of the element, by a path into it for a list no declaration describes (TaskSteps.ValuePath)
@@ -780,7 +805,7 @@ object TaskRunner {
             // A time of day placed in the app's day of an instant: each part read as any input, a
             // part missing or of another kind failing the step, named
             is TaskSteps.Input.DayAt -> {
-                val time = resolve(context, input.time, results, at, received, item)
+                val time = resolve(context, input.time, results, at, received, item, filling)
                 val placedTime = TaskSteps.dayTime(time) ?: throw StepFailed(s.shared("task_error_day_at_no_time").format(time?.toString() ?: "-"))
                 val from = (resolve(context, input.from, results, at, received, item) as? Number)?.toLong()
                     ?: throw StepFailed(s.shared("task_error_day_at_no_from"))
@@ -816,6 +841,14 @@ object TaskRunner {
             }
             is TaskSteps.Input.Of -> when (val term = input.term) {
                 is Term.Constant -> term.value
+                is Term.Drawn -> try {
+                    filling ?: throw StepFailed(s.shared("draw_error_field").format(term.toJson().toString()))
+                    app.treelune.core.terms.FieldDraw.pick(term, filling.field, app.treelune.core.selection.TimeResolver.at(at), java.util.Random()) { s.shared(it) }
+                        .also { filling.keep(it) }
+                } catch (e: app.treelune.core.terms.Draw.Refused) {
+                    // The field changed since the Task was written: its bounds no longer fit
+                    throw StepFailed(e.message ?: "")
+                }
                 else -> try {
                     when (val read = TermReader(context).read(term, at)) {
                         is TermReader.Read.Value -> read.value

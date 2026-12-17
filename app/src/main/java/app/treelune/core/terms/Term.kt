@@ -78,12 +78,12 @@ sealed interface Term {
     data class Self(val key: String, val type: String? = null) : Term
 
     /**
-     * A value drawn at random (Draw), in the type of what receives it: two bounds and a step, or one
-     * option among several. A fact made once, when the place that holds it says (a Task step's
+     * A value drawn at random, in the type of what receives it (FieldDraw): two bounds and a step, or
+     * one option among several, [stored] as they are written. A fact made once, when the place that holds it says (a Task step's
      * input, at each run, which its result keeps): only a place that declares DRAW among the kinds
      * it takes accepts it, every other refusing it in words. `{"draw": {"between": [1, 6], "step": 1}}`.
      */
-    data class Drawn(val draw: Draw) : Term
+    data class Drawn(val stored: Map<String, Any?>) : Term
 
     /**
      * What a reading of an instant is worth when no entry is selected, set by hand on the term:
@@ -110,7 +110,7 @@ sealed interface Term {
         })
         is Variable -> JSONObject().put("variable", id).put(VARIABLE_VALUE, value)
         is Self -> JSONObject().put(SELF, key).apply { type?.let { put(SELF_TYPE, it) } }
-        is Drawn -> JSONObject().put(DRAW, when (val d = draw) { is Draw.Between -> d.toJson(); is Draw.OneOf -> d.toJson() })
+        is Drawn -> JSONObject().put(DRAW, app.treelune.core.utils.JsonUtils.toJSONObject(stored))
     }
 
     companion object {
@@ -169,14 +169,12 @@ sealed interface Term {
             json.optString("variable").isNotEmpty() -> Variable(json.getString("variable"),
                 json.optString(VARIABLE_VALUE).takeIf { it.isNotEmpty() } ?: throw IllegalArgumentException(text("term_error_variable_value").format(name)))
             json.optString(SELF).isNotEmpty() -> Self(json.getString(SELF), json.optString(SELF_TYPE).takeIf { it.isNotEmpty() })
-            // Its form alone here: what receives it checks its bounds against its own type (TaskSteps)
+            // Its form alone here: what receives it checks its bounds against its own type (FieldDraw)
             json.optJSONObject(DRAW) != null -> json.getJSONObject(DRAW).let { draw ->
-                Drawn(when {
-                    draw.has(Draw.BETWEEN) -> try { Draw.between(draw, 0.0, text) } catch (e: Draw.Refused) { throw IllegalArgumentException("$name › ${e.message}") }
-                    draw.has(Draw.ONE_OF) -> Draw.OneOf(draw.optJSONArray(Draw.ONE_OF)?.let { a -> (0 until a.length()).map { a.optString(it) } }?.takeIf { it.isNotEmpty() }
-                        ?: throw IllegalArgumentException(text("draw_error_options").format(draw.toString())))
-                    else -> throw IllegalArgumentException(text("draw_error_bounds").format(draw.toString()))
-                })
+                val problem = if (draw.has(Draw.ONE_OF)) "draw_error_options".takeIf { (draw.optJSONArray(Draw.ONE_OF)?.length() ?: 0) == 0 }
+                    else "draw_error_two".takeIf { draw.optJSONArray(Draw.BETWEEN)?.let { it.length() == 2 && !it.isNull(0) && !it.isNull(1) } != true }
+                problem?.let { throw IllegalArgumentException("$name › ${text(it).format(draw.toString())}") }
+                Drawn(app.treelune.core.utils.JsonUtils.toMap(draw))
             }
             // A relative date stands only inside a constant: say how it is written
             json.has("relative") -> throw IllegalArgumentException(text("term_error_relative").format(name, JSONObject().put("constant", json).toString()))

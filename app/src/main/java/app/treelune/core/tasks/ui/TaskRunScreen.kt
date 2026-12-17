@@ -132,6 +132,8 @@ fun TaskRunScreen(place: Place.TaskRun, onTaskName: (String) -> Unit, onBack: ()
                             app.treelune.core.ui.components.JsonReader(org.json.JSONObject(value), open = false)
                         } else UI.Text(s.shared("label_value").format(name, value), TextType.BODY)
                     }
+                    // What was drawn at random, which the run keeps
+                    (result["drawn"] as? Map<*, *>)?.forEach { (name, value) -> UI.Text(s.shared("task_run_drawn").format(name, value), TextType.CAPTION) }
                     (result["entry_id"] as? String)?.let { UI.Text(s.shared("task_run_entry_created"), TextType.CAPTION) }
                     (result["skipped"] as? String)?.let { UI.Text(it, TextType.CAPTION) }
                     (result["stopped"] as? String)?.let { UI.Text(it, TextType.CAPTION) }

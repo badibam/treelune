@@ -48,7 +48,8 @@ object TaskRun {
      * their [types]; the [entryId] it created; the [raw] answer's start; why it failed, [error];
      * why it did not run, [skipped] (StepConditions), said in words; how many elements a
      * repeated step was made for, [repeated]; the deferred API's [job] it followed, kept when it
-     * failed late — still running on the API's side, a resumed run follows it again.
+     * failed late — still running on the API's side, a resumed run follows it again; what its
+     * inputs drew at random, [drawn], by the name of what each fills, in words.
      */
     data class StepResult(
         val summary: String,
@@ -62,7 +63,8 @@ object TaskRun {
         val at: Long,
         /** Why the run stops after this step, done (« Stop the Task » of a create_entry's guard); null, it goes on. */
         val stopped: String? = null,
-        val job: String? = null
+        val job: String? = null,
+        val drawn: Map<String, String> = emptyMap()
     ) {
         /**
          * What the step gave under [name]: one of its [values]; or, for an object made (an
@@ -89,6 +91,7 @@ object TaskRun {
             repeated?.let { put("repeated", it) }
             stopped?.let { put("stopped", it) }
             job?.let { put("job_id", it) }
+            if (drawn.isNotEmpty()) put("drawn", JSONObject(drawn))
             put("at", at)
         }
 
@@ -104,7 +107,8 @@ object TaskRun {
                 stopped = json.optString("stopped").ifEmpty { null },
                 repeated = if (json.has("repeated")) json.getInt("repeated") else null,
                 at = json.getLong("at"),
-                job = json.optString("job_id").ifEmpty { null }
+                job = json.optString("job_id").ifEmpty { null },
+                drawn = json.optJSONObject("drawn")?.let { drawn -> drawn.keys().asSequence().associateWith { drawn.getString(it) } }.orEmpty()
             )
         }
     }

@@ -480,11 +480,12 @@ private fun Inputs(inputs: JSONObject, fields: List<FieldDefinition>, earlier: E
  * type, a reading, a variable (TermPicker), among [termKinds] —, or what an earlier step gave. A
  * file is never a value written here: it is followed in an entry, or comes from an API. An instant
  * may also be a time placed in the day of another (DayAtInput), unless [placing] says this input
- * is already the instant such a time is placed by.
+ * is already the instant such a time is placed by. A value may be drawn at random at each run where
+ * [field] takes one (FieldDraw), but where it is [judged], a side of a condition.
  */
 @Composable
 internal fun StepInput(input: JSONObject?, field: FieldDefinition, earlier: Earlier, s: StringsContext, optional: Boolean,
-                       termKinds: Set<Term.Kind>? = null, placing: Boolean = false, onChange: (JSONObject?) -> Unit) {
+                       termKinds: Set<Term.Kind>? = null, placing: Boolean = false, judged: Boolean = false, onChange: (JSONObject?) -> Unit) {
     val results = earlier.flatMap { (index, outputs) ->
         // A list is what a step repeats over, never a value
         outputs.filter { (it.value == null) == (field.type == FieldType.REFERENCE) && it.type != ApiSettings.LIST }.map { output ->
@@ -562,7 +563,7 @@ internal fun StepInput(input: JSONObject?, field: FieldDefinition, earlier: Earl
             val context = LocalContext.current
             FieldInput(field, input?.opt(Term.Kind.CONSTANT.key)?.let { JsonUtils.toValue(it) }, { value -> onChange(value?.let { Term.Constant(it).toJson() }) }, context, required = true)
         } else TermPicker(input ?: JSONObject(), field, { onChange(it) }, s, ReadingContext(s.shared("task_reference_run")),
-            kinds = termKinds ?: if (field.type == FieldType.FILE) setOf(Term.Kind.READING) else Term.Kind.entries.toSet())
+            kinds = termKinds ?: if (field.type == FieldType.FILE) setOf(Term.Kind.READING) else Term.Kind.entries.toSet() - (if (judged) setOf(Term.Kind.DRAW) else emptySet()))
     }
 }
 
@@ -716,11 +717,11 @@ private fun StepCondition(condition: JSONObject, earlier: Earlier, s: StringsCon
     }
     val sideField = field.copy(displayName = s.shared("variable_value"))
     when (val right = condition.opt(app.treelune.core.conditions.Conditions.RIGHT)) {
-        is JSONObject -> StepInput(right.takeIf { it.length() > 0 }, sideField, earlier, s, optional = false) { input ->
+        is JSONObject -> StepInput(right.takeIf { it.length() > 0 }, sideField, earlier, s, optional = false, judged = true) { input ->
             with { put(app.treelune.core.conditions.Conditions.RIGHT, input ?: JSONObject()) }
         }
         is org.json.JSONArray -> (0 until right.length()).forEach { i ->
-            StepInput(right.optJSONObject(i)?.takeIf { it.length() > 0 }, field.copy(displayName = s.shared(if (i == 0) "filter_low" else "filter_high")), earlier, s, optional = false) { input ->
+            StepInput(right.optJSONObject(i)?.takeIf { it.length() > 0 }, field.copy(displayName = s.shared(if (i == 0) "filter_low" else "filter_high")), earlier, s, optional = false, judged = true) { input ->
                 with { put(app.treelune.core.conditions.Conditions.RIGHT, org.json.JSONArray(right.toString()).put(i, input ?: JSONObject())) }
             }
         }

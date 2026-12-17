@@ -49,7 +49,7 @@ fun ConditionSetting(
     onChange: (JSONObject) -> Unit,
     s: StringsContext,
     where: ReadingContext,
-    kinds: Set<app.treelune.core.terms.Term.Kind> = app.treelune.core.terms.Term.Kind.entries.toSet(),
+    kinds: Set<app.treelune.core.terms.Term.Kind> = app.treelune.core.terms.Term.Kind.entries.toSet() - app.treelune.core.terms.Term.Kind.DRAW,
     row: Map<String, FieldDefinition>? = null,
     parts: Boolean = false
 ) {

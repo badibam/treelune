@@ -94,6 +94,7 @@ object StepConditions {
         is TaskSteps.Input.Selection -> throw IllegalArgumentException(s.shared("task_error_list_input").format(label, TaskSteps.SELECTION))
         is TaskSteps.Input.Of -> when (val term = input.term) {
             is Term.Constant -> null
+            is Term.Drawn -> throw IllegalArgumentException(s.shared("term_error_draw").format(label))
             else -> {
                 if (term is Term.Reading && term.perEntry != null) throw IllegalArgumentException(s.shared("condition_error_per_entry").format(label))
                 val sources = AppConditionSources(context, null)
