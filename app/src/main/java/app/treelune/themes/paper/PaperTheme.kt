@@ -1,5 +1,6 @@
 package app.treelune.themes.paper
 
+import app.treelune.core.background.ui.tileGround
 import android.content.Context
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -801,6 +802,8 @@ object PaperTheme : ThemeContract {
                         .fillMaxSize()
                         .paperSheet(surface, shape, pressed)
                         .drawBehind { brush?.let { drawOutline(shape.createOutline(this.size, layoutDirection, this), it) } }
+                        // A tile's background over the motif, cut to the sheet
+                        .tileGround(shape)
                         .let { if (form == TileForm.ICONS) it.padding(frame) else it.padding(start = size.dp(10f), end = size.dp(10f), top = frame, bottom = size.dp(4f)) }
                 ) {
                     CompositionLocalProvider(

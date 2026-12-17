@@ -165,6 +165,7 @@ fun TaskTile(task: Task) {
         look = task.look,
         subtitle = s.shared("task_display_name"),
         seed = task.id,
+        ground = app.treelune.core.background.BackgroundOwner.of("task", task.id),
         waiting = runs.any { it.waits },
         running = last != null && !last.state.ended,
         onClick = open,

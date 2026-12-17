@@ -965,6 +965,7 @@ object UI {
             look = look,
             subtitle = null,
             seed = zone.id,
+            ground = app.treelune.core.background.BackgroundOwner.of("zone", zone.id),
             waiting = LocalWaiting.current.zone(zone.id),
             running = LocalRunning.current.zone(zone.id),
             onClick = onClick,
@@ -1071,6 +1072,7 @@ object UI {
             look = look,
             subtitle = ToolTypeManager.getToolTypeName(tool.tooltype, context),
             seed = tool.id,
+            ground = app.treelune.core.background.BackgroundOwner.of("tool", tool.id),
             waiting = LocalWaiting.current.tool(tool.id),
             running = LocalRunning.current.tool(tool.id),
             onClick = onClick,
@@ -1139,7 +1141,8 @@ object UI {
         secondWaits: Boolean = false,
         value: (@Composable (key: String?) -> Unit)? = null,
         gesture: (@Composable (name: String?) -> app.treelune.core.gestures.GesturePlay?)? = null,
-        piece: (@Composable (app.treelune.core.look.TileParts.Part) -> Unit)? = null
+        piece: (@Composable (app.treelune.core.look.TileParts.Part) -> Unit)? = null,
+        ground: String? = null
     ) {
         val inner = app.treelune.core.ui.components.LocalInnerParts.current
         val longClick = if (inner != null) app.treelune.core.ui.components.LocalPieceLongClick.current ?: onLongClick else onLongClick
@@ -1237,10 +1240,16 @@ object UI {
             LookFrame.SECTION -> CurrentTheme.current.ToolCardContainer(form = look.form, texture = texture, color = color, seed = seed,
                 onClick = onClick, onLongClick = onLongClick, content = content)
         }
-        Frame {
-            val (laid, cells) = if (oneColumn) app.treelune.core.look.TileLayouts.oneColumn(look.parts, look.tileSize) else shown to look.tileSize.cells
-            app.treelune.core.ui.components.TilePartsLayout(cells.width, if (look.tileSize.followsContent) null else cells.height, laid, ruled = frame == LookFrame.ZONE) { part ->
-                PartContent(part, part.width)
+        // Its background, which its theme lays inside its frame; none for a frame drawn inside its content
+        val (laid, cells) = if (oneColumn) app.treelune.core.look.TileLayouts.oneColumn(look.parts, look.tileSize) else shown to look.tileSize.cells
+        val tileGround = app.treelune.core.background.ui.rememberGround(ground, app.treelune.core.background.ui.GroundSurface.TILE, cells.width, color)
+        androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.background.ui.LocalTileGround provides tileGround) {
+            Frame {
+                androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.background.ui.LocalTileGround provides null) {
+                    app.treelune.core.ui.components.TilePartsLayout(cells.width, if (look.tileSize.followsContent) null else cells.height, laid, ruled = frame == LookFrame.ZONE) { part ->
+                        PartContent(part, part.width)
+                    }
+                }
             }
         }
     }

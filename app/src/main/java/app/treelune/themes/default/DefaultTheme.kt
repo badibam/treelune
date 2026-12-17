@@ -1,5 +1,7 @@
 package app.treelune.themes.default
 
+import app.treelune.core.background.ui.tileGroundBack
+import app.treelune.core.background.ui.tileGroundFront
 import app.treelune.core.themes.texture
 import app.treelune.core.ui.components.LocalButtonFill
 import app.treelune.core.ui.sound.scrollEndSound
@@ -1174,10 +1176,12 @@ object DefaultTheme : ThemeContract {
         ) {
             // Le contenu vient de UI.ZoneCard(), over the texture, which fills the card the card clips
             Box {
-                Box(modifier = Modifier.matchParentSize().texture(brush, androidx.compose.ui.graphics.RectangleShape))
+                // The background over the motif, behind the content; what it lays in front, over the content
+                Box(modifier = Modifier.matchParentSize().texture(brush, androidx.compose.ui.graphics.RectangleShape).tileGroundBack())
                 Box(modifier = Modifier.padding(12.dp)) {
                     content()
                 }
+                Box(modifier = Modifier.matchParentSize().tileGroundFront())
             }
         }
     }
@@ -1235,10 +1239,12 @@ object DefaultTheme : ThemeContract {
         ) {
             // Le contenu vient de UI.ToolCard(), over the texture, which fills the card the card clips
             Box {
-                Box(modifier = Modifier.matchParentSize().texture(brush, androidx.compose.ui.graphics.RectangleShape))
+                // The background over the motif, behind the content; what it lays in front, over the content
+                Box(modifier = Modifier.matchParentSize().texture(brush, androidx.compose.ui.graphics.RectangleShape).tileGroundBack())
                 Box(modifier = Modifier.padding(cardPadding)) {
                     content()
                 }
+                Box(modifier = Modifier.matchParentSize().tileGroundFront())
             }
         }
     }

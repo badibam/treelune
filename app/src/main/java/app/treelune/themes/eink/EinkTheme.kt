@@ -1,5 +1,6 @@
 package app.treelune.themes.eink
 
+import app.treelune.core.background.ui.tileGround
 import android.content.Context
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -827,6 +828,8 @@ object EinkTheme : ThemeContract {
                     .background(surface)
                     .let { m -> brush?.let { m.background(it) } ?: m }
                     .let { m -> half?.let { m.background(it) } ?: m }
+                    // A tile's background over the motif, under the frame's line
+                    .tileGround()
                     .outline(einkStroke(FRAME), c.ink)
                     .padding(frame)
             ) {

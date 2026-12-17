@@ -185,6 +185,7 @@ fun ReadoutCard(readout: ReadoutRow) {
         look = readout.look,
         subtitle = s.shared("readout_display_name"),
         seed = readout.id,
+        ground = app.treelune.core.background.BackgroundOwner.of("readout", readout.id),
         // Never the mark of an entry waiting: its colour says it, where its sentence shows
         waiting = false,
         running = false,

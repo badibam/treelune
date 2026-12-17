@@ -1,5 +1,6 @@
 package app.treelune.themes.metro
 
+import app.treelune.core.background.ui.tileGround
 import android.content.Context
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -839,6 +840,8 @@ object MetroTheme : ThemeContract {
                             drawRoundRect(it, Offset(0f, top), GeometrySize(this.size.width, this.size.height - top), CornerRadius(r, r))
                         }
                     }
+                    // A tile's background over the motif, inside the panel's corners, under the line
+                    .tileGround(androidx.compose.foundation.shape.RoundedCornerShape(radius))
                     .let { if (block) it else it.headLine(head, line, radius) }
                     .pressedTint(pressed, c.ink.srgb, radius)
                     .let { if (block) it.padding(frame) else it.padding(start = size.dp(10f), end = size.dp(10f), top = frame, bottom = size.dp(4f)) }

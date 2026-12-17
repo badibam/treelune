@@ -1,5 +1,6 @@
 package app.treelune.themes.swiss
 
+import app.treelune.core.background.ui.tileGround
 import android.content.Context
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -788,6 +789,8 @@ object SwissTheme : ThemeContract {
                             drawRect(it, Offset(0f, top), GeometrySize(size.width, size.height - top))
                         }
                     }
+                    // A tile's background over the motif; the rule drawn over it
+                    .tileGround()
                     .let {
                         if (block) { if (pressed) it.outline(swissStroke(2f), c.ink.srgb) else it }
                         else it.topRule(rule, if (pressed) c.ground.srgb else c.ink.srgb)

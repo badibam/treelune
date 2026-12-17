@@ -119,6 +119,7 @@ fun VariableCard(variable: VariableRow, onOpen: () -> Unit, onLongClick: () -> U
         // Its kind under its label, as a tool's type under its name
         subtitle = s.shared("variable_display_name"),
         seed = variable.id,
+        ground = app.treelune.core.background.BackgroundOwner.of("variable", variable.id),
         waiting = false,
         running = false,
         onClick = onOpen,

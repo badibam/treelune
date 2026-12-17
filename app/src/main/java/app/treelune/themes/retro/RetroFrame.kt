@@ -1,5 +1,6 @@
 package app.treelune.themes.retro
 
+import app.treelune.core.background.ui.drawGround
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.layout.Box
@@ -178,6 +179,8 @@ internal fun Framed(
     val measurer = rememberTextMeasurer()
     val style = grid.text
     val tile = grid.cellPx
+    // A tile's background, laid inside the frame's line
+    val ground = app.treelune.core.background.ui.currentGround()
     val border = grid.px(RetroGrid.BORDER)
     val air = if (compact) border else tile
 
@@ -199,7 +202,7 @@ internal fun Framed(
         val layers = (0 until rows).map { row -> layersOf(row, rows) }
         // The hollow row closing a stretched frame's gap, just above its bottom row
         val joint = if (extra > 0) layersOf(1, 3) else null
-        onDrawBehind {
+        onDrawWithContent {
             drawRect(fill, topLeft = origin + Offset(border.toFloat(), border.toFloat()),
                 size = Size(columns * tile - 2f * border, height - 2f * border))
             // The motif's cells counted from the panel's corner, on whole drawing pixels
@@ -208,6 +211,8 @@ internal fun Framed(
                     drawRect(brush, size = Size(columns * tile - 2f * border, height - 2f * border))
                 }
             }
+            // A tile's background over its motif, inside the frame's line, which is drawn over it
+            drawGround(ground, false, origin.x + border, origin.y + border, columns * tile - 2f * border, height - 2f * border)
             // A piece fills the eleven rows above its baseline: the row's cell ends there.
             fun draw(both: List<androidx.compose.ui.text.TextLayoutResult>, bottom: Int) {
                 for (layout in both) drawText(layout, topLeft = origin + Offset(0f, bottom - layout.firstBaseline))
@@ -215,6 +220,9 @@ internal fun Framed(
             // Under the others, so that the corners stay on top of it
             joint?.let { draw(it, height - tile) }
             layers.forEachIndexed { row, both -> draw(both, if (row == rows - 1) height else (row + 1) * tile) }
+            drawContent()
+            // What the background lays in front of the content, inside the frame's line
+            drawGround(ground, true, origin.x + border, origin.y + border, columns * tile - 2f * border, height - 2f * border)
         }
     }
 

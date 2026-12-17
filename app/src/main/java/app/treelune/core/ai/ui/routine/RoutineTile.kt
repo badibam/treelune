@@ -193,6 +193,7 @@ fun RoutineTile(routine: Routine, actions: RoutineActions) {
         look = routine.look,
         subtitle = s.shared("routine_display_name"),
         seed = routine.id,
+        ground = app.treelune.core.background.BackgroundOwner.of("routine", routine.id),
         waiting = LocalWaiting.current.routine(routine.id),
         running = LocalRunning.current.routine(routine.id),
         onClick = { actions.history(routine) },

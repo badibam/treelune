@@ -1,5 +1,7 @@
 package app.treelune.themes.cosy
 
+import app.treelune.core.background.ui.tileGroundBack
+import app.treelune.core.background.ui.tileGroundFront
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -106,6 +108,8 @@ internal fun Raised(
                 .clip(shape)
                 .background(fill)
                 .let { m -> if (texture != null) m.background(texture) else m }
+                // A tile's background over its motif, under its border
+                .tileGroundBack()
                 .let { m -> if (border != null) m.border(borderWidth, border, shape) else m }
         )
         Box(
@@ -113,6 +117,10 @@ internal fun Raised(
                 .graphicsLayer { translationY = sink.value * depth.toPx() }
                 .padding(padding),
             content = content
+        )
+        // What a tile's background lays in front of its content, cut to the face
+        if (app.treelune.core.background.ui.currentGround() != null) Box(
+            modifier = Modifier.matchParentSize().graphicsLayer { translationY = sink.value * depth.toPx() }.clip(shape).tileGroundFront()
         )
     }
 }

@@ -1,5 +1,6 @@
 package app.treelune.themes.ink
 
+import app.treelune.core.background.ui.tileGround
 import android.content.Context
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -751,6 +752,8 @@ object InkTheme : ThemeContract {
                 modifier = Modifier
                     .fillMaxSize()
                     .tileWash(wash, brush, bleedX, bleedY)
+                    // A tile's background over the wash, within the tile's own bounds
+                    .tileGround()
                     .let { if (bare) it.padding(frame) else it.padding(horizontal = inkSize().dp(TILE_SIDE), vertical = frame) }
             ) { content() }
         }

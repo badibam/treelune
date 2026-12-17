@@ -1,5 +1,6 @@
 package app.treelune.themes.blueprint
 
+import app.treelune.core.background.ui.tileGround
 import android.content.Context
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -807,6 +808,8 @@ object BlueprintTheme : ThemeContract {
                     .fillMaxSize()
                     .fill(paper)
                     .let { m -> brush?.let { m.background(it) } ?: m }
+                    // A tile's background over the motif, under the sketch's lines
+                    .tileGround()
                     .pressedHatch(pressed, ink, blueprintStroke(HATCH_LINE), size.dp(HATCH_PITCH))
                     .sketchFrame(line, ink, overshoot)
                     .let { if (icon) it.padding(frame) else it.padding(start = size.dp(10f), end = size.dp(10f), top = frame, bottom = size.dp(4f)) }
