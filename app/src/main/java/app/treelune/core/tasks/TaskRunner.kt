@@ -171,9 +171,11 @@ object TaskRunner {
             val results = TaskRun.results(run.resultsJson)
             val outcome = try {
                 val received = run.receivedJson?.let { TaskRun.Received.of(it) }
-                Outcome.Done(skipped(context, task, steps, run.step, results, run.scheduledAt, received)
-                    ?: if (TaskSteps.repeats(step)) repeated(context, task, steps, run.step, results, run.scheduledAt, received)
-                    else runStep(context, step, steps, results, run.scheduledAt, received))
+                Outcome.Done(kotlinx.coroutines.withContext(RunningTask(task.name)) {
+                    skipped(context, task, steps, run.step, results, run.scheduledAt, received)
+                        ?: if (TaskSteps.repeats(step)) repeated(context, task, steps, run.step, results, run.scheduledAt, received)
+                        else runStep(context, step, steps, results, run.scheduledAt, received)
+                })
             } catch (e: StepFailed) {
                 Outcome.Failed(e.message ?: "", e.raw)
             } catch (e: Waits) {
@@ -337,6 +339,17 @@ object TaskRunner {
             resolved[JOINED]?.let { put(JOINED, it) }
         }
         TaskSteps.EMIT_EVENT -> "events.emit" to mapOf("event_id" to step.getString(TaskSteps.EVENT_ID), "values" to resolved)
+        // A program launched or stopped on a background, said to be launched by the Task running
+        TaskSteps.BACKGROUND -> "backgrounds.${if (step.optString(TaskSteps.ACTION) == TaskSteps.STOP) "stop" else "launch"}" to buildMap {
+            put("owner", step.getString(TaskSteps.OWNER))
+            step.optString(TaskSteps.NAME).takeIf { it.isNotBlank() }?.let { put("name", it) }
+            step.optJSONObject(TaskSteps.PROGRAM)?.let { put("program", app.treelune.core.utils.JsonUtils.toMap(it)) }
+            kotlin.coroutines.coroutineContext[RunningTask]?.let {
+                put("launched_by", Strings.`for`(context = context).shared("background_by_task").format(it.name))
+                // A program written without a name takes the Task's
+                put("default_name", it.name)
+            }
+        }
         else -> throw StepFailed(step.getString(TaskSteps.KIND))
     }
 
@@ -853,4 +866,9 @@ object TaskRunner {
             file.delete()
         }
     }
+}
+
+/** The Task whose step runs, by its name: what a program it launches on a background says launched it. */
+internal class RunningTask(val name: String) : kotlin.coroutines.AbstractCoroutineContextElement(Key) {
+    companion object Key : kotlin.coroutines.CoroutineContext.Key<RunningTask>
 }

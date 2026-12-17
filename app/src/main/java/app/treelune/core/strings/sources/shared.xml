@@ -4013,4 +4013,26 @@
     <string name="background_then_repeat">Then starts again</string>
     <string name="background_then_stop">Then stops</string>
     <string name="background_then_stop_help">The app then puts each setting back to its base value.</string>
+    <string name="task_kind_background">Background of a tile</string>
+    <string name="task_error_background_owner">Step %1$s: “%2$s” names no background. Choose a tile, the home screen or every background.</string>
+    <string name="task_error_background_action">Step %1$s: “%2$s” is no action on a program. Write launch or stop.</string>
+    <string name="task_error_background_name">Step %1$s: name the program to stop.</string>
+    <string name="task_error_background_what">Step %1$s: choose a kept program, or write one.</string>
+    <string name="task_error_background_all">Step %1$s: on every background, the program is written in the step.</string>
+    <string name="task_error_background_none">Step %1$s: “%2$s” has no background.</string>
+    <string name="task_error_background_program">Step %1$s: this background has no kept program “%2$s”.</string>
+    <string name="background_by_task">the Task “%1$s”</string>
+    <string name="task_background_owner_thing">A tile</string>
+    <string name="task_background_owner_home">The home screen</string>
+    <string name="task_background_owner_all">Every background</string>
+    <string name="task_background_thing">Tile</string>
+    <string name="task_background_launch">Launch</string>
+    <string name="task_background_stop">Stop</string>
+    <string name="task_background_name">Program</string>
+    <string name="task_background_program_kept">Kept</string>
+    <string name="task_background_program_written">Written here</string>
+    <string name="task_background_none_kept">This background has no kept program. Write one here, or keep it on the Background page of its configuration.</string>
+    <string name="task_background_steps">%1$d step(s)</string>
+    <string name="task_background_write">Write the program</string>
+    <string name="task_background_unnamed">Without a name, it takes the Task\'s</string>
 </resources>

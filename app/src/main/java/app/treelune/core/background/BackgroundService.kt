@@ -32,7 +32,8 @@ import org.json.JSONObject
  *   those it has
  * - .launch (owner or `all`, name | program, launched_by): a program kept, by its name, or one
  *   written on the moment, a passenger; on every background, written on the moment, naming only
- *   dimensions and the tile's and the page's numbers, each taking the lines it has
+ *   dimensions and the tile's and the page's numbers, each taking the lines it has; a program
+ *   written without a name takes `default_name` (a Task's)
  * - .stop (owner, name): a program running or waiting stopped
  * - .keep (owner, name, as): a passenger kept among the programs, under [as] when given
  */
@@ -257,7 +258,9 @@ class BackgroundService(private val context: Context) : ExecutableService {
             val loaded = Backgrounds.settle(context, owner, now()) ?: if (all) return@forEach else throw BackgroundRefused(s.shared("background_error_none").format(owner))
             val program = if (written != null) {
                 val given = JSONObject(written.toString())
-                if (!given.has("name") || given.optString("name").isBlank()) given.put("name", by ?: throw BackgroundRefused(s.shared("background_error_program_name")))
+                // Named by its step, or else by the Task that launches it
+                if (!given.has("name") || given.optString("name").isBlank())
+                    given.put("name", params.optString("default_name").takeIf { it.isNotBlank() } ?: throw BackgroundRefused(s.shared("background_error_program_name")))
                 val read = BackgroundJson.program(given, loaded.background, loaded.dimensions, Backgrounds.lookup(context), words, byName = true, lenient = all).copy(transient = true)
                 if (read.named.isEmpty()) { if (all) return@forEach else throw BackgroundRefused(s.shared("background_error_program_empty").format(read.name)) }
                 // A passenger takes a number when its name runs already on the tile

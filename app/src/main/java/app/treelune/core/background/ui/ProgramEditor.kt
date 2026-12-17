@@ -32,7 +32,7 @@ import org.json.JSONObject
 
 /** A program being written, in the form `backgrounds.set` takes it, pieces by their names. */
 internal object ProgramEditing {
-    fun blank(s: StringsContext): JSONObject = JSONObject().put("name", s.shared("background_program_new")).put("start", JSONObject()).put("steps", JSONArray()).put("then", "repeat")
+    fun blank(s: StringsContext, name: String = s.shared("background_program_new")): JSONObject = JSONObject().put("name", name).put("start", JSONObject()).put("steps", JSONArray()).put("then", "repeat")
 }
 
 /**
@@ -59,7 +59,7 @@ internal fun ProgramEditor(given: JSONObject, keys: List<String>, dimensions: Li
         // Read so that each change draws the editor again
         version.let { }
         Column(verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
-            UI.FormField(label = s.shared("background_program_name"), value = program.optString("name"), onChange = { t: String -> program.put("name", t); changed() }, required = true)
+            UI.FormField(label = s.shared("background_program_name"), value = program.optString("name"), onChange = { t: String -> program.put("name", t); changed() }, required = given.optString("name").isNotEmpty())
             UI.Card(type = CardType.DEFAULT, size = Size.S) {
                 Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
                     UI.Text(s.shared("background_program_start"), TextType.SUBTITLE)

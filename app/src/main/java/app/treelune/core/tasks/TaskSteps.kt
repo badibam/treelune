@@ -36,6 +36,9 @@ import org.json.JSONObject
  * - `emit_event`: `event_id`, `inputs` (by the value's name the event declares, every one given)
  * - `assemble`: `object`, keys the user names each holding a text, a pointer, an entry, a value, an
  *   identity or more keys (StepObject); it writes nothing and gives the object made, `object`, of type object
+ * - `background`: `owner` (a background's owner, `zone:<id>`…, or `all`), `action` (`launch` or
+ *   `stop`), `name` (a program kept, to launch or stop) or `program` (one written on the moment, a
+ *   passenger named by its `name` or else by the Task's): docs/design/tile-background.md
  *
  * Any of them may hold `when`, conditions on its inputs that all hold for it to run (StepConditions),
  * and `for_each`, an input giving a list an earlier API answered (`{"result": {"step", "value"}}`):
@@ -68,8 +71,16 @@ object TaskSteps {
     const val RUN_ROUTINE = "run_routine"
     const val EMIT_EVENT = "emit_event"
     const val ASSEMBLE = "assemble"
+    const val BACKGROUND = "background"
 
-    val KINDS = listOf(CALL_API, CREATE_ENTRY, UPDATE_ENTRY, TOOL_OPERATION, RUN_ROUTINE, EMIT_EVENT, ASSEMBLE)
+    val KINDS = listOf(CALL_API, CREATE_ENTRY, UPDATE_ENTRY, TOOL_OPERATION, RUN_ROUTINE, EMIT_EVENT, ASSEMBLE, BACKGROUND)
+
+    /** A background step's keys: whose background, launch or stop, a program kept by its name or one written. */
+    const val OWNER = "owner"
+    const val ACTION = "action"
+    const val LAUNCH = "launch"
+    const val NAME = "name"
+    const val PROGRAM = "program"
 
     const val KIND = "kind"
     const val API_ID = "api_id"
@@ -498,6 +509,35 @@ object TaskSteps {
             .map { it.toolInstanceId!! }.toSet()
     }
 
+    /**
+     * A background step checked: its owner one the app has, or `all`; launch or stop; a program kept
+     * by its name on its background, or one written that reads there (on every background, naming
+     * only dimensions and the tile's and the page's numbers, each taking the lines it has); a stop
+     * names a program.
+     */
+    private suspend fun backgroundRefusal(step: JSONObject, number: String, context: Context, s: StringsContext): String? {
+        val owner = step.optString(OWNER)
+        val all = owner == app.treelune.core.background.BackgroundService.ALL
+        if (!all && !app.treelune.core.background.BackgroundOwner.valid(owner)) return s.shared("task_error_background_owner").format(number, owner)
+        val action = step.optString(ACTION)
+        if (action != LAUNCH && action != STOP) return s.shared("task_error_background_action").format(number, action)
+        val name = step.optString(NAME).takeIf { it.isNotBlank() }
+        val program = step.optJSONObject(PROGRAM)
+        if (action == STOP) return if (name == null) s.shared("task_error_background_name").format(number) else null
+        if (name == null && program == null) return s.shared("task_error_background_what").format(number)
+        if (all && program == null) return s.shared("task_error_background_all").format(number)
+        if (all) return null
+        val loaded = app.treelune.core.background.Backgrounds.load(context, owner) ?: return s.shared("task_error_background_none").format(number, owner)
+        if (program == null) return if (loaded.background.programs.none { it.name == name }) s.shared("task_error_background_program").format(number, name) else null
+        return try {
+            val given = JSONObject(program.toString()).apply { if (optString("name").isBlank()) put("name", "-") }
+            app.treelune.core.background.BackgroundJson.program(given, loaded.background, loaded.dimensions, app.treelune.core.background.Backgrounds.lookup(context), { s.shared(it) }, byName = true)
+            null
+        } catch (e: app.treelune.core.background.BackgroundRefused) {
+            "$number › ${e.message}"
+        }
+    }
+
     /** The fields a step may write in the entries of [toolInstanceId], by path. */
     suspend fun writableFields(toolInstanceId: String, context: Context, s: StringsContext): Map<String, FieldDefinition> =
         ToolFields.filterable(toolInstanceId, context, s).filterKeys { writable(it) }
@@ -534,6 +574,7 @@ object TaskSteps {
                 "joined" to blocksOf(step).let { blocks -> StepBlocks.fixedPointers(blocks).map { JSONObject().put(StepBlocks.TYPE, StepBlocks.POINTER).put(StepBlocks.POINTER, it) } }
                     .map { app.treelune.core.utils.JsonUtils.toMap(it) }))
             EMIT_EVENT -> reach("events.emit", mapOf("event_id" to step.optString(EVENT_ID)))
+            BACKGROUND -> reach("backgrounds.launch", mapOf("owner" to step.optString(OWNER)))
             // Its pointers read the entries they name, its identities the identities
             ASSEMBLE -> objectParts(step).filterIsInstance<StepObject.Part.Pointer>().flatMap { part ->
                 reach("tool_data.get", mapOf("tool_instance_id" to (part.pointer.selection.target.id ?: "")))
@@ -792,6 +833,7 @@ object TaskSteps {
                     flat.forEach { (path, part) -> if (part is StepObject.Part.Pointer) StepObject.pointerRefusal("$number › $path", part, context, s)?.let { return it } }
                     flat.forEach { (path, part) -> if (part is StepObject.Part.Identity) StepObject.identityRefusal("$number › $path", part, context, s)?.let { return it } }
                 }
+                BACKGROUND -> backgroundRefusal(step, number.toString(), context, s)?.let { return it }
                 else -> return s.shared("task_error_kind").format(number, step.optString(KIND), KINDS.joinToString(", "))
             }
             StepConditions.refusal(step, number, given, received, values, items, context, s, ::inputs)?.let { return it }

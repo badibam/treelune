@@ -4013,4 +4013,26 @@
     <string name="background_then_repeat">Puis recommence</string>
     <string name="background_then_stop">Puis s\'arrête</string>
     <string name="background_then_stop_help">L\'app remet alors chaque réglage à sa valeur de base.</string>
+    <string name="task_kind_background">Fond d\'une tuile</string>
+    <string name="task_error_background_owner">Étape %1$s : « %2$s » ne désigne pas un fond. Choisis une tuile, l\'accueil ou tous les fonds.</string>
+    <string name="task_error_background_action">Étape %1$s : « %2$s » n\'est pas une action sur un programme. Écris launch ou stop.</string>
+    <string name="task_error_background_name">Étape %1$s : nomme le programme à arrêter.</string>
+    <string name="task_error_background_what">Étape %1$s : choisis un programme rangé, ou écris-en un.</string>
+    <string name="task_error_background_all">Étape %1$s : sur tous les fonds, le programme s\'écrit dans l\'étape.</string>
+    <string name="task_error_background_none">Étape %1$s : « %2$s » n\'a pas de fond.</string>
+    <string name="task_error_background_program">Étape %1$s : ce fond n\'a pas de programme rangé « %2$s ».</string>
+    <string name="background_by_task">la Tâche « %1$s »</string>
+    <string name="task_background_owner_thing">Une tuile</string>
+    <string name="task_background_owner_home">L\'accueil</string>
+    <string name="task_background_owner_all">Tous les fonds</string>
+    <string name="task_background_thing">Tuile</string>
+    <string name="task_background_launch">Lancer</string>
+    <string name="task_background_stop">Arrêter</string>
+    <string name="task_background_name">Programme</string>
+    <string name="task_background_program_kept">Rangé</string>
+    <string name="task_background_program_written">Écrit ici</string>
+    <string name="task_background_none_kept">Ce fond n\'a aucun programme rangé. Écris-en un ici, ou range-le dans la page Fond de sa configuration.</string>
+    <string name="task_background_steps">%1$d étape(s)</string>
+    <string name="task_background_write">Écrire le programme</string>
+    <string name="task_background_unnamed">Sans nom, il prend celui de la Tâche</string>
 </resources>

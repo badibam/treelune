@@ -75,6 +75,7 @@ internal fun StepEditor(step: JSONObject, earlier: Earlier, onChange: (JSONObjec
                 TaskSteps.RUN_ROUTINE -> RunRoutine(step, earlier, s, ::with)
                 TaskSteps.EMIT_EVENT -> EmitEvent(step, earlier, s, ::with)
                 TaskSteps.ASSEMBLE -> AssembleEditor(step, earlier, s, ::with)
+                TaskSteps.BACKGROUND -> BackgroundStep(step, s, ::with)
             }
             if (step.optString(TaskSteps.KIND).isNotEmpty()) StepWhen(step, earlier, s, ::with)
         }
@@ -725,4 +726,82 @@ private fun StepCondition(condition: JSONObject, earlier: Earlier, s: StringsCon
         }
         else -> Unit
     }
+}
+
+/**
+ * A step that launches or stops a program on a background (docs/design/tile-background.md): whose
+ * background, a thing's, the home screen's or every one; launch or stop; a program kept, by its
+ * name, or one written here, a passenger. On every background, a program is written here and
+ * sets only dimensions and the tile's and the page's numbers.
+ */
+@Composable
+private fun BackgroundStep(step: JSONObject, s: StringsContext, with: (JSONObject.() -> Unit) -> Unit) {
+    val context = LocalContext.current
+    val owner = step.optString(TaskSteps.OWNER)
+    val all = owner == app.treelune.core.background.BackgroundService.ALL
+    val home = owner == app.treelune.core.background.BackgroundOwner.HOME
+    val whose = listOf("thing", "home", "all")
+    UI.Tabs(whose.map { s.shared("task_background_owner_$it") }, when { all -> 2; home -> 1; else -> 0 }) { i ->
+        with {
+            put(TaskSteps.OWNER, when (i) { 1 -> app.treelune.core.background.BackgroundOwner.HOME; 2 -> app.treelune.core.background.BackgroundService.ALL; else -> "" })
+            remove(TaskSteps.NAME)
+            if (i == 2) remove(TaskSteps.NAME)
+        }
+    }
+    if (!all && !home) {
+        val parts = app.treelune.core.background.BackgroundOwner.parts(owner)
+        val kind = when (parts?.first) { "zone" -> ReferenceKind.ZONE; "tool" -> ReferenceKind.TOOL_INSTANCE; "variable" -> ReferenceKind.VARIABLE; else -> null }
+        FieldInput(
+            FieldDefinition("owner", s.shared("task_background_thing"), null, FieldType.REFERENCE, false,
+                mapOf(ReferenceTarget.TARGET to mapOf(ReferenceTarget.KINDS to listOf(ReferenceKind.ZONE.name, ReferenceKind.TOOL_INSTANCE.name, ReferenceKind.VARIABLE.name)))),
+            if (parts != null && kind != null) mapOf("kind" to kind.name, "id" to parts.second) else null,
+            { value ->
+                ReferenceTarget.referenceOf(value)?.let { ref ->
+                    val k = when (ref.kind) { ReferenceKind.ZONE -> "zone"; ReferenceKind.TOOL_INSTANCE -> "tool"; ReferenceKind.VARIABLE -> "variable"; else -> null }
+                    if (k != null && ref.id != null) with { put(TaskSteps.OWNER, app.treelune.core.background.BackgroundOwner.of(k, ref.id!!)); remove(TaskSteps.NAME) }
+                }
+            },
+            context, required = true
+        )
+    }
+    val actions = listOf(TaskSteps.LAUNCH, TaskSteps.STOP)
+    val action = step.optString(TaskSteps.ACTION, TaskSteps.LAUNCH)
+    UI.Tabs(actions.map { s.shared("task_background_$it") }, actions.indexOf(action).coerceAtLeast(0)) { i -> with { put(TaskSteps.ACTION, actions[i]) } }
+    // What the background holds: its programs kept, its settings and dimensions for one written here
+    var data by remember { mutableStateOf<Map<String, Any?>?>(null) }
+    var library by remember { mutableStateOf<Map<String, Any?>?>(null) }
+    LaunchedEffect(owner) {
+        data = if (owner.isNotEmpty() && !all) Coordinator(context).processUserAction("backgrounds.get", mapOf("owner" to owner)).data else null
+        library = Coordinator(context).processUserAction("backgrounds.library").data
+    }
+    val kept = (data?.get("background") as? Map<*, *>)?.get("programs").let { it as? List<*> }.orEmpty().mapNotNull { (it as? Map<*, *>)?.get("name")?.toString() }
+    val written = step.optJSONObject(TaskSteps.PROGRAM)
+    if (action == TaskSteps.STOP) {
+        UI.FormField(label = s.shared("task_background_name"), value = step.optString(TaskSteps.NAME), onChange = { t: String -> with { put(TaskSteps.NAME, t) } }, required = true)
+        return
+    }
+    if (!all) {
+        val modes = listOf("kept", "written")
+        UI.Tabs(modes.map { s.shared("task_background_program_$it") }, if (written != null) 1 else 0) { i ->
+            with { if (i == 0) remove(TaskSteps.PROGRAM) else { remove(TaskSteps.NAME); put(TaskSteps.PROGRAM, app.treelune.core.background.ui.ProgramEditing.blank(s, "")) } }
+        }
+        if (written == null) {
+            if (kept.isEmpty()) UI.Text(s.shared("task_background_none_kept"), TextType.CAPTION)
+            else UI.FormSelection(label = s.shared("task_background_name"), options = kept, selected = step.optString(TaskSteps.NAME), onSelect = { with { put(TaskSteps.NAME, it) } }, required = true)
+            return
+        }
+    }
+    // A program written here, on one background with its settings, on all with the tile's and the page's numbers and the library's dimensions
+    val program = written ?: app.treelune.core.background.ui.ProgramEditing.blank(s, "")
+    val dimensions = if (all) (library?.get("scenes") as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.get("dimensions") as? List<*> }.flatten().mapNotNull { it as? Map<*, *> }.distinctBy { it["name"] }
+        else (data?.get("dimensions") as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }
+    val keys = if (all) app.treelune.core.background.BackgroundSettings.surfaceKeys(app.treelune.core.background.BackgroundSettings.TILE) +
+            app.treelune.core.background.BackgroundSettings.surfaceKeys(app.treelune.core.background.BackgroundSettings.PAGE) + dimensions.map { it["name"].toString() }
+        else (data?.get("settings") as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.get("key")?.toString() }
+    var editing by remember { mutableStateOf(false) }
+    UI.Text(program.optString("name").ifBlank { s.shared("task_background_unnamed") }, TextType.STRONG)
+    UI.Text(s.shared("task_background_steps").format(program.optJSONArray("steps")?.length() ?: 0), TextType.CAPTION)
+    UI.Button(type = ButtonType.DEFAULT, onClick = { editing = true }) { UI.Text(s.shared("task_background_write"), TextType.LABEL) }
+    if (editing) app.treelune.core.background.ui.ProgramEditor(program, keys, dimensions, s,
+        onSave = { saved -> editing = false; with { put(TaskSteps.PROGRAM, saved) } }, onCancel = { editing = false })
 }
