@@ -95,4 +95,13 @@ class PixelsTest {
         assertEquals(-1, one(grey(0)).shape()[0, 0])
         assertEquals(0x80FFFFFF.toInt(), one(grey(0, 128)).shape()[0, 0])
     }
+
+    @Test
+    fun aContour_goesAroundTheWholeShape_cornersIncluded_pastItsOwnEdges() {
+        val dot = Pixels(2, 1, intArrayOf(Pixels.argbOf(255, 10, 20, 30), 0))
+        val ring = dot.contour(2)
+        assertEquals(6 to 5, ring.width to ring.height)
+        val rows = (0 until ring.height).map { y -> (0 until ring.width).joinToString("") { x -> if (ring.argb[y * ring.width + x] ushr 24 == 255) "#" else "." } }
+        assertEquals(List(5) { "#####." }, rows)
+    }
 }

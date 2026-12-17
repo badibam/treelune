@@ -95,6 +95,19 @@ internal object RetroIcons {
     }
 
     /**
+     * The contour of [icon], an icon in its own colours laid at [sizePx] in [mode]: one pixel of its
+     * own drawing thick, of the box's for a smooth one, in the surface's colour once tinted; null
+     * when its file does not read. Larger than the icon by that pixel on every side.
+     */
+    fun contour(icon: IconImage, mode: app.treelune.core.themes.PaletteMode, sizePx: Int): ImageBitmap? = IconRenders.find("retro_picture_contour|$mode", icon.name, sizePx) {
+        val own = checkNotNull(icon.picture)
+        own.of(mode, null)?.let { picture ->
+            val unit = if (!icon.restyle && own.inPixels && picture.side <= sizePx) sizePx / picture.side else sizePx / RetroGrid.ICON
+            picture(icon, picture, sizePx).contour(unit.coerceAtLeast(1)).bitmap().asImageBitmap()
+        }
+    }
+
+    /**
      * [icon]'s pixels as a painter, scaled without smoothing; an icon of a pack every theme lays
      * as drawn (IconImage.restyle), and not of pixels, as it is drawn.
      */

@@ -155,6 +155,22 @@ class Pixels(val width: Int, val height: Int, val argb: IntArray) {
         else -> resized(room).squared(room)
     }
 
+    /**
+     * What goes around its shape, white on transparent, [unit] pixels thick, corners included: an
+     * image [unit] larger on every side, to be laid under it, centred, where it stands over
+     * something its own edge may be lost in.
+     */
+    fun contour(unit: Int): Pixels {
+        val w = width + 2 * unit
+        val h = height + 2 * unit
+        // Spread along the rows, then down the columns
+        val across = BooleanArray(w * height)
+        for (y in 0 until height) for (x in 0 until width) if (argb[y * width + x] ushr 24 >= 128) for (i in 0..2 * unit) across[y * w + x + i] = true
+        val out = IntArray(w * h)
+        for (y in 0 until height) for (x in 0 until w) if (across[y * w + x]) for (j in 0..2 * unit) out[(y + j) * w + x] = WHITE
+        return Pixels(w, h, out)
+    }
+
     companion object {
         /** The largest side a drawing in pixels has at its own size. */
         private const val DRAWN_SIDE = 128
