@@ -187,7 +187,6 @@ La config montre ce qui est actif en tant que config, pas l'instant : les valeur
 
 - Le hasard comme sorte de Terme, pour l'entrée d'une étape de Tâche : il n'existe que dans les programmes du fond (`Draw`).
 - Une tuile qui ne lit que le morceau d'une image fixe qu'elle montre (`BitmapRegionDecoder`) : remplacé par une scène lisse lue réduite quand elle se montre à moins de la moitié de sa taille (`GroundImages.sceneSample`), le morceau changeant à chaque image d'un programme qui fait glisser le cadrage. À rouvrir si la mesure le demande.
-- Les lignes vides en haut ou en bas d'une page, et la présentation « vide » du bloc titre d'une zone.
 - La façon propre à chaque thème de détacher le contenu du fond (le contour d'un pixel du rétro, l'anneau rempli du métro, la tache de l'encre, l'étiquette du blueprint) : tous posent la plaque par défaut (`ThemeContract.OnDecor`).
 - Dans la config : l'élément choisi entouré dans l'aperçu, les étapes repliées (« entre 10 et 30 min », l'icône des dés), qui d'autre lance des programmes sur ces réglages, et les Tâches nommées quand une scène changée retire une dimension.
 

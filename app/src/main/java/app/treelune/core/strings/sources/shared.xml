@@ -962,7 +962,7 @@
     <string name="label_tile_part_thing">Thing</string>
     <string name="tile_part_title">Title</string>
     <string name="label_tile_part_layout">Layout</string>
-    <string name="tile_schema_part_layout">A title alone: how it lays the zone\'s icon and its name, together, centred in the block: `icon`, `icon_name_beside`, `icon_name_under`, `name`; without an icon, its name</string>
+    <string name="tile_schema_part_layout">A title alone: how it lays the zone\'s icon and its name, together, centred in the block: `icon`, `icon_name_beside`, `icon_name_under`, `name`, `empty` (nothing drawn, its background showing: the zone known by its landscape); without an icon, its name</string>
     <string name="tile_title_layout_icon">The icon</string>
     <string name="tile_title_layout_icon_name_beside">The icon and the name beside it</string>
     <string name="tile_title_layout_icon_name_under">The icon and the name under it</string>
@@ -4048,4 +4048,5 @@
     <string name="background_rows_top">Empty rows at the top of the page</string>
     <string name="background_rows_bottom">Empty rows at the bottom of the page</string>
     <string name="background_error_rows">“%1$s” is a whole number of rows, from 0 to %2$d.</string>
+    <string name="tile_title_layout_empty">Nothing, the background shows</string>
 </resources>

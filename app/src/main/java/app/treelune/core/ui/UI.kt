@@ -1210,6 +1210,11 @@ object UI {
                 app.treelune.core.look.TileParts.Kind.TITLE -> {
                     val iconShown = !look.iconName.isNullOrBlank()
                     when {
+                        // Nothing but its marks: the zone known by its landscape
+                        part.layout == app.treelune.core.look.TileParts.Layout.EMPTY -> Box(modifier = Modifier.fillMaxSize()) {
+                            if (waiting) Box(modifier = Modifier.align(Alignment.TopEnd)) { WaitingMark() }
+                            if (running) Box(modifier = Modifier.align(Alignment.BottomEnd)) { RunningMark() }
+                        }
                         part.layout == app.treelune.core.look.TileParts.Layout.ICON -> OwnIcon(waiting)
                         part.layout == app.treelune.core.look.TileParts.Layout.ICON_NAME_UNDER && iconShown ->
                             TileHeader(look.iconName, color, look.name, waiting, running, TextType.HEADING, stacked = true)
@@ -1251,7 +1256,8 @@ object UI {
                     val haloColor = if (halo == app.treelune.core.background.Halo.COLOR) color?.let { CurrentTheme.current.pictureTone(it, CurrentTheme.paletteMode) } else null
                     Box {
                         app.treelune.core.ui.components.TilePartsLayout(cells.width, if (look.tileSize.followsContent) null else cells.height, laid, ruled = frame == LookFrame.ZONE) { part ->
-                            if (halo == app.treelune.core.background.Halo.NONE || part.kind == app.treelune.core.look.TileParts.Kind.PIECE) PartContent(part, part.width)
+                            if (halo == app.treelune.core.background.Halo.NONE || part.kind == app.treelune.core.look.TileParts.Kind.PIECE ||
+                                part.layout == app.treelune.core.look.TileParts.Layout.EMPTY) PartContent(part, part.width)
                             else CurrentTheme.current.OnDecor(icon = part.kind == app.treelune.core.look.TileParts.Kind.ICON || part.kind == app.treelune.core.look.TileParts.Kind.PAIR, color = haloColor) {
                                 PartContent(part, part.width)
                             }

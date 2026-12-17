@@ -962,7 +962,7 @@
     <string name="label_tile_part_thing">Chose</string>
     <string name="tile_part_title">Titre</string>
     <string name="label_tile_part_layout">Disposition</string>
-    <string name="tile_schema_part_layout">Un titre seulement : comment il pose l\'icône et le nom de la zone, ensemble, centrés dans le bloc : `icon`, `icon_name_beside`, `icon_name_under`, `name` ; sans icône, son nom</string>
+    <string name="tile_schema_part_layout">Un titre seulement : comment il pose l\'icône et le nom de la zone, ensemble, centrés dans le bloc : `icon`, `icon_name_beside`, `icon_name_under`, `name`, `empty` (rien de dessiné, son fond se voit : la zone se reconnaît à son paysage) ; sans icône, son nom</string>
     <string name="tile_title_layout_icon">L\'icône</string>
     <string name="tile_title_layout_icon_name_beside">L\'icône et le nom à côté</string>
     <string name="tile_title_layout_icon_name_under">L\'icône et le nom dessous</string>
@@ -4048,4 +4048,5 @@
     <string name="background_rows_top">Lignes vides en haut de la page</string>
     <string name="background_rows_bottom">Lignes vides en bas de la page</string>
     <string name="background_error_rows">« %1$s » est un nombre entier de lignes, de 0 à %2$d.</string>
+    <string name="tile_title_layout_empty">Rien, le fond se voit</string>
 </resources>
