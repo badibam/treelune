@@ -102,7 +102,7 @@ object Looks {
             field(spec.nameKey, text(spec.nameLabel), FieldType.TEXT, mapOf("length" to TextLength.SHORT.name), required = true),
             field(DESCRIPTION, text("label_description"), FieldType.TEXT, mapOf("length" to TextLength.MEDIUM.name)),
             field(ICON, text("label_icon"), FieldType.TEXT, mapOf("length" to TextLength.SHORT.name), default = spec.defaultIcon),
-            field(IconColor.KEY, text("label_icon_color"), FieldType.CHOICE, mapOf("options" to IconColor.options(text))),
+            field(IconColor.KEY, text("label_color"), FieldType.CHOICE, mapOf("options" to IconColor.options(text))),
             field(Texture.KEY, text("label_texture"), FieldType.CHOICE, mapOf("options" to Texture.options(text))),
             field(TILE_SIZE, text("tools_config_label_tile_size"), FieldType.CHOICE,
                 mapOf("options" to ChoiceSettings.storedOptions(sizes.map { it.stored }, sizes.associate { it.stored to sizeLabel(it, text) })),

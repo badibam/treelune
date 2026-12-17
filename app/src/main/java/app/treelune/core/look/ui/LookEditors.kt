@@ -43,7 +43,7 @@ fun lookEditors(spec: LookSpec, values: JSONObject, s: StringsContext, gestures:
                     } })
             }
         },
-        IconColor.KEY to app.treelune.core.ui.components.iconColorPage(s.shared("label_icon_color"), shown, texture),
+        IconColor.KEY to app.treelune.core.ui.components.iconColorPage(s.shared("label_color"), shown, texture),
         Texture.KEY to app.treelune.core.ui.components.texturePage(s.shared("label_texture"), shown, color) {
             app.treelune.core.background.ui.BackgroundLine(background.first, background.second)
         },

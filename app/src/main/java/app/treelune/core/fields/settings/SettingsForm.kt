@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -499,8 +500,8 @@ fun SettingsForm(
 @Composable
 internal fun PageHeader(title: String, back: String, onBack: () -> Unit) {
     UI.Card(type = CardType.DEFAULT, highlight = true) {
-        Column(modifier = Modifier.padding(UI.Space.S), verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
-            Row(modifier = Modifier.clickable(onClick = onBack), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.fillMaxWidth().padding(UI.Space.S), verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
+            Row(modifier = Modifier.clickable(onClick = onBack), horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
                 UI.ActionButton(action = ButtonAction.BACK, display = ButtonDisplay.ICON, size = Size.S, onClick = onBack)
                 UI.Text(back, TextType.CAPTION)
             }

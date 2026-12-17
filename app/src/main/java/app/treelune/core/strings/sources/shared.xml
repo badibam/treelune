@@ -4098,4 +4098,5 @@
     <string name="recipe_secret_asked">Secret asked for: %1$s</string>
     <string name="recipe_secrets_open">Open the repository\'s secrets</string>
     <string name="github_error_recipe_outside">the recipe “%1$s” uses a file kept in another folder, which would not go with it. Put everything it uses in its own folder.</string>
+    <string name="label_color">Colour</string>
 </resources>

@@ -5,14 +5,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -27,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -218,7 +220,7 @@ private fun Head(owner: String, s: app.treelune.core.strings.StringsContext) {
     val context = LocalContext.current
     val back = { app.treelune.core.navigation.Navigator.pop() }
     val named by androidx.compose.runtime.produceState<Pair<String, String?>?>(null, owner) { value = nameOf(owner, context, s) }
-    Column(verticalArrangement = Arrangement.spacedBy(UI.Space.L)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(UI.Space.L)) {
         UI.PageHeader(title = named?.first.orEmpty(), subtitle = named?.second, leftButton = ButtonAction.BACK, onLeftClick = { back() })
         app.treelune.core.fields.settings.PageHeader(s.shared("background_title"), s.shared("settings_back_to_configuration")) { back() }
     }
@@ -256,21 +258,19 @@ private suspend fun nameOf(owner: String, context: android.content.Context, s: a
 private fun Preview(owner: String, page: Boolean, size: TileSize?, highlight: Pair<String, androidx.compose.ui.graphics.Color>?) {
     fun Ground?.outlined() = this?.let { Ground(it.painter, it.surface, it.cells, it.time, it.scroll, it.missing, highlight) }
     val shown = size?.takeIf { !it.followsContent } ?: TileSize.ofStored("2x2")
-    Box(modifier = Modifier.fillMaxWidth().padding(vertical = UI.Space.S), contentAlignment = Alignment.Center) {
-        if (page) {
-            // A screen's shape, as tall as the preview's room allows
-            val ground = rememberGround(owner, GroundSurface.PAGE, 4, null).outlined()
-            Box(modifier = Modifier.heightIn(max = PREVIEW_HEIGHT.dp).aspectRatio(9f / 19f)) {
-                CurrentTheme.current.PageGround(null) {
+    val width = if (page) 4 else shown?.width ?: 2
+    val height = shown?.height ?: 2
+    val ground = (if (page) rememberGround(owner, GroundSurface.PAGE, 4, null) else rememberGround(owner, GroundSurface.TILE, width, null, height)).outlined()
+    // Drawn at its real size, so that it is framed as it is there, then brought down whole to the room it has
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(vertical = UI.Space.S), contentAlignment = Alignment.Center) {
+        val wide = maxWidth * width / 4
+        val high = if (page) wide * 19 / 9 else wide * height / width
+        val scale = (PREVIEW_HEIGHT.dp / high).coerceAtMost(1f)
+        Box(modifier = Modifier.size(wide * scale, high * scale), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.requiredSize(wide, high).graphicsLayer { scaleX = scale; scaleY = scale }) {
+                if (page) CurrentTheme.current.PageGround(null) {
                     CompositionLocalProvider(LocalTileGround provides ground) { Box(modifier = Modifier.fillMaxSize().tileGround()) }
-                }
-            }
-        } else {
-            val width = shown?.width ?: 2
-            val height = shown?.height ?: 2
-            val ground = rememberGround(owner, GroundSurface.TILE, width, null, height).outlined()
-            Box(modifier = Modifier.fillMaxWidth(width / 4f).heightIn(max = PREVIEW_HEIGHT.dp).aspectRatio(width.toFloat() / height)) {
-                CompositionLocalProvider(LocalTileGround provides ground) {
+                } else CompositionLocalProvider(LocalTileGround provides ground) {
                     if (owner.startsWith("zone:")) CurrentTheme.current.ZoneCardContainer(null, null, owner, {}, {}) {}
                     else CurrentTheme.current.ToolCardContainer(app.treelune.core.look.TileForm.TEXT, null, null, owner, {}, {}) {}
                 }

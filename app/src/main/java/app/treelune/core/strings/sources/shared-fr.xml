@@ -4098,4 +4098,5 @@
     <string name="recipe_secret_asked">Secret demandé : %1$s</string>
     <string name="recipe_secrets_open">Ouvrir les secrets du dépôt</string>
     <string name="github_error_recipe_outside">la recette « %1$s » se sert d\'un fichier rangé dans un autre dossier, qui ne partirait pas avec elle. Mets dans son dossier tout ce qu\'elle utilise.</string>
+    <string name="label_color">Couleur</string>
 </resources>
