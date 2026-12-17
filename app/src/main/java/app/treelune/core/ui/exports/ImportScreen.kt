@@ -50,7 +50,7 @@ import org.json.JSONObject
  * @property lookUnknown What a restore would replace in the look, the app not having it, in words
  */
 private data class Read(val tree: PartTree, val partial: Boolean, val takenNames: Set<String>, val held: Map<String, Boolean>,
-    val heldApis: Map<String, Boolean>, val takenApiNames: Set<String>, val heldPacks: Map<String, Boolean> = emptyMap(), val lookUnknown: List<String> = emptyList())
+    val heldApis: Map<String, Boolean>, val takenApiNames: Set<String>, val heldPacks: Map<String, Boolean> = emptyMap(), val heldBackgrounds: Map<String, Boolean> = emptyMap(), val lookUnknown: List<String> = emptyList())
 
 /** A zone of the app a zone of the file may go into. */
 private data class AppZone(val id: String, val name: String, val group: String?)
@@ -59,7 +59,8 @@ private data class AppZone(val id: String, val name: String, val group: String?)
 private data class Imported(val zones: Int, val elements: Int, val entries: Int, val filesMissing: Int, val identitiesAdded: Int, val identitiesReplaced: Int,
     val apisAdded: Int, val apisReplaced: Int, val otherNames: Map<String, String>,
     val linkIds: List<String>, val links: app.treelune.core.files.LinkSearch.Report?,
-    val packsAdded: Int = 0, val packsReplaced: Int = 0, val packsMissing: List<String> = emptyList())
+    val packsAdded: Int = 0, val packsReplaced: Int = 0, val packsMissing: List<String> = emptyList(),
+    val backgroundsAdded: Int = 0, val backgroundsReplaced: Int = 0)
 
 private val SelectionSaver: Saver<PartSelection?, String> = Saver(
     save = { it?.toJson()?.toString() ?: "" },
@@ -100,6 +101,8 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
     var replacedApis by rememberSaveable { mutableStateOf(listOf<String>()) }
     // The icon packs the app holds, different, chosen to be replaced, as the identities
     var replacedPacks by rememberSaveable { mutableStateOf(listOf<String>()) }
+    // The scenes and lots the app holds, different, chosen to be replaced, as the packs
+    var replacedBackgrounds by rememberSaveable { mutableStateOf(listOf<String>()) }
     var opened by rememberSaveable { mutableStateOf(listOf<String>()) }
     var running by remember { mutableStateOf(false) }
     var imported by remember { mutableStateOf<Imported?>(null) }
@@ -134,7 +137,8 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
         @Suppress("UNCHECKED_CAST")
         read = Read(tree, partial, (data["taken_variable_names"] as List<String>).toSet(), (data["identities"] as Map<String, String>).mapValues { it.value == "same" },
             (data["apis"] as Map<String, String>).mapValues { it.value == "same" }, (data["taken_api_names"] as List<String>).toSet(),
-            ((data["icon_packs"] as? Map<String, String>).orEmpty()).mapValues { it.value == "same" }, data["look_unknown"] as List<String>)
+            ((data["icon_packs"] as? Map<String, String>).orEmpty()).mapValues { it.value == "same" },
+            (data["backgrounds"] as Map<String, String>).mapValues { it.value == "same" }, data["look_unknown"] as List<String>)
         // A share is meant whole, its entries included; a whole backup is taken from piece by piece
         if (selection == null) selection = if (partial) everything(tree) else PartSelection(emptySet(), emptyMap(), emptySet(), emptySet(), emptySet())
     }
@@ -203,6 +207,12 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                                     replacedPacks = if (on) replacedPacks + element.id else replacedPacks - element.id
                                 }, label = s.shared("share_import_pack_replace"))
                             }
+                            element.kind == PartElement.Kind.BACKGROUND && shown.heldBackgrounds[element.id] == false -> Column(modifier = Modifier.padding(start = UI.Space.L)) {
+                                UI.Text(s.shared("share_import_background_differs"), TextType.CAPTION)
+                                UI.Switch(checked = element.id in replacedBackgrounds, onCheckedChange = { on ->
+                                    replacedBackgrounds = if (on) replacedBackgrounds + element.id else replacedBackgrounds - element.id
+                                }, label = s.shared("share_import_pack_replace"))
+                            }
                         }
                     }
                 )
@@ -215,7 +225,7 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                             type = ButtonType.PRIMARY,
                             size = Size.M,
                             // A part brings a zone, or APIs alone
-                            state = if (!running && (chosen.zones.isNotEmpty() || chosen.apis.isNotEmpty() || chosen.identities.isNotEmpty() || chosen.packs.isNotEmpty()) && blocking == 0) ComponentState.NORMAL else ComponentState.DISABLED,
+                            state = if (!running && (chosen.zones.isNotEmpty() || chosen.apis.isNotEmpty() || chosen.identities.isNotEmpty() || chosen.packs.isNotEmpty() || chosen.backgrounds.isNotEmpty()) && blocking == 0) ComponentState.NORMAL else ComponentState.DISABLED,
                             onClick = {
                                 running = true
                                 scope.launch {
@@ -226,7 +236,8 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                                         "arrivals" to arrivals.filterKeys { it in chosen.zones },
                                         "replace_identities" to replaced.filter { it in chosen.identities && shown.held[it] == false },
                                         "replace_apis" to replacedApis.filter { it in chosen.apis && shown.heldApis[it] == false },
-                                        "replace_packs" to replacedPacks.filter { it in chosen.packs && shown.heldPacks[it] == false }
+                                        "replace_packs" to replacedPacks.filter { it in chosen.packs && shown.heldPacks[it] == false },
+                                        "replace_backgrounds" to replacedBackgrounds.filter { it in chosen.backgrounds && shown.heldBackgrounds[it] == false }
                                     ))
                                     running = false
                                     if (result.isSuccess) {
@@ -240,7 +251,8 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                                             data["link_ids"] as List<String>,
                                             (data["links"] as? Map<*, *>)?.let { app.treelune.core.files.LinkSearch.Report.of(it) },
                                             (data["packs_added"] as Number).toInt(), (data["packs_replaced"] as Number).toInt(),
-                                            (data["packs_missing"] as List<String>))
+                                            (data["packs_missing"] as List<String>),
+                                            (data["backgrounds_added"] as Number).toInt(), (data["backgrounds_replaced"] as Number).toInt())
                                     } else UI.Toast(result.error ?: "", app.treelune.core.ui.Duration.LONG)
                                 }
                             }
@@ -293,6 +305,8 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                     UI.Text(s.shared("share_import_done_apis").format(done.apisAdded, done.apisReplaced), TextType.CAPTION)
                 if (done.packsAdded + done.packsReplaced > 0)
                     UI.Text(s.shared("share_import_done_packs").format(done.packsAdded, done.packsReplaced), TextType.CAPTION)
+                if (done.backgroundsAdded + done.backgroundsReplaced > 0)
+                    UI.Text(s.shared("share_import_done_backgrounds").format(done.backgroundsAdded, done.backgroundsReplaced), TextType.CAPTION)
                 if (done.packsMissing.isNotEmpty()) UI.Text(s.shared("share_import_packs_missing").format(done.packsMissing.joinToString(", ")), TextType.WARNING)
                 done.otherNames.forEach { (name, arrived) -> UI.Text(s.shared("share_import_done_renamed").format(name, arrived), TextType.CAPTION) }
                 if (done.filesMissing > 0) UI.Text(s.shared("share_import_files_missing").format(done.filesMissing), TextType.WARNING)
@@ -392,5 +406,6 @@ private fun everything(tree: PartTree): PartSelection = PartSelection(
     tree.elements.filter { it.kind == PartElement.Kind.TASK }.map { it.id }.toSet(),
     tree.apis.map { it.id }.toSet(),
     tree.zones.map { it.id }.toSet(),
-    tree.packs.map { it.id }.toSet()
+    tree.packs.map { it.id }.toSet(),
+    tree.backgrounds.map { it.id }.toSet()
 )

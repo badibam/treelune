@@ -34,6 +34,22 @@ object BackgroundBackup {
         return rows to states
     }
 
+    /** What an entry of [LIBRARY] is named by beside the others, a scene and a lot of one id told apart: `scene/<id>`, `lot/<id>`. */
+    fun key(entry: JSONObject): String = "${entry.getString("kind")}/${entry.getString("id")}"
+
+    /** The name an entry of [LIBRARY] gives itself in its description, its id without one. */
+    fun nameOf(entry: JSONObject): String =
+        entry.optJSONObject("files")?.optString(if (entry.getString("kind") == SCENE) BackgroundSpecs.SCENE_JSON else BackgroundSpecs.LOT_JSON)?.takeIf { it.isNotEmpty() }
+            ?.let { JSONObject(it).optString("name") }?.takeIf { it.isNotBlank() } ?: entry.getString("id")
+
+    /** For each of [entries] the [library] holds too, by its [key], whether its files are the same. */
+    fun held(entries: JSONArray?, library: BackgroundLibrary, words: (String) -> String): Map<String, Boolean> {
+        fun files(entry: JSONObject) = listOf("files", "pictures").map { k -> entry.optJSONObject(k)?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } }.orEmpty() }
+        val own = library(library, words).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.associateBy { key(it) }
+        return (0 until (entries?.length() ?: 0)).map { entries!!.getJSONObject(it) }
+            .mapNotNull { entry -> own[key(entry)]?.let { key(entry) to (files(it) == files(entry)) } }.toMap()
+    }
+
     /** The rows a part keeps: those of the owners [kept] accepts. */
     fun cut(rows: JSONArray?, kept: (String) -> Boolean): JSONArray =
         JSONArray((0 until (rows?.length() ?: 0)).map { rows!!.getJSONObject(it) }.filter { kept(it.getString("owner")) })

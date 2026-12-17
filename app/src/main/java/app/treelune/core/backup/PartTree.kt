@@ -14,13 +14,15 @@ import org.json.JSONObject
  * @property demoLeftOut Whether the backup held the demo, which no part carries (withoutDemo)
  */
 data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: List<Element> = emptyList(), val events: List<Event> = emptyList(),
-                    val demoLeftOut: Boolean = false, val identities: List<Element> = emptyList(), val packs: List<Element> = emptyList()) {
+                    val demoLeftOut: Boolean = false, val identities: List<Element> = emptyList(), val packs: List<Element> = emptyList(),
+                    /** The scenes and the lots of decorations of the backgrounds' library, a scene first */
+                    val backgrounds: List<Element> = emptyList()) {
 
     data class Zone(val id: String, val name: String, val group: String?, val elements: List<Element>)
 
     /**
      * A tool, a variable, a routine, a Task, under the tool group [group] of its zone or none; or
-     * an API, an identity or an icon pack, beside the zones, each once whatever names it.
+     * an API, an identity, an icon pack, a scene or a lot of decorations, beside the zones, each once whatever names it.
      *
      * @property tooltype A tool's type, null for anything else
      * @property entries A tool's number of entries, 0 for anything else
@@ -37,6 +39,7 @@ data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: L
         PartElement.Kind.API -> apis.first { it.id == element.id }.name
         PartElement.Kind.IDENTITY -> identities.first { it.id == element.id }.name
         PartElement.Kind.PACK -> packs.first { it.id == element.id }.name
+        PartElement.Kind.BACKGROUND -> backgrounds.first { it.id == element.id }.name
         PartElement.Kind.EVENT -> events.first { it.id == element.id }.name
         else -> elements.first { it.kind == element.kind && it.id == element.id }.name
     }
@@ -71,6 +74,7 @@ data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: L
         .put("apis", JSONArray(apis.map { element(it) }))
         .put("identities", JSONArray(identities.map { element(it) }))
         .put("icon_packs", JSONArray(packs.map { element(it) }))
+        .put("backgrounds", JSONArray(backgrounds.map { element(it) }))
         .put("events", JSONArray(events.map { JSONObject().put("id", it.id).put("name", it.name).put("zone_id", it.zoneId) }))
         .put("demo_left_out", demoLeftOut)
 
@@ -94,8 +98,9 @@ data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: L
             events.filter { it.zoneId !in demoZones },
             demoLeftOut = demoZones.isNotEmpty(),
             identities = identities.filter { !demo(PartElement(PartElement.Kind.IDENTITY, it.id)) || it.id in spoken },
-            // A pack is the user's: the demo has none
-            packs = packs
+            // A pack, a scene and a lot are the user's: the demo has none
+            packs = packs,
+            backgrounds = backgrounds
         )
     }
 
@@ -150,6 +155,8 @@ data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: L
                 identities = rows(data, "identities").sortedBy { it.getString("name").lowercase() }.map { Element(PartElement.Kind.IDENTITY, it.getString("id"), it.getString("name"), null, null, 0) },
                 packs = rows(data, app.treelune.core.services.BackupService.ICON_PACKS).map { pack ->
                     Element(PartElement.Kind.PACK, pack.getString("id"), packName(pack), null, null, 0)
+                }, backgrounds = rows(data, app.treelune.core.background.BackgroundBackup.LIBRARY).map { entry ->
+                    Element(PartElement.Kind.BACKGROUND, app.treelune.core.background.BackgroundBackup.key(entry), app.treelune.core.background.BackgroundBackup.nameOf(entry), null, null, 0)
                 }).withoutDemo()
         }
 
@@ -173,7 +180,8 @@ data class PartTree(val zones: List<Zone>, val links: Set<PartLink>, val apis: L
             },
             json.getBoolean("demo_left_out"),
             json.getJSONArray("identities").let { identities -> (0 until identities.length()).map { treeElement(identities.getJSONObject(it)) } },
-            json.optJSONArray("icon_packs")?.let { packs -> (0 until packs.length()).map { treeElement(packs.getJSONObject(it)) } }.orEmpty()
+            json.optJSONArray("icon_packs")?.let { packs -> (0 until packs.length()).map { treeElement(packs.getJSONObject(it)) } }.orEmpty(),
+            json.optJSONArray("backgrounds")?.let { list -> (0 until list.length()).map { treeElement(list.getJSONObject(it)) } }.orEmpty()
         )
 
         private fun element(element: PartElement): JSONObject = JSONObject().put("kind", element.kind.name).put("id", element.id)

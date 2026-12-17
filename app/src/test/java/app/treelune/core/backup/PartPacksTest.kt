@@ -53,4 +53,13 @@ class PartPacksTest {
         val stored = PartSelection(setOf("z1"), emptyMap(), emptySet(), emptySet(), emptySet()).toJson().apply { remove("icon_packs") }
         assertFalse(PartSelection.read(stored).packs.isNotEmpty())
     }
+
+    @Test
+    fun `a zone ticked or unticked leaves the packs and the scenes ticked as they are`() {
+        val tree = PartTree.of(backup())
+        val ticked = PartSelection(emptySet(), emptyMap(), emptySet(), emptySet(), emptySet(), packs = setOf("tabler"), backgrounds = setOf("scene/lake"))
+        val on = app.treelune.core.ui.exports.Ticks.zone(ticked, tree, tree.zones.first(), true)
+        assertEquals(setOf("tabler") to setOf("scene/lake"), on.packs to on.backgrounds)
+        assertEquals(ticked, app.treelune.core.ui.exports.Ticks.zone(on, tree, tree.zones.first(), false))
+    }
 }

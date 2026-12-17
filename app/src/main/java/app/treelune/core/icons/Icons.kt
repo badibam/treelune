@@ -54,9 +54,22 @@ object Icons {
     /**
      * What an icon name becomes when a zone or a tool stores it: itself when current, the
      * current name when it is a former one, null when it designates no icon -- which the
-     * caller refuses. Stored names are therefore always current ones.
+     * caller refuses. Stored names are therefore always current ones; but one of a pack awaited
+     * ([awaiting]), kept as it is.
      */
-    fun storedName(context: Context, iconName: String): String? = index(context).resolve(iconName)
+    fun storedName(context: Context, iconName: String): String? =
+        index(context).resolve(iconName) ?: iconName.takeIf { it.substringBefore('/', "") in awaited }
+
+    @Volatile private var awaited: Set<String> = emptySet()
+
+    /**
+     * [block] run with the icons of [packs], by their ids, taken even where the app has them not:
+     * what an import brings keeps the name of its icon, shown as two letters until its pack comes.
+     */
+    suspend fun <T> awaiting(packs: Set<String>, block: suspend () -> T): T {
+        awaited = packs
+        return try { block() } finally { awaited = emptySet() }
+    }
 
     /**
      * The drawing of [iconName], or null when the name designates no icon -- the caller shows its

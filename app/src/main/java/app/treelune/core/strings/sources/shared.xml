@@ -4071,4 +4071,10 @@
     <string name="draw_error_step_grain">A step of %1$s does not fit: this field goes by steps of %2$s.</string>
     <string name="task_run_drawn">Drawn at random, %1$s: %2$s</string>
     <string name="pack_format">See the format</string>
+    <string name="share_backgrounds_title">Scenes and decorations</string>
+    <string name="share_backgrounds_help">A scene or a lot of decorations a ticked zone or tool uses always comes with it. Tick here the others you want to take too.</string>
+    <string name="share_element_scene">Scene “%1$s”</string>
+    <string name="share_element_lot">Lot of decorations “%1$s”</string>
+    <string name="share_import_background_differs">The app already has this scene or lot, but different. It keeps yours, unless you choose to replace it.</string>
+    <string name="share_import_done_backgrounds">Scenes and lots of decorations: %1$d added, %2$d replaced.</string>
 </resources>

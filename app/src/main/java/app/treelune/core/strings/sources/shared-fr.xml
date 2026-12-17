@@ -4071,4 +4071,10 @@
     <string name="draw_error_step_grain">Un pas de %1$s ne convient pas : ce champ avance par pas de %2$s.</string>
     <string name="task_run_drawn">Tiré au hasard, %1$s : %2$s</string>
     <string name="pack_format">Voir le format</string>
+    <string name="share_backgrounds_title">Scènes et décors</string>
+    <string name="share_backgrounds_help">Une scène ou un lot de décors dont se sert une zone ou un outil coché vient toujours avec lui. Coche ici ceux que tu veux prendre aussi.</string>
+    <string name="share_element_scene">Scène « %1$s »</string>
+    <string name="share_element_lot">Lot de décors « %1$s »</string>
+    <string name="share_import_background_differs">L\'app a déjà cette scène ou ce lot, mais différent. Elle garde le tien, sauf si tu choisis de le remplacer.</string>
+    <string name="share_import_done_backgrounds">Scènes et lots de décors : %1$d ajoutés, %2$d remplacés.</string>
 </resources>

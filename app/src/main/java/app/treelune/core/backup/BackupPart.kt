@@ -8,7 +8,7 @@ import org.json.JSONObject
 /**
  * What is ticked of the app to share (docs/DATA.md, « A part of the app »): zones, and in them tools — each with
  * its entries or without —, variables, routines, Tasks; beside the zones, APIs and identities, each
- * of which may go alone, and icon packs, each whole. An element of a zone is kept only with its zone; a zone may be
+ * of which may go alone, icon packs, and the scenes and lots of the backgrounds, each whole. An element of a zone is kept only with its zone; a zone may be
  * kept alone, empty, and with its own details or as a bare holder. The events go with what names them, unticked.
  */
 data class PartSelection(
@@ -26,12 +26,18 @@ data class PartSelection(
      */
     val zoneDetails: Set<String> = emptySet(),
     /** The icon packs kept, each whole: none by default */
-    val packs: Set<String> = emptySet()
+    val packs: Set<String> = emptySet(),
+    /**
+     * The scenes and lots kept (`scene/<id>`, `lot/<id>`), beside those the backgrounds of what is
+     * kept use, which always go: none by default
+     */
+    val backgrounds: Set<String> = emptySet()
 ) {
     /**
      * The stored form: `{"zones": [id], "tools": [{"id", "entries"}], "variables": [id],
      * "routines": [id], "identities": [id], "tasks": [id], "apis": [id], "zone_details": [id],
-     * "icon_packs": [id]}`, the last left out by a selection written before the packs.
+     * "icon_packs": [id], "backgrounds": ["scene/<id>" | "lot/<id>"]}`, the last two left out by a
+     * selection written before them.
      */
     fun toJson(): JSONObject = JSONObject()
         .put("zones", JSONArray(zones.toList()))
@@ -43,6 +49,7 @@ data class PartSelection(
         .put("apis", JSONArray(apis.toList()))
         .put("zone_details", JSONArray(zoneDetails.toList()))
         .put("icon_packs", JSONArray(packs.toList()))
+        .put("backgrounds", JSONArray(backgrounds.toList()))
 
     /**
      * The selection cut to what [tree] offers: a selection the connector gives may name what no
@@ -53,7 +60,8 @@ data class PartSelection(
         return PartSelection(zones.filter { id -> tree.zones.any { it.id == id } }.toSet(), tools.filterKeys { it in offered },
             variables.filter { it in offered }.toSet(), routines.filter { it in offered }.toSet(), identities.filter { id -> tree.identities.any { it.id == id } }.toSet(),
             tasks.filter { it in offered }.toSet(), apis.filter { id -> tree.apis.any { it.id == id } }.toSet(),
-            zoneDetails.filter { id -> tree.zones.any { it.id == id } }.toSet(), packs.filter { id -> tree.packs.any { it.id == id } }.toSet())
+            zoneDetails.filter { id -> tree.zones.any { it.id == id } }.toSet(), packs.filter { id -> tree.packs.any { it.id == id } }.toSet(),
+            backgrounds.filter { id -> tree.backgrounds.any { it.id == id } }.toSet())
     }
 
     companion object {
@@ -64,7 +72,8 @@ data class PartSelection(
                 (0 until array.length()).associate { array.getJSONObject(it).let { tool -> tool.getString("id") to tool.getBoolean("entries") } }
             }
             val packs = json.optJSONArray("icon_packs")?.let { array -> (0 until array.length()).map { array.getString(it) }.toSet() }.orEmpty()
-            return PartSelection(ids("zones"), tools, ids("variables"), ids("routines"), ids("identities"), ids("tasks"), ids("apis"), ids("zone_details"), packs)
+            return PartSelection(ids("zones"), tools, ids("variables"), ids("routines"), ids("identities"), ids("tasks"), ids("apis"), ids("zone_details"), packs,
+                json.optJSONArray("backgrounds")?.let { array -> (0 until array.length()).map { array.getString(it) }.toSet() }.orEmpty())
         }
     }
 }
@@ -207,13 +216,13 @@ object BackupPart {
         }
         val fileIds = files.map { it.getString("id") }.toSet()
         val missing = data.optJSONArray("missing_files")?.let { ids -> (0 until ids.length()).map { ids.getString(it) } }.orEmpty().filter { it in fileIds }
-        // The backgrounds of what goes, a zone's with its details alone, and the scenes and lots they use
+        // The backgrounds of what goes, a zone's with its details alone, and the scenes and lots they use, with those ticked
         val owners = selection.zoneDetails.map { "zone:$it" } + keptTools.map { "tool:" + it.getString("id") } + keptVariables.map { "variable:" + it.getString("id") } +
             keptRoutineRows.map { "routine:" + it.getString("id") } + keptTasks.map { "task:" + it.getString("id") } + keptReadouts.map { "readout:" + it.getString("id") }
         val backgrounds = app.treelune.core.background.BackgroundBackup.cut(data.optJSONArray(app.treelune.core.background.BackgroundBackup.ROWS)) { it in owners }
         val backgroundStates = app.treelune.core.background.BackgroundBackup.cut(data.optJSONArray(app.treelune.core.background.BackgroundBackup.STATES)) { it in owners }
         val used = app.treelune.core.background.BackgroundBackup.used(backgrounds)
-        val library = rows(data, app.treelune.core.background.BackgroundBackup.LIBRARY).filter { (it.getString("kind") to it.getString("id")) in used }
+        val library = rows(data, app.treelune.core.background.BackgroundBackup.LIBRARY).filter { (it.getString("kind") to it.getString("id")) in used || app.treelune.core.background.BackgroundBackup.key(it) in selection.backgrounds }
 
         return JSONObject()
             .put("metadata", copy(document.getJSONObject("metadata")).put(PARTIAL, true))

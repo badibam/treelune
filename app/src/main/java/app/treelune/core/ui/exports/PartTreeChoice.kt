@@ -27,7 +27,7 @@ import app.treelune.core.ui.UI
 
 /**
  * The boxes of [tree]: its zones under their home group, each opened on its elements under their
- * tool group, then its APIs, then its icon packs; [left] the links from what is ticked to what is not, each said under
+ * tool group, then its APIs, then its icon packs, then its scenes and lots; [left] the links from what is ticked to what is not, each said under
  * its element, a zone's under the zone, an event's under the zone it arrives in, with the event
  * itself when it comes from another zone (PartTree.eventArrivals).
  * Under a zone ticked, [zoneExtra]; under an element ticked, [elementExtra]: what the screen adds
@@ -145,6 +145,17 @@ fun PartTreeChoice(
             tree.packs.forEach { pack -> ElementChoice(tree, null, pack, selection, onSelection, left, elementExtra) }
         }
     }
+
+    // The scenes and the lots of decorations, beside the zones: those something ticked uses go with it whatever is ticked here
+    if (tree.backgrounds.isNotEmpty()) {
+        UI.Card(type = CardType.SECTION_HEADER) {
+            Box(modifier = Modifier.fillMaxWidth().padding(UI.Space.M)) { UI.Text(s.shared("share_backgrounds_title"), TextType.HEADING) }
+        }
+        Column(modifier = Modifier.padding(horizontal = UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+            UI.Text(s.shared("share_backgrounds_help"), TextType.CAPTION)
+            tree.backgrounds.forEach { background -> ElementChoice(tree, null, background, selection, onSelection, left, elementExtra) }
+        }
+    }
 }
 
 /** An element's box, a tool's switch for its entries, and what its links left say; a Task ticked, how it arrives. */
@@ -173,6 +184,7 @@ private fun ElementChoice(
                 PartElement.Kind.TASK -> s.shared("share_element_task").format(element.name)
                 PartElement.Kind.API -> s.shared("share_element_api").format(element.name)
                 PartElement.Kind.PACK -> s.shared("share_element_pack").format(element.name)
+                PartElement.Kind.BACKGROUND -> s.shared(if (element.id.startsWith("scene/")) "share_element_scene" else "share_element_lot").format(element.name)
                 else -> s.shared("share_element_routine").format(element.name)
             }
         )
@@ -220,28 +232,28 @@ internal object Ticks {
         val identities = tree.identities.map { it.id }.filter { using(it, routines, tasks) }
         // The APIs its Tasks call go with it: no API ticked, its Tasks would block the file
         val apis = tree.links.filter { it.from.kind == PartElement.Kind.TASK && it.from.id in tasks && it.to.kind == PartElement.Kind.API }.map { it.to.id }
-        return if (on) PartSelection(
-            selection.zones + zone.id,
-            selection.tools + tools.filter { it !in selection.tools }.associateWith { false },
-            selection.variables + variables,
-            selection.routines + routines,
-            selection.identities + identities,
-            selection.tasks + tasks,
-            selection.apis + apis,
-            selection.zoneDetails + zone.id
-        ) else PartSelection(
-            selection.zones - zone.id,
-            selection.tools - tools.toSet(),
-            selection.variables - variables.toSet(),
-            selection.routines - routines.toSet(),
+        return if (on) selection.copy(
+            zones = selection.zones + zone.id,
+            tools = selection.tools + tools.filter { it !in selection.tools }.associateWith { false },
+            variables = selection.variables + variables,
+            routines = selection.routines + routines,
+            identities = selection.identities + identities,
+            tasks = selection.tasks + tasks,
+            apis = selection.apis + apis,
+            zoneDetails = selection.zoneDetails + zone.id
+        ) else selection.copy(
+            zones = selection.zones - zone.id,
+            tools = selection.tools - tools.toSet(),
+            variables = selection.variables - variables.toSet(),
+            routines = selection.routines - routines.toSet(),
             // An identity another ticked routine or Task still uses stays
-            selection.identities - identities.filter { identity -> !using(identity, selection.routines - routines.toSet(), selection.tasks - tasks.toSet()) }.toSet(),
-            selection.tasks - tasks.toSet(),
+            identities = selection.identities - identities.filter { identity -> !using(identity, selection.routines - routines.toSet(), selection.tasks - tasks.toSet()) }.toSet(),
+            tasks = selection.tasks - tasks.toSet(),
             // An API another ticked Task still calls stays
-            selection.apis - apis.filter { api ->
+            apis = selection.apis - apis.filter { api ->
                 tree.links.none { it.to.kind == PartElement.Kind.API && it.to.id == api && it.from.kind == PartElement.Kind.TASK && it.from.id !in tasks && it.from.id in selection.tasks }
             }.toSet(),
-            selection.zoneDetails - zone.id
+            zoneDetails = selection.zoneDetails - zone.id
         )
     }
 
@@ -265,6 +277,7 @@ internal object Ticks {
             }
             PartElement.Kind.API -> selection.copy(apis = if (on) selection.apis + element.id else selection.apis - element.id)
             PartElement.Kind.PACK -> selection.copy(packs = if (on) selection.packs + element.id else selection.packs - element.id)
+            PartElement.Kind.BACKGROUND -> selection.copy(backgrounds = if (on) selection.backgrounds + element.id else selection.backgrounds - element.id)
             else -> {
                 // A routine ticked takes the identity it speaks as, which can be unticked on its own
                 val identity = tree.links.firstOrNull { it.from == PartElement(PartElement.Kind.ROUTINE, element.id) && it.to.kind == PartElement.Kind.IDENTITY }?.to?.id
