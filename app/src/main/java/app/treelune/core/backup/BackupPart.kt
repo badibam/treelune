@@ -207,6 +207,13 @@ object BackupPart {
         }
         val fileIds = files.map { it.getString("id") }.toSet()
         val missing = data.optJSONArray("missing_files")?.let { ids -> (0 until ids.length()).map { ids.getString(it) } }.orEmpty().filter { it in fileIds }
+        // The backgrounds of what goes, a zone's with its details alone, and the scenes and lots they use
+        val owners = selection.zoneDetails.map { "zone:$it" } + keptTools.map { "tool:" + it.getString("id") } + keptVariables.map { "variable:" + it.getString("id") } +
+            keptRoutineRows.map { "routine:" + it.getString("id") } + keptTasks.map { "task:" + it.getString("id") } + keptReadouts.map { "readout:" + it.getString("id") }
+        val backgrounds = app.treelune.core.background.BackgroundBackup.cut(data.optJSONArray(app.treelune.core.background.BackgroundBackup.ROWS)) { it in owners }
+        val backgroundStates = app.treelune.core.background.BackgroundBackup.cut(data.optJSONArray(app.treelune.core.background.BackgroundBackup.STATES)) { it in owners }
+        val used = app.treelune.core.background.BackgroundBackup.used(backgrounds)
+        val library = rows(data, app.treelune.core.background.BackgroundBackup.LIBRARY).filter { (it.getString("kind") to it.getString("id")) in used }
 
         return JSONObject()
             .put("metadata", copy(document.getJSONObject("metadata")).put(PARTIAL, true))
@@ -227,6 +234,9 @@ object BackupPart {
                 .put("session_messages", JSONArray(messages))
                 .put("files", JSONArray(files))
                 .put("missing_files", JSONArray(missing))
+                .put(app.treelune.core.background.BackgroundBackup.ROWS, backgrounds)
+                .put(app.treelune.core.background.BackgroundBackup.STATES, backgroundStates)
+                .put(app.treelune.core.background.BackgroundBackup.LIBRARY, JSONArray(library))
                 .apply { if (keptRecipes.isNotEmpty()) put(app.treelune.core.github.RecipeFiles.KEY, JSONArray(keptRecipes)) })
     }
 

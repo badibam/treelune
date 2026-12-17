@@ -415,6 +415,14 @@ class PartImport(private val context: Context) {
         // The identities the app held, replaced last
         val replacing = identities.filter { it.identity.id in held && it.identity.id in replaced }
         replacing.forEach { run("identities.import", it.params(replace = true)) }
+
+        // The backgrounds of what arrived, under the new ids; a zone arriving into one of the app's keeps that zone's own
+        val dao = database.backgroundDao()
+        rows(data, app.treelune.core.background.BackgroundBackup.ROWS).filter { row -> row.getString("owner").let { owner -> !owner.startsWith("zone:") || owner.removePrefix("zone:") !in existing } }.forEach { row ->
+            app.treelune.core.history.Writes(context).putBackground(app.treelune.core.background.BackgroundEntity(row.getString("owner"), row.getString("background"), System.currentTimeMillis()))
+            rows(data, app.treelune.core.background.BackgroundBackup.STATES).firstOrNull { it.getString("owner") == row.getString("owner") }?.let { dao.putState(app.treelune.core.background.BackgroundStateEntity(it.getString("owner"), it.getString("state"))) }
+        }
+        app.treelune.core.background.Backgrounds.changed(null)
         return Report(newZones.size, elements.size + rows(data, "routines").size + rows(data, "tasks").size + rows(data, "readouts").size, entries.size, renamed, 0,
             written.identities.size, replacing.size, written.apis.size, replacingApis.size, otherNames)
     }

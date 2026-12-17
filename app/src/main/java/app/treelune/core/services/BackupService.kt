@@ -408,7 +408,7 @@ class BackupService(private val context: Context) : ExecutableService {
             OperationResult.error(s.shared("backup_invalid_file"))
         } finally {
             staging.deleteRecursively()
-            packsImportDir().deleteRecursively()
+            packsImportDir().deleteRecursively(); app.treelune.core.background.BackgroundBackup.importDir(context.filesDir).deleteRecursively()
         }
     }
 
@@ -891,6 +891,10 @@ class BackupService(private val context: Context) : ExecutableService {
                     // Every icon pack imported (iconPackJson): a backup takes them all
                     put(ICON_PACKS, iconPacksJson(app.treelune.core.icons.Icons.packs(context).all().map { it.packs.single().id }))
 
+                    // The tiles' backgrounds, their states, and the whole library of scenes and lots (BackgroundBackup)
+                    app.treelune.core.background.BackgroundBackup.rows(database).let { (rows, states) -> put(app.treelune.core.background.BackgroundBackup.ROWS, rows); put(app.treelune.core.background.BackgroundBackup.STATES, states) }
+                    put(app.treelune.core.background.BackgroundBackup.LIBRARY, app.treelune.core.background.BackgroundBackup.library(app.treelune.core.background.Backgrounds.library(context), { s.shared(it) }))
+
                     // The files whose file was missing at the export: their rows go without one
                     put("missing_files", JSONArray(missingFiles.map { it.id }))
 
@@ -946,6 +950,14 @@ class BackupService(private val context: Context) : ExecutableService {
                     zip.write(files.getValue(name))
                     zip.closeEntry()
                 }
+            }
+            // The images of the backgrounds' library
+            for ((entry, file) in app.treelune.core.background.BackgroundBackup.pictures(built.json.getJSONObject("data").optJSONArray(app.treelune.core.background.BackgroundBackup.LIBRARY), app.treelune.core.background.Backgrounds.library(context))) {
+                if (token.isCancelled) return false
+                file ?: continue
+                zip.putNextEntry(java.util.zip.ZipEntry(entry))
+                file.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
             }
         }
         return true
@@ -1013,6 +1025,9 @@ class BackupService(private val context: Context) : ExecutableService {
                 store.all().map { it.packs.single().id }.filter { it !in keptIds }.forEach { store.delete(it) }
                 writeIconPacks(restored) { true }
             }
+            // The library restored is the backup's, as the packs; a backup from before the backgrounds leaves it
+            app.treelune.core.background.BackgroundBackup.restore(data.optJSONArray(app.treelune.core.background.BackgroundBackup.LIBRARY), app.treelune.core.background.Backgrounds.library(context), context.filesDir, { s.shared(it) }, only = true) { _, _ -> true }
+            app.treelune.core.background.Backgrounds.libraryChanged()
 
             // The links kept as they were: those this phone does not have, said (docs/design/linked-files.md)
             val unreachable = app.treelune.core.files.LinkedFiles.unreachable(context)
@@ -1027,7 +1042,7 @@ class BackupService(private val context: Context) : ExecutableService {
             OperationResult.error("Import failed: ${e.message}")
         } finally {
             staging.deleteRecursively()
-            packsImportDir().deleteRecursively()
+            packsImportDir().deleteRecursively(); app.treelune.core.background.BackgroundBackup.importDir(context.filesDir).deleteRecursively()
         }
     }
 
@@ -1077,6 +1092,9 @@ class BackupService(private val context: Context) : ExecutableService {
             val arrivingPacks = part.getJSONObject("data").optJSONArray(ICON_PACKS) ?: JSONArray()
             val packIds = (0 until arrivingPacks.length()).map { arrivingPacks.getJSONObject(it).getString("id") }
             writeIconPacks(arrivingPacks) { it in replacedPacks }
+            // The scenes and lots its backgrounds use: one the app lacks added, one it holds kept
+            app.treelune.core.background.BackgroundBackup.restore(part.getJSONObject("data").optJSONArray(app.treelune.core.background.BackgroundBackup.LIBRARY), app.treelune.core.background.Backgrounds.library(context), context.filesDir, { s.shared(it) }, only = false) { _, _ -> false }
+            app.treelune.core.background.Backgrounds.libraryChanged()
             // The packs what arrived uses and the app still lacks, by their ids, named in the report:
             // their icons show as two letters until they come, their stored names already right
             val nowHeld = store.all().map { it.packs.single().id }.toSet()
@@ -1112,7 +1130,7 @@ class BackupService(private val context: Context) : ExecutableService {
             OperationResult.error(s.shared("share_import_refused").format(e.message ?: ""))
         } finally {
             staging.deleteRecursively()
-            packsImportDir().deleteRecursively()
+            packsImportDir().deleteRecursively(); app.treelune.core.background.BackgroundBackup.importDir(context.filesDir).deleteRecursively()
         }
     }
 
@@ -1131,7 +1149,7 @@ class BackupService(private val context: Context) : ExecutableService {
      */
     private fun open(uri: String, staging: java.io.File): Opened {
         staging.deleteRecursively()
-        packsImportDir().deleteRecursively()
+        packsImportDir().deleteRecursively(); app.treelune.core.background.BackgroundBackup.importDir(context.filesDir).deleteRecursively()
         val jsonData = readBackup(android.net.Uri.parse(uri), staging) ?: return Opened.Refused(s.shared("backup_invalid_file"))
         val backupJson = JSONObject(jsonData)
         val metadata = backupJson.optJSONObject("metadata") ?: return Opened.Refused(s.shared("backup_invalid_file"))
@@ -1175,6 +1193,7 @@ class BackupService(private val context: Context) : ExecutableService {
         packPictures(data).firstOrNull { (id, name) -> !java.io.File(java.io.File(packsImportDir(), id), name).exists() }?.let { (id, name) ->
             return Opened.Refused(s.shared("backup_import_file_missing").format("$id/$name"))
         }
+        app.treelune.core.background.BackgroundBackup.missing(data.optJSONArray(app.treelune.core.background.BackgroundBackup.LIBRARY), context.filesDir)?.let { return Opened.Refused(s.shared("backup_import_file_missing").format(it)) }
         return Opened.Read(document)
     }
 
@@ -1199,6 +1218,8 @@ class BackupService(private val context: Context) : ExecutableService {
                     val name = entry.name
                     when {
                         name == BACKUP_JSON -> json = zip.readBytes().toString(Charsets.UTF_8)
+                        // An image of the backgrounds' library, set aside
+                        name.startsWith(app.treelune.core.background.BackgroundBackup.ZIP_DIR) -> app.treelune.core.background.BackgroundBackup.stage(name, context.filesDir, zip)
                         name.startsWith(PACKS_DIR) -> {
                             val pack = name.removePrefix(PACKS_DIR).substringBefore('/')
                             val file = name.removePrefix(PACKS_DIR).substringAfter('/', "")
@@ -1428,6 +1449,9 @@ class BackupService(private val context: Context) : ExecutableService {
                 ))
             }
         }
+
+        // The tiles' backgrounds and their states: absent from a backup made before version 138
+        app.treelune.core.background.BackgroundBackup.insert(database, data)
 
         // Readouts, after their zones: absent from a backup made before version 109
         data.optJSONArray("readouts")?.let { array ->

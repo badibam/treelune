@@ -191,5 +191,4 @@ La config montre ce qui est actif en tant que config, pas l'instant : les valeur
 - Le manque de mémoire dit sur la tuile et dans la config (`GroundImages.failed` le sait, rien ne l'affiche).
 - La façon propre à chaque thème de détacher le contenu du fond (le contour d'un pixel du rétro, l'anneau rempli du métro, la tache de l'encre, l'étiquette du blueprint) : tous posent la plaque par défaut (`ThemeContract.OnDecor`).
 - Dans la config : l'élément choisi entouré dans l'aperçu, les étapes repliées (« entre 10 et 30 min », l'icône des dés), qui d'autre lance des programmes sur ces réglages, et les Tâches nommées quand une scène changée retire une dimension.
-- Les sauvegardes et l'export d'une partie : ni la table `backgrounds`, ni les états, ni la bibliothèque n'y vont.
 

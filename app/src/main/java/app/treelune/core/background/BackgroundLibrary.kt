@@ -72,6 +72,12 @@ class BackgroundLibrary(private val root: File) {
         return Imported(scene, lot)
     }
 
+    /** The files of the scene [id] as they would travel in a backup: its scene.json and its images, by name. */
+    fun sceneFiles(id: String): Map<String, ByteArray> = File(scenes, id).listFiles().orEmpty().filter { it.isFile }.associate { it.name to it.readBytes() }
+
+    /** The files of the lot [id] as they would travel in a backup. */
+    fun lotFiles(id: String): Map<String, ByteArray> = File(lots, id).listFiles().orEmpty().filter { it.isFile }.associate { it.name to it.readBytes() }
+
     /** The scene [id] deleted, its folder gone. */
     fun deleteScene(id: String) { File(scenes, id).deleteRecursively() }
 
