@@ -37,7 +37,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Le sélecteur de condition unifié (2026-12-11), à voir sur le téléphone dans le test d'une couche de Graphique et dans « Colorer quand » d'un repère.
 - Un Parcours qui a des effets, ou une règle d'état qui lit l'état de sa propre brique, est encore rejugé en entier à chaque mouvement (`PathGrammar.followsHistory`) ; les autres ne le sont plus qu'une fois. À voir avec le délai de figeage d'un Parcours (« En provenance du tel »), et seulement si un vrai Parcours à effets est lent.
 
-- Le fond d'une tuile, `docs/design/tile-background.md` : une pile d'images posées derrière son contenu, que l'utilisateur, l'IA ou une Tâche règle ; conception finie le 2026-12-17, rien de codé. Les détails de la bibliothèque (supprimer une scène utilisée, les sauvegardes, l'export d'une partie) à trancher en la codant ; la maquette de l'écran Fond, si on veut la voir entière avant de la coder (`docs/design/tile-background-mockup/`).
+- Le fond d'une tuile (`core/background`), codé le 2026-12-17 sans la suite de tests entière : à voir sur le téléphone avec une scène et un lot faits pour l'essai (un `.zip` selon `docs/BACKGROUND_PACK.md`) — l'import, le cadrage sur des tuiles de tailles différentes, le mélange de deux images, une planche, une pièce dehors à gauche qui traverse, la page qui défile, chaque thème, le mode sombre et une couleur réglée, la mémoire d'un accueil plein ; puis ce que liste « Pas encore codé » à la fin de `docs/design/tile-background.md`, dont les sauvegardes, avant de l'élaguer.
 
 ## À concevoir
 

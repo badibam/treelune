@@ -1,6 +1,6 @@
 # Le fond d'une tuile (Tile background)
 
-Conçu en brainstorming du 2026-12-14 au 2026-12-17 : le modèle et l'écran de réglage sont posés, rien n'est codé. Ce qui reste à la fin (« Ouvert ») n'empêche pas de commencer : une mesure à faire à l'usage, une piste qui n'attend qu'elle, les détails de la bibliothèque à trancher quand on la code. Partie d'une note (un fond choisi pour une tuile, avec les options de CSS) et de l'essai d'un utilisateur sur une copie de l'app : un thème en pixels dont les tuiles de zone montrent un paysage, de jour ou de nuit, avec de petits dessins animés sur les bords.
+Conçu en brainstorming du 2026-12-14 au 2026-12-17, codé le 2026-12-17 (`core/background`, la doc durable dans `docs/reference.md`, « Backgrounds », et `docs/BACKGROUND_PACK.md`), jamais vu sur le téléphone. Pas codé, dans `TODO.md` : ce que liste « Pas encore codé » à la fin. Ce qui reste ouvert est sous « Ouvert ». Partie d'une note (un fond choisi pour une tuile, avec les options de CSS) et de l'essai d'un utilisateur sur une copie de l'app : un thème en pixels dont les tuiles de zone montrent un paysage, de jour ou de nuit, avec de petits dessins animés sur les bords.
 
 ## Ce qu'on cherche
 
@@ -182,3 +182,14 @@ La config montre ce qui est actif en tant que config, pas l'instant : les valeur
 - Le coût d'un accueil plein de tuiles animées, à mesurer à l'usage.
 - Une scène faite d'une grille de carrés, comme un vieux RPG : une manière de fabriquer les images hors de l'app, que le guide lu par l'IA peut conseiller, l'app n'en sachant rien. Dans l'app, seulement si une page animée pèse trop à la mesure, et pour les seuls carrés animés (l'eau d'une rivière : un carré en quelques étapes au lieu d'une planche de toute la largeur). Écartée : une Tâche qui change une case à la fois, une jauge dessinée.
 - Les détails de la bibliothèque, remis à plus tard : supprimer une scène utilisée, en remplacer une dont une valeur montrée a disparu, ce qu'en font les sauvegardes et l'export d'une partie.
+
+## Pas encore codé
+
+- Le hasard comme sorte de Terme, pour l'entrée d'une étape de Tâche : il n'existe que dans les programmes du fond (`Draw`).
+- Une tuile qui ne lit que le morceau d'une image fixe qu'elle montre (`BitmapRegionDecoder`) : elle lit l'image entière.
+- Les lignes vides en haut ou en bas d'une page, et la présentation « vide » du bloc titre d'une zone.
+- Le manque de mémoire dit sur la tuile et dans la config (`GroundImages.failed` le sait, rien ne l'affiche).
+- La façon propre à chaque thème de détacher le contenu du fond (le contour d'un pixel du rétro, l'anneau rempli du métro, la tache de l'encre, l'étiquette du blueprint) : tous posent la plaque par défaut (`ThemeContract.OnDecor`).
+- Dans la config : l'élément choisi entouré dans l'aperçu, les étapes repliées (« entre 10 et 30 min », l'icône des dés), qui d'autre lance des programmes sur ces réglages, et les Tâches nommées quand une scène changée retire une dimension.
+- Les sauvegardes et l'export d'une partie : ni la table `backgrounds`, ni les états, ni la bibliothèque n'y vont.
+
