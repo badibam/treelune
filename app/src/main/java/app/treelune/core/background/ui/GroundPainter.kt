@@ -42,7 +42,9 @@ enum class GroundSurface(val key: String) { TILE(BackgroundSettings.TILE), PAGE(
  *   a whole number of screen pixels in pixels), never less than covers the surface, placed by x
  *   and y as CSS's `background-position`; on the page, its height run through as the page scrolls.
  * - An image shows at the product of the shares of the values it names, its sheet's step by the
- *   time; its dark version in the dark mode, its tinted part in [tint] over it.
+ *   time; its dark version in the dark mode, its part in the thing's colour over it. Images that
+ *   share a place by their weights (an hour and the next) add up, each for its share, so that the
+ *   one shown stays as plain halfway as at either end ([Frame.mixed]).
  * - A piece: its size its lot's, times its zoom; in its corner, along its edge at its place, at
  *   its place for a free one (its middle, in percent of the surface), repeated along an edge for a
  *   frieze, over the whole surface for an ambiance.
@@ -52,8 +54,7 @@ enum class GroundSurface(val key: String) { TILE(BackgroundSettings.TILE), PAGE(
  */
 class GroundPainter(
     val loaded: Backgrounds.Loaded,
-    private val images: Map<String, ImageBitmap>,
-    private val tint: Color?
+    private val images: Map<String, ImageBitmap>
 ) {
     private val contentAt = loaded.background.items.indexOf(Item.Content).let { if (it < 0) loaded.background.items.size else it }
 
@@ -125,7 +126,7 @@ class GroundPainter(
 
     /** The image [file] under [prefix], and its tinted part. */
     private fun files(prefix: String, file: String): Pair<ImageBitmap?, ImageBitmap?> =
-        images["$prefix$file"] to if (tint == null) null else images["$prefix${BackgroundSpecs.companion(file, ".tint")}"]
+        images["$prefix$file"] to images["$prefix${BackgroundSpecs.companion(file, ".tint")}"]
 
     /** One drawing of the background on a surface. */
     private inner class Frame(val scope: DrawScope, val surface: GroundSurface, val values: Map<String, Moving>, val cellPx: Float, val scroll: Float,
@@ -146,10 +147,27 @@ class GroundPainter(
             val dst = IntOffset(left.roundToInt(), top.roundToInt())
             val dstSize = IntSize(width.roundToInt().coerceAtLeast(1), height.roundToInt().coerceAtLeast(1))
             scope.drawImage(picture, IntOffset(step * w, 0), IntSize(w, picture.height), dst, dstSize, alpha = alpha.coerceAtMost(1f), filterQuality = quality)
-            if (tinted != null && tint != null) {
-                scope.drawImage(tinted, IntOffset(step * w, 0), IntSize(w, tinted.height), dst, dstSize, alpha = alpha.coerceAtMost(1f),
-                    colorFilter = ColorFilter.tint(tint, BlendMode.Modulate), filterQuality = quality)
+            if (tinted != null) scope.drawImage(tinted, IntOffset(step * w, 0), IntSize(w, tinted.height), dst, dstSize, alpha = alpha.coerceAtMost(1f), filterQuality = quality)
+        }
+
+        /**
+         * [images] drawn by [draw], each with how strongly it shows. Several that share one whole,
+         * their weights 1 at most together, add up, each for its share: laid one over the other, two
+         * halves would cover three quarters alone, and the tile would show through a nightfall.
+         * Otherwise each over the one before: a night's addition over a picture always there.
+         */
+        private fun <T> mixed(images: List<T>, shown: (T) -> Shown, draw: (T, Float) -> Unit) {
+            val showing = images.map { it to weight(shown(it), values) }.filter { it.second > 0.001f }
+            if (showing.size < 2 || showing.sumOf { it.second.toDouble() } > 1.001) return showing.forEach { (image, weight) -> draw(image, weight) }
+            val canvas = scope.drawContext.canvas
+            val all = Rect(0f, 0f, scope.size.width, scope.size.height)
+            canvas.saveLayer(all, Paint())
+            showing.forEach { (image, weight) ->
+                canvas.saveLayer(all, Paint().apply { alpha = weight; blendMode = BlendMode.Plus })
+                draw(image, 1f)
+                canvas.restore()
             }
+            canvas.restore()
         }
 
         /** The scale of the scene's pixels: its grain times the zoom, never less than covers the surface, whole in pixels. */
@@ -182,9 +200,7 @@ class GroundPainter(
             val w = (place?.width ?: scene.width) * f
             val h = (place?.height ?: scene.height) * f
             val step = step(layer.frames, layer.fps, t)
-            layer.images.forEach { image ->
-                put(files("scene/${scene.id}/", image.file), layer.frames, step, x, y, w, h, weight(image, values), scene.render == Render.PIXELS)
-            }
+            mixed(layer.images, { it }) { image, alpha -> put(files("scene/${scene.id}/", image.file), layer.frames, step, x, y, w, h, alpha, scene.render == Render.PIXELS) }
         }
 
         fun piece(placed: Placed, t: Long) {
@@ -213,8 +229,8 @@ class GroundPainter(
                 return (p / 100.0 * surfaceLength).toFloat()
             }
             when (spec.kind) {
-                PieceKind.CORNER, PieceKind.EDGE, PieceKind.FREE -> images.forEach { image ->
-                    val (w, h) = sizeOf(image.shown.file) ?: return@forEach
+                PieceKind.CORNER, PieceKind.EDGE, PieceKind.FREE -> mixed(images, { it.shown }) { image, alpha ->
+                    val (w, h) = sizeOf(image.shown.file) ?: return@mixed
                     val (left, top) = when (spec.kind) {
                         PieceKind.CORNER -> when (placed.at) {
                             Spot.TOP_RIGHT -> W - w to 0f
@@ -230,13 +246,12 @@ class GroundPainter(
                         }
                         else -> along("${placed.id}.x", w, W, spec.x) - w / 2 to along("${placed.id}.y", h, H, spec.y) - h / 2
                     }
-                    put(files(prefix, image.shown.file), spec.frames, step, left, top, w, h, weight(image.shown, values), sharp)
+                    put(files(prefix, image.shown.file), spec.frames, step, left, top, w, h, alpha, sharp)
                     if (highlight?.first == placed.name) scope.drawRect(highlight.second, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(w, h),
                         style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f * scope.density))
                 }
-                PieceKind.AMBIANCE -> images.forEach { image ->
-                    val (w, h) = sizeOf(image.shown.file) ?: return@forEach
-                    val alpha = weight(image.shown, values)
+                PieceKind.AMBIANCE -> mixed(images, { it.shown }) { image, alpha ->
+                    val (w, h) = sizeOf(image.shown.file) ?: return@mixed
                     var y = 0f
                     while (y < H) { var x = 0f; while (x < W) { put(files(prefix, image.shown.file), spec.frames, step, x, y, w, h, alpha, sharp); x += w }; y += h }
                 }
@@ -254,20 +269,20 @@ class GroundPainter(
                         val end = byPart[FriezePart.END].orEmpty()
                         val startLength = start.firstOrNull()?.let { sizeOf(it.shown.file) }?.let { if (across) it.first else it.second } ?: 0f
                         val endLength = end.firstOrNull()?.let { sizeOf(it.shown.file) }?.let { if (across) it.first else it.second } ?: 0f
-                        byPart[FriezePart.MIDDLE].orEmpty().forEach { image ->
-                            val (w, h) = sizeOf(image.shown.file) ?: return@forEach
+                        mixed(byPart[FriezePart.MIDDLE].orEmpty(), { it.shown }) { image, alpha ->
+                            val (w, h) = sizeOf(image.shown.file) ?: return@mixed
                             val length = if (across) w else h
-                            if (length <= 0f) return@forEach
+                            if (length <= 0f) return@mixed
                             // The middle repeated from the start's end; the last one goes past, cut by the edge
                             var offset = startLength
                             while (offset < total - endLength) {
                                 val (left, top) = at(offset, w, h)
-                                put(files(prefix, image.shown.file), spec.frames, step, left, top, w, h, weight(image.shown, values), sharp)
+                                put(files(prefix, image.shown.file), spec.frames, step, left, top, w, h, alpha, sharp)
                                 offset += length
                             }
                         }
-                        start.forEach { image -> sizeOf(image.shown.file)?.let { (w, h) -> at(0f, w, h).let { (l, t0) -> put(files(prefix, image.shown.file), spec.frames, step, l, t0, w, h, weight(image.shown, values), sharp) } } }
-                        end.forEach { image -> sizeOf(image.shown.file)?.let { (w, h) -> at(total - (if (across) w else h), w, h).let { (l, t0) -> put(files(prefix, image.shown.file), spec.frames, step, l, t0, w, h, weight(image.shown, values), sharp) } } }
+                        mixed(start, { it.shown }) { image, alpha -> sizeOf(image.shown.file)?.let { (w, h) -> at(0f, w, h).let { (l, t0) -> put(files(prefix, image.shown.file), spec.frames, step, l, t0, w, h, alpha, sharp) } } }
+                        mixed(end, { it.shown }) { image, alpha -> sizeOf(image.shown.file)?.let { (w, h) -> at(total - (if (across) w else h), w, h).let { (l, t0) -> put(files(prefix, image.shown.file), spec.frames, step, l, t0, w, h, alpha, sharp) } } }
                     }
                 }
             }

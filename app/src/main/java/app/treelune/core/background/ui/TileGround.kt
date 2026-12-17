@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import app.treelune.core.background.Backgrounds
 import app.treelune.core.background.GroundNeeds
@@ -121,13 +122,13 @@ fun rememberGround(owner: String?, surface: GroundSurface, cells: Int, color: Ta
     val pageSize = GroundNeeds.Surface(screen.width.toFloat(), screen.height.toFloat(), screen.width / PAGE_CELLS.toFloat())
     val painted by produceState<GroundPainter?>(null, current, surface, dark, tint, screen, tileSize) {
         // Nothing of it read yet: what draws it is there at once, drawing nothing, its page laid only once
-        if (value?.loaded?.owner != owner) value = GroundPainter(current, emptyMap(), tint)
+        if (value?.loaded?.owner != owner) value = GroundPainter(current, emptyMap())
         val sample = GroundNeeds(current).sample(
             // Drawn on its page, a tile is the smaller of the two: its zoom alone counts, its size unknown there
             if (!current.background.tile) null else if (surface == GroundSurface.TILE) tileSize else GroundNeeds.Surface(0f, 0f, cellPx.toFloat()),
             if (current.background.page) pageSize else null)
-        value = GroundPainter(current, GroundImages.files(context, current, surface == GroundSurface.PAGE, dark, tint != null, sample)
-            .mapNotNull { (name, read) -> GroundImages.load(context, read.file, read.sample)?.let { name to it } }.toMap(), tint)
+        value = GroundPainter(current, GroundImages.files(context, current, surface == GroundSurface.PAGE, dark, tint?.toArgb(), sample)
+            .mapNotNull { (name, read) -> GroundImages.load(context, read.file, read.sample, read.tint)?.let { name to it } }.toMap())
     }
     val painter = painted?.takeIf { it.loaded.owner == owner } ?: return null
     val time = remember { mutableLongStateOf(System.currentTimeMillis()) }
