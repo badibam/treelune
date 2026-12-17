@@ -1451,7 +1451,10 @@ class BackupService(private val context: Context) : ExecutableService {
         }
 
         // The tiles' backgrounds and their states: absent from a backup made before version 138
-        app.treelune.core.background.BackgroundBackup.insert(database, data)
+        data.optJSONArray(app.treelune.core.background.BackgroundBackup.ROWS)?.let { rows ->
+            for (i in 0 until rows.length()) database.backgroundDao().upsert(app.treelune.core.background.BackgroundBackup.entity(rows.getJSONObject(i)))
+        }
+        app.treelune.core.background.BackgroundBackup.insertStates(database, data)
 
         // Readouts, after their zones: absent from a backup made before version 109
         data.optJSONArray("readouts")?.let { array ->

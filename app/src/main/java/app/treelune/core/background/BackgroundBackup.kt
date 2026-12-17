@@ -87,12 +87,12 @@ object BackgroundBackup {
                 ?.let { "${e.getString("id")}/$it" }
         }
 
-    /** The rows of [data] written in the app, as they are (a restoration, which writes outside the history). */
-    suspend fun insert(database: AppDatabase, data: JSONObject) {
+    /** A row of [ROWS] as its entity. */
+    fun entity(row: JSONObject): BackgroundEntity = BackgroundEntity(row.getString("owner"), row.getString("background"), row.getLong("updated_at"))
+
+    /** The states of [data] written in the app, as they are (a restoration); its backgrounds are written by the restoration itself, which may write a covered table. */
+    suspend fun insertStates(database: AppDatabase, data: JSONObject) {
         val dao = database.backgroundDao()
-        data.optJSONArray(ROWS)?.let { rows ->
-            for (i in 0 until rows.length()) rows.getJSONObject(i).let { dao.upsert(BackgroundEntity(it.getString("owner"), it.getString("background"), it.getLong("updated_at"))) }
-        }
         data.optJSONArray(STATES)?.let { rows ->
             for (i in 0 until rows.length()) rows.getJSONObject(i).let { dao.putState(BackgroundStateEntity(it.getString("owner"), it.getString("state"))) }
         }
