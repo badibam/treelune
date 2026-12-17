@@ -131,7 +131,8 @@ fun BackgroundScreen(place: Place.Background) {
     val pieces = background.optJSONArray("pieces")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.orEmpty()
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Preview(owner, page, tileSize)
+        // The piece chosen, outlined in the preview
+        Preview(owner, page, tileSize, selected?.let { it to CurrentTheme.getCurrentColorScheme().primary })
         Column(modifier = Modifier.weight(1f).pageScroll(chatSpace = false), verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
             if (!home) UI.Tabs(listOf(s.shared("background_tile"), s.shared("background_page")), if (page) 1 else 0) { page = it == 1 }
             // A layer or a piece left empty for want of memory, said with what helps
@@ -195,12 +196,13 @@ fun BackgroundScreen(place: Place.Background) {
 
 /** The tile or the page as they show, small, its background alone in its frame. */
 @Composable
-private fun Preview(owner: String, page: Boolean, size: TileSize?) {
+private fun Preview(owner: String, page: Boolean, size: TileSize?, highlight: Pair<String, androidx.compose.ui.graphics.Color>?) {
+    fun Ground?.outlined() = this?.let { Ground(it.painter, it.surface, it.cells, it.time, it.scroll, it.missing, highlight) }
     val shown = size?.takeIf { !it.followsContent } ?: TileSize.ofStored("2x2")
     Box(modifier = Modifier.fillMaxWidth().padding(vertical = UI.Space.S), contentAlignment = Alignment.Center) {
         if (page) {
             // A screen's shape, as tall as the preview's room allows
-            val ground = rememberGround(owner, GroundSurface.PAGE, 4, null)
+            val ground = rememberGround(owner, GroundSurface.PAGE, 4, null).outlined()
             Box(modifier = Modifier.heightIn(max = PREVIEW_HEIGHT.dp).aspectRatio(9f / 19f)) {
                 CurrentTheme.current.PageGround(null) {
                     CompositionLocalProvider(LocalTileGround provides ground) { Box(modifier = Modifier.fillMaxSize().tileGround()) }
@@ -209,7 +211,7 @@ private fun Preview(owner: String, page: Boolean, size: TileSize?) {
         } else {
             val width = shown?.width ?: 2
             val height = shown?.height ?: 2
-            val ground = rememberGround(owner, GroundSurface.TILE, width, null)
+            val ground = rememberGround(owner, GroundSurface.TILE, width, null).outlined()
             Box(modifier = Modifier.fillMaxWidth(width / 4f).heightIn(max = PREVIEW_HEIGHT.dp).aspectRatio(width.toFloat() / height)) {
                 CompositionLocalProvider(LocalTileGround provides ground) {
                     if (owner.startsWith("zone:")) CurrentTheme.current.ZoneCardContainer(null, null, owner, {}, {}) {}

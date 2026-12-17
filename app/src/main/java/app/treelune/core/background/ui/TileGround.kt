@@ -41,7 +41,9 @@ class Ground(
     /** Where the page is scrolled, from 0 at its top to 1 at its bottom; 0 on a tile. */
     val scroll: MutableFloatState,
     /** The layers and pieces left empty, the phone having had not the memory to read them. */
-    val missing: List<String> = emptyList()
+    val missing: List<String> = emptyList(),
+    /** The piece chosen on the background's settings page, by its name, which its preview outlines in the colour given. */
+    val highlight: Pair<String, androidx.compose.ui.graphics.Color>? = null
 )
 
 /**
@@ -157,6 +159,7 @@ fun missing(context: Context, loaded: Backgrounds.Loaded): List<String> {
 @Composable
 fun Modifier.tileGround(shape: androidx.compose.ui.graphics.Shape? = null): Modifier {
     val ground = LocalTileGround.current ?: return this
+    val highlight = ground.highlight
     return this.then(Modifier.drawWithContent {
         val t = ground.time.longValue
         val values = ground.painter.values(t)
@@ -164,8 +167,8 @@ fun Modifier.tileGround(shape: androidx.compose.ui.graphics.Shape? = null): Modi
         // Cut to the frame's shape, its corners rounded where it has some
         val outline = shape?.createOutline(size, layoutDirection, this)
         fun part(front: Boolean) {
-            if (outline == null) ground.painter.draw(this, ground.surface, front, t, values, cellPx, ground.scroll.floatValue)
-            else clipPath(pathOf(outline)) { ground.painter.draw(this, ground.surface, front, t, values, cellPx, ground.scroll.floatValue) }
+            if (outline == null) ground.painter.draw(this, ground.surface, front, t, values, cellPx, ground.scroll.floatValue, highlight)
+            else clipPath(pathOf(outline)) { ground.painter.draw(this, ground.surface, front, t, values, cellPx, ground.scroll.floatValue, highlight) }
         }
         part(front = false)
         drawContent()
@@ -190,7 +193,7 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGround(ground: Ground?,
         translate(left, top) {
             val inner = this
             // The painter reads the size of what it draws on: the rectangle, not the whole frame
-            withSize(inner, width, height) { ground.painter.draw(this, ground.surface, front, t, values, width / ground.cells.coerceAtLeast(1), ground.scroll.floatValue) }
+            withSize(inner, width, height) { ground.painter.draw(this, ground.surface, front, t, values, width / ground.cells.coerceAtLeast(1), ground.scroll.floatValue, ground.highlight) }
         }
     }
 }
@@ -205,9 +208,10 @@ private inline fun withSize(scope: androidx.compose.ui.graphics.drawscope.DrawSc
 @Composable
 fun Modifier.tileGroundBack(): Modifier {
     val ground = LocalTileGround.current ?: return this
+    val highlight = ground.highlight
     return this.then(Modifier.drawBehind {
         ground.painter.draw(this, ground.surface, front = false, t = ground.time.longValue, values = ground.painter.values(ground.time.longValue),
-            cellPx = size.width / ground.cells.coerceAtLeast(1), scroll = ground.scroll.floatValue)
+            cellPx = size.width / ground.cells.coerceAtLeast(1), scroll = ground.scroll.floatValue, highlight = highlight)
     })
 }
 
@@ -215,9 +219,10 @@ fun Modifier.tileGroundBack(): Modifier {
 @Composable
 fun Modifier.tileGroundFront(): Modifier {
     val ground = LocalTileGround.current ?: return this
+    val highlight = ground.highlight
     return this.then(Modifier.drawBehind {
         ground.painter.draw(this, ground.surface, front = true, t = ground.time.longValue, values = ground.painter.values(ground.time.longValue),
-            cellPx = size.width / ground.cells.coerceAtLeast(1), scroll = ground.scroll.floatValue)
+            cellPx = size.width / ground.cells.coerceAtLeast(1), scroll = ground.scroll.floatValue, highlight = highlight)
     })
 }
 

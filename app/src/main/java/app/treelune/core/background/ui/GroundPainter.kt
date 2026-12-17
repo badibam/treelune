@@ -85,7 +85,8 @@ class GroundPainter(
      * The part of the background on [surface] behind the content ([front] false) or in front of it,
      * at [t], on a surface of [cellPx] per cell of the grid; on the page, [scroll] from 0 at its top to 1 at its bottom.
      */
-    fun draw(scope: DrawScope, surface: GroundSurface, front: Boolean, t: Long, values: Map<String, Moving>, cellPx: Float, scroll: Float = 0f) = with(scope) {
+    fun draw(scope: DrawScope, surface: GroundSurface, front: Boolean, t: Long, values: Map<String, Moving>, cellPx: Float, scroll: Float = 0f,
+             highlight: Pair<String, Color>? = null) = with(scope) {
         val items = loaded.background.items.let { if (front) it.drop(contentAt + 1) else it.take(contentAt) }.filter { shows(it, surface) }
         if (items.isEmpty() || size.width <= 0f || size.height <= 0f) return@with
         fun number(key: String, fallback: Double) = (values[key]?.atProgress() as? Setting.Number)?.value ?: fallback
@@ -100,7 +101,7 @@ class GroundPainter(
             matrix.timesAssign(ColorMatrix(floatArrayOf(brightness, 0f, 0f, 0f, 0f, 0f, brightness, 0f, 0f, 0f, 0f, 0f, brightness, 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
             drawContext.canvas.saveLayer(Rect(0f, 0f, size.width, size.height), Paint().apply { alpha = strength; colorFilter = ColorFilter.colorMatrix(matrix) })
         }
-        val frame = Frame(this, surface, values, cellPx, scroll)
+        val frame = Frame(this, surface, values, cellPx, scroll, highlight)
         items.forEach { item ->
             when (item) {
                 is Item.Layer -> frame.layer(item.name, t)
@@ -134,7 +135,9 @@ class GroundPainter(
     }
 
     /** One drawing of the background on a surface. */
-    private inner class Frame(val scope: DrawScope, val surface: GroundSurface, val values: Map<String, Moving>, val cellPx: Float, val scroll: Float) {
+    private inner class Frame(val scope: DrawScope, val surface: GroundSurface, val values: Map<String, Moving>, val cellPx: Float, val scroll: Float,
+                              /** The piece chosen on the settings page, by its name, outlined in the colour given. */
+                              val highlight: Pair<String, Color>? = null) {
 
         private fun number(key: String, fallback: Double) = (values[key]?.atProgress() as? Setting.Number)?.value ?: fallback
 
@@ -235,6 +238,8 @@ class GroundPainter(
                         else -> along("${placed.id}.x", w, W, spec.x) - w / 2 to along("${placed.id}.y", h, H, spec.y) - h / 2
                     }
                     put(files(prefix, image.shown.file), spec.frames, step, left, top, w, h, weight(image.shown, values), sharp)
+                    if (highlight?.first == placed.name) scope.drawRect(highlight.second, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(w, h),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f * scope.density))
                 }
                 PieceKind.AMBIANCE -> images.forEach { image ->
                     val (w, h) = sizeOf(image.shown.file) ?: return@forEach
