@@ -134,7 +134,7 @@ Aucun cas particulier : l'apparence est commune à toutes les tuiles, leur fond 
 
 La page d'une zone ou d'un outil partage le fond de sa tuile, réglé au même endroit, la config de la zone, et s'active à part :
 
-- **commun** : la composition, donc la scène et les réglages de ses dimensions, qu'une Tâche règle une fois ; chaque couche et chaque pièce se montre sur la tuile, la page ou les deux (les deux par défaut). Sur la page, un coin, un bord ou une frise est celui de l'écran : il reste en place pendant que le contenu défile. Écartée : une composition propre à la page, deux listes presque pareilles au même endroit, et une Tâche qui réglerait deux fois.
+- **commun** : la composition, donc la scène et les réglages de ses dimensions, qu'une Tâche règle une fois ; chaque couche et chaque pièce se montre sur la tuile, la page ou les deux (les deux par défaut). Sur la page, un coin, un bord ou une frise est celui de l'écran : il reste en place pendant que le contenu défile. Une pièce montrée sur les deux y a la même place et le même zoom, la place en pourcentage valant pour chaque surface : un programme vise la pièce, jamais la tuile ou la page ; deux places voulues, deux pièces, l'une sur la tuile, l'autre sur la page. Accepté : à zoom égal, la pièce paraît grande sur une tuile 1×1, petite sur la page. Écartée : une composition propre à la page, deux listes presque pareilles au même endroit, et une Tâche qui réglerait deux fois.
 - **propre à la tuile et à la page** : activé ou non, le cadrage (zoom, x et y ; la page n'a que x, sa hauteur suivant le défilement), une force générale, un seul nombre qui estompe tout le fond, scène et pièces de décor, jamais le contenu (une tuile vive, une page estompée), et sa luminosité et sa saturation, qui touchent les mêmes, qui accordent une scène reçue à son thème sans refaire ses images ; pas de teinte tournée, vite étrange dans la maquette, ni de réglage de couleur par couche, une autre ambiance étant d'autres images ;
 
 Une page peut garder des **lignes vides en haut ou en bas**, un réglage de la page, pour laisser voir le paysage que ses tuiles couvrent. La grille ne change pas : elle referme toujours une ligne vide entre deux tuiles (`Grid`).
@@ -177,7 +177,6 @@ La config montre ce qui est actif en tant que config, pas l'instant : les valeur
 
 ## Ouvert
 
-- La place et le zoom d'une pièce qui se montre sur la tuile et sur la page : les mêmes nombres pour les deux, ou chacun les siens ; et donc ce qu'un programme qui la fait bouger vise, la tuile, la page ou les deux. À trancher avant de coder.
 - La page et l'accueil dans un programme lancé sur toutes les tuiles : visés eux aussi, ou non.
 - Un programme écrit sur le moment par une Tâche : s'il paraît dans la config pendant qu'il tourne, et sous quel nom.
 - L'éditeur d'étapes au-delà du choix de ce qu'une ligne règle : le dessin d'une valeur tirée au hasard, une boucle lisible d'un coup d'œil ; avec la maquette de l'écran.
