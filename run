@@ -858,6 +858,15 @@ def task_devices():
     return subprocess.run(["adb", "devices", "-l"], check=False).returncode
 
 
+def task_backup(*args):
+    """Pull the app's automatic backups from the phone into the PC's history, the older ones rolled
+    (scripts/pull_backups.py); --dry-run, --from <phone folder>."""
+    if ready_device() is None:
+        return 1
+    return subprocess.run([sys.executable, str(ROOT / "scripts" / "pull_backups.py"), *args],
+                          cwd=ROOT, check=False).returncode
+
+
 def task_db():
     """Back up or restore the device database, for migration testing."""
     return subprocess.run(["./db_backup_restore.sh"], cwd=ROOT / "scripts",
@@ -1095,6 +1104,7 @@ ACTIONS = {
     "install-release": task_install_release,
     "provider-facts": task_provider_facts,
     "retrace": task_retrace,
+    "backup": task_backup,
     "db": task_db,
     "bench": task_bench,
     "themes": task_themes,
@@ -1120,6 +1130,7 @@ LABELS = {
     "install-release": "install-release   assemble, install and start the release",
     "provider-facts": "provider-facts    check the app against the providers' facts (run by release)",
     "retrace": "retrace    decode a crash's stack with the R8 mapping of its build (a file, or pasted)",
+    "backup": "backup     pull the app's automatic backups from the phone, the PC keeping 7 days, 4 weeks, 6 months",
     "db": "db         back up or restore the device database",
     "bench": "bench      free models played on the app's scenarios, on the emulator",
     "themes": "themes     the themes' benches: their colours, their palettes and their sounds set and saved",
@@ -1170,7 +1181,7 @@ def menu():
     choices = [Separator("Build")]
     choices += [Choice(LABELS[k], k) for k in ("compile", "strings", "build", "install")]
     choices += [Separator("Device")]
-    choices += [Choice(LABELS[k], k) for k in ("logs", "devices", "db", "bench")]
+    choices += [Choice(LABELS[k], k) for k in ("logs", "devices", "backup", "db", "bench")]
     choices += [Separator("Release")]
     choices += [Choice(LABELS[k], k) for k in ("release", "install-release", "release-tag", "provider-facts", "retrace")]
     choices += [Separator("Theme")]
