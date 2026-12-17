@@ -475,19 +475,21 @@ private fun Section(
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
     UI.Card(type = CardType.SECTION_HEADER) {
         Box(modifier = Modifier.fillMaxWidth().padding(UI.Space.M)) {
-            UI.Text(text = title, type = TextType.HEADING)
+            app.treelune.core.background.ui.OnGround { UI.Text(text = title, type = TextType.HEADING) }
         }
     }
     // The readouts raised to the head of their group, over its grid
     app.treelune.core.readouts.ui.ReadoutLines(head.filter { app.treelune.core.readouts.ReadoutSettings.Place.GROUP_HEAD in it.places }.sortedWith(compareBy({ it.hidden }, { it.gridY }, { it.gridX })))
     SectionGrid(key, parts.tools, parts.variables, parts.routines, parts.tasks, parts.readouts, editor, onToolClick, onToolLongClick, onOpenEntry, onOpenVariable, routineActions)
     if (parts.isEmpty) {
-        UI.Text(
-            text = empty,
-            type = TextType.CAPTION,
-            fillMaxWidth = true,
-            textAlign = TextAlign.Center
-        )
+        app.treelune.core.background.ui.OnGround {
+            UI.Text(
+                text = empty,
+                type = TextType.CAPTION,
+                fillMaxWidth = true,
+                textAlign = TextAlign.Center
+            )
+        }
     }
     }
 }

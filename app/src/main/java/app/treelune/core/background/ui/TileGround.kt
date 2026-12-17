@@ -15,12 +15,15 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import app.treelune.core.background.Backgrounds
 import app.treelune.core.background.GroundNeeds
@@ -43,8 +46,20 @@ class Ground(
     /** The layers and pieces left empty, the phone having had not the memory to read them. */
     val missing: List<String> = emptyList(),
     /** The piece chosen on the background's settings page, by its name, which its preview outlines in the colour given. */
-    val highlight: Pair<String, androidx.compose.ui.graphics.Color>? = null
-)
+    val highlight: Pair<String, androidx.compose.ui.graphics.Color>? = null,
+    /** The colour laid over all that comes behind the content, for a tile with something to read. */
+    private val veil: androidx.compose.ui.graphics.Color? = null
+) {
+    /** It with [veil] over what comes behind the content. */
+    fun veiled(veil: androidx.compose.ui.graphics.Color) = Ground(painter, surface, cells, time, scroll, missing, highlight, veil)
+
+    /** Its part behind the content ([front] false), its veil over it, or in front of it, on the whole of [scope]. */
+    fun draw(scope: androidx.compose.ui.graphics.drawscope.DrawScope, front: Boolean) {
+        val t = time.longValue
+        painter.draw(scope, surface, front, t, painter.values(t), scope.size.width / cells.coerceAtLeast(1), scroll.floatValue, highlight)
+        if (!front) veil?.let { scope.drawRect(it) }
+    }
+}
 
 /**
  * The background of the tile or the page being drawn, which its theme lays inside its frame
@@ -63,10 +78,46 @@ val LocalPageScroll = staticCompositionLocalOf<MutableFloatState?> { null }
 fun PageGround(owner: String?, color: TagColor?, content: @Composable () -> Unit) {
     val ground = rememberGround(owner, GroundSurface.PAGE, PAGE_CELLS, color)
     if (ground == null) return content()
-    androidx.compose.runtime.CompositionLocalProvider(LocalTileGround provides ground) {
-        androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize().tileGround()) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalTileGround provides null, LocalPageScroll provides ground.scroll,
+    // Drawn over the window's whole width, past the margins a theme's frame leaves at its sides
+    // (the retro's, which hold what its grid of cells does not)
+    val width = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toFloat()
+    val left = remember { mutableFloatStateOf(0f) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalTileGround provides null) {
+        androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize().onGloballyPositioned { left.floatValue = it.positionInWindow().x }.drawWithContent {
+            drawGround(ground, front = false, left = -left.floatValue, top = 0f, width = width, height = size.height)
+            drawContent()
+            drawGround(ground, front = true, left = -left.floatValue, top = 0f, width = width, height = size.height)
+        }) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalDecor provides rememberDecor(ground, color), LocalPageScroll provides ground.scroll,
                 LocalPageRows provides (ground.painter.rowsTop to ground.painter.rowsBottom)) { content() }
+        }
+    }
+}
+
+/**
+ * What lies under the text being drawn, when it is a background: the colour the theme's plate
+ * takes, or none of its own (null); none ([LocalDecor] null) on a plain ground, on a plate already,
+ * or where the background asks for nothing around its content (Halo.NONE).
+ */
+class Decor(val color: androidx.compose.ui.graphics.Color?)
+
+val LocalDecor = staticCompositionLocalOf<Decor?> { null }
+
+/** What [ground] lays under its content, [color] being its thing's. */
+@Composable
+fun rememberDecor(ground: Ground?, color: TagColor?): Decor? = when (ground?.painter?.halo) {
+    null, app.treelune.core.background.Halo.NONE -> null
+    app.treelune.core.background.Halo.NEUTRAL -> Decor(null)
+    app.treelune.core.background.Halo.COLOR -> Decor(color?.let { CurrentTheme.current.pictureTone(it, CurrentTheme.paletteMode) })
+}
+
+/** [text] as it is on a plain ground; laid straight on a background, set off from it by the theme, as a tile's parts are (ThemeContract.OnDecor). */
+@Composable
+fun OnGround(text: @Composable () -> Unit) {
+    val decor = LocalDecor.current ?: return text()
+    CurrentTheme.current.OnDecor(icon = false, color = decor.color) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalDecor provides null) {
+            androidx.compose.foundation.layout.Box(modifier = Modifier.padding(horizontal = app.treelune.core.ui.UI.Space.S, vertical = app.treelune.core.ui.UI.Space.XS)) { text() }
         }
     }
 }
@@ -161,16 +212,12 @@ fun rememberGround(owner: String?, surface: GroundSurface, cells: Int, color: Ta
 @Composable
 fun Modifier.tileGround(shape: androidx.compose.ui.graphics.Shape? = null): Modifier {
     val ground = LocalTileGround.current ?: return this
-    val highlight = ground.highlight
     return this.then(Modifier.drawWithContent {
-        val t = ground.time.longValue
-        val values = ground.painter.values(t)
-        val cellPx = size.width / ground.cells.coerceAtLeast(1)
         // Cut to the frame's shape, its corners rounded where it has some
         val outline = shape?.createOutline(size, layoutDirection, this)
         fun part(front: Boolean) {
-            if (outline == null) ground.painter.draw(this, ground.surface, front, t, values, cellPx, ground.scroll.floatValue, highlight)
-            else clipPath(pathOf(outline)) { ground.painter.draw(this, ground.surface, front, t, values, cellPx, ground.scroll.floatValue, highlight) }
+            if (outline == null) ground.draw(this, front)
+            else clipPath(pathOf(outline)) { ground.draw(this, front) }
         }
         part(front = false)
         drawContent()
@@ -189,13 +236,11 @@ fun currentGround(): Ground? = LocalTileGround.current
  */
 fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGround(ground: Ground?, front: Boolean, left: Float, top: Float, width: Float, height: Float) {
     if (ground == null || width <= 0f || height <= 0f) return
-    val t = ground.time.longValue
-    val values = ground.painter.values(t)
     clipRect(left, top, left + width, top + height) {
         translate(left, top) {
             val inner = this
             // The painter reads the size of what it draws on: the rectangle, not the whole frame
-            withSize(inner, width, height) { ground.painter.draw(this, ground.surface, front, t, values, width / ground.cells.coerceAtLeast(1), ground.scroll.floatValue, ground.highlight) }
+            withSize(inner, width, height) { ground.draw(this, front) }
         }
     }
 }
@@ -210,22 +255,14 @@ private inline fun withSize(scope: androidx.compose.ui.graphics.drawscope.DrawSc
 @Composable
 fun Modifier.tileGroundBack(): Modifier {
     val ground = LocalTileGround.current ?: return this
-    val highlight = ground.highlight
-    return this.then(Modifier.drawBehind {
-        ground.painter.draw(this, ground.surface, front = false, t = ground.time.longValue, values = ground.painter.values(ground.time.longValue),
-            cellPx = size.width / ground.cells.coerceAtLeast(1), scroll = ground.scroll.floatValue, highlight = highlight)
-    })
+    return this.then(Modifier.drawBehind { ground.draw(this, front = false) })
 }
 
 /** The background in front of the content, laid on a box over it that fills the frame: for a theme whose content is a sibling of its motif. */
 @Composable
 fun Modifier.tileGroundFront(): Modifier {
     val ground = LocalTileGround.current ?: return this
-    val highlight = ground.highlight
-    return this.then(Modifier.drawBehind {
-        ground.painter.draw(this, ground.surface, front = true, t = ground.time.longValue, values = ground.painter.values(ground.time.longValue),
-            cellPx = size.width / ground.cells.coerceAtLeast(1), scroll = ground.scroll.floatValue, highlight = highlight)
-    })
+    return this.then(Modifier.drawBehind { ground.draw(this, front = true) })
 }
 
 /** [outline] as a path to cut along. */

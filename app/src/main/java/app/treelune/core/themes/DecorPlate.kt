@@ -11,6 +11,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -29,15 +30,28 @@ enum class DecorStyle {
 }
 
 /**
- * [content] set off its background in [style], the plate in [color] when the tile sets its own,
- * in the surface's otherwise; [bareIcon], an icon left as it is, the theme already laying it on a
+ * The plate's colour: the surface's, where every text of the theme reads, the quiet ones too; with
+ * [color], the tile's own, that surface tinted by it, never the plain colour, on which they would not.
+ */
+@Composable
+fun decorPlateColor(color: Color?): Color {
+    val surface = CurrentTheme.getCurrentColorScheme().surface
+    return (color?.let { lerp(surface, it, DECOR_TINT) } ?: surface).copy(alpha = DECOR_PLATE_ALPHA)
+}
+
+/** How much of the tile's colour its plates take. */
+private const val DECOR_TINT = 0.25f
+
+/**
+ * [content] set off its background in [style], the plate tinted by [color] when the tile sets its
+ * own ([decorPlateColor]); [bareIcon], an icon left as it is, the theme already laying it on a
  * full pill.
  */
 @Composable
 fun DecorPlate(style: DecorStyle, icon: Boolean, color: Color?, bareIcon: Boolean = false, content: @Composable () -> Unit) {
     if (icon && bareIcon) return content()
     val scheme = CurrentTheme.getCurrentColorScheme()
-    val plate = (color ?: scheme.surface).copy(alpha = DECOR_PLATE_ALPHA)
+    val plate = decorPlateColor(color)
     val modifier = when (style) {
         DecorStyle.ROUND -> Modifier.background(plate, RoundedCornerShape(if (icon) 50 else 12))
         DecorStyle.SQUARE -> Modifier.background(plate, RectangleShape)

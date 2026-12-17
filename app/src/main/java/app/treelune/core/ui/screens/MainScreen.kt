@@ -746,10 +746,7 @@ private fun ZoneGroupSection(
                 .padding(UI.Space.M),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            UI.Text(
-                text = title,
-                type = TextType.HEADING
-            )
+            app.treelune.core.background.ui.OnGround { UI.Text(text = title, type = TextType.HEADING) }
         }
     }
 

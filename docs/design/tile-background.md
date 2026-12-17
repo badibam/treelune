@@ -104,9 +104,11 @@ La nuit dehors est autre chose : une heure, qu'une Tâche planifiée suit en ré
 
 Le bloc titre de la tuile d'une zone gagne une présentation, « vide » : il reste dans le cadre et ouvre la zone, comme la règle actuelle le veut (`TileLayouts.check`), sans rien dessiner. La zone se reconnaît à son paysage, que l'icône cachait en 1×1.
 
-L'app dit au thème qu'une icône ou un texte est posé sur un décor, et le thème le détache à sa façon : une pièce de plus au contrat des thèmes (`ThemeContract`). Il le fait avec sa couleur de surface, où ses icônes et ses textes se lisent déjà, sans analyser l'image. Pas de voile réglable : baisser la force du décor l'estompe déjà.
+L'app dit au thème qu'une icône ou un texte est posé sur un décor, et le thème le détache à sa façon : une pièce de plus au contrat des thèmes (`ThemeContract`). Il le fait avec sa couleur de surface, où ses icônes et ses textes se lisent déjà, sans analyser l'image. Pas de voile réglable à part : baisser la force du décor l'estompe déjà, et « rien » ôte ce que le thème ajoute.
 
-- **Les textes et les corps** : une plaque dessous.
+- **La tuile d'une zone**, que l'utilisateur dispose : une plaque sur tout le bloc du titre ; le paysage se montre autour, le titre posé dans un coin.
+- **La tuile d'une chose** (outil, variable, Tâche, routine, repère), que l'app dispose et qui sert d'abord à lire et à agir : avec un contenu, un seul voile sur tout le fond, jusqu'au cadre (2026-12-17 : des plaques par bloc couvraient la tuile en laissant des jours, sans jamais montrer le paysage) ; un nom ou une valeur sans contenu, une plaque à leur taille. Écartés : des rangées vides dans la tuile d'une chose, et la disposer à la main.
+- **Les titres d'une page** : une plaque dessous, à leur taille.
 - **Les icônes**, selon ce que le thème en fait aujourd'hui (`ItemIcon`) : le thème par défaut, cosy et papier les posent sur une pastille pleine, qui suffit ; métro remplit l'anneau d'une icône sans couleur ; rétro, suisse, e-ink, blueprint et encre les dessinent nues et ont à les détacher, par un contour ou autrement (une tache claire pour l'encre, une étiquette pour le blueprint, par exemple).
 - **Le rétro** ajoute un pixel de contour autour des 22 × 22 pixels de l'icône (`RetroIcons`), sur la même grille, gardé en mémoire comme elle.
 - **Un réglage de la tuile** dit la couleur de ce que le thème ajoute autour de l'icône à cause du fond : rien, neutre (par défaut) ou dans la couleur réglée ; il ne touche jamais ce que le thème dessine toujours (une pastille) : `docs/design/coloured-icons.md`.

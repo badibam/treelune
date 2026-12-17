@@ -869,11 +869,26 @@ object UI {
      * size ([TileIcon], the same on every tile of a screen, two thirds on a piece) at the start and
      * [text] right after it in the width left, or both [centred] together in the space; [stacked],
      * the icon over the text, the two centred together both ways. Without an icon or a mark to
-     * show, the text alone.
+     * show, the text alone. Laid straight on a background (LocalDecor), the two keep their own size
+     * at their place, on one plate (OnGround).
      */
     @Composable
     fun IconWithText(iconName: String?, iconColor: TagColor?, waiting: Boolean, running: Boolean, stacked: Boolean, centred: Boolean = false, text: @Composable () -> Unit) {
         val iconShown = !iconName.isNullOrBlank() || waiting || running
+        if (app.treelune.core.background.ui.LocalDecor.current != null) {
+            @Composable
+            fun Both(text: @Composable () -> Unit) {
+                if (iconShown) Box(modifier = Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) { TileIcon(iconName, iconColor, waiting, running) }
+                text()
+            }
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = if (stacked || centred) Alignment.Center else Alignment.CenterStart) {
+                app.treelune.core.background.ui.OnGround {
+                    if (stacked) Column(verticalArrangement = Arrangement.spacedBy(Space.S), horizontalAlignment = Alignment.CenterHorizontally) { Both { text() } }
+                    else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.M)) { Both { Box(modifier = Modifier.weight(1f, fill = false)) { text() } } }
+                }
+            }
+            return
+        }
         if (stacked) {
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Space.S, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally) {
@@ -906,10 +921,12 @@ object UI {
     @Composable
     fun TileHeader(iconName: String?, iconColor: TagColor?, name: String, waiting: Boolean, running: Boolean, textType: TextType, subtitle: String? = null, stacked: Boolean = false) {
         val align = if (stacked) TextAlign.Center else CurrentTheme.current.tileNameAlign()
+        // On a plate of its own, as wide as its text
+        val wide = app.treelune.core.background.ui.LocalDecor.current == null
         IconWithText(iconName, iconColor, waiting, running, stacked) {
-            Column {
-                Text(name, textType, maxLines = 2, fillMaxWidth = true, textAlign = align)
-                if (subtitle != null) Text(subtitle, TextType.CAPTION, maxLines = 1, fillMaxWidth = true, textAlign = align)
+            Column(horizontalAlignment = if (stacked) Alignment.CenterHorizontally else Alignment.Start) {
+                Text(name, textType, maxLines = 2, fillMaxWidth = wide, textAlign = align)
+                if (subtitle != null) Text(subtitle, TextType.CAPTION, maxLines = 1, fillMaxWidth = wide, textAlign = align)
             }
         }
     }
@@ -1039,9 +1056,9 @@ object UI {
                 rightButton?.let { ActionButton(action = it, display = ButtonDisplay.ICON, onClick = onRightClick ?: {}) }
             }
         }
-        breadcrumb?.let { Box(modifier = Modifier.fillMaxWidth()) { app.treelune.core.navigation.BreadcrumbLine(it) } }
+        breadcrumb?.let { Box(modifier = Modifier.fillMaxWidth()) { app.treelune.core.background.ui.OnGround { app.treelune.core.navigation.BreadcrumbLine(it) } } }
         // A page's title and description are read: selectable, nothing else answering their touch
-        if (titleShown) Selectable { CurrentTheme.current.PageHeader(title, subtitle, icon, iconColor, appMark) }
+        if (titleShown) app.treelune.core.background.ui.OnGround { Selectable { CurrentTheme.current.PageHeader(title, subtitle, icon, iconColor, appMark) } }
     }
     
     /**
@@ -1195,8 +1212,11 @@ object UI {
                 }
                 // The name alone, or the short value alone in its place
                 app.treelune.core.look.TileParts.Kind.NAME -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                    if (part.below == app.treelune.core.look.TileParts.Below.VALUE) value?.invoke(part.value)
-                    else Text(look.name, TextType.HEADING, maxLines = 2, fillMaxWidth = true, textAlign = CurrentTheme.current.tileNameAlign())
+                    val wide = app.treelune.core.background.ui.LocalDecor.current == null
+                    app.treelune.core.background.ui.OnGround {
+                        if (part.below == app.treelune.core.look.TileParts.Below.VALUE) value?.invoke(part.value)
+                        else Text(look.name, TextType.HEADING, maxLines = 2, fillMaxWidth = wide, textAlign = CurrentTheme.current.tileNameAlign())
+                    }
                 }
                 app.treelune.core.look.TileParts.Kind.SUMMARY -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     when {
@@ -1229,12 +1249,34 @@ object UI {
             }
         }
 
+        // [part] set off the background under it, [decor], as it is without one: an icon its theme's
+        // way; a zone's title on a plate over its whole block, which the user lays; a name, a value,
+        // with their icon or not, on a plate at their own size (OnGround); a piece, its own parts each in turn
+        @Composable
+        fun Detached(part: app.treelune.core.look.TileParts.Part, decor: app.treelune.core.background.ui.Decor?) {
+            val icon = part.kind == app.treelune.core.look.TileParts.Kind.PAIR ||
+                (part.kind == app.treelune.core.look.TileParts.Kind.ICON && part.below == app.treelune.core.look.TileParts.Below.NONE)
+            val title = part.kind == app.treelune.core.look.TileParts.Kind.TITLE
+            androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.background.ui.LocalDecor provides decor.takeIf { !icon && !title }) {
+                if (decor == null || !(icon || title) || part.layout == app.treelune.core.look.TileParts.Layout.EMPTY) PartContent(part, part.width)
+                else CurrentTheme.current.OnDecor(icon = icon, color = decor.color) { PartContent(part, part.width) }
+            }
+        }
+        // Whether [parts] hold something to read beyond a name: a summary or a body
+        fun reads(parts: List<app.treelune.core.look.TileParts.Part>) =
+            parts.any { it.kind == app.treelune.core.look.TileParts.Kind.SUMMARY || it.kind == app.treelune.core.look.TileParts.Kind.BODY }
+
         if (inner != null) {
             // A piece of a zone's tile: its parts laid in its block, without a frame; its own children at their own sizes again
             Box(modifier = Modifier.fillMaxSize().combinedClickable(onClick = onClick, onLongClick = longClick)) {
                 androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.components.LocalInnerParts provides null,
                     app.treelune.core.ui.components.LocalPieceLongClick provides null) {
-                    app.treelune.core.ui.components.TilePartsLayout(inner.width, inner.height, inner.parts, ruled = false) { part -> PartContent(part, part.width) }
+                    val under = app.treelune.core.background.ui.LocalDecor.current
+                    // One with a content to read, on one plate over its whole block
+                    val whole = under != null && reads(inner.parts)
+                    @Composable
+                    fun Laid() = app.treelune.core.ui.components.TilePartsLayout(inner.width, inner.height, inner.parts, ruled = false) { part -> Detached(part, under.takeIf { !whole }) }
+                    if (whole) CurrentTheme.current.OnDecor(icon = false, color = under?.color) { Laid() } else Laid()
                 }
             }
             return
@@ -1247,21 +1289,21 @@ object UI {
         }
         // Its background, which its theme lays inside its frame; none for a frame drawn inside its content
         val (laid, cells) = if (oneColumn) app.treelune.core.look.TileLayouts.oneColumn(look.parts, look.tileSize) else shown to look.tileSize.cells
-        val tileGround = app.treelune.core.background.ui.rememberGround(ground, app.treelune.core.background.ui.GroundSurface.TILE, cells.width, color,
+        val plainGround = app.treelune.core.background.ui.rememberGround(ground, app.treelune.core.background.ui.GroundSurface.TILE, cells.width, color,
             if (look.tileSize.followsContent) null else cells.height, wide = oneColumn)
+        // A thing's tile with a content to read: one veil over its whole background, up to the
+        // frame, what comes in front of the content still over it; a zone's keeps a plate per block
+        val set = app.treelune.core.background.ui.rememberDecor(plainGround, color)
+        val veil = if (set != null && frame == LookFrame.SECTION && reads(laid)) app.treelune.core.themes.decorPlateColor(set.color) else null
+        val decor = set.takeIf { veil == null }
+        val tileGround = remember(plainGround, veil) { if (veil == null) plainGround else plainGround?.veiled(veil) }
         androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.background.ui.LocalTileGround provides tileGround) {
             Frame {
                 androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.background.ui.LocalTileGround provides null) {
                     // Over a background, each part detached by the theme, in the colour the tile sets
-                    val halo = tileGround?.painter?.halo ?: app.treelune.core.background.Halo.NONE
-                    val haloColor = if (halo == app.treelune.core.background.Halo.COLOR) color?.let { CurrentTheme.current.pictureTone(it, CurrentTheme.paletteMode) } else null
                     Box {
                         app.treelune.core.ui.components.TilePartsLayout(cells.width, if (look.tileSize.followsContent) null else cells.height, laid, ruled = frame == LookFrame.ZONE) { part ->
-                            if (halo == app.treelune.core.background.Halo.NONE || part.kind == app.treelune.core.look.TileParts.Kind.PIECE ||
-                                part.layout == app.treelune.core.look.TileParts.Layout.EMPTY) PartContent(part, part.width)
-                            else CurrentTheme.current.OnDecor(icon = part.kind == app.treelune.core.look.TileParts.Kind.ICON || part.kind == app.treelune.core.look.TileParts.Kind.PAIR, color = haloColor) {
-                                PartContent(part, part.width)
-                            }
+                            Detached(part, decor)
                         }
                         // A layer of its background left empty for want of memory, marked; its config says which
                         if (tileGround?.missing?.isNotEmpty() == true) Box(modifier = Modifier.align(Alignment.BottomEnd)) {

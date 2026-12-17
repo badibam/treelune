@@ -313,12 +313,12 @@ interface ThemeContract {
      * A part of a tile laid over its background (docs/design/tile-background.md, « La
      * lisibilité »): [icon] for an icon, a text or a body otherwise. The theme detaches it its own
      * way, from its surface colour where its icons and texts read already, never by looking at the
-     * image: by default a plate under it, in [color] when the tile sets one (its own colour), in the
-     * surface's otherwise. A theme whose icon already stands on a full pill draws nothing more there.
+     * image: by default a plate under it in the surface's colour, tinted by [color] when the tile sets
+     * one, its own ([decorPlateColor]). A theme whose icon already stands on a full pill draws nothing more there.
      */
     @Composable
     fun OnDecor(icon: Boolean, color: androidx.compose.ui.graphics.Color?, content: @Composable () -> Unit) {
-        val plate = (color ?: CurrentTheme.getCurrentColorScheme().surface).copy(alpha = DECOR_PLATE_ALPHA)
+        val plate = decorPlateColor(color)
         androidx.compose.foundation.layout.Box(
             modifier = androidx.compose.ui.Modifier.background(plate, androidx.compose.foundation.shape.RoundedCornerShape(if (icon) 50 else 12)),
             contentAlignment = androidx.compose.ui.Alignment.Center
