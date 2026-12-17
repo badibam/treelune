@@ -1,0 +1,521 @@
+package app.treelune.core.background.ui
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import app.treelune.core.background.BackgroundOwner
+import app.treelune.core.background.BackgroundSettings
+import app.treelune.core.background.Shortcut
+import app.treelune.core.coordinator.Coordinator
+import app.treelune.core.coordinator.isSuccess
+import app.treelune.core.look.TileSize
+import app.treelune.core.navigation.Place
+import app.treelune.core.strings.Strings
+import app.treelune.core.themes.CurrentTheme
+import app.treelune.core.ui.ButtonAction
+import app.treelune.core.ui.ButtonDisplay
+import app.treelune.core.ui.ButtonType
+import app.treelune.core.ui.CardType
+import app.treelune.core.ui.DialogType
+import app.treelune.core.ui.Duration
+import app.treelune.core.ui.Size
+import app.treelune.core.ui.TextType
+import app.treelune.core.ui.UI
+import app.treelune.core.ui.pageScroll
+import app.treelune.core.utils.DataChangeEvent
+import app.treelune.core.utils.DataChangeNotifier
+import app.treelune.core.utils.JsonUtils
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * The background of a tile and its page (docs/design/tile-background.md, « L'écran de réglage »):
+ * from the top, a preview of the tile or of the page, chosen by a switch, fixed while the settings
+ * scroll under it; what belongs to the tile or to the page (shown or not, its framing, its
+ * strength, brightness and saturation); the dimensions and their weights, common to both; the
+ * composition from the back to the front, the scene's block, the pieces and the tile's content,
+ * a piece chosen showing its settings under the preview; the programs, kept and passengers.
+ *
+ * Every change is written at once: what is there through `backgrounds.set`, the base values
+ * through `backgrounds.set_base`, the programs launched and stopped as they are touched. A number
+ * is written in a field, the preview following once it is written; only a dimension's weights
+ * have a slider.
+ */
+@Composable
+fun BackgroundScreen(place: Place.Background) {
+    val context = LocalContext.current
+    val s = remember { Strings.`for`(context = context) }
+    val coordinator = remember { Coordinator(context) }
+    val scope = rememberCoroutineScope()
+    val owner = place.owner
+    val home = owner == BackgroundOwner.HOME
+
+    var data by remember { mutableStateOf<Map<String, Any?>?>(null) }
+    var library by remember { mutableStateOf<Map<String, Any?>?>(null) }
+    var version by remember { mutableIntStateOf(0) }
+    var page by rememberSaveable { mutableStateOf(home) }
+    var selected by remember { mutableStateOf<String?>(null) }
+    var choosingScene by remember { mutableStateOf(false) }
+    var addingPiece by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<JSONObject?>(null) }
+    var editingIndex by remember { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(owner, version) {
+        val got = coordinator.processUserAction("backgrounds.get", mapOf("owner" to owner))
+        if (got.isSuccess) data = got.data else UI.Toast(got.error ?: s.shared("error_operation_failed"), Duration.LONG)
+        val lib = coordinator.processUserAction("backgrounds.library")
+        if (lib.isSuccess) library = lib.data
+    }
+    // Read again when a program, a Task or the AI changes it
+    LaunchedEffect(owner) {
+        DataChangeNotifier.changes.collect { event -> if (event is DataChangeEvent.BackgroundsChanged && (event.owner == null || event.owner == owner)) version++ }
+    }
+
+    /** [action] run with [params]; its refusal said. */
+    suspend fun run(action: String, params: Map<String, Any?>): Boolean {
+        val result = coordinator.processUserAction("backgrounds.$action", params + ("owner" to owner))
+        version++
+        if (!result.isSuccess) UI.Toast(result.error ?: s.shared("error_operation_failed"), Duration.LONG)
+        return result.isSuccess
+    }
+
+    val current = data ?: return
+    val background = JsonUtils.toJSONObject(current["background"] as Map<String, Any?>)
+
+    /** What is there written with [change] made to a copy of it. */
+    fun set(change: (JSONObject) -> Unit) = scope.launch {
+        val next = JSONObject(background.toString()).also(change)
+        run("set", mapOf("background" to JsonUtils.toMap(next)))
+    }
+
+    /** Base values set at once. */
+    fun base(values: Map<String, Any?>) = scope.launch { run("set_base", mapOf("values" to values)) }
+
+    val settings = (current["settings"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }.associateBy { it["key"].toString() }
+    val dimensions = (current["dimensions"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }
+    val runs = (current["runs"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }
+    val scenes = (library?.get("scenes") as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }
+    val lots = (library?.get("lots") as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }
+    val tileSize = (current["tile_size"] as? String)?.let { TileSize.ofStored(it) }
+    val pieces = background.optJSONArray("pieces")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.orEmpty()
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Preview(owner, page, tileSize)
+        Column(modifier = Modifier.weight(1f).pageScroll(chatSpace = false), verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
+            if (!home) UI.Tabs(listOf(s.shared("background_tile"), s.shared("background_page")), if (page) 1 else 0) { page = it == 1 }
+            selected?.let { name -> pieces.firstOrNull { it.optString("name") == name } }?.let { piece ->
+                PieceSettings(piece, settings, s, onBase = ::base, onClose = { selected = null },
+                    onOn = { on -> set { b -> b.getJSONArray("pieces").let { a -> (0 until a.length()).map { a.getJSONObject(it) }.first { it.optString("name") == piece.optString("name") }.put("on", on) } } },
+                    onRemove = {
+                        selected = null
+                        set { b ->
+                            b.put("pieces", JSONArray((0 until b.getJSONArray("pieces").length()).map { b.getJSONArray("pieces").getJSONObject(it) }.filter { it.optString("name") != piece.optString("name") }))
+                            b.remove("items")
+                        }
+                    })
+            }
+            SurfaceSettings(if (page) BackgroundSettings.PAGE else BackgroundSettings.TILE, background, settings, s,
+                onShown = { shown -> set { it.put(if (page) "page" else "tile", shown) } }, onBase = ::base)
+            if (dimensions.isNotEmpty()) DimensionSettings(dimensions, settings, s, onBase = ::base)
+            Composition(background, scenes, s, onScene = { choosingScene = true }, onSelect = { selected = it }, onAdd = { addingPiece = true },
+                onLayerOn = { layer, on -> set { b -> b.put("layers_on", (b.optJSONObject("layers_on") ?: JSONObject()).put(layer, on)) } },
+                onItems = { items -> set { it.put("items", items) } })
+            Programs(background, runs, (current["missing"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }, s,
+                onLaunch = { name -> scope.launch { run("launch", mapOf("name" to name)) } },
+                onStop = { name -> scope.launch { run("stop", mapOf("name" to name)) } },
+                onKeep = { name -> scope.launch { run("keep", mapOf("name" to name)) } },
+                onEdit = { index -> editingIndex = index; editing = index?.let { JSONObject(background.getJSONArray("programs").getJSONObject(it).toString()) } ?: ProgramEditing.blank(s) },
+                onDelete = { index -> set { b -> b.put("programs", JSONArray((0 until b.getJSONArray("programs").length()).filter { it != index }.map { b.getJSONArray("programs").get(it) })) } })
+        }
+    }
+
+    if (choosingScene) SceneChoice(scenes, background.optString("scene").takeIf { background.has("scene") }, s,
+        onImport = { uri -> scope.launch { coordinator.processUserAction("backgrounds.import", mapOf("uris" to listOf(uri))).let { r -> if (!r.isSuccess) UI.Toast(r.error ?: s.shared("error_operation_failed"), Duration.LONG) }; version++ } },
+        onChoose = { id -> choosingScene = false; set { b -> if (id == null) b.put("scene", JSONObject.NULL) else b.put("scene", id); b.remove("items") } },
+        onDismiss = { choosingScene = false })
+    if (addingPiece) PieceChoice(lots, s, onImport = { uri -> scope.launch { coordinator.processUserAction("backgrounds.import", mapOf("uris" to listOf(uri))).let { r -> if (!r.isSuccess) UI.Toast(r.error ?: s.shared("error_operation_failed"), Duration.LONG) }; version++ } },
+        onChoose = { lot, piece, at ->
+            addingPiece = false
+            set { b -> b.put("pieces", (b.optJSONArray("pieces") ?: JSONArray()).put(JSONObject().put("lot", lot).put("piece", piece).apply { at?.let { put("at", it) } })); b.remove("items") }
+        },
+        onDismiss = { addingPiece = false })
+    editing?.let { program ->
+        ProgramEditor(program, settings.keys.toList(), dimensions, s,
+            onSave = { saved ->
+                editing = null
+                set { b ->
+                    val list = b.optJSONArray("programs") ?: JSONArray()
+                    val index = editingIndex
+                    if (index == null) list.put(saved) else list.put(index, saved)
+                    b.put("programs", list)
+                }
+            },
+            onCancel = { editing = null })
+    }
+}
+
+/** The tile or the page as they show, small, its background alone in its frame. */
+@Composable
+private fun Preview(owner: String, page: Boolean, size: TileSize?) {
+    val shown = size?.takeIf { !it.followsContent } ?: TileSize.ofStored("2x2")
+    Box(modifier = Modifier.fillMaxWidth().padding(vertical = UI.Space.S), contentAlignment = Alignment.Center) {
+        if (page) {
+            // A screen's shape, as tall as the preview's room allows
+            val ground = rememberGround(owner, GroundSurface.PAGE, 4, null)
+            Box(modifier = Modifier.heightIn(max = PREVIEW_HEIGHT.dp).aspectRatio(9f / 19f)) {
+                CurrentTheme.current.PageGround(null) {
+                    CompositionLocalProvider(LocalTileGround provides ground) { Box(modifier = Modifier.fillMaxSize().tileGround()) }
+                }
+            }
+        } else {
+            val width = shown?.width ?: 2
+            val height = shown?.height ?: 2
+            val ground = rememberGround(owner, GroundSurface.TILE, width, null)
+            Box(modifier = Modifier.fillMaxWidth(width / 4f).heightIn(max = PREVIEW_HEIGHT.dp).aspectRatio(width.toFloat() / height)) {
+                CompositionLocalProvider(LocalTileGround provides ground) {
+                    if (owner.startsWith("zone:")) CurrentTheme.current.ZoneCardContainer(null, null, owner, {}, {}) {}
+                    else CurrentTheme.current.ToolCardContainer(app.treelune.core.look.TileForm.TEXT, null, null, owner, {}, {}) {}
+                }
+            }
+        }
+    }
+}
+
+/** The preview's greatest height. */
+private const val PREVIEW_HEIGHT = 240
+
+/** A number written in a field, sent once it reads and the typing pauses. */
+@Composable
+private fun NumberSetting(label: String, value: Double?, held: String?, s: app.treelune.core.strings.StringsContext, onValue: (Double) -> Unit) {
+    var text by remember(value) { mutableStateOf(value?.let { format(it) }.orEmpty()) }
+    LaunchedEffect(text) {
+        val read = text.replace(',', '.').toDoubleOrNull() ?: return@LaunchedEffect
+        if (read == value) return@LaunchedEffect
+        delay(SEND_AFTER)
+        onValue(read)
+    }
+    Column {
+        UI.FormField(label = label, value = text, onChange = { t: String -> text = t }, fieldType = app.treelune.core.ui.FieldType.NUMERIC, required = false)
+        held?.let { UI.Text(s.shared("background_held_by").format(it), TextType.CAPTION) }
+    }
+}
+
+/** How long the typing pauses before a number is sent. */
+private const val SEND_AFTER = 600L
+
+/** [v] without a trailing « .0 ». */
+internal fun format(v: Double): String = if (v == Math.rint(v)) v.toLong().toString() else v.toString()
+
+/** A setting's base value as a number, null for another. */
+private fun baseNumber(settings: Map<String, Map<*, *>>, key: String): Double? = (settings[key]?.get("base") as? Number)?.toDouble()
+
+private fun heldBy(settings: Map<String, Map<*, *>>, key: String): String? = settings[key]?.get("held_by") as? String
+
+/** What belongs to the tile or to the page: shown or not, its framing, strength, brightness, saturation. */
+@Composable
+private fun SurfaceSettings(surface: String, background: JSONObject, settings: Map<String, Map<*, *>>, s: app.treelune.core.strings.StringsContext,
+                            onShown: (Boolean) -> Unit, onBase: (Map<String, Any?>) -> Unit) {
+    UI.Card(type = CardType.DEFAULT, size = Size.M) {
+        Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+            UI.Text(s.shared(if (surface == BackgroundSettings.TILE) "background_tile" else "background_page"), TextType.SUBTITLE)
+            UI.Switch(checked = background.optBoolean(surface, surface == BackgroundSettings.TILE), onCheckedChange = onShown,
+                label = s.shared(if (surface == BackgroundSettings.TILE) "background_tile_shown" else "background_page_shown"))
+            BackgroundSettings.surfaceKeys(surface).forEach { key ->
+                NumberSetting(s.shared("background_setting_${key.substringAfter('.')}"), baseNumber(settings, key), heldBy(settings, key), s) { onBase(mapOf(key to it)) }
+            }
+        }
+    }
+}
+
+/** Each dimension: a line per value, its name as a button giving it all the weight, its slider beside. */
+@Composable
+private fun DimensionSettings(dimensions: List<Map<*, *>>, settings: Map<String, Map<*, *>>, s: app.treelune.core.strings.StringsContext, onBase: (Map<String, Any?>) -> Unit) {
+    UI.Card(type = CardType.DEFAULT, size = Size.M) {
+        Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+            UI.Text(s.shared("background_dimensions"), TextType.SUBTITLE)
+            dimensions.forEach { d ->
+                val name = d["name"].toString()
+                val values = (d["values"] as? List<*>).orEmpty().map { it.toString() }
+                val weights = (settings[name]?.get("base") as? Map<*, *>).orEmpty().mapKeys { it.key.toString() }.mapValues { (it.value as? Number)?.toDouble() ?: 0.0 }
+                UI.Text(name, TextType.LABEL)
+                heldBy(settings, name)?.let { UI.Text(s.shared("background_held_by").format(it), TextType.CAPTION) }
+                values.forEach { value ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = { onBase(mapOf(name to value)) }) { UI.Text(value, TextType.LABEL) }
+                        }
+                        Box(modifier = Modifier.weight(2f)) {
+                            UI.SliderField(label = "", value = weights[value] ?: 0.0, onValueChange = { w ->
+                                w?.let { onBase(mapOf(name to values.associateWith { v -> if (v == value) it else weights[v] ?: 0.0 })) }
+                            }, min = 0.0, max = 100.0, step = 1.0, required = true)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The settings of the piece chosen: its place, its zoom, where it shows; its removal. */
+@Composable
+private fun PieceSettings(piece: JSONObject, settings: Map<String, Map<*, *>>, s: app.treelune.core.strings.StringsContext,
+                          onBase: (Map<String, Any?>) -> Unit, onOn: (String) -> Unit, onRemove: () -> Unit, onClose: () -> Unit) {
+    val name = piece.optString("name")
+    val at = piece.optString("at").takeIf { it.isNotEmpty() }
+    val spot = at?.let { app.treelune.core.background.Spot.of(it) }
+    UI.Card(type = CardType.DEFAULT, size = Size.M) {
+        Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.weight(1f)) { UI.Text(name, TextType.SUBTITLE) }
+                UI.ActionButton(ButtonAction.CANCEL, display = ButtonDisplay.ICON, onClick = onClose)
+            }
+            // A corner's piece has no place; an edge's its place along it; a free one both
+            val axes = when {
+                spot == null -> listOf(true, false)
+                spot.corner -> emptyList()
+                else -> listOf(spot.across)
+            }.takeIf { piece.optString("piece").isNotEmpty() }.orEmpty()
+            axes.forEach { across ->
+                val key = "$name.${if (across) BackgroundSettings.X else BackgroundSettings.Y}"
+                val base = settings[key]?.get("base")
+                NumberSetting(s.shared(if (across) "background_piece_x" else "background_piece_y"), (base as? Number)?.toDouble(), heldBy(settings, key), s) { onBase(mapOf(key to it)) }
+                (base as? String)?.let { UI.Text(s.shared("background_shortcut_$it"), TextType.CAPTION) }
+                app.treelune.core.ui.components.ButtonRow {
+                    Shortcut.entries.forEach { shortcut ->
+                        val stored = if (across) shortcut.x else shortcut.y
+                        UI.Button(type = if (base == stored) ButtonType.PRIMARY else ButtonType.DEFAULT, size = Size.XS, onClick = { onBase(mapOf(key to stored)) }) {
+                            UI.Text(s.shared("background_shortcut_$stored"), TextType.CAPTION)
+                        }
+                    }
+                }
+            }
+            NumberSetting(s.shared("background_piece_zoom"), baseNumber(settings, "$name.${BackgroundSettings.ZOOM}"), heldBy(settings, "$name.${BackgroundSettings.ZOOM}"), s) {
+                onBase(mapOf("$name.${BackgroundSettings.ZOOM}" to it))
+            }
+            Surfaces(piece.optString("on", "both"), s, onOn)
+            UI.ActionButton(ButtonAction.DELETE, requireConfirmation = true, confirmMessage = s.shared("background_piece_remove_confirm").format(name), onClick = onRemove)
+        }
+    }
+}
+
+/** Where a layer or a piece shows: the tile, the page, or both. */
+@Composable
+private fun Surfaces(on: String, s: app.treelune.core.strings.StringsContext, onOn: (String) -> Unit) {
+    val choices = listOf("tile", "page", "both")
+    UI.Tabs(choices.map { s.shared("background_on_$it") }, choices.indexOf(on).coerceAtLeast(0)) { onOn(choices[it]) }
+}
+
+/**
+ * The composition from the back to the front: the scene's block (its name, which changes it, and
+ * its layers, each with where it shows, without a handle: their order is the scene's), the
+ * pieces and the tile's content, which slide by their handle anywhere, between two layers too;
+ * « Add a piece » at its end.
+ */
+@Composable
+private fun Composition(background: JSONObject, scenes: List<Map<*, *>>, s: app.treelune.core.strings.StringsContext, onScene: () -> Unit, onSelect: (String) -> Unit,
+                        onAdd: () -> Unit, onLayerOn: (String, String) -> Unit, onItems: (JSONArray) -> Unit) {
+    val items = background.optJSONArray("items")?.let { a -> (0 until a.length()).map { a.get(it) } }.orEmpty()
+    val sceneId = background.optString("scene").takeIf { background.has("scene") && it.isNotEmpty() }
+    val sceneName = sceneId?.let { id -> scenes.firstOrNull { it["id"] == id }?.get("name")?.toString() ?: id }
+    val layersOn = background.optJSONObject("layers_on") ?: JSONObject()
+    var folded by remember { mutableStateOf(true) }
+    UI.Card(type = CardType.DEFAULT, size = Size.M) {
+        Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+            UI.Text(s.shared("background_composition"), TextType.SUBTITLE)
+            UI.Text(s.shared("background_composition_help"), TextType.CAPTION)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+                Box(modifier = Modifier.weight(1f)) { UI.Text(sceneName?.let { s.shared("background_scene_named").format(it) } ?: s.shared("background_scene_none"), TextType.BODY) }
+                if (sceneId != null) UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = { folded = !folded }) {
+                    UI.Text(s.shared(if (folded) "background_layers_show" else "background_layers_hide"), TextType.LABEL)
+                }
+                UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = onScene) { UI.Text(s.shared("background_scene_change"), TextType.LABEL) }
+            }
+            val keyed = items.map { item -> when (item) { is JSONObject -> if (item.has("layer")) "layer:${item.getString("layer")}" else "piece:${item.getString("piece")}"; else -> "content" } }
+            UI.ReorderableColumn(items = keyed, onMove = { from, to ->
+                val moved = keyed.toMutableList().apply { add(to, removeAt(from)) }
+                // The layers keep the scene's order: only a piece or the content moves
+                if (moved.filter { it.startsWith("layer:") } == keyed.filter { it.startsWith("layer:") }) onItems(JSONArray(moved.map { k ->
+                    when {
+                        k == "content" -> "content"
+                        k.startsWith("layer:") -> JSONObject().put("layer", k.removePrefix("layer:"))
+                        else -> JSONObject().put("piece", k.removePrefix("piece:"))
+                    }
+                }))
+            }) { _, key ->
+                when {
+                    key.startsWith("layer:") -> if (!folded) {
+                        val layer = key.removePrefix("layer:")
+                        Column(modifier = Modifier.padding(start = UI.Space.M)) {
+                            UI.Text(layer, TextType.BODY)
+                            Surfaces(layersOn.optString(layer, "both"), s) { onLayerOn(layer, it) }
+                        }
+                    }
+                    key == "content" -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        DragHandle()
+                        UI.Text(s.shared("background_content"), TextType.STRONG)
+                    }
+                    else -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        DragHandle()
+                        Box(modifier = Modifier.weight(1f)) {
+                            UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = { onSelect(key.removePrefix("piece:")) }) { UI.Text(key.removePrefix("piece:"), TextType.LABEL) }
+                        }
+                    }
+                }
+            }
+            UI.ActionButton(ButtonAction.ADD, onClick = onAdd)
+        }
+    }
+}
+
+/** The scenes of the library, and none; « Import… » a `.zip`. */
+@Composable
+private fun SceneChoice(scenes: List<Map<*, *>>, current: String?, s: app.treelune.core.strings.StringsContext, onImport: (String) -> Unit, onChoose: (String?) -> Unit, onDismiss: () -> Unit) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { onImport(it.toString()) } }
+    UI.Dialog(type = DialogType.SELECTION, onConfirm = onDismiss, onCancel = onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+            UI.Text(s.shared("background_scene_choose"), TextType.SUBTITLE)
+            UI.Button(type = if (current == null) ButtonType.PRIMARY else ButtonType.DEFAULT, size = Size.M, onClick = { onChoose(null) }) { UI.Text(s.shared("background_scene_none"), TextType.LABEL) }
+            scenes.forEach { scene ->
+                UI.Button(type = if (scene["id"] == current) ButtonType.PRIMARY else ButtonType.DEFAULT, size = Size.M, onClick = { onChoose(scene["id"].toString()) }) {
+                    UI.Text(scene["name"].toString(), TextType.LABEL)
+                }
+            }
+            if (scenes.isEmpty()) UI.Text(s.shared("background_library_empty"), TextType.CAPTION)
+            UI.Button(type = ButtonType.DEFAULT, size = Size.M, onClick = { picker.launch(arrayOf("application/zip", "application/octet-stream")) }) {
+                UI.Text(s.shared("background_import"), TextType.LABEL)
+            }
+        }
+    }
+}
+
+/** A piece from a lot of the library: the lot, its piece, its corner or its edge when it has some. */
+@Composable
+private fun PieceChoice(lots: List<Map<*, *>>, s: app.treelune.core.strings.StringsContext, onImport: (String) -> Unit, onChoose: (String, String, String?) -> Unit, onDismiss: () -> Unit) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { onImport(it.toString()) } }
+    var lot by remember { mutableStateOf<Map<*, *>?>(null) }
+    var piece by remember { mutableStateOf<Map<*, *>?>(null) }
+    UI.Dialog(type = DialogType.SELECTION, onConfirm = onDismiss, onCancel = onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+            UI.Text(s.shared("background_piece_add"), TextType.SUBTITLE)
+            when {
+                lot == null -> {
+                    lots.forEach { l -> UI.Button(type = ButtonType.DEFAULT, size = Size.M, onClick = { lot = l }) { UI.Text(l["name"].toString(), TextType.LABEL) } }
+                    if (lots.isEmpty()) UI.Text(s.shared("background_library_empty"), TextType.CAPTION)
+                    UI.Button(type = ButtonType.DEFAULT, size = Size.M, onClick = { picker.launch(arrayOf("application/zip", "application/octet-stream")) }) {
+                        UI.Text(s.shared("background_import"), TextType.LABEL)
+                    }
+                }
+                piece == null -> (lot!!["pieces"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }.forEach { p ->
+                    UI.Button(type = ButtonType.DEFAULT, size = Size.M, onClick = {
+                        val spots = (p["spots"] as? List<*>).orEmpty()
+                        if (spots.isEmpty()) onChoose(lot!!["id"].toString(), p["name"].toString(), null) else piece = p
+                    }) { UI.Text("${p["name"]} · ${s.shared("background_kind_${p["kind"]}")}", TextType.LABEL) }
+                }
+                else -> (piece!!["spots"] as? List<*>).orEmpty().forEach { spot ->
+                    UI.Button(type = ButtonType.DEFAULT, size = Size.M, onClick = { onChoose(lot!!["id"].toString(), piece!!["name"].toString(), spot.toString()) }) {
+                        UI.Text(s.shared("background_spot_$spot"), TextType.LABEL)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The programs: those kept, each with its state, launched or stopped by a touch, changed or
+ * deleted; the passengers running, stopped or kept; the lines whose target is missing, said.
+ */
+@Composable
+private fun Programs(background: JSONObject, runs: List<Map<*, *>>, missing: List<Map<*, *>>, s: app.treelune.core.strings.StringsContext,
+                     onLaunch: (String) -> Unit, onStop: (String) -> Unit, onKeep: (String) -> Unit, onEdit: (Int?) -> Unit, onDelete: (Int) -> Unit) {
+    val programs = background.optJSONArray("programs")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.orEmpty()
+    UI.Card(type = CardType.DEFAULT, size = Size.M) {
+        Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+            UI.Text(s.shared("background_programs"), TextType.SUBTITLE)
+            programs.forEachIndexed { index, program ->
+                val name = program.optString("name")
+                val run = runs.firstOrNull { it["name"] == name && it["transient"] != true }
+                val state = when (run?.get("state")) { "running" -> "background_state_running"; "waiting" -> "background_state_waiting"; else -> "background_state_stopped" }
+                Column {
+                    UI.Text(name, TextType.STRONG)
+                    UI.Text(s.shared(state) + (run?.get("launched_by")?.let { " · " + s.shared("background_launched_by").format(it) } ?: ""), TextType.CAPTION)
+                    missing.filter { it["program"] == name }.forEach { UI.Text(s.shared("background_line_missing").format(it["setting"]), TextType.WARNING) }
+                    app.treelune.core.ui.components.ButtonRow {
+                        if (run == null) UI.Button(type = ButtonType.PRIMARY, size = Size.S, onClick = { onLaunch(name) }) { UI.Text(s.shared("background_launch"), TextType.LABEL) }
+                        else UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = { onStop(name) }) { UI.Text(s.shared("background_stop"), TextType.LABEL) }
+                        UI.ActionButton(ButtonAction.EDIT, display = ButtonDisplay.ICON, onClick = { onEdit(index) })
+                        UI.ActionButton(ButtonAction.DELETE, display = ButtonDisplay.ICON, requireConfirmation = true, onClick = { onDelete(index) })
+                    }
+                }
+            }
+            if (programs.isEmpty()) UI.Text(s.shared("background_programs_none"), TextType.CAPTION)
+            UI.ActionButton(ButtonAction.ADD, onClick = { onEdit(null) })
+            val passengers = runs.filter { it["transient"] == true }
+            if (passengers.isNotEmpty()) {
+                UI.Text(s.shared("background_passengers"), TextType.LABEL)
+                passengers.forEach { run ->
+                    val name = run["name"].toString()
+                    Column {
+                        UI.Text(name, TextType.STRONG)
+                        UI.Text(s.shared(if (run["state"] == "waiting") "background_state_waiting" else "background_state_running") +
+                            (run["launched_by"]?.let { " · " + s.shared("background_launched_by").format(it) } ?: ""), TextType.CAPTION)
+                        app.treelune.core.ui.components.ButtonRow {
+                            UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = { onStop(name) }) { UI.Text(s.shared("background_stop"), TextType.LABEL) }
+                            UI.Button(type = ButtonType.PRIMARY, size = Size.S, onClick = { onKeep(name) }) { UI.Text(s.shared("background_keep"), TextType.LABEL) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The line of a config that opens the background of its thing (Place.Background): its label and
+ * what it shows now, a scene's name or none. Absent for a thing not created yet, which has no
+ * background to hold.
+ */
+@Composable
+fun BackgroundLine(owner: String?, zoneId: String?) {
+    if (owner == null) return
+    val context = LocalContext.current
+    val s = remember { Strings.`for`(context = context) }
+    val version by app.treelune.core.background.Backgrounds.version.collectAsState()
+    val loaded by androidx.compose.runtime.produceState<app.treelune.core.background.Backgrounds.Loaded?>(null, owner, version) {
+        value = app.treelune.core.background.Backgrounds.load(context, owner)
+    }
+    val summary = loaded?.takeIf { !it.background.empty }?.let { l ->
+        listOfNotNull(l.scene?.name, l.background.pieces.size.takeIf { it > 0 }?.let { s.shared("background_pieces_count").format(it) }).joinToString(" · ")
+    } ?: s.shared("background_none")
+    Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
+        UI.Text(s.shared("background_title"), TextType.LABEL)
+        UI.Button(type = ButtonType.DEFAULT, size = Size.M, onClick = { app.treelune.core.navigation.Navigator.push(Place.Background(owner, zoneId)) }) {
+            UI.Text(summary, TextType.BODY)
+        }
+    }
+}

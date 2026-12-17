@@ -239,6 +239,20 @@ sealed class Place {
         override fun parent() = routineId?.let { Routine(it, zoneId) } ?: Zone(zoneId)
     }
 
+    /**
+     * The background of a tile and its page (docs/design/tile-background.md, « L'écran de réglage »),
+     * under its config: [owner] as the backgrounds name it (`zone:<id>`, `tool:<id>`, `home`…), in [zoneId] for a thing of a zone.
+     */
+    data class Background(val owner: String, override val zoneId: String?) : Place() {
+        override val kind = "background"
+        override val parameters get() = listOf(owner, zoneId)
+        override fun parent(): Place = when {
+            owner == app.treelune.core.background.BackgroundOwner.HOME -> HomeConfig
+            owner.startsWith("zone:") -> ZoneConfig(owner.substringAfter(':'))
+            else -> zoneId?.let { Zone(it) } ?: Home
+        }
+    }
+
     /** The Guide's page: its journey, then its reference. */
     object Guide : Place() {
         override val kind = "guide"
@@ -292,6 +306,7 @@ sealed class Place {
                 "task_config" -> TaskConfig(r(1), p(2))
                 "readout_config" -> ReadoutConfig(r(1), p(2))
                 "task_run" -> TaskRun(r(1), r(2), r(3))
+                "background" -> Background(r(1), p(2))
                 "guide" -> Guide
                 "chapter" -> Chapter(r(1))
                 "chat" -> Chat

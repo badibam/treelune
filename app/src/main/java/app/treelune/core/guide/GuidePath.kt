@@ -62,6 +62,8 @@ object GuidePath {
             is Place.Import -> t("guide_path_settings_page", t("share_import_open"))
             is Place.AIProvider -> t("guide_path_settings_page", n)
             is Place.Api -> t("guide_path_settings_page", n)
+            // The background's line touched on its config
+            is Place.Background -> t("guide_path_settings_page", t("background_title"))
             Place.Guide -> t("guide_path_guide")
             is Place.Chapter -> t("guide_path_chapter", n)
             Place.Chat -> t("guide_path_chat")

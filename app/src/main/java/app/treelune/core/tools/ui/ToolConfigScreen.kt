@@ -214,6 +214,8 @@ fun ToolConfigScreen(
             // Its conditions read what its type names (`self`, its own views), in the config being written
             conditions = { root -> toolType.conditionSources(app.treelune.core.conditions.AppConditionSources(context, toolType.getRowFields()), root, context) },
             tooltype = tooltype) {
+            // Its background, on a page of its own, once the tool exists
+            app.treelune.core.background.ui.BackgroundLine(existingToolId?.let { app.treelune.core.background.BackgroundOwner.of("tool", it) }, zoneId)
             toolType.ConfigTools(config) { config = it; fill = JSONObject() }
             // The zone is the tool's place, not a setting of its config: offered once the tool
             // exists, on the root page alone

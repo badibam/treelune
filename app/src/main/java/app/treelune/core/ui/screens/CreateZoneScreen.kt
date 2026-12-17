@@ -130,6 +130,9 @@ fun CreateZoneScreen(
 
         SettingsForm(nodes, settings, { settings = it }, context, editors, origins = origins, pages = pages)
 
+        // Its background, on a page of its own, once the zone exists
+        if (pages.atRoot) app.treelune.core.background.ui.BackgroundLine(existingZone?.id?.let { app.treelune.core.background.BackgroundOwner.of("zone", it) }, existingZone?.id)
+
         // Its events, wiring set up with its settings, each written at once; a zone being created has none yet
         if (pages.atRoot && existingZone != null) app.treelune.core.events.ui.EventsSection(existingZone.id)
 

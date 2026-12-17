@@ -263,7 +263,10 @@ private fun PlaceScreen(place: Place, zones: ZonesState, demoInstalled: Boolean)
             }
             Place.HomeConfig -> {
                 name(s.shared("nav_home_config"))
-                AppSettingsScreen(category = AppSettingCategories.MAIN_SCREEN, onBack = back)
+                // The home screen's background, on a page of its own, under its settings
+                AppSettingsScreen(category = AppSettingCategories.MAIN_SCREEN, onBack = back) {
+                    app.treelune.core.background.ui.BackgroundLine(app.treelune.core.background.BackgroundOwner.HOME, null)
+                }
             }
             Place.Settings -> {
                 name(s.shared("settings_title"))
@@ -321,6 +324,10 @@ private fun PlaceScreen(place: Place, zones: ZonesState, demoInstalled: Boolean)
             is Place.Zone -> {
                 name(zone!!.name)
                 app.treelune.core.ui.components.ShownScreen { ZoneScreen(zone = zone) }
+            }
+            is Place.Background -> {
+                name(s.shared("background_title"))
+                app.treelune.core.background.ui.BackgroundScreen(place)
             }
             is Place.ZoneConfig -> {
                 name(s.shared("nav_configuration"))

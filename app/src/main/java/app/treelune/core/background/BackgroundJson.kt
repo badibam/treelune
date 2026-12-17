@@ -193,8 +193,9 @@ object BackgroundJson {
             val placed = mutableListOf<Placed>()
             (0 until array.length()).forEach { i ->
                 val p = array.optJSONObject(i) ?: refuse(words, "background_error_pieces_list")
+                // A piece placed already, by its id or by its name, which the app gave it and never changes
                 val known = (p.optString("id").takeIf { it.isNotEmpty() }?.let { id -> old.pieces.firstOrNull { it.id == id } }
-                    ?: p.optString("name").takeIf { it.isNotEmpty() && !p.has("lot") }?.let { name -> old.pieces.firstOrNull { it.name == name } })
+                    ?: p.optString("name").takeIf { it.isNotEmpty() }?.let { name -> old.pieces.firstOrNull { it.name == name } })
                 val lotId = known?.lot ?: p.optString("lot").takeIf { it.isNotEmpty() } ?: refuse(words, "background_error_piece_lot", p.toString())
                 val lot = library.lot(lotId) ?: refuse(words, "background_error_lot_unknown", lotId)
                 val pieceName = known?.piece ?: p.optString("piece").takeIf { it.isNotEmpty() } ?: refuse(words, "background_error_piece_lot", p.toString())

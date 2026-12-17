@@ -176,6 +176,8 @@ fun VariableScreen(zoneId: String, variableId: String?, onDone: () -> Unit) {
             app.treelune.core.look.ui.lookEditors(app.treelune.core.variables.VariableLook.SPEC, look, s) { look = it }, pages = pages)
         // A page of the look open, the rest waits for its return
         if (!pages.atRoot) return@Column
+        // Its background, on a page of its own, once the variable exists
+        app.treelune.core.background.ui.BackgroundLine(variableId?.let { app.treelune.core.background.BackgroundOwner.of("variable", it) }, zoneId)
         if (groups.isNotEmpty()) app.treelune.core.ui.components.GroupSelector(groups, group, { group = it }, s.shared("label_group"))
 
         // The terms its values share, each read once per instant for all of them

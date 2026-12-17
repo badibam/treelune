@@ -182,6 +182,8 @@ fun RoutineConfigScreen(place: Place.RoutineConfig, onDone: () -> Unit, onDelete
                 "group" to app.treelune.core.tools.ui.groupEditor(groups, s.shared("label_group"))
             )
             SettingsForm(head, settings, { settings = it }, context, editors, scroll = scroll, pages = headPages) {
+                // Its background, on a page of its own, once the routine exists
+                app.treelune.core.background.ui.BackgroundLine(place.routineId?.let { app.treelune.core.background.BackgroundOwner.of("routine", it) }, place.zoneId)
                 // The zone is its place, not a setting: offered once the routine exists
                 if (isEditing) app.treelune.core.ui.selectors.ZoneChoice(
                     label = s.shared("label_zone"),

@@ -132,6 +132,8 @@ fun ReadoutConfigScreen(place: Place.ReadoutConfig, onDone: () -> Unit) {
         SettingsForm(nodes, settings, { settings = it }, context, editors, rows = ReadoutRows, scroll = scroll, pages = pages)
         // The actions on the root page alone: under one, the back arrow goes up (SettingsPages)
         if (!pages.atRoot) return@Column
+        // Its background, on a page of its own, once the readout exists
+        app.treelune.core.background.ui.BackgroundLine(place.readoutId?.let { app.treelune.core.background.BackgroundOwner.of("readout", it) }, place.zoneId)
 
         UI.ToolConfigActions(
             isEditing = place.readoutId != null,

@@ -86,6 +86,20 @@ class BackgroundService(private val context: Context) : ExecutableService {
         return Rows.read(database, table, id) != null
     }
 
+    /** The size of [owner]'s tile, as its look stores it (`2x2`), none for the home screen. */
+    private suspend fun tileSize(owner: String): String? {
+        val (kind, id) = BackgroundOwner.parts(owner) ?: return null
+        val table = when (kind) {
+            "zone" -> CoveredTable.ZONES
+            "tool" -> return Rows.read(database, CoveredTable.TOOL_INSTANCES, id)?.optString("config_json")?.let { JSONObject(it).optString("tile_size") }?.takeIf { it.isNotEmpty() }
+            "variable" -> CoveredTable.VARIABLES
+            "routine" -> CoveredTable.ROUTINES
+            "task" -> CoveredTable.TASKS
+            else -> CoveredTable.READOUTS
+        }
+        return Rows.read(database, table, id)?.optString("tile_size")?.takeIf { it.isNotEmpty() }
+    }
+
     private suspend fun existing(owner: String) {
         if (!exists(owner)) throw BackgroundRefused(s.shared("background_error_owner_unknown").format(owner))
     }
@@ -156,10 +170,12 @@ class BackgroundService(private val context: Context) : ExecutableService {
 
     private suspend fun get(owner: String): OperationResult {
         val loaded = Backgrounds.settle(context, owner, now())
-            ?: return OperationResult.success(mapOf("background" to JsonUtils.toMap(BackgroundJson.write(Background.NONE, byName = true)), "found" to false))
+            ?: return OperationResult.success(mapOf("background" to JsonUtils.toMap(BackgroundJson.write(Background.NONE, byName = true)), "found" to false,
+                "tile_size" to (tileSize(owner) ?: JSONObject.NULL)))
         val shown = loaded.runs.shown(loaded.state, loaded.settings, now())
         return OperationResult.success(mapOf(
             "found" to true,
+            "tile_size" to (tileSize(owner) ?: JSONObject.NULL),
             "background" to JsonUtils.toMap(BackgroundJson.write(loaded.background, byName = true)),
             "dimensions" to loaded.dimensions.map { dimensionMap(it) },
             "settings" to loaded.settings.map { key ->
