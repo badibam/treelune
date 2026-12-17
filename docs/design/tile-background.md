@@ -187,5 +187,4 @@ La config montre ce qui est actif en tant que config, pas l'instant : les valeur
 
 - Le hasard comme sorte de Terme, pour l'entrée d'une étape de Tâche : il n'existe que dans les programmes du fond (`Draw`).
 - Une tuile qui ne lit que le morceau d'une image fixe qu'elle montre (`BitmapRegionDecoder`) : remplacé par une scène lisse lue réduite quand elle se montre à moins de la moitié de sa taille (`GroundImages.sceneSample`), le morceau changeant à chaque image d'un programme qui fait glisser le cadrage. À rouvrir si la mesure le demande.
-- Le contour d'un pixel autour des 22 × 22 pixels d'une icône du rétro (`RetroIcons`), et l'anneau du métro rempli : chaque thème a sa façon (`DecorPlate` : rien sous l'icône là où une pastille la porte déjà, plaque carrée en rétro et suisse, étiquette cernée en e-ink et blueprint, tache en encre), plus simple que ces deux-là.
 

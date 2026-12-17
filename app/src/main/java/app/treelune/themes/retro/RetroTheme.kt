@@ -141,6 +141,9 @@ import app.treelune.core.ui.horizontalPick
  * jumps, never a fade; softness is painted, never filtered.
  */
 @OptIn(ExperimentalFoundationApi::class)
+/** Whether an icon is drawn over a tile's background: a pixel of contour then sets it off (OnDecor). */
+internal val LocalRetroOnDecor = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 object RetroTheme : ThemeContract {
 
     override fun name(context: android.content.Context): String =
@@ -453,10 +456,11 @@ object RetroTheme : ThemeContract {
     }
 
     /** The top edge of a frame across the width, both tones. */
-        /** A part of a tile over its background set off its way: a square plate, as square as its frames. */
+        /** A part of a tile over its background set off its way: an icon by a pixel of contour on its own grid (Icon), a text on a square plate, as square as its frames. */
     @Composable
     override fun OnDecor(icon: Boolean, color: androidx.compose.ui.graphics.Color?, content: @Composable () -> Unit) =
-        app.treelune.core.themes.DecorPlate(app.treelune.core.themes.DecorStyle.SQUARE, icon, color, bareIcon = false, content = content)
+        if (icon) CompositionLocalProvider(LocalRetroOnDecor provides true) { content() }
+        else app.treelune.core.themes.DecorPlate(app.treelune.core.themes.DecorStyle.SQUARE, icon, color, content = content)
 
     @Composable
     override fun Divider() {
@@ -594,6 +598,16 @@ object RetroTheme : ThemeContract {
         val grid = retroGrid()
         val times = with(LocalDensity.current) { (size.toPx() / grid.px(RetroGrid.ICON)).roundToInt().coerceAtLeast(1) }
         val pixels = times * RetroGrid.ICON
+        // Over a tile's background, a pixel of contour in the surface's colour under the icon's pixels (OnDecor)
+        if (LocalRetroOnDecor.current && icon.picture == null && (icon.restyle || icon.pixel != null)) {
+            val contour = androidx.compose.runtime.remember(icon) { androidx.compose.ui.graphics.painter.BitmapPainter(RetroIcons.contour(icon).asImageBitmap(), filterQuality = androidx.compose.ui.graphics.FilterQuality.None) }
+            Box(modifier = Modifier.size(grid.dp(pixels)), contentAlignment = Alignment.Center) {
+                Image(painter = contour, contentDescription = null, colorFilter = ColorFilter.tint(retroSurface.ground.srgb), modifier = Modifier.size(grid.dp(pixels)))
+                Image(painter = RetroIcons.painter(icon), contentDescription = contentDescription,
+                    colorFilter = ColorFilter.tint(tint ?: LocalRetroInk.current ?: retroSurface.ink.srgb), modifier = Modifier.size(grid.dp(pixels)))
+            }
+            return
+        }
         Image(
             painter = RetroIcons.painter(icon),
             contentDescription = contentDescription,

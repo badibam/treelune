@@ -143,6 +143,9 @@ import kotlin.math.roundToInt
  * (MetroPalette). Silent for now.
  */
 @OptIn(ExperimentalFoundationApi::class)
+/** Whether an icon is drawn over a tile's background: its ring, empty otherwise, filled (OnDecor). */
+internal val LocalMetroOnDecor = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 object MetroTheme : ThemeContract {
 
     override fun name(context: Context): String =
@@ -433,10 +436,11 @@ object MetroTheme : ThemeContract {
     }
 
     /** A hairline of 1 dp across the width, in the grey of a rail. */
-        /** A part of a tile over its background set off its way: the ring of an icon filled, a text on a rounded plate. */
+        /** A part of a tile over its background set off its way: the ring of an icon without colour filled (ItemIcon), a text on a rounded plate. */
     @Composable
     override fun OnDecor(icon: Boolean, color: androidx.compose.ui.graphics.Color?, content: @Composable () -> Unit) =
-        app.treelune.core.themes.DecorPlate(app.treelune.core.themes.DecorStyle.ROUND, icon, color, bareIcon = false, content = content)
+        if (icon) CompositionLocalProvider(LocalMetroOnDecor provides true) { content() }
+        else app.treelune.core.themes.DecorPlate(app.treelune.core.themes.DecorStyle.ROUND, icon, color, content = content)
 
     @Composable
     override fun Divider() {
@@ -593,10 +597,15 @@ object MetroTheme : ThemeContract {
         val badge = size * BADGE_SCALE
         val (fill, ink) = if (color != null) c.line(color).srgb to c.onLine.srgb else null to (imposed ?: c.ink.srgb)
         val ringColor = imposed?.copy(alpha = 0.5f) ?: c.track.srgb
+        val onDecor = LocalMetroOnDecor.current
         Box(
             modifier = Modifier.size(badge).drawBehind {
                 if (fill != null) drawCircle(fill)
-                else drawCircle(ringColor, this.size.minDimension / 2 - ring.toPx() / 2, style = Stroke(ring.toPx()))
+                else {
+                    // Over a tile's background, the ring of an icon without colour filled with the panel
+                    if (onDecor) drawCircle(c.panel.srgb)
+                    drawCircle(ringColor, this.size.minDimension / 2 - ring.toPx() / 2, style = Stroke(ring.toPx()))
+                }
             },
             contentAlignment = Alignment.Center
         ) {

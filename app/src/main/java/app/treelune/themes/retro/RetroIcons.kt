@@ -54,6 +54,24 @@ internal object RetroIcons {
         return Bitmap.createBitmap(inked, box, box, Bitmap.Config.ARGB_8888)
     }
 
+    /**
+     * The pixel of contour around [icon]'s pixels, on the same grid: every pixel that touches one
+     * of the icon, by a side or a corner, inked; the icon's own left out. Kept by the core as the
+     * icon is, drawn under it in the surface's colour where the icon stands over a background.
+     */
+    fun contour(icon: IconImage): Bitmap = IconRenders.of("retro_contour", icon, RetroGrid.ICON) {
+        val box = RetroGrid.ICON
+        val own = IntArray(box * box).also { pixels(icon).getPixels(it, 0, box, 0, 0, box, box) }
+        fun inked(x: Int, y: Int) = x in 0 until box && y in 0 until box && (own[y * box + x] ushr 24) > 0
+        val ring = IntArray(box * box) { cell ->
+            val x = cell % box
+            val y = cell / box
+            if (inked(x, y)) android.graphics.Color.TRANSPARENT
+            else if ((-1..1).any { dy -> (-1..1).any { dx -> inked(x + dx, y + dy) } }) android.graphics.Color.WHITE else android.graphics.Color.TRANSPARENT
+        }
+        Bitmap.createBitmap(ring, box, box, Bitmap.Config.ARGB_8888)
+    }
+
     /** [icon]'s pixels [sizePx] square, each covering whole screen pixels when [sizePx] is a multiple of the box. */
     fun raster(icon: IconImage, sizePx: Int): ImageBitmap =
         IconRenders.of("retro_raster", icon, sizePx) {
