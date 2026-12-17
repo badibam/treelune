@@ -25,9 +25,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Pouvoir placer une marqie sir un outil (via commande/tâche) ? Cohérent avec système actuel ? — Outils — Idée
 - Parcours : Dans cette disposition : ça ne tiendrait pas horizontalement ? Pb de marge ou de choix de disposition ? — UI — Amélioration — images : `tmp/inbox/d1ac1124-88c0-4862-9c19-717c72e9b8fc.png`
 - Idée : délai de figeage des données dans un parcours ? Éviterait de tout rejouer depuis le début, garderait état passé figé jusqu'à une certaine durée (exemple : 30jours)... ?? — Core — Idée
-- La pastille ne part pas de la tuile. Rien à faire, elle reste, même en lisant l'exécution. — UI — Bug — images : `tmp/inbox/f622326a-bd55-428c-aa44-8a2b833403d4.png`
-- Fonds : pas très i tuitif, la manière de supprimer des pièces. Lorsqu'une pièce est sélectionnée elle devrait être mise en valeur sur sont label et aussi sur l'aperçu. Pour l'aperçu c'est le cas pour le fantôme mais apparemment pas pour l'herbe, par exemple. Ajouter une phrase qui précise d'appuyer sur un décor pour le modifier. — UI — Amélioration
-- Fonds : dans la composition, c'est super confus de replier ou déplier ce qui appartient à la scène. Selon l'agencement qu'on a fait ça se comporte de façon peu intuitive... Je serais pour : laisser déplier mais faire en sorte qu'on disti gué visuellement le fait qu'il s'agisse d'une couche de scène. — UI — Amélioration
 
 
 
@@ -43,6 +40,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Le fond d'une tuile (`core/background`), codé le 2026-12-17 : à voir sur le téléphone avec les zones d'essai de `tmp/tile-background/packs/essai-complet.zip` (Importer : quatre zones, les scènes, les lots et deux packs d'icônes) et les packs séparés à côté, dessinés par `docs/design/tile-background-mockup/make_test_packs.py` — l'import, le cadrage sur des tuiles de tailles différentes, le mélange de deux images, une planche, une pièce dehors à gauche qui traverse, la page qui défile, chaque thème, le mode sombre et une couleur réglée, la mémoire d'un accueil plein ; l'heure changée d'un coup par une Tâche, sans vide ni saut visible, et un zoom sur une scène lissée, net ; puis élaguer `docs/design/tile-background.md`.
 - Une valeur tirée au hasard dans une entrée d'étape de Tâche (`FieldDraw`), codée le 2026-12-17 : à voir sur le téléphone, le choix « Au hasard » pour un nombre, une échelle, une durée, une heure et un choix, et ce qui est tiré dans le détail d'une exécution.
 - Le partage d'une recette de session (`docs/design/github-worker.md`, « Partager une recette »), essayé sur le téléphone le 2026-12-17 : exportée, retirée du dépôt, importée, une conversation tenue. Pas vus : un dépôt encore vide, où le workflow fait le premier commit ; un secret manquant, son explication et son bouton ; une recette différente du même nom, gardée ou remplacée.
+- Codés le 2026-12-17, à voir sur le téléphone : l'invitation d'une routine en tête de sa page, « Ouvrir la conversation » et « Ignorer », la pastille qui part ; sur la page « Fond », la pile toujours entière, les couches de la scène en petit, le décor choisi en bouton plein et son contour dans l'aperçu pour une frise et une ambiance.
 
 ## À concevoir
 
