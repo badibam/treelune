@@ -97,7 +97,7 @@ Récrit le 2026-11-22, codé le 2026-11-23 (`GitHubRecipeProvider`, `assets/gith
 
 ## Partager une recette
 
-Conçu et codé le 2026-12-17 (`RecipeFiles`, `RecipeSecret`, `PartImport`), jamais essayé contre un vrai dépôt depuis l'app : reste un export puis un import dans le même dépôt, la recette retirée entre les deux. Un dépôt encore vide, où le workflow fait le premier commit, ne sera pas vu ainsi.
+Conçu et codé le 2026-12-17 (`RecipeFiles`, `RecipeSecret`, `PartImport`), essayé le même jour sur le téléphone : `claude-sonnet` exportée, retirée du dépôt, importée, revenue identique à l'octet près (même arbre git), et une conversation tenue. Pas essayé : un dépôt encore vide, où le workflow fait le premier commit.
 
 - **La règle** : si la chose qui utilise la recette peut se partager, la recette part avec elle ; sinon elle se coche seule, et l'import propose de créer ce qui lui manque. Une recette d'API part donc avec son API, et seulement ainsi : une API neuve créée à l'arrivée n'aurait aucun lien avec les Tâches qui l'appellent. Une recette de session se coche seule, un fournisseur d'IA ne partant jamais.
 - **Pas de champ `type` dans `recipe.json`** : `"session": true` dit déjà lequel des deux c'est. Un champ viendrait avec un troisième type (une veille que GitHub lance à heure fixe, par exemple).
