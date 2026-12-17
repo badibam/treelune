@@ -60,7 +60,7 @@ lucioles : aucune · beaucoup           barque-2    heure: nuit
   |---|---|---|
   | Coin | lequel | un par coin prévu |
   | Bord | lequel, et la place le long du bord | un par bord prévu |
-  | Tuile | la place en x et en y | un seul |
+  | Libre (`free`) | la place en x et en y | un seul |
   | Frise | le bord | un par bord prévu |
   | Ambiance | rien | un motif répété sur toute la surface |
 
