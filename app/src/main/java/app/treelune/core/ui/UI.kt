@@ -1247,7 +1247,8 @@ object UI {
         }
         // Its background, which its theme lays inside its frame; none for a frame drawn inside its content
         val (laid, cells) = if (oneColumn) app.treelune.core.look.TileLayouts.oneColumn(look.parts, look.tileSize) else shown to look.tileSize.cells
-        val tileGround = app.treelune.core.background.ui.rememberGround(ground, app.treelune.core.background.ui.GroundSurface.TILE, cells.width, color)
+        val tileGround = app.treelune.core.background.ui.rememberGround(ground, app.treelune.core.background.ui.GroundSurface.TILE, cells.width, color,
+            if (look.tileSize.followsContent) null else cells.height, wide = oneColumn)
         androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.background.ui.LocalTileGround provides tileGround) {
             Frame {
                 androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.background.ui.LocalTileGround provides null) {

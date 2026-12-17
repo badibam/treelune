@@ -48,12 +48,11 @@ enum class GroundSurface(val key: String) { TILE(BackgroundSettings.TILE), PAGE(
  *   frieze, over the whole surface for an ambiance.
  * - The strength, the brightness and the saturation over the whole of it, never the content.
  *
- * @param images The images read, by their name in the background's terms (GroundImages.files)
+ * @param images The images read for the mode shown, by their name in the background's terms (GroundImages.files)
  */
 class GroundPainter(
-    private val loaded: Backgrounds.Loaded,
+    val loaded: Backgrounds.Loaded,
     private val images: Map<String, ImageBitmap>,
-    private val dark: Boolean,
     private val tint: Color?
 ) {
     private val contentAt = loaded.background.items.indexOf(Item.Content).let { if (it < 0) loaded.background.items.size else it }
@@ -124,15 +123,9 @@ class GroundPainter(
         w * (shares[value] ?: 0.0)
     }.toFloat()
 
-    /** The image [file] under [prefix] for the mode shown, and its tinted part. */
-    private fun files(prefix: String, file: String): Pair<ImageBitmap?, ImageBitmap?> {
-        val darkFile = BackgroundSpecs.companion(file, ".dark")
-        val picture = if (dark) images["$prefix$darkFile"] ?: images["$prefix$file"] else images["$prefix$file"]
-        val tinted = if (tint == null) null
-            else if (dark) images["$prefix${BackgroundSpecs.companion(file, ".dark.tint")}"] ?: images["$prefix${BackgroundSpecs.companion(file, ".tint")}"]
-            else images["$prefix${BackgroundSpecs.companion(file, ".tint")}"]
-        return picture to tinted
-    }
+    /** The image [file] under [prefix], and its tinted part. */
+    private fun files(prefix: String, file: String): Pair<ImageBitmap?, ImageBitmap?> =
+        images["$prefix$file"] to if (tint == null) null else images["$prefix${BackgroundSpecs.companion(file, ".tint")}"]
 
     /** One drawing of the background on a surface. */
     private inner class Frame(val scope: DrawScope, val surface: GroundSurface, val values: Map<String, Moving>, val cellPx: Float, val scroll: Float,

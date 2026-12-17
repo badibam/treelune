@@ -137,7 +137,7 @@ fun BackgroundScreen(place: Place.Background) {
             if (!home) UI.Tabs(listOf(s.shared("background_tile"), s.shared("background_page")), if (page) 1 else 0) { page = it == 1 }
             // A layer or a piece left empty for want of memory, said with what helps
             val missing by androidx.compose.runtime.produceState(emptyList<String>(), version) {
-                value = app.treelune.core.background.Backgrounds.load(context, owner)?.let { missing(context, it) }.orEmpty()
+                value = app.treelune.core.background.Backgrounds.load(context, owner)?.let { GroundImages.missing(context, it) }.orEmpty()
             }
             if (missing.isNotEmpty()) UI.Text(s.shared("background_memory_missing").format(missing.joinToString(", ")), TextType.WARNING)
             selected?.let { name -> pieces.firstOrNull { it.optString("name") == name } }?.let { piece ->
@@ -211,7 +211,7 @@ private fun Preview(owner: String, page: Boolean, size: TileSize?, highlight: Pa
         } else {
             val width = shown?.width ?: 2
             val height = shown?.height ?: 2
-            val ground = rememberGround(owner, GroundSurface.TILE, width, null).outlined()
+            val ground = rememberGround(owner, GroundSurface.TILE, width, null, height).outlined()
             Box(modifier = Modifier.fillMaxWidth(width / 4f).heightIn(max = PREVIEW_HEIGHT.dp).aspectRatio(width.toFloat() / height)) {
                 CompositionLocalProvider(LocalTileGround provides ground) {
                     if (owner.startsWith("zone:")) CurrentTheme.current.ZoneCardContainer(null, null, owner, {}, {}) {}

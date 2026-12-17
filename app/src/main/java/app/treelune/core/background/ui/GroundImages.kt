@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import app.treelune.core.background.BackgroundSpecs
 import app.treelune.core.background.Backgrounds
+import app.treelune.core.background.GroundNeeds
+import app.treelune.core.background.Shown
 import app.treelune.core.utils.LogManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,6 +20,9 @@ import java.io.File
  * every tile and page that shows it, the least recently seen let go first. Its size is a share of
  * what Android gives the app (ActivityManager.memoryClass), a mark of the phone's power rather than a limit:
  * it refuses nothing, it keeps more or less. Emptied when Android asks for memory ([trim]).
+ *
+ * Only the images that may show are read ([files], GroundNeeds), each whole: the part of it a tile
+ * frames changes at each frame of a program that moves the framing.
  *
  * An image the phone has not the memory to read leaves its layer or its piece empty, and is
  * remembered as such ([missing]) until the reserve is emptied.
@@ -35,11 +40,8 @@ object GroundImages {
         }.also { cache = it }
     }
 
-    /** The image [file], read before, null when it is not. */
-    fun cached(context: Context, file: File): ImageBitmap? = cache(context).get(file.path)
-
-    /** Whether reading [file] failed for want of memory. */
-    fun failed(file: File): Boolean = file.path in missing
+    /** Whether reading [file] failed for want of memory, reduced or not. */
+    fun failed(file: File): Boolean = missing.any { it == file.path || it.startsWith("${file.path}@") }
 
     /**
      * The image [file], read on a background thread when it is not held; null when the phone had
@@ -48,15 +50,17 @@ object GroundImages {
      */
     suspend fun load(context: Context, file: File, sample: Int = 1): ImageBitmap? {
         val key = if (sample > 1) "${file.path}@$sample" else file.path
-        cache(context).get(key)?.let { return it }
-        if (file.path in missing) return null
+        // One held finer serves too
+        var finer = sample
+        while (finer >= 1) { cache(context).get(if (finer > 1) "${file.path}@$finer" else file.path)?.let { return it }; finer /= 2 }
+        if (key in missing) return null
         return withContext(Dispatchers.IO) {
             try {
                 val options = BitmapFactory.Options().apply { inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888; inScaled = false; inSampleSize = sample }
                 BitmapFactory.decodeFile(file.path, options)?.asImageBitmap()?.also { cache(context).put(key, it) }
             } catch (e: OutOfMemoryError) {
                 LogManager.ui("GroundImages: no memory to read ${file.name}", "WARN")
-                missing += file.path
+                missing += key
                 null
             }
         }
@@ -68,39 +72,43 @@ object GroundImages {
         missing.clear()
     }
 
+    /** An image to read: its file, and one pixel kept in how many each way ([load]). */
+    data class Read(val file: File, val sample: Int)
+
     /**
-     * The files [loaded] draws, by their name in the background's terms (`scene/<id>/<file>`,
-     * `lot/<id>/<file>`), each image with the companions it has beside it.
+     * What [loaded] needs read for its page ([page]) or its tile, by the name of each image in the
+     * background's terms (`scene/<id>/<file>`, `lot/<id>/<file>`): the images that may show
+     * (GroundNeeds), each by its file of the mode, the dark one ([dark]) where it has one, and beside
+     * it, when [tinted], its part that takes a colour, under the name of its `.tint` companion
+     * whichever the mode. [sample], how reduced the scene is read; a sheet and a lot always whole.
      */
-    /**
-     * The sample [loaded]'s scene is read at: a smooth scene shown at less than half its size on the
-     * smallest grain a tile or the page gives it (a cell a quarter of the screen's width, zoom 1)
-     * is read at one pixel in two, four… each way; a scene in pixels, and a lot, whole.
-     */
-    fun sceneSample(context: Context, loaded: Backgrounds.Loaded): Int {
-        val scene = loaded.scene ?: return 1
-        if (scene.render == app.treelune.core.background.Render.PIXELS) return 1
-        val cellPx = context.resources.displayMetrics.widthPixels / 4f
-        val scale = cellPx / scene.cell
-        var sample = 1
-        while (scale * sample * 2 <= 1f) sample *= 2
-        return sample
+    fun files(context: Context, loaded: Backgrounds.Loaded, page: Boolean, dark: Boolean, tinted: Boolean, sample: Int): Map<String, Read> {
+        val library = Backgrounds.library(context)
+        val needs = GroundNeeds(loaded)
+        val out = linkedMapOf<String, Read>()
+        fun add(prefix: String, name: String, sample: Int, find: (String) -> File?) {
+            fun first(vararg suffixes: String) = suffixes.firstNotNullOfOrNull { find(if (it.isEmpty()) name else BackgroundSpecs.companion(name, it)) }
+            (if (dark) first(".dark", "") else first(""))?.let { out["$prefix$name"] = Read(it, sample) }
+            if (tinted) (if (dark) first(".dark.tint", ".tint") else first(".tint"))?.let { out["$prefix${BackgroundSpecs.companion(name, ".tint")}"] = Read(it, sample) }
+        }
+        loaded.scene?.let { scene ->
+            needs.layers(page).forEach { (layer, images) ->
+                images.forEach { add("scene/${scene.id}/", it.file, if (layer.frames > 1) 1 else sample) { name -> library.sceneFile(scene.id, name) } }
+            }
+        }
+        needs.pieces(page).forEach { (placed, images) -> images.forEach { add("lot/${placed.lot}/", it.file, 1) { name -> library.lotFile(placed.lot, name) } } }
+        return out
     }
 
-    fun files(context: Context, loaded: Backgrounds.Loaded): Map<String, File> {
+    /** The layers and pieces of [loaded] the phone had not the memory to read an image of, by their names. */
+    fun missing(context: Context, loaded: Backgrounds.Loaded): List<String> {
+        if (missing.isEmpty()) return emptyList()
         val library = Backgrounds.library(context)
-        val out = linkedMapOf<String, File>()
-        fun add(key: String, file: File?) { if (file != null) out[key] = file }
-        fun all(names: List<String>, find: (String) -> File?, prefix: String) = names.forEach { name ->
-            (listOf(name) + BackgroundSpecs.COMPANIONS.map { BackgroundSpecs.companion(name, it) }).forEach { add("$prefix$it", find(it)) }
-        }
-        loaded.scene?.let { scene -> all(scene.layers.flatMap { l -> l.images.map { it.file } }, { library.sceneFile(scene.id, it) }, "scene/${scene.id}/") }
-        // Of a lot, only the pieces placed
-        loaded.background.pieces.forEach { placed ->
-            val lot = loaded.lots[placed.lot] ?: return@forEach
-            val spec = lot.pieces.firstOrNull { it.name == placed.piece } ?: return@forEach
-            all(spec.images.map { it.shown.file }, { library.lotFile(lot.id, it) }, "lot/${lot.id}/")
-        }
-        return out
+        fun failed(image: Shown, find: (String) -> File?) =
+            (listOf(image.file) + BackgroundSpecs.COMPANIONS.map { BackgroundSpecs.companion(image.file, it) }).any { name -> find(name)?.let { failed(it) } == true }
+        val needs = GroundNeeds(loaded)
+        val layers = listOf(false, true).flatMap { needs.layers(it) }.filter { (_, images) -> images.any { image -> failed(image) { library.sceneFile(loaded.scene!!.id, it) } } }.map { it.first.name }
+        val pieces = listOf(false, true).flatMap { needs.pieces(it) }.filter { (placed, images) -> images.any { image -> failed(image) { library.lotFile(placed.lot, it) } } }.map { it.first.name }
+        return (layers + pieces).distinct()
     }
 }

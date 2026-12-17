@@ -1,6 +1,5 @@
 package app.treelune.core.background.ui
 
-import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
@@ -21,9 +20,9 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import app.treelune.core.background.Backgrounds
+import app.treelune.core.background.GroundNeeds
 import app.treelune.core.themes.CurrentTheme
 import app.treelune.core.themes.TagColor
 import kotlinx.coroutines.delay
@@ -94,22 +93,43 @@ private const val PAGE_CELLS = 4
 
 /**
  * [owner]'s background on [surface], read and kept moving; null when it has none, or shows nothing
- * there. [color], its zone's or its tool's colour, which an image's tinted part takes.
+ * there. [color], its zone's or its tool's colour, which an image's tinted part takes. A tile is
+ * [cells] wide and [rows] high, null when its height follows its content; [wide], alone on the page's width, its cells
+ * drawn wider (one column).
+ *
+ * What draws it changes whole, once the images of its new state are read: until then the one before
+ * stays, so that an hour set at once leaves no layer empty.
  */
 @Composable
-fun rememberGround(owner: String?, surface: GroundSurface, cells: Int, color: TagColor?): Ground? {
+fun rememberGround(owner: String?, surface: GroundSurface, cells: Int, color: TagColor?, rows: Int? = null, wide: Boolean = false): Ground? {
     if (owner == null) return null
     val context = LocalContext.current
     val version by Backgrounds.version.collectAsState()
     val loaded by produceState<Backgrounds.Loaded?>(null, owner, version) { value = Backgrounds.settle(context, owner, System.currentTimeMillis()) }
-    val current = loaded ?: return null
+    val current = loaded?.takeIf { it.owner == owner } ?: return null
     if (current.background.empty) return null
     if (surface == GroundSurface.TILE && !current.background.tile) return null
     if (surface == GroundSurface.PAGE && !current.background.page) return null
-    val images by produceState<Map<String, ImageBitmap>>(emptyMap(), current) { value = load(context, current) }
     val dark = CurrentTheme.isDark
     val tint = color?.let { CurrentTheme.current.pictureTone(it, CurrentTheme.paletteMode) }
-    val painter = remember(current, images, dark, tint) { GroundPainter(current, images, dark, tint) }
+    // The surfaces its scene covers, the page the screen, as high as it at most for a tile whose height is not known
+    val screen = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+    val cellPx = CurrentTheme.current.gridCellPx(screen.width)
+    val rowPx = CurrentTheme.current.gridRowPx(cellPx)
+    val tileCell = if (wide) screen.width / cells.coerceAtLeast(1) else cellPx
+    val tileSize = GroundNeeds.Surface((tileCell * cells).toFloat(), rows?.let { it * rowPx * tileCell / cellPx.coerceAtLeast(1).toFloat() } ?: screen.height.toFloat(), tileCell.toFloat())
+    val pageSize = GroundNeeds.Surface(screen.width.toFloat(), screen.height.toFloat(), screen.width / PAGE_CELLS.toFloat())
+    val painted by produceState<GroundPainter?>(null, current, surface, dark, tint, screen, tileSize) {
+        // Nothing of it read yet: what draws it is there at once, drawing nothing, its page laid only once
+        if (value?.loaded?.owner != owner) value = GroundPainter(current, emptyMap(), tint)
+        val sample = GroundNeeds(current).sample(
+            // Drawn on its page, a tile is the smaller of the two: its zoom alone counts, its size unknown there
+            if (!current.background.tile) null else if (surface == GroundSurface.TILE) tileSize else GroundNeeds.Surface(0f, 0f, cellPx.toFloat()),
+            if (current.background.page) pageSize else null)
+        value = GroundPainter(current, GroundImages.files(context, current, surface == GroundSurface.PAGE, dark, tint != null, sample)
+            .mapNotNull { (name, read) -> GroundImages.load(context, read.file, read.sample)?.let { name to it } }.toMap(), tint)
+    }
+    val painter = painted?.takeIf { it.loaded.owner == owner } ?: return null
     val time = remember { mutableLongStateOf(System.currentTimeMillis()) }
     val scroll = remember { mutableFloatStateOf(0f) }
     // Each frame while something moves, four times a second while a program only waits
@@ -127,27 +147,8 @@ fun rememberGround(owner: String?, surface: GroundSurface, cells: Int, color: Ta
         delay((next - System.currentTimeMillis()).coerceAtLeast(0L) + 1)
         Backgrounds.settle(context, owner, System.currentTimeMillis())
     }
-    val missing = remember(images) { missing(context, current) }
+    val missing = remember(painter) { GroundImages.missing(context, painter.loaded) }
     return remember(painter, surface, cells, missing) { Ground(painter, surface, cells, time, scroll, missing) }
-}
-
-/** Every image [loaded] draws, read, a smooth scene's reduced to what it shows; one the phone could not read is left out. */
-private suspend fun load(context: Context, loaded: Backgrounds.Loaded): Map<String, ImageBitmap> {
-    val sample = GroundImages.sceneSample(context, loaded)
-    return GroundImages.files(context, loaded).mapNotNull { (key, file) ->
-        GroundImages.load(context, file, if (key.startsWith("scene/")) sample else 1)?.let { key to it }
-    }.toMap()
-}
-
-/** The layers and pieces of [loaded] the phone had not the memory to read an image of, by their names. */
-fun missing(context: Context, loaded: Backgrounds.Loaded): List<String> {
-    val files = GroundImages.files(context, loaded).filterValues { GroundImages.failed(it) }.keys
-    if (files.isEmpty()) return emptyList()
-    val layers = loaded.scene?.layers.orEmpty().filter { l -> l.images.any { "scene/${loaded.scene!!.id}/${it.file}" in files } }.map { it.name }
-    val pieces = loaded.background.pieces.filter { p ->
-        loaded.lots[p.lot]?.pieces?.firstOrNull { it.name == p.piece }?.images?.any { "lot/${p.lot}/${it.shown.file}" in files } == true
-    }.map { it.name }
-    return layers + pieces
 }
 
 /**
