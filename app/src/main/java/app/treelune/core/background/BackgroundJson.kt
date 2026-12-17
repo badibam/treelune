@@ -289,16 +289,19 @@ object BackgroundJson {
      * that setting's kind, each duration at least 0, a wait above it, and a program that starts
      * again lasting more than nothing in its shortest turn.
      *
+     * With [lenient], a setting the background does not have is left out instead of refused.
+     *
      * @throws BackgroundRefused saying why
      */
-    fun program(json: JSONObject, background: Background, dimensions: List<Dimension>, library: Library, words: (String) -> String, byName: Boolean): Program {
+    fun program(json: JSONObject, background: Background, dimensions: List<Dimension>, library: Library, words: (String) -> String, byName: Boolean, lenient: Boolean = false): Program {
         val name = json.optString("name").trim().takeIf { it.isNotEmpty() } ?: refuse(words, "background_error_program_name")
-        fun goals(o: JSONObject?, allowBase: Boolean): Map<String, Goal> = o?.keys()?.asSequence()?.associate { key ->
+        // Leniently, a setting the background does not have is left out: a program launched on every background
+        fun goals(o: JSONObject?, allowBase: Boolean): Map<String, Goal> = o?.keys()?.asSequence()?.mapNotNull { key ->
             val kind = BackgroundSettings.kind(key, background, dimensions, { library.lot(it) }, byName)
-                ?: refuse(words, "background_error_setting_unknown", name, key)
+                ?: if (lenient) return@mapNotNull null else refuse(words, "background_error_setting_unknown", name, key)
             val id = if (byName) BackgroundSettings.renamed(key, background, toName = false) else key
             id to goal(o.get(key), kind, allowBase, name, key, words)
-        }.orEmpty()
+        }?.toMap().orEmpty()
         val steps = json.optJSONArray("steps") ?: JSONArray()
         val read = (0 until steps.length()).map { i ->
             val s = steps.optJSONObject(i) ?: refuse(words, "background_error_step", name, i + 1)
@@ -314,7 +317,7 @@ object BackgroundJson {
         if (then != REPEAT && then != STOP) refuse(words, "background_error_then", then)
         val program = Program(name, goals(json.optJSONObject("start"), false), read, then == REPEAT, json.optBoolean("transient", false))
         if (program.repeat && read.sumOf { stepLeast(it) } <= 0L) refuse(words, "background_error_repeat_instant", name)
-        if (read.isEmpty() && program.start.isEmpty()) refuse(words, "background_error_program_empty", name)
+        if (!lenient && read.isEmpty() && program.start.isEmpty()) refuse(words, "background_error_program_empty", name)
         return program
     }
 

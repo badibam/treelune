@@ -1,5 +1,6 @@
 package app.treelune.core.coordinator
 
+import app.treelune.core.background.BackgroundService
 import app.treelune.core.identities.IdentityService
 import android.content.Context
 import app.treelune.core.services.ExecutableService
@@ -66,7 +67,8 @@ class ServiceRegistry(private val context: Context) {
         "demo" to ::DemoService,
         "mcp_clients" to ::McpClientService,
         "history" to ::HistoryService,
-        "widgets" to ::WidgetService
+        "widgets" to ::WidgetService,
+        "backgrounds" to ::BackgroundService
     )
     
     /**

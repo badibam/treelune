@@ -255,6 +255,18 @@ object AccessRules {
                 "undo", "redo", "summary", "rows" -> listOf(Reach.App)
                 else -> listOf(Reach.Unknown("$resource.$operation"))
             }
+            // A zone's or a tool's background as its look is: read with it, written with its config; any other's, and the library's changes, as the app
+            "backgrounds" -> {
+                val level = if (operation == "get") AccessLevel.READ else AccessLevel.FULL
+                val owner = app.treelune.core.background.BackgroundOwner.parts(text("owner").orEmpty())
+                when {
+                    operation == "library" -> listOf(Reach.Free)
+                    operation in setOf("import", "delete_scene", "delete_lot") -> listOf(Reach.App)
+                    owner?.first == "zone" -> listOf(Reach.Zone(owner.second, level))
+                    owner?.first == "tool" -> listOf(Reach.Tool(owner.second, level))
+                    else -> listOf(Reach.App)
+                }
+            }
             // A tool type's own operation writes the tool's entries
             else -> if (isToolType(resource)) listOf(toolAt(AccessLevel.USE)) else listOf(Reach.Unknown("$resource.$operation"))
         }

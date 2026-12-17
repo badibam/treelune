@@ -165,6 +165,13 @@ class Writes(private val context: Context) {
 
     suspend fun deleteClient(id: String) = delete(CoveredTable.MCP_CLIENTS, id) { database.mcpDao().deleteClient(id) }
 
+    // ── Backgrounds ──
+
+    suspend fun putBackground(background: app.treelune.core.background.BackgroundEntity) =
+        write(CoveredTable.BACKGROUNDS, background.owner) { database.backgroundDao().upsert(background) }
+
+    suspend fun deleteBackground(owner: String) = delete(CoveredTable.BACKGROUNDS, owner) { database.backgroundDao().delete(owner) }
+
     // ── Files ──
 
     suspend fun insertFile(file: FileEntity) = write(CoveredTable.FILES, file.id) { database.fileDao().insert(file) }
@@ -345,6 +352,15 @@ class Writes(private val context: Context) {
             else -> sessionPlace(row.getString("session_id"))
         }
         CoveredTable.IDENTITIES, CoveredTable.MCP_CLIENTS, CoveredTable.APP_SETTINGS, CoveredTable.APIS -> null
+        // A zone's or a tool's background concerns it; another thing's, its zone
+        CoveredTable.BACKGROUNDS -> app.treelune.core.background.BackgroundOwner.parts(row.getString("owner"))?.let { (kind, id) ->
+            when (kind) {
+                "zone" -> Place(null, id)
+                "tool" -> toolPlace(id)
+                else -> mapOf("variable" to CoveredTable.VARIABLES, "routine" to CoveredTable.ROUTINES, "task" to CoveredTable.TASKS, "readout" to CoveredTable.READOUTS)[kind]
+                    ?.let { Rows.read(database, it, id) }?.optString("zone_id")?.takeIf { it.isNotEmpty() }?.let { Place(null, it) }
+            }
+        }
     }
 
     private suspend fun toolPlace(toolInstanceId: String): Place =

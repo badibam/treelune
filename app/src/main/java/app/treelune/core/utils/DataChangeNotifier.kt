@@ -51,7 +51,7 @@ object DataChangeNotifier {
         when (event) {
             is DataChangeEvent.ToolDataChanged, is DataChangeEvent.ToolsChanged, DataChangeEvent.VariablesChanged,
             DataChangeEvent.ZonesChanged, DataChangeEvent.AppConfigChanged -> writes.incrementAndGet()
-            DataChangeEvent.IdentitiesChanged, is DataChangeEvent.TaskRunChanged, is DataChangeEvent.AISessionsChanged -> Unit
+            DataChangeEvent.IdentitiesChanged, is DataChangeEvent.TaskRunChanged, is DataChangeEvent.AISessionsChanged, is DataChangeEvent.BackgroundsChanged -> Unit
         }
         _changes.tryEmit(event)
     }
@@ -118,6 +118,12 @@ object DataChangeNotifier {
         tell(DataChangeEvent.TaskRunChanged(runId))
     }
 
+    /** Notify that a background changed (what it holds, its base values, its programs), [owner]'s, or every one when null: the tiles draw it again. */
+    fun notifyBackgroundsChanged(owner: String? = null) {
+        LogManager.coordination("DataChangeNotifier: background ${owner ?: "all"} changed", "DEBUG")
+        tell(DataChangeEvent.BackgroundsChanged(owner))
+    }
+
     /**
      * Notify that AI sessions have changed (created, updated, completed)
      * Triggers RoutineScreen reload for the specific routine or all routines
@@ -163,6 +169,9 @@ sealed class DataChangeEvent {
 
     /** The identities have changed */
     object IdentitiesChanged : DataChangeEvent()
+
+    /** A background changed, [owner]'s, or every one when null (BackgroundService) */
+    data class BackgroundsChanged(val owner: String?) : DataChangeEvent()
 
     /** A Task's run moved on, between its start and its end, which say ZonesChanged */
     data class TaskRunChanged(val runId: String) : DataChangeEvent()

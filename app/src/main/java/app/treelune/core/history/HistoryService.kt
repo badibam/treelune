@@ -103,6 +103,10 @@ class HistoryService(private val context: Context) : ExecutableService {
             DataChangeNotifier.notifyAppConfigChanged()
         }
         if (CoveredTable.IDENTITIES.tableName in tables) DataChangeNotifier.notifyIdentitiesChanged()
+        if (CoveredTable.BACKGROUNDS.tableName in tables) {
+            app.treelune.core.background.Backgrounds.changed(null)
+            DataChangeNotifier.notifyBackgroundsChanged(null)
+        }
         if (CoveredTable.VARIABLES.tableName in tables) DataChangeNotifier.notifyVariablesChanged()
         if (CoveredTable.ROUTINES.tableName in tables || CoveredTable.AI_SESSIONS.tableName in tables) DataChangeNotifier.notifyAISessionsChanged()
         places.mapNotNull { p -> p.zoneId?.let { zone -> p.toolInstanceId?.let { it to zone } } }.toSet()

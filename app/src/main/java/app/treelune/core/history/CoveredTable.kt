@@ -33,6 +33,8 @@ enum class CoveredTable(
     SESSION_MESSAGES("session_messages"),
     FILES("files"),
     MCP_CLIENTS("mcp_clients"),
+    // A background hangs from its owner by its key alone: the owner's deletion takes it out
+    BACKGROUNDS("backgrounds", idColumn = "owner"),
     APP_SETTINGS("app_settings_categories", idColumn = "category");
 
     companion object {

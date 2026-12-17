@@ -83,7 +83,9 @@ import app.treelune.core.ai.data.LegacyCatchUp
         app.treelune.core.events.EventEntity::class,
         app.treelune.core.triggers.ConditionJudgementEntity::class,
         app.treelune.core.readouts.ReadoutEntity::class,
-        app.treelune.core.widgets.WidgetEntity::class
+        app.treelune.core.widgets.WidgetEntity::class,
+        app.treelune.core.background.BackgroundEntity::class,
+        app.treelune.core.background.BackgroundStateEntity::class
         // Note: Tool entities will be added dynamically
         // via build system and ToolTypeRegistry
     ],
@@ -112,13 +114,14 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun readoutDao(): app.treelune.core.readouts.ReadoutDao
     abstract fun conditionJudgementDao(): app.treelune.core.triggers.ConditionJudgementDao
     abstract fun widgetDao(): app.treelune.core.widgets.WidgetDao
+    abstract fun backgroundDao(): app.treelune.core.background.BackgroundDao
 
     companion object {
         /**
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 137
+        const val VERSION = 138
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2370,6 +2373,18 @@ abstract class AppDatabase : RoomDatabase() {
          * sentence shows its body (ReadoutBodyAtV137); a zone's icon and name laid at v136 become
          * its title (ZoneTitleAtV137). The history's copies follow.
          */
+        /**
+         * The backgrounds of the tiles (docs/design/tile-background.md): what each holds, under
+         * its owner, covered by the history; their base values and programs launched apart. Both empty.
+         */
+        private val MIGRATION_137_138 = object : ConnectionMigration(137, 138) {
+            override fun migrate(database: MigrationDatabase) {
+                database.execSQL("CREATE TABLE IF NOT EXISTS `backgrounds` (`owner` TEXT NOT NULL, `background` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`owner`))")
+                database.execSQL("CREATE TABLE IF NOT EXISTS `background_states` (`owner` TEXT NOT NULL, `state` TEXT NOT NULL, PRIMARY KEY(`owner`))")
+                LogManager.database("MIGRATION 137->138: backgrounds added, none", "INFO")
+            }
+        }
+
         private val MIGRATION_136_137 = object : ConnectionMigration(136, 137) {
             override fun migrate(database: MigrationDatabase) {
                 val v = app.treelune.core.versioning.ReadoutBodyAtV137
@@ -4182,7 +4197,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_133_134,
                     MIGRATION_134_135,
                     MIGRATION_135_136,
-                    MIGRATION_136_137
+                    MIGRATION_136_137,
+                    MIGRATION_137_138
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the

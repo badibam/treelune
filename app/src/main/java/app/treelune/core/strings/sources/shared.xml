@@ -3899,4 +3899,26 @@
     <string name="draw_error_order">The first bound of a draw is the smaller, not %1$s then %2$s.</string>
     <string name="draw_error_step">The step of a draw is a number above 0, not “%1$s”.</string>
     <string name="draw_error_step_fine">A step of %1$s is finer than this setting accepts, %2$s at least.</string>
+    <string name="background_error_owner">“%1$s” names no background: zone:id, tool:id, variable:id, routine:id, task:id, readout:id or home.</string>
+    <string name="background_error_owner_unknown">“%1$s” names nothing in the app.</string>
+    <string name="background_error_read">The file cannot be read: %1$s</string>
+    <string name="background_error_scene_used">The scene “%1$s” is used by %2$d background(s). Remove it from them first.</string>
+    <string name="background_error_lot_used">Pieces of the lot “%1$s” are placed on %2$d background(s). Remove them first.</string>
+    <string name="background_error_values">Write the values in “values”, one per setting.</string>
+    <string name="background_error_none">“%1$s” has no background.</string>
+    <string name="background_error_setting_none">This background has no setting “%1$s”.</string>
+    <string name="background_error_launch_what">Name a kept program in “name”, or write one in “program”.</string>
+    <string name="background_error_launch_all_name">On every background, the program is written on the moment, in “program”.</string>
+    <string name="background_error_launch_all_piece">A program launched on every background sets only dimensions and the numbers of the tile or the page. “%1$s” aims at a piece, which belongs to its tile.</string>
+    <string name="background_error_launch_none">No background has what this program sets.</string>
+    <string name="background_error_program_unknown">This background has no kept program “%1$s”.</string>
+    <string name="background_error_not_running">The program “%1$s” is not running on this background.</string>
+    <string name="background_error_not_passenger">No passenger program “%1$s” is running on this background.</string>
+    <string name="background_error_keep_taken">A kept program is already named “%1$s”. Choose another name.</string>
+    <string name="background_verbalize_launch">Program “%1$s” launched</string>
+    <string name="background_verbalize_stop">Program “%1$s” stopped</string>
+    <string name="background_verbalize_base">Base values of a background set</string>
+    <string name="background_verbalize_import">Scene or lot of decorations imported</string>
+    <string name="background_verbalize_keep">Program “%1$s” kept</string>
+    <string name="background_verbalize_set">Background of a tile changed</string>
 </resources>

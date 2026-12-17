@@ -3899,4 +3899,26 @@
     <string name="draw_error_order">La première borne d\'un tirage est la plus petite, pas %1$s puis %2$s.</string>
     <string name="draw_error_step">Le pas d\'un tirage est un nombre au-dessus de 0, pas « %1$s ».</string>
     <string name="draw_error_step_fine">Un pas de %1$s est plus fin que ce que ce réglage accepte, %2$s au moins.</string>
+    <string name="background_error_owner">« %1$s » ne désigne pas un fond : zone:id, tool:id, variable:id, routine:id, task:id, readout:id ou home.</string>
+    <string name="background_error_owner_unknown">« %1$s » ne désigne rien dans l\'app.</string>
+    <string name="background_error_read">Le fichier ne se lit pas : %1$s</string>
+    <string name="background_error_scene_used">La scène « %1$s » sert à %2$d fond(s). Retire-la d\'abord de ces fonds.</string>
+    <string name="background_error_lot_used">Des pièces du lot « %1$s » sont posées sur %2$d fond(s). Retire-les d\'abord.</string>
+    <string name="background_error_values">Écris les valeurs dans « values », une par réglage.</string>
+    <string name="background_error_none">« %1$s » n\'a pas de fond.</string>
+    <string name="background_error_setting_none">Ce fond n\'a pas de réglage « %1$s ».</string>
+    <string name="background_error_launch_what">Nomme un programme rangé dans « name », ou écris-en un dans « program ».</string>
+    <string name="background_error_launch_all_name">Sur tous les fonds, le programme s\'écrit sur le moment, dans « program ».</string>
+    <string name="background_error_launch_all_piece">Un programme lancé sur tous les fonds ne règle que des dimensions et les nombres de la tuile ou de la page. « %1$s » vise une pièce, propre à sa tuile.</string>
+    <string name="background_error_launch_none">Aucun fond n\'a ce que règle ce programme.</string>
+    <string name="background_error_program_unknown">Ce fond n\'a pas de programme rangé « %1$s ».</string>
+    <string name="background_error_not_running">Le programme « %1$s » ne tourne pas sur ce fond.</string>
+    <string name="background_error_not_passenger">Aucun programme passager « %1$s » ne tourne sur ce fond.</string>
+    <string name="background_error_keep_taken">Un programme rangé s\'appelle déjà « %1$s ». Choisis un autre nom.</string>
+    <string name="background_verbalize_launch">Programme « %1$s » lancé</string>
+    <string name="background_verbalize_stop">Programme « %1$s » arrêté</string>
+    <string name="background_verbalize_base">Valeurs de base d\'un fond réglées</string>
+    <string name="background_verbalize_import">Scène ou lot de décors importé</string>
+    <string name="background_verbalize_keep">Programme « %1$s » rangé</string>
+    <string name="background_verbalize_set">Fond d\'une tuile modifié</string>
 </resources>
