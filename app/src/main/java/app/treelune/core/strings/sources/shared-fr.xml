@@ -4045,4 +4045,7 @@
     <string name="background_dimensions_gone">Cette scène n\'a pas %1$s. Une Tâche ou un programme qui les règle saute désormais ces lignes.</string>
     <string name="background_scene_delete_confirm">Supprimer la scène « %1$s » de la bibliothèque ? L\'app refuse tant qu\'un fond s\'en sert.</string>
     <string name="background_memory_missing">Le téléphone a manqué de mémoire pour %1$s, laissé vide. Une image moins grande en demandera moins.</string>
+    <string name="background_rows_top">Lignes vides en haut de la page</string>
+    <string name="background_rows_bottom">Lignes vides en bas de la page</string>
+    <string name="background_error_rows">« %1$s » est un nombre entier de lignes, de 0 à %2$d.</string>
 </resources>

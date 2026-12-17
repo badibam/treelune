@@ -4045,4 +4045,7 @@
     <string name="background_dimensions_gone">This scene has no %1$s. A Task or a program that sets them now skips those lines.</string>
     <string name="background_scene_delete_confirm">Delete the scene “%1$s” from the library? The app refuses while a background uses it.</string>
     <string name="background_memory_missing">The phone ran out of memory for %1$s, left empty. A smaller image will ask for less.</string>
+    <string name="background_rows_top">Empty rows at the top of the page</string>
+    <string name="background_rows_bottom">Empty rows at the bottom of the page</string>
+    <string name="background_error_rows">“%1$s” is a whole number of rows, from 0 to %2$d.</string>
 </resources>

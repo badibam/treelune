@@ -238,6 +238,8 @@ private fun ZoneScreenBody(zone: Zone) {
                 ) { adding = !adding }
             }
         )
+        // The empty rows the page keeps under its header, to show its background's landscape
+        app.treelune.core.background.ui.PageRows(top = true)
 
         // The readouts raised to its head, in the order of its groups
         if (loadedOnce) app.treelune.core.readouts.ui.ReadoutLines(
@@ -309,6 +311,8 @@ private fun ZoneScreenBody(zone: Zone) {
                 }
             }
         }
+        // And at its end
+        app.treelune.core.background.ui.PageRows(top = false)
     }
     if (gridEditor.anyEditing) app.treelune.core.ui.components.GridEditBar(gridEditor)
     }

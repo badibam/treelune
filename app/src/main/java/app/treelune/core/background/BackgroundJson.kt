@@ -55,6 +55,8 @@ object BackgroundJson {
             }))
             .put("programs", JSONArray(background.programs.map { program(it, ::key) }))
             .put("halo", background.halo.stored)
+            .put("rows_top", background.rowsTop)
+            .put("rows_bottom", background.rowsBottom)
     }
 
     /** [program]'s stored form, each setting's key passed through [key]. */
@@ -109,7 +111,9 @@ object BackgroundJson {
             layersOn = json.optJSONObject("layers_on")?.let { o -> o.keys().asSequence().associateWith { requireNotNull(Surfaces.of(o.getString(it))) } }.orEmpty(),
             pieces = pieces,
             programs = (json.optJSONArray("programs") ?: JSONArray()).let { a -> (0 until a.length()).map { storedProgram(a.getJSONObject(it)) } },
-            halo = Halo.of(json.optString("halo")) ?: Halo.NEUTRAL
+            halo = Halo.of(json.optString("halo")) ?: Halo.NEUTRAL,
+            rowsTop = json.optInt("rows_top", 0),
+            rowsBottom = json.optInt("rows_bottom", 0)
         )
     }
 
@@ -252,7 +256,13 @@ object BackgroundJson {
             }.map { it.copy(transient = false) }
         }
         val halo = if (given.has("halo")) Halo.of(given.optString("halo")) ?: refuse(words, "background_error_halo", given.optString("halo")) else old.halo
-        return withItems.copy(programs = programs, halo = halo)
+        fun rows(key: String, before: Int): Int {
+            if (!given.has(key)) return before
+            val n = (given.opt(key) as? Number)?.toInt() ?: refuse(words, "background_error_rows", key, Background.MAX_ROWS)
+            if (n < 0 || n > Background.MAX_ROWS) refuse(words, "background_error_rows", key, Background.MAX_ROWS)
+            return n
+        }
+        return withItems.copy(programs = programs, halo = halo, rowsTop = rows("rows_top", old.rowsTop), rowsBottom = rows("rows_bottom", old.rowsBottom))
     }
 
     /**

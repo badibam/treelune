@@ -149,7 +149,8 @@ fun BackgroundScreen(place: Place.Background) {
                     })
             }
             SurfaceSettings(if (page) BackgroundSettings.PAGE else BackgroundSettings.TILE, background, settings, s,
-                onShown = { shown -> set { it.put(if (page) "page" else "tile", shown) } }, onBase = ::base, onHalo = { halo -> set { it.put("halo", halo) } })
+                onShown = { shown -> set { it.put(if (page) "page" else "tile", shown) } }, onBase = ::base, onHalo = { halo -> set { it.put("halo", halo) } },
+                onRows = { key, rows -> set { it.put(key, rows) } })
             if (dimensions.isNotEmpty()) DimensionSettings(dimensions, settings, s, onBase = ::base)
             Composition(background, scenes, s, onScene = { choosingScene = true }, onSelect = { selected = it }, onAdd = { addingPiece = true },
                 onLayerOn = { layer, on -> set { b -> b.put("layers_on", (b.optJSONObject("layers_on") ?: JSONObject()).put(layer, on)) } },
@@ -249,7 +250,7 @@ private fun heldBy(settings: Map<String, Map<*, *>>, key: String): String? = set
 /** What belongs to the tile or to the page: shown or not, its framing, strength, brightness, saturation. */
 @Composable
 private fun SurfaceSettings(surface: String, background: JSONObject, settings: Map<String, Map<*, *>>, s: app.treelune.core.strings.StringsContext,
-                            onShown: (Boolean) -> Unit, onBase: (Map<String, Any?>) -> Unit, onHalo: (String) -> Unit) {
+                            onShown: (Boolean) -> Unit, onBase: (Map<String, Any?>) -> Unit, onHalo: (String) -> Unit, onRows: (String, Int) -> Unit) {
     UI.Card(type = CardType.DEFAULT, size = Size.M) {
         Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
             UI.Text(s.shared(if (surface == BackgroundSettings.TILE) "background_tile" else "background_page"), TextType.SUBTITLE)
@@ -257,6 +258,10 @@ private fun SurfaceSettings(surface: String, background: JSONObject, settings: M
                 label = s.shared(if (surface == BackgroundSettings.TILE) "background_tile_shown" else "background_page_shown"))
             BackgroundSettings.surfaceKeys(surface).forEach { key ->
                 NumberSetting(s.shared("background_setting_${key.substringAfter('.')}"), baseNumber(settings, key), heldBy(settings, key), s) { onBase(mapOf(key to it)) }
+            }
+            // The empty rows the page keeps at its top and its bottom, to show the landscape its tiles cover
+            if (surface == BackgroundSettings.PAGE) listOf("rows_top", "rows_bottom").forEach { key ->
+                NumberSetting(s.shared("background_$key"), background.optInt(key, 0).toDouble(), null, s) { onRows(key, it.toInt()) }
             }
             // What the theme adds around the tile's icons and texts because of the background
             if (surface == BackgroundSettings.TILE) {

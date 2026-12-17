@@ -16,6 +16,8 @@ package app.treelune.core.background
  * @property programs The programs kept, by their names
  * @property halo The colour of what the theme adds around the tile's parts because of the
  *   background: none, neutral (its surface's, by default), or the tile's own colour
+ * @property rowsTop Empty rows the page keeps at its top, under its header, to show the landscape its tiles cover
+ * @property rowsBottom Empty rows the page keeps at its bottom
  */
 data class Background(
     val scene: String?,
@@ -25,7 +27,9 @@ data class Background(
     val layersOn: Map<String, Surfaces>,
     val pieces: List<Placed>,
     val programs: List<Program>,
-    val halo: Halo = Halo.NEUTRAL
+    val halo: Halo = Halo.NEUTRAL,
+    val rowsTop: Int = 0,
+    val rowsBottom: Int = 0
 ) {
     /** The piece [id] placed here, null when there is none. */
     fun piece(id: String): Placed? = pieces.firstOrNull { it.id == id }
@@ -37,6 +41,9 @@ data class Background(
     val empty: Boolean get() = scene == null && pieces.isEmpty()
 
     companion object {
+        /** The most empty rows a page keeps at its top or its bottom. */
+        const val MAX_ROWS = 10
+
         /** None: no scene, no piece, the tile's content alone. */
         val NONE = Background(null, tile = true, page = false, items = listOf(Item.Content), layersOn = emptyMap(), pieces = emptyList(), programs = emptyList())
     }

@@ -636,6 +636,8 @@ private fun HomeScreenBody(zones: ZonesState) {
                     }
                 }
             )
+            // The empty rows the page keeps under its header, to show its background's landscape
+            app.treelune.core.background.ui.PageRows(top = true)
 
             if (!zones.loaded) {
                 UI.Text(
@@ -696,6 +698,8 @@ private fun HomeScreenBody(zones: ZonesState) {
                     )
                 }
             }
+            // And at its end
+            app.treelune.core.background.ui.PageRows(top = false)
         }
         if (gridEditor.anyEditing) app.treelune.core.ui.components.GridEditBar(gridEditor)
       }

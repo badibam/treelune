@@ -15,6 +15,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -62,9 +63,28 @@ fun PageGround(owner: String?, color: TagColor?, content: @Composable () -> Unit
     if (ground == null) return content()
     androidx.compose.runtime.CompositionLocalProvider(LocalTileGround provides ground) {
         androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize().tileGround()) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalTileGround provides null, LocalPageScroll provides ground.scroll) { content() }
+            androidx.compose.runtime.CompositionLocalProvider(LocalTileGround provides null, LocalPageScroll provides ground.scroll,
+                LocalPageRows provides (ground.painter.rowsTop to ground.painter.rowsBottom)) { content() }
         }
     }
+}
+
+/** The empty rows the page being shown keeps at its top and its bottom (Background.rowsTop, rowsBottom). */
+val LocalPageRows = staticCompositionLocalOf { 0 to 0 }
+
+/**
+ * The empty rows the page keeps at its top ([top]) or its bottom, as tall as the grid's cells
+ * there: under a page's header, and at its end. Nothing on a page without a background.
+ */
+@Composable
+fun PageRows(top: Boolean) {
+    val (above, below) = LocalPageRows.current
+    val rows = if (top) above else below
+    if (rows <= 0) return
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val width = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width
+    val cell = with(density) { CurrentTheme.current.gridCellPx(width).toDp() }
+    androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(cell * rows))
 }
 
 /** How many cells of the grid a page is wide. */
