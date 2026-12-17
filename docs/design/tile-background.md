@@ -1,6 +1,6 @@
 # Le fond d'une tuile (Tile background)
 
-Conçu en brainstorming du 2026-12-14 au 2026-12-16 : le modèle est posé, rien n'est codé, et ce qui reste à trancher avant de coder est à la fin (« Ouvert »). Partie d'une note (un fond choisi pour une tuile, avec les options de CSS) et de l'essai d'un utilisateur sur une copie de l'app : un thème en pixels dont les tuiles de zone montrent un paysage, de jour ou de nuit, avec de petits dessins animés sur les bords.
+Conçu en brainstorming du 2026-12-14 au 2026-12-17 : le modèle et l'écran de réglage sont posés, rien n'est codé. Ce qui reste à la fin (« Ouvert ») n'empêche pas de commencer : une mesure à faire à l'usage, une piste qui n'attend qu'elle, les détails de la bibliothèque à trancher quand on la code. Partie d'une note (un fond choisi pour une tuile, avec les options de CSS) et de l'essai d'un utilisateur sur une copie de l'app : un thème en pixels dont les tuiles de zone montrent un paysage, de jour ou de nuit, avec de petits dessins animés sur les bords.
 
 ## Ce qu'on cherche
 
