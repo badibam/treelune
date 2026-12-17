@@ -48,15 +48,20 @@ class Ground(
     /** The piece chosen on the background's settings page, by its name, which its preview outlines in the colour given. */
     val highlight: Pair<String, androidx.compose.ui.graphics.Color>? = null,
     /** The colour laid over all that comes behind the content, for a tile with something to read. */
-    private val veil: androidx.compose.ui.graphics.Color? = null
+    private val veil: androidx.compose.ui.graphics.Color? = null,
+    /** Settings shown at other values than theirs, by their keys, pieces by their names: those a slider is being moved to on its settings page. */
+    private val live: Map<String, app.treelune.core.background.Setting> = emptyMap()
 ) {
     /** It with [veil] over what comes behind the content. */
-    fun veiled(veil: androidx.compose.ui.graphics.Color) = Ground(painter, surface, cells, time, scroll, missing, highlight, veil)
+    fun veiled(veil: androidx.compose.ui.graphics.Color) = Ground(painter, surface, cells, time, scroll, missing, highlight, veil, live)
 
     /** Its part behind the content ([front] false), its veil over it, or in front of it, on the whole of [scope]. */
     fun draw(scope: androidx.compose.ui.graphics.drawscope.DrawScope, front: Boolean) {
         val t = time.longValue
-        painter.draw(scope, surface, front, t, painter.values(t), scope.size.width / cells.coerceAtLeast(1), scroll.floatValue, highlight)
+        val moved = live.entries.associate { (key, value) ->
+            app.treelune.core.background.BackgroundSettings.renamed(key, painter.loaded.background, toName = false) to app.treelune.core.background.Moving.still(value)
+        }
+        painter.draw(scope, surface, front, t, painter.values(t) + moved, scope.size.width / cells.coerceAtLeast(1), scroll.floatValue, highlight)
         if (!front) veil?.let { scope.drawRect(it) }
     }
 }

@@ -73,8 +73,8 @@ import kotlin.math.roundToInt
  *
  * Every change is written at once: what is there through `backgrounds.set`, the base values
  * through `backgrounds.set_base`, the programs launched and stopped as they are touched. A number
- * is written in a field, the preview following once it is written; only a dimension's weights
- * have a slider.
+ * has a slider over its usual values and a field that takes any other; the preview follows the
+ * finger (Live), the value written once it rests.
  */
 @Composable
 fun BackgroundScreen(place: Place.Background) {
@@ -123,6 +123,13 @@ fun BackgroundScreen(place: Place.Background) {
     val scroll = rememberScrollState()
     // The height of what stands over the preview, past which the preview stays at the top
     var above by remember { mutableIntStateOf(0) }
+    val live = remember { Live() }
+    // What was moved is written and read again: the preview goes back to what is there, unless moved again since
+    LaunchedEffect(data) {
+        val seen = live.moves
+        delay(SETTLED_AFTER)
+        if (live.moves == seen) live.values.clear()
+    }
     val current = data ?: return Column(modifier = Modifier.fillMaxSize().padding(vertical = UI.Space.L)) { Head(owner, s) }
     val background = JsonUtils.toJSONObject(current["background"] as Map<String, Any?>)
 
@@ -148,7 +155,7 @@ fun BackgroundScreen(place: Place.Background) {
         // The piece chosen, outlined in the preview, which stays at the top while the settings pass under it
         Box(modifier = Modifier.zIndex(1f).offset { androidx.compose.ui.unit.IntOffset(0, (scroll.value - above).coerceAtLeast(0)) }
             .fillMaxWidth().background(CurrentTheme.getCurrentColorScheme().background)) {
-            Preview(owner, page, tileSize, selected?.let { it to CurrentTheme.getCurrentColorScheme().primary })
+            Preview(owner, page, tileSize, selected?.let { it to CurrentTheme.getCurrentColorScheme().primary }, live)
         }
         Column(verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
             if (!home) UI.Tabs(listOf(s.shared("background_tile"), s.shared("background_page")), if (page) 1 else 0) { page = it == 1 }
@@ -158,7 +165,7 @@ fun BackgroundScreen(place: Place.Background) {
             }
             if (missing.isNotEmpty()) UI.Text(s.shared("background_memory_missing").format(missing.joinToString(", ")), TextType.WARNING)
             selected?.let { name -> pieces.firstOrNull { it.optString("name") == name } }?.let { piece ->
-                PieceSettings(piece, settings, s, onBase = ::base, onClose = { selected = null },
+                PieceSettings(piece, settings, s, live, onBase = ::base, onClose = { selected = null },
                     onOn = { on -> set { b -> b.getJSONArray("pieces").let { a -> (0 until a.length()).map { a.getJSONObject(it) }.first { it.optString("name") == piece.optString("name") }.put("on", on) } } },
                     onRemove = {
                         selected = null
@@ -168,10 +175,10 @@ fun BackgroundScreen(place: Place.Background) {
                         }
                     })
             }
-            SurfaceSettings(if (page) BackgroundSettings.PAGE else BackgroundSettings.TILE, background, settings, s,
+            SurfaceSettings(if (page) BackgroundSettings.PAGE else BackgroundSettings.TILE, background, settings, s, live,
                 onShown = { shown -> set { it.put(if (page) "page" else "tile", shown) } }, onBase = ::base, onHalo = { halo -> set { it.put("halo", halo) } },
                 onRows = { key, rows -> set { it.put(key, rows) } })
-            if (dimensions.isNotEmpty()) DimensionSettings(dimensions, settings, s, onBase = ::base)
+            if (dimensions.isNotEmpty()) DimensionSettings(dimensions, settings, s, live, onBase = ::base)
             Composition(background, scenes, s, onScene = { choosingScene = true }, onSelect = { selected = it }, onAdd = { addingPiece = true },
                 onLayerOn = { layer, on -> set { b -> b.put("layers_on", (b.optJSONObject("layers_on") ?: JSONObject()).put(layer, on)) } },
                 onItems = { items -> set { it.put("items", items) } })
@@ -255,8 +262,8 @@ private suspend fun nameOf(owner: String, context: android.content.Context, s: a
 
 /** The tile or the page as they show, small, its background alone in its frame. */
 @Composable
-private fun Preview(owner: String, page: Boolean, size: TileSize?, highlight: Pair<String, androidx.compose.ui.graphics.Color>?) {
-    fun Ground?.outlined() = this?.let { Ground(it.painter, it.surface, it.cells, it.time, it.scroll, it.missing, highlight) }
+private fun Preview(owner: String, page: Boolean, size: TileSize?, highlight: Pair<String, androidx.compose.ui.graphics.Color>?, live: Live) {
+    fun Ground?.outlined() = this?.let { Ground(it.painter, it.surface, it.cells, it.time, it.scroll, it.missing, highlight, live = live.values) }
     val shown = size?.takeIf { !it.followsContent } ?: TileSize.ofStored("2x2")
     val width = if (page) 4 else shown?.width ?: 2
     val height = shown?.height ?: 2
@@ -282,21 +289,67 @@ private fun Preview(owner: String, page: Boolean, size: TileSize?, highlight: Pa
 /** The preview's greatest height. */
 private const val PREVIEW_HEIGHT = 240
 
-/** A number written in a field, sent once it reads and the typing pauses. */
+/**
+ * The settings being moved by a slider, by their keys (pieces by their names), which the preview
+ * shows at once, before they are written. [moves] counts the moves, to tell a setting moved again.
+ */
+private class Live {
+    val values = androidx.compose.runtime.mutableStateMapOf<String, app.treelune.core.background.Setting>()
+    var moves = 0
+
+    fun move(key: String, value: app.treelune.core.background.Setting) { values[key] = value; moves++ }
+}
+
+/** How long after what was written is read again the preview lets go of what a slider moved: the time to draw it. */
+private const val SETTLED_AFTER = 200L
+
+/** The usual values of a number, which its slider covers, by steps of [step]; its field takes any other. */
+private class Usual(val min: Double, val max: Double, val step: Double)
+
+/** The usual values of the setting [key]: all it accepts where that is bounded. */
+private fun usual(key: String): Usual {
+    val surface = key.substringBefore('.').let { it == BackgroundSettings.TILE || it == BackgroundSettings.PAGE }
+    return when (key.substringAfterLast('.')) {
+        BackgroundSettings.ZOOM -> if (surface) Usual(1.0, 5.0, 0.1) else Usual(0.25, 4.0, 0.05)
+        BackgroundSettings.X, BackgroundSettings.Y -> if (surface) Usual(0.0, 100.0, 1.0) else Usual(-25.0, 125.0, 1.0)
+        BackgroundSettings.STRENGTH -> Usual(0.0, 100.0, 1.0)
+        else -> Usual(0.0, 200.0, 1.0)
+    }
+}
+
+/**
+ * A number written in a field, sent once it reads and the typing pauses; with a [key], a setting's,
+ * a slider under it over its usual values, the preview following it ([live]) unless a program
+ * holds the setting. A value past the slider leaves it at its end, untouched until it is moved.
+ */
 @Composable
-private fun NumberSetting(label: String, value: Double?, held: String?, s: app.treelune.core.strings.StringsContext, onValue: (Double) -> Unit) {
+private fun NumberSetting(label: String, value: Double?, held: String?, s: app.treelune.core.strings.StringsContext, key: String? = null, live: Live? = null, onValue: (Double) -> Unit) {
     var text by remember(value) { mutableStateOf(value?.let { format(it) }.orEmpty()) }
+    var slid by remember { mutableStateOf(false) }
+    val read = text.replace(',', '.').toDoubleOrNull()
     LaunchedEffect(text) {
-        val read = text.replace(',', '.').toDoubleOrNull() ?: return@LaunchedEffect
-        if (read == value) return@LaunchedEffect
-        delay(SEND_AFTER)
+        if (read == null || read == value) return@LaunchedEffect
+        delay(if (slid) RESTS_AFTER else SEND_AFTER)
         onValue(read)
     }
     Column {
-        UI.FormField(label = label, value = text, onChange = { t: String -> text = t }, fieldType = app.treelune.core.ui.FieldType.NUMERIC, required = false)
+        UI.FormField(label = label, value = text, onChange = { t: String -> slid = false; text = t }, fieldType = app.treelune.core.ui.FieldType.NUMERIC, required = false)
+        if (key != null) {
+            val usual = usual(key)
+            UI.SliderField(label = "", value = (read ?: value)?.coerceIn(usual.min, usual.max), onValueChange = { v ->
+                if (v != null) {
+                    slid = true
+                    text = format(v)
+                    if (held == null) live?.move(key, app.treelune.core.background.Setting.Number(v))
+                }
+            }, min = usual.min, max = usual.max, step = usual.step, required = true)
+        }
         held?.let { UI.Text(s.shared("background_held_by").format(it), TextType.CAPTION) }
     }
 }
+
+/** How long a slider rests before its value is written. */
+private const val RESTS_AFTER = 250L
 
 /** How long the typing pauses before a number is sent. */
 private const val SEND_AFTER = 600L
@@ -311,7 +364,7 @@ private fun heldBy(settings: Map<String, Map<*, *>>, key: String): String? = set
 
 /** What belongs to the tile or to the page: shown or not, its framing, strength, brightness, saturation. */
 @Composable
-private fun SurfaceSettings(surface: String, background: JSONObject, settings: Map<String, Map<*, *>>, s: app.treelune.core.strings.StringsContext,
+private fun SurfaceSettings(surface: String, background: JSONObject, settings: Map<String, Map<*, *>>, s: app.treelune.core.strings.StringsContext, live: Live,
                             onShown: (Boolean) -> Unit, onBase: (Map<String, Any?>) -> Unit, onHalo: (String) -> Unit, onRows: (String, Int) -> Unit) {
     UI.Card(type = CardType.DEFAULT, size = Size.M) {
         Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
@@ -319,7 +372,7 @@ private fun SurfaceSettings(surface: String, background: JSONObject, settings: M
             UI.Switch(checked = background.optBoolean(surface, surface == BackgroundSettings.TILE), onCheckedChange = onShown,
                 label = s.shared(if (surface == BackgroundSettings.TILE) "background_tile_shown" else "background_page_shown"))
             BackgroundSettings.surfaceKeys(surface).forEach { key ->
-                NumberSetting(s.shared("background_setting_${key.substringAfter('.')}"), baseNumber(settings, key), heldBy(settings, key), s) { onBase(mapOf(key to it)) }
+                NumberSetting(s.shared("background_setting_${key.substringAfter('.')}"), baseNumber(settings, key), heldBy(settings, key), s, key, live) { onBase(mapOf(key to it)) }
             }
             // The empty rows the page keeps at its top and its bottom, to show the landscape its tiles cover
             if (surface == BackgroundSettings.PAGE) listOf("rows_top", "rows_bottom").forEach { key ->
@@ -336,7 +389,7 @@ private fun SurfaceSettings(surface: String, background: JSONObject, settings: M
 
 /** Each dimension: a line per value, its name as a button giving it all the weight, its slider beside. */
 @Composable
-private fun DimensionSettings(dimensions: List<Map<*, *>>, settings: Map<String, Map<*, *>>, s: app.treelune.core.strings.StringsContext, onBase: (Map<String, Any?>) -> Unit) {
+private fun DimensionSettings(dimensions: List<Map<*, *>>, settings: Map<String, Map<*, *>>, s: app.treelune.core.strings.StringsContext, live: Live, onBase: (Map<String, Any?>) -> Unit) {
     UI.Card(type = CardType.DEFAULT, size = Size.M) {
         Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
             UI.Text(s.shared("background_dimensions"), TextType.SUBTITLE)
@@ -344,16 +397,27 @@ private fun DimensionSettings(dimensions: List<Map<*, *>>, settings: Map<String,
                 val name = d["name"].toString()
                 val values = (d["values"] as? List<*>).orEmpty().map { it.toString() }
                 val weights = (settings[name]?.get("base") as? Map<*, *>).orEmpty().mapKeys { it.key.toString() }.mapValues { (it.value as? Number)?.toDouble() ?: 0.0 }
+                // The weights as they are moved, written once the sliders rest
+                var moved by remember(weights) { mutableStateOf(weights) }
+                LaunchedEffect(moved) {
+                    if (moved == weights) return@LaunchedEffect
+                    delay(RESTS_AFTER)
+                    onBase(mapOf(name to moved))
+                }
+                val held = heldBy(settings, name)
                 UI.Text(name, TextType.LABEL)
-                heldBy(settings, name)?.let { UI.Text(s.shared("background_held_by").format(it), TextType.CAPTION) }
+                held?.let { UI.Text(s.shared("background_held_by").format(it), TextType.CAPTION) }
                 values.forEach { value ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
                         Box(modifier = Modifier.weight(1f)) {
                             UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = { onBase(mapOf(name to value)) }) { UI.Text(value, TextType.LABEL) }
                         }
                         Box(modifier = Modifier.weight(2f)) {
-                            UI.SliderField(label = "", value = weights[value] ?: 0.0, onValueChange = { w ->
-                                w?.let { onBase(mapOf(name to values.associateWith { v -> if (v == value) it else weights[v] ?: 0.0 })) }
+                            UI.SliderField(label = "", value = moved[value] ?: 0.0, onValueChange = { w ->
+                                if (w != null) {
+                                    moved = values.associateWith { v -> if (v == value) w else moved[v] ?: 0.0 }
+                                    if (held == null) live.move(name, app.treelune.core.background.Setting.Mix(moved))
+                                }
                             }, min = 0.0, max = 100.0, step = 1.0, required = true)
                         }
                     }
@@ -365,7 +429,7 @@ private fun DimensionSettings(dimensions: List<Map<*, *>>, settings: Map<String,
 
 /** The settings of the piece chosen: its place, its zoom, where it shows; its removal. */
 @Composable
-private fun PieceSettings(piece: JSONObject, settings: Map<String, Map<*, *>>, s: app.treelune.core.strings.StringsContext,
+private fun PieceSettings(piece: JSONObject, settings: Map<String, Map<*, *>>, s: app.treelune.core.strings.StringsContext, live: Live,
                           onBase: (Map<String, Any?>) -> Unit, onOn: (String) -> Unit, onRemove: () -> Unit, onClose: () -> Unit) {
     val name = piece.optString("name")
     val at = piece.optString("at").takeIf { it.isNotEmpty() }
@@ -385,7 +449,7 @@ private fun PieceSettings(piece: JSONObject, settings: Map<String, Map<*, *>>, s
             axes.forEach { across ->
                 val key = "$name.${if (across) BackgroundSettings.X else BackgroundSettings.Y}"
                 val base = settings[key]?.get("base")
-                NumberSetting(s.shared(if (across) "background_piece_x" else "background_piece_y"), (base as? Number)?.toDouble(), heldBy(settings, key), s) { onBase(mapOf(key to it)) }
+                NumberSetting(s.shared(if (across) "background_piece_x" else "background_piece_y"), (base as? Number)?.toDouble(), heldBy(settings, key), s, key, live) { onBase(mapOf(key to it)) }
                 (base as? String)?.let { UI.Text(s.shared("background_shortcut_$it"), TextType.CAPTION) }
                 app.treelune.core.ui.components.ButtonRow {
                     Shortcut.entries.forEach { shortcut ->
@@ -396,7 +460,7 @@ private fun PieceSettings(piece: JSONObject, settings: Map<String, Map<*, *>>, s
                     }
                 }
             }
-            NumberSetting(s.shared("background_piece_zoom"), baseNumber(settings, "$name.${BackgroundSettings.ZOOM}"), heldBy(settings, "$name.${BackgroundSettings.ZOOM}"), s) {
+            NumberSetting(s.shared("background_piece_zoom"), baseNumber(settings, "$name.${BackgroundSettings.ZOOM}"), heldBy(settings, "$name.${BackgroundSettings.ZOOM}"), s, "$name.${BackgroundSettings.ZOOM}", live) {
                 onBase(mapOf("$name.${BackgroundSettings.ZOOM}" to it))
             }
             Surfaces(piece.optString("on", "both"), s, onOn)
