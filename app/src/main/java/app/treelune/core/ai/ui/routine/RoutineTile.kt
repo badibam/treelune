@@ -48,13 +48,20 @@ class RoutineActions(
     fun cancel(sessionId: String) = scope.launch { AIOrchestrator.cancelQueuedSession(sessionId) }
 
     fun chat(routine: Routine) = scope.launch {
-        // Its invitation, if one waits, is answered by opening it
-        if (routine.invites)
-            coordinator.processUserAction("routines.invitation_opened", mapOf("routine_id" to routine.id))
+        // Its invitation, if one waits, is answered by opening it, its usage changed since or not
+        endInvitation(routine, "invitation_opened")
         val seed = AIOrchestrator.loadSeedMessages(routine.seedSessionId)
         val prefill = seed.firstOrNull { it.sender == app.treelune.core.ai.data.MessageSender.USER }?.richContent?.segments ?: emptyList()
         // The conversation speaks as the routine and calls its provider, as its runs do
         app.treelune.core.ai.orchestration.ChatRequests.open(prefill, routine.identityId, routine.providerId)
+    }
+
+    /** The invitation that waits skipped: the mark goes, nothing is opened. */
+    fun ignoreInvitation(routine: Routine) = scope.launch { endInvitation(routine, "invitation_ignored") }
+
+    private suspend fun endInvitation(routine: Routine, operation: String) {
+        val result = coordinator.processUserAction("routines.$operation", mapOf("routine_id" to routine.id))
+        if (result.status != CommandStatus.SUCCESS) onMessage(result.error ?: s.shared("error_operation_failed"))
     }
 
     fun configure(routine: Routine) = Navigator.push(Place.RoutineConfig(routine.zoneId, routine.id))

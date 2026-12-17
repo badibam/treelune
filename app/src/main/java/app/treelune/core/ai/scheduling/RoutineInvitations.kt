@@ -13,8 +13,8 @@ import app.treelune.core.utils.LogManager
  * The invitations of a routine used as a conversation (RoutineSettings.USAGE_CONVERSATION): what
  * would run it alone -- its schedule, a trigger -- invites to its conversation instead. The
  * invitation marks its tile as waiting and sends a notification that opens its page, where its
- * conversation button opens the conversation with its message; opening it ends the wait
- * ([opened]). A scheduled occurrence invited is kept (`invited_for`), where the search for the
+ * conversation button opens the conversation with its message; opening it ends the wait, and so
+ * does ignoring the invitation from that page ([end]). A scheduled occurrence invited is kept (`invited_for`), where the search for the
  * next one starts, as a run's planned time is for a routine run alone.
  */
 object RoutineInvitations {
@@ -38,8 +38,8 @@ object RoutineInvitations {
         DataChangeNotifier.notifyAISessionsChanged(routine.id)
     }
 
-    /** [routineId]'s conversation opened: its invitation no longer waits. */
-    suspend fun opened(context: Context, routineId: String) {
+    /** [routineId]'s conversation opened, or its invitation ignored: it no longer waits. */
+    suspend fun end(context: Context, routineId: String) {
         val dao = AppDatabase.getDatabase(context).aiDao()
         val routine = dao.getRoutineById(routineId) ?: return
         if (!routine.invitationWaiting) return

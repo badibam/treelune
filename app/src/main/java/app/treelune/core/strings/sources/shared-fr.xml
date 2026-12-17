@@ -294,6 +294,10 @@
     <string name="routine_usage_conversation_or_alone">En conversation, ou seule</string>
     <string name="routine_usage_conversation">En conversation uniquement</string>
     <string name="routine_invitation_notification">C\'est l\'heure de cette conversation : ouvre-la depuis la routine</string>
+    <string name="routine_invitation_waits">Une conversation t\'attend.</string>
+    <string name="routine_invitation_waits_since">Une conversation t\'attend, prévue %1$s à %2$s.</string>
+    <string name="routine_invitation_open">Ouvrir la conversation</string>
+    <string name="routine_invitation_ignore">Ignorer</string>
     <string name="routine_notify_end_always">Toujours</string>
     <string name="routine_notify_end_on_problem">En cas de problème</string>
     <string name="routine_notify_end_never">Jamais</string>
@@ -460,6 +464,7 @@
     <string name="action_verbalize_tools_waiting">Compte de ce qui attend dans les outils</string>
     <string name="action_verbalize_routines_waiting">Compte des exécutions de routines pas encore lues</string>
     <string name="action_verbalize_routines_invitation_opened">Ouverture de la conversation de la routine %1$s</string>
+    <string name="action_verbalize_routines_invitation_ignored">Invitation de la routine %1$s ignorée</string>
 
     <!-- AI Errors - Network and System -->
     <string name="ai_error_network_unavailable">Réseau indisponible</string>

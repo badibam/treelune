@@ -86,7 +86,7 @@ class RoutineService(private val context: Context) : ExecutableService {
                 "enable" -> setEnabled(params, token, true)
                 "disable" -> setEnabled(params, token, false)
                 "execute_manual" -> executeManual(params, token)
-                "invitation_opened" -> invitationOpened(params)
+                "invitation_opened", "invitation_ignored" -> endInvitation(params)
                 else -> OperationResult.error(s.shared("service_error_unknown_operation").format(operation))
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -615,8 +615,13 @@ class RoutineService(private val context: Context) : ExecutableService {
             ?: return OperationResult.error(s.shared("error_routine_not_found"))
 
         return OperationResult.success(mapOf(
-            "routine" to routineToMap(entity) + ("condition_judgements" to
-                app.treelune.core.triggers.ConditionTriggers.judgements(context, app.treelune.core.triggers.ConditionTriggers.ROUTINE, entity.id, entity.triggersJson))
+            "routine" to routineToMap(entity) + mapOf(
+                "condition_judgements" to
+                    app.treelune.core.triggers.ConditionTriggers.judgements(context, app.treelune.core.triggers.ConditionTriggers.ROUTINE, entity.id, entity.triggersJson),
+                // Its invitation, which its page shows (RoutineInvitations)
+                "invitation_waiting" to entity.invitationWaiting,
+                "invited_for" to entity.invitedFor
+            )
         ))
     }
 
@@ -805,19 +810,23 @@ class RoutineService(private val context: Context) : ExecutableService {
     }
 
     /**
-     * What waits for the user among the routines (docs/AI.md, « Summary of the run »): how many runs
-     * of each routine are over and not yet seen, the routines of `zone_id` or all of them, and the
-     * sum by zone; the first form of the waiting brick, beside tools.waiting.
+     * A routine's invitation answered, its conversation opened (`invitation_opened`) or the time
+     * skipped (`invitation_ignored`): it no longer waits (RoutineInvitations).
      */
-    /** The conversation of a routine used as one opened: its invitation no longer waits (RoutineInvitations). */
-    private suspend fun invitationOpened(params: JSONObject): OperationResult {
+    private suspend fun endInvitation(params: JSONObject): OperationResult {
         val routineId = params.optString("routine_id").takeIf { it.isNotEmpty() }
             ?: return OperationResult.error(s.shared("error_param_routine_id_required"))
         dao.getRoutineById(routineId) ?: return OperationResult.error(s.shared("error_routine_not_found"))
-        app.treelune.core.ai.scheduling.RoutineInvitations.opened(context, routineId)
+        app.treelune.core.ai.scheduling.RoutineInvitations.end(context, routineId)
         return OperationResult.success(mapOf("routine_id" to routineId))
     }
 
+    /**
+     * What waits for the user among the routines (docs/AI.md, « Summary of the run »): how many runs
+     * of each routine are over and not yet seen, its invitation counted as one, the routines of
+     * `zone_id` or all of them, and the sum by zone; the first form of the waiting brick, beside
+     * tools.waiting.
+     */
     private suspend fun waiting(params: JSONObject): OperationResult {
         val zoneId = params.optString("zone_id").takeIf { it.isNotEmpty() }
         val routines = (if (zoneId != null) dao.getRoutinesByZone(zoneId) else dao.getAllRoutines()).associateBy { it.id }
@@ -868,6 +877,7 @@ class RoutineService(private val context: Context) : ExecutableService {
             "list", "list_all" -> s.shared("action_verbalize_routines_list")
             "waiting" -> s.shared("action_verbalize_routines_waiting")
             "invitation_opened" -> s.shared("action_verbalize_routines_invitation_opened").format(name)
+            "invitation_ignored" -> s.shared("action_verbalize_routines_invitation_ignored").format(name)
             else -> s.shared("action_verbalize_unknown")
         }
     }

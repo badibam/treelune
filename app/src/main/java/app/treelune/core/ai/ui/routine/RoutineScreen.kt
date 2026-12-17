@@ -35,6 +35,7 @@ import org.json.JSONObject
  *
  * Shows:
  * - Routine name in header
+ * - Its invitation to a conversation while it waits, to open or to ignore
  * - Its state, its switch and its buttons, whatever its tile's mode shows of them (RoutineTile):
  *   run it (cancel while queued), a conversation with its message, its settings, its message to edit
  * - Filters: period type + limit + refresh
@@ -237,7 +238,11 @@ fun RoutineScreen(
     // Load routine metadata on first load, and again when a routine changes (switched, renamed)
     LaunchedEffect(routineId) {
         loadRoutineMetadata()
-        DataChangeNotifier.changes.collect { event -> if (event is DataChangeEvent.ZonesChanged) loadRoutineMetadata() }
+        DataChangeNotifier.changes.collect { event ->
+            // Its invitation made or answered comes with the sessions' changes
+            if (event is DataChangeEvent.ZonesChanged ||
+                event is DataChangeEvent.AISessionsChanged && (event.routineId == null || event.routineId == routineId)) loadRoutineMetadata()
+        }
     }
 
     // Load sessions when filters/pagination change
@@ -290,6 +295,11 @@ fun RoutineScreen(
             onLeftClick = onNavigateBack,
             onRightClick = { routine?.let { actions.configure(it) } }
         )
+
+        // What its tile's mark says when an invitation waits, and the two ways to answer it
+        routine?.takeIf { routineMap?.get("invitation_waiting") == true }?.let { routine ->
+            InvitationCard(routine, (routineMap?.get("invited_for") as? Number)?.toLong(), actions, s)
+        }
 
         // What its tile does, all of it whatever its tile's mode: its state and switch, its
         // buttons but the one to this page, which is its history
@@ -500,3 +510,26 @@ data class ExecutionSummary(
     val summary: String?,          // What its AI said of the run (RunEnd)
     val waits: Boolean             // Over and not yet read (docs/AI.md, « Summary of the run »)
 )
+
+/**
+ * The invitation of [routine] that waits (RoutineInvitations): open its conversation, or ignore it.
+ * Its time is said for a routine that its schedule alone starts: [invitedFor] is the last planned
+ * occurrence, which an invitation made by a trigger leaves as it was.
+ */
+@Composable
+private fun InvitationCard(routine: app.treelune.core.ai.data.Routine, invitedFor: Long?, actions: RoutineActions, s: app.treelune.core.strings.StringsContext) {
+    val planned = invitedFor?.takeIf { routine.schedule != null && routine.triggers == 0 }
+    UI.Card(type = CardType.DEFAULT) {
+        Column(modifier = Modifier.fillMaxWidth().padding(UI.Space.M), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+            UI.Text(
+                if (planned == null) s.shared("routine_invitation_waits")
+                else s.shared("routine_invitation_waits_since").format(app.treelune.core.utils.DateUtils.format(planned, "EEE d MMM"), app.treelune.core.utils.DateUtils.formatTimeForDisplay(planned)),
+                TextType.BODY
+            )
+            ButtonRow {
+                UI.Button(type = ButtonType.PRIMARY, onClick = { actions.chat(routine) }) { UI.Text(s.shared("routine_invitation_open"), TextType.LABEL) }
+                UI.Button(type = ButtonType.DEFAULT, onClick = { actions.ignoreInvitation(routine) }) { UI.Text(s.shared("routine_invitation_ignore"), TextType.LABEL) }
+            }
+        }
+    }
+}
