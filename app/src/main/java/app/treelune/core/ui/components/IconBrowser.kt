@@ -65,7 +65,7 @@ fun rememberIconPlace(): IconPlace {
 }
 
 /**
- * The vocabulary of icons browsed (docs/reference.md, « Icons »), by the picker and by the icons'
+ * The vocabulary of icons browsed (docs/ICONS.md), by the picker and by the icons'
  * settings page alike: a search on top, over every pack at once whatever is opened, its results
  * grouped by pack under their count, Lucide first; nothing searched, the [suggested] icons and a
  * line per pack; a pack opened, what [packHead] draws of it, its categories, then its icons of no

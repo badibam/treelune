@@ -3400,7 +3400,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        /** A zone's icon colour (docs/reference.md, « Icons »): a new column, empty, every icon staying neutral. */
+        /** A zone's icon colour (docs/ICONS.md): a new column, empty, every icon staying neutral. */
         private val MIGRATION_63_64 = object : ConnectionMigration(63, 64) {
             override fun migrate(database: MigrationDatabase) {
                 // ai_limits gains the threshold of the tools sent always: see AILimitsAtV64.

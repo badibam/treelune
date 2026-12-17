@@ -419,7 +419,7 @@ interface ThemeContract {
     
     /**
      * An icon of the vocabulary, drawn [size] across: each theme renders any icon its own way,
-     * whatever pack it comes from (docs/reference.md, « Icons »).
+     * whatever pack it comes from (docs/ICONS.md).
      */
     @Composable
     fun Icon(
@@ -432,7 +432,7 @@ interface ThemeContract {
     
     /**
      * The icon a zone or a tool is shown by, drawn [size] across, in its [color]: null for a
-     * neutral icon (docs/reference.md, « Icons »). How a colour shows is the theme's, and it may
+     * neutral icon (docs/ICONS.md). How a colour shows is the theme's, and it may
      * set the icon on a badge larger than [size]: a neutral icon then takes the same room, so
      * the names beside icons line up whatever their colours.
      */
@@ -509,7 +509,7 @@ interface ThemeContract {
     @Composable
     fun ZoneCardContainer(
         texture: ItemTexture?,
-        /** The colour of the zone's icon (docs/reference.md, « Icons »), null for a neutral one: a theme may draw the tile in it. */
+        /** The colour of the zone's icon (docs/ICONS.md), null for a neutral one: a theme may draw the tile in it. */
         color: TagColor?,
         /**
          * The identifier of the thing the tile stands for (a tool's, a zone's, a settings entry's):
@@ -552,7 +552,7 @@ interface ThemeContract {
     fun ToolCardContainer(
         form: TileForm,
         texture: ItemTexture?,
-        /** The colour of the tool's icon (docs/reference.md, « Icons »), null for a neutral one: a theme may draw the tile in it. */
+        /** The colour of the tool's icon (docs/ICONS.md), null for a neutral one: a theme may draw the tile in it. */
         color: TagColor?,
         /**
          * The identifier of the thing the tile stands for (a tool's, a zone's, a settings entry's):

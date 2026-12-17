@@ -9,7 +9,7 @@ import org.json.JSONObject
 
 /**
  * The icon vocabulary, as the AI queries it through the ICONS command, and its packs, which the
- * user manages in Settings › Icons (docs/reference.md, « Icons »).
+ * user manages in Settings › Icons (docs/ICONS.md).
  *
  * - overview: how many icons there are, the packs with their size, the categories with theirs,
  *   and how many results a search returns at most. No icon is listed: that is what a search is for.

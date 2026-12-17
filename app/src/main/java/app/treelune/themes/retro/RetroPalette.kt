@@ -73,7 +73,7 @@ class RetroColors(val numbers: PaletteNumbers) {
     }
 
     /**
-     * An item's icon colour (docs/reference.md, « Icons ») on [surface]: a plain
+     * An item's icon colour (docs/ICONS.md) on [surface]: a plain
      * colour around the lightness of the states there, and their chroma.
      */
     fun icon(color: TagColor, surface: Surface): Lch = NamedTones.of(color, surface.success.l, numbers.statusChroma, night, 1f)

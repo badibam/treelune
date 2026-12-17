@@ -7,8 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Covers the reader of an icon's SVG as a pack other than Lucide writes one (docs/reference.md,
- * « Icons »): any grid, centred in its square; strokes or plain shapes; one ink, whatever it is
+ * Covers the reader of an icon's SVG as a pack other than Lucide writes one (docs/ICONS.md
+ * ): any grid, centred in its square; strokes or plain shapes; one ink, whatever it is
  * written as; a duotone's opacity kept; and a refusal that says why for what is not read.
  */
 class IconShapeTest {

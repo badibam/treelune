@@ -7,7 +7,7 @@ import java.io.File
 import java.util.zip.ZipInputStream
 
 /**
- * The packs of icons the user imported (docs/reference.md, « Icons »): each in its folder of
+ * The packs of icons the user imported (docs/ICONS.md): each in its folder of
  * [root] named by its id, its SVGs, its PNGs (PictureFiles) and its pack.json, in the form of the
  * built-in one (assets/icons/lucide). Every write is read as the app will read it (IconIndex.parse) before a
  * file of it is written, then goes to a folder beside the pack's, swapped in whole: a refused or

@@ -5,7 +5,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * An icon's drawing, read from a monochrome SVG (docs/reference.md, « Icons »): its layers, each a
+ * An icon's drawing, read from a monochrome SVG (docs/ICONS.md): its layers, each a
  * path in the SVG's own units, stroked, filled or both, in the one ink every icon has, and the
  * box it is drawn in, [side] square from ([left], [top]), the SVG's view box centred in it.
  * Whatever its grid (24 for Lucide), a theme lays it in its own icon's room: the box maps to it.

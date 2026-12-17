@@ -1,6 +1,6 @@
 # Le fond d'une tuile (Tile background)
 
-Conçu en brainstorming du 2026-12-14 au 2026-12-17, codé le 2026-12-17 (`core/background`, la doc durable dans `docs/reference.md`, « Backgrounds », et `docs/BACKGROUND_PACK.md`), jamais vu sur le téléphone. Codé en entier. Ce qui reste ouvert est sous « Ouvert ». Partie d'une note (un fond choisi pour une tuile, avec les options de CSS) et de l'essai d'un utilisateur sur une copie de l'app : un thème en pixels dont les tuiles de zone montrent un paysage, de jour ou de nuit, avec de petits dessins animés sur les bords.
+Conçu en brainstorming du 2026-12-14 au 2026-12-17, codé le 2026-12-17 (`core/background`, la doc durable dans `docs/BACKGROUNDS.md`, et `docs/BACKGROUND_PACK.md`), jamais vu sur le téléphone. Codé en entier. Ce qui reste ouvert est sous « Ouvert ». Partie d'une note (un fond choisi pour une tuile, avec les options de CSS) et de l'essai d'un utilisateur sur une copie de l'app : un thème en pixels dont les tuiles de zone montrent un paysage, de jour ou de nuit, avec de petits dessins animés sur les bords.
 
 ## Ce qu'on cherche
 

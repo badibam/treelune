@@ -216,7 +216,7 @@ The tools of a group's section are laid on a grid of four columns of square cell
 
 A readout's summary is its core, its body its whole sentence. What each part shows comes from its tool type (`ToolTile`): the summary where the tile shows a body, the glance (`Glance`) where it does not, on as many lines as its part holds; the body in the room of its cells (`TileSize.Room`), as tall as its content when it grows (in `4xcontent`: what lies under it moves down); the second cell, a state (`Second`) or a gesture the core draws (`Gesture`, docs/BRICKS.md « Gesture »). `UI.LookCard` lays the parts (`TilePartsLayout`, rows and columns in bands of equal size, `TileBands`); the theme draws the frame by its form (`TileForm`: in icons when every part shown is an icon or a pair, minimal 2×1, with text otherwise). In one column (Settings › Interface), a tile 1 or 2 wide is drawn twice as wide, its parts with it; a wider one stacks its parts in their reading order, each 2 wide or more across the whole width (`TileLayouts.oneColumn`).
 
-Behind and in front of its parts, a tile may lay a background of images (docs/reference.md, « Backgrounds »), the same for every kind of tile, set on a page of its config.
+Behind and in front of its parts, a tile may lay a background of images (docs/BACKGROUNDS.md), the same for every kind of tile, set on a page of its config.
 
 A fixed height is a fixed box: the tile fills its cells whatever its parts show. Nothing scrolls in a tile: what does not fit is the tool type's business. A touchable element of a part does its action, a touch elsewhere opens the tool (or the entry that waits), a long press its config; in editing, a touch selects. Changing a tool's size moves down what its tile covers.
 
