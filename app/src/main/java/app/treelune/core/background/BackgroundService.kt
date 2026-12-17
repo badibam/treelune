@@ -192,8 +192,37 @@ class BackgroundService(private val context: Context) : ExecutableService {
                     "held" to run.program.held.map { named(loaded, it) }, "started_at" to run.startedAt) +
                     (run.launchedBy?.let { mapOf("launched_by" to it) } ?: emptyMap())
             },
-            "missing" to missing(loaded)
+            "missing" to missing(loaded),
+            "launchers" to launchers(owner, loaded.background)
         ))
+    }
+
+    /**
+     * The Tasks that launch a program on [owner]'s background, on it or on every one: each Task's
+     * name, the program's (written in the step or kept), and the settings it names, pieces by their names.
+     */
+    private suspend fun launchers(owner: String, background: Background?): List<Map<String, Any>> =
+        database.taskDao().getAll().flatMap { task ->
+            val steps = JSONArray(task.stepsJson)
+            (0 until steps.length()).mapNotNull { steps.optJSONObject(it) }.filter { step ->
+                step.optString(app.treelune.core.tasks.TaskSteps.KIND) == app.treelune.core.tasks.TaskSteps.BACKGROUND &&
+                    step.optString(app.treelune.core.tasks.TaskSteps.ACTION) != app.treelune.core.tasks.TaskSteps.STOP &&
+                    step.optString(app.treelune.core.tasks.TaskSteps.OWNER).let { it == owner || it == ALL }
+            }.map { step ->
+                val written = step.optJSONObject(app.treelune.core.tasks.TaskSteps.PROGRAM)
+                val name = written?.optString("name")?.takeIf { it.isNotBlank() } ?: step.optString(app.treelune.core.tasks.TaskSteps.NAME).ifBlank { task.name }
+                val settings = if (written != null) namedIn(written)
+                    else background?.programs?.firstOrNull { it.name == name }?.named?.map { BackgroundSettings.renamed(it, background, toName = true) }.orEmpty()
+                mapOf("task" to task.name, "program" to name, "settings" to settings.distinct(), "all" to (step.optString(app.treelune.core.tasks.TaskSteps.OWNER) == ALL))
+            }
+        }
+
+    /** The settings a program written names, in its start values and its steps. */
+    private fun namedIn(program: JSONObject): List<String> {
+        val holders = listOfNotNull(program.optJSONObject("start")) + (program.optJSONArray("steps") ?: JSONArray()).let { a ->
+            (0 until a.length()).mapNotNull { a.optJSONObject(it) }.flatMap { listOfNotNull(it.optJSONObject("go"), it.optJSONObject(BackgroundJson.BASE)) }
+        }
+        return holders.flatMap { it.keys().asSequence().toList() }
     }
 
     /** The lines of [loaded]'s programs whose setting it no longer has: each program's name and the setting. */
@@ -211,7 +240,10 @@ class BackgroundService(private val context: Context) : ExecutableService {
         // A scene changed: the dimensions it lacks are said, the lines that set them left out when played
         val gone = before?.let { b -> BackgroundSettings.dimensions(b.scene?.let { Backgrounds.scenes(context)[it] }, b.pieces.mapNotNull { Backgrounds.lots(context)[it.lot] }) }
             .orEmpty().map { it.name }.filter { name -> loaded.dimensions.none { it.name == name } }
-        return OperationResult.success(mapOf("background" to JsonUtils.toMap(BackgroundJson.write(background, byName = true)), "dimensions_gone" to gone, "missing" to missing(loaded)))
+        // And the Tasks that still set them, named
+        val touched = if (gone.isEmpty()) emptyList() else launchers(owner, background).filter { l -> (l["settings"] as List<*>).any { it in gone } }.map { it["task"].toString() }.distinct()
+        return OperationResult.success(mapOf("background" to JsonUtils.toMap(BackgroundJson.write(background, byName = true)), "dimensions_gone" to gone,
+            "tasks_touched" to touched, "missing" to missing(loaded)))
     }
 
     /** The owners a command reaches: [owner], or every background for `all`. */

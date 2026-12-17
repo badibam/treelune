@@ -4049,4 +4049,8 @@
     <string name="background_rows_bottom">Lignes vides en bas de la page</string>
     <string name="background_error_rows">« %1$s » est un nombre entier de lignes, de 0 à %2$d.</string>
     <string name="tile_title_layout_empty">Rien, le fond se voit</string>
+    <string name="background_dimensions_gone_tasks">Cette scène n\'a pas %1$s. Ces Tâches les règlent encore et sautent désormais ces lignes : %2$s.</string>
+    <string name="background_launchers">D\'autres lancent des programmes ici</string>
+    <string name="background_launcher">La Tâche « %1$s » lance « %2$s », qui règle %3$s.</string>
+    <string name="background_launcher_all">La Tâche « %1$s » lance « %2$s » sur tous les fonds, qui règle %3$s.</string>
 </resources>

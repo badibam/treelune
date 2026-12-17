@@ -103,7 +103,9 @@ fun BackgroundScreen(place: Place.Background) {
         if (!result.isSuccess) UI.Toast(result.error ?: s.shared("error_operation_failed"), Duration.LONG)
         // A scene changed: the dimensions it no longer has, which a Task or a program may still set
         (result.data?.get("dimensions_gone") as? List<*>)?.takeIf { it.isNotEmpty() }?.let { gone ->
-            UI.Toast(s.shared("background_dimensions_gone").format(gone.joinToString(", ")), Duration.LONG)
+            val tasks = (result.data?.get("tasks_touched") as? List<*>).orEmpty()
+            UI.Toast(if (tasks.isEmpty()) s.shared("background_dimensions_gone").format(gone.joinToString(", "))
+                else s.shared("background_dimensions_gone_tasks").format(gone.joinToString(", "), tasks.joinToString(", ")), Duration.LONG)
         }
         return result.isSuccess
     }
@@ -155,7 +157,8 @@ fun BackgroundScreen(place: Place.Background) {
             Composition(background, scenes, s, onScene = { choosingScene = true }, onSelect = { selected = it }, onAdd = { addingPiece = true },
                 onLayerOn = { layer, on -> set { b -> b.put("layers_on", (b.optJSONObject("layers_on") ?: JSONObject()).put(layer, on)) } },
                 onItems = { items -> set { it.put("items", items) } })
-            Programs(background, runs, (current["missing"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }, s,
+            Programs(background, runs, (current["missing"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> },
+                (current["launchers"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }, s,
                 onLaunch = { name -> scope.launch { run("launch", mapOf("name" to name)) } },
                 onStop = { name -> scope.launch { run("stop", mapOf("name" to name)) } },
                 onKeep = { name -> scope.launch { run("keep", mapOf("name" to name)) } },
@@ -480,7 +483,7 @@ private fun PieceChoice(lots: List<Map<*, *>>, s: app.treelune.core.strings.Stri
  * deleted; the passengers running, stopped or kept; the lines whose target is missing, said.
  */
 @Composable
-private fun Programs(background: JSONObject, runs: List<Map<*, *>>, missing: List<Map<*, *>>, s: app.treelune.core.strings.StringsContext,
+private fun Programs(background: JSONObject, runs: List<Map<*, *>>, missing: List<Map<*, *>>, launchers: List<Map<*, *>>, s: app.treelune.core.strings.StringsContext,
                      onLaunch: (String) -> Unit, onStop: (String) -> Unit, onKeep: (String) -> Unit, onEdit: (Int?) -> Unit, onDelete: (Int) -> Unit) {
     val programs = background.optJSONArray("programs")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.orEmpty()
     UI.Card(type = CardType.DEFAULT, size = Size.M) {
@@ -504,6 +507,14 @@ private fun Programs(background: JSONObject, runs: List<Map<*, *>>, missing: Lis
             }
             if (programs.isEmpty()) UI.Text(s.shared("background_programs_none"), TextType.CAPTION)
             UI.ActionButton(ButtonAction.ADD, onClick = { onEdit(null) })
+            // Who else launches programs here, and on what
+            if (launchers.isNotEmpty()) {
+                UI.Text(s.shared("background_launchers"), TextType.LABEL)
+                launchers.forEach { l ->
+                    val on = (l["settings"] as? List<*>).orEmpty().joinToString(", ")
+                    UI.Text(s.shared(if (l["all"] == true) "background_launcher_all" else "background_launcher").format(l["task"], l["program"], on), TextType.CAPTION)
+                }
+            }
             val passengers = runs.filter { it["transient"] == true }
             if (passengers.isNotEmpty()) {
                 UI.Text(s.shared("background_passengers"), TextType.LABEL)
