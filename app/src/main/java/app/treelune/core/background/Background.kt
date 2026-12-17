@@ -14,6 +14,8 @@ package app.treelune.core.background
  * @property layersOn Where a layer of the scene shows, by its name; both when it is not here
  * @property pieces The pieces placed, in the order they were placed
  * @property programs The programs kept, by their names
+ * @property halo The colour of what the theme adds around the tile's parts because of the
+ *   background: none, neutral (its surface's, by default), or the tile's own colour
  */
 data class Background(
     val scene: String?,
@@ -22,7 +24,8 @@ data class Background(
     val items: List<Item>,
     val layersOn: Map<String, Surfaces>,
     val pieces: List<Placed>,
-    val programs: List<Program>
+    val programs: List<Program>,
+    val halo: Halo = Halo.NEUTRAL
 ) {
     /** The piece [id] placed here, null when there is none. */
     fun piece(id: String): Placed? = pieces.firstOrNull { it.id == id }
@@ -36,6 +39,15 @@ data class Background(
     companion object {
         /** None: no scene, no piece, the tile's content alone. */
         val NONE = Background(null, tile = true, page = false, items = listOf(Item.Content), layersOn = emptyMap(), pieces = emptyList(), programs = emptyList())
+    }
+}
+
+/** What the theme adds around a tile's parts because of its background: nothing, its surface's colour, or the tile's own. */
+enum class Halo(val stored: String) {
+    NONE("none"), NEUTRAL("neutral"), COLOR("color");
+
+    companion object {
+        fun of(stored: String?): Halo? = entries.firstOrNull { it.stored == stored }
     }
 }
 

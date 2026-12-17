@@ -4036,4 +4036,12 @@
     <string name="task_background_write">Écrire le programme</string>
     <string name="task_background_unnamed">Sans nom, il prend celui de la Tâche</string>
     <string name="background_by_ai">l\'IA</string>
+    <string name="background_error_halo">« %1$s » n\'est pas une couleur de halo. Écris none, neutral ou color.</string>
+    <string name="background_halo">Autour des icônes et des textes</string>
+    <string name="background_halo_none">Rien</string>
+    <string name="background_halo_neutral">Neutre</string>
+    <string name="background_halo_color">Sa couleur</string>
+    <string name="background_halo_help">Le thème détache le contenu du fond à sa façon, une plaque sous un texte par exemple. Ce réglage en choisit la couleur.</string>
+    <string name="background_dimensions_gone">Cette scène n\'a pas %1$s. Une Tâche ou un programme qui les règle saute désormais ces lignes.</string>
+    <string name="background_scene_delete_confirm">Supprimer la scène « %1$s » de la bibliothèque ? L\'app refuse tant qu\'un fond s\'en sert.</string>
 </resources>

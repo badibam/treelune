@@ -1,5 +1,6 @@
 package app.treelune.core.themes
 
+import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.asImageBitmap
 import android.content.Context
 import androidx.compose.foundation.layout.*
@@ -39,6 +40,9 @@ import app.treelune.core.ui.FieldModifier
  * Each theme (DefaultTheme, RetroTheme, etc.) implements this interface
  * to provide its own visual style to components
  */
+/** How opaque the plate a theme lays under a tile's part over its background is, by default. */
+const val DECOR_PLATE_ALPHA = 0.82f
+
 interface ThemeContract {
 
     /** The theme's name, in the app's language, from its own strings (themes/<id>/strings.xml). */
@@ -304,6 +308,22 @@ interface ThemeContract {
     /** A horizontal line parting two parts of a screen or a card. */
     @Composable
     fun Divider()
+
+    /**
+     * A part of a tile laid over its background (docs/design/tile-background.md, « La
+     * lisibilité »): [icon] for an icon, a text or a body otherwise. The theme detaches it its own
+     * way, from its surface colour where its icons and texts read already, never by looking at the
+     * image: by default a plate under it, in [color] when the tile sets one (its own colour), in the
+     * surface's otherwise. A theme whose icon already stands on a full pill draws nothing more there.
+     */
+    @Composable
+    fun OnDecor(icon: Boolean, color: androidx.compose.ui.graphics.Color?, content: @Composable () -> Unit) {
+        val plate = (color ?: CurrentTheme.getCurrentColorScheme().surface).copy(alpha = DECOR_PLATE_ALPHA)
+        androidx.compose.foundation.layout.Box(
+            modifier = androidx.compose.ui.Modifier.background(plate, androidx.compose.foundation.shape.RoundedCornerShape(if (icon) 50 else 12)),
+            contentAlignment = androidx.compose.ui.Alignment.Center
+        ) { content() }
+    }
 
     /**
      * A line parting the rows of a tile's inside, over the width it is given (the sides of a

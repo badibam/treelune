@@ -11,6 +11,12 @@ import app.treelune.core.utils.LogManager
  * activity, a scheduled worker, the external access service).
  */
 class TreeluneApplication : Application() {
+    /** Android asks the app for memory: the backgrounds' images let go, read again when shown (GroundImages). */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) app.treelune.core.background.ui.GroundImages.trim()
+    }
+
     override fun onCreate() {
         super.onCreate()
         // First: a crash of anything after this is kept for the next start's report

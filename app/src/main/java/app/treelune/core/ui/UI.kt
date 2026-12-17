@@ -1246,8 +1246,14 @@ object UI {
         androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.background.ui.LocalTileGround provides tileGround) {
             Frame {
                 androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.background.ui.LocalTileGround provides null) {
+                    // Over a background, each part detached by the theme, in the colour the tile sets
+                    val halo = tileGround?.painter?.halo ?: app.treelune.core.background.Halo.NONE
+                    val haloColor = if (halo == app.treelune.core.background.Halo.COLOR) color?.let { CurrentTheme.current.pictureTone(it, CurrentTheme.paletteMode) } else null
                     app.treelune.core.ui.components.TilePartsLayout(cells.width, if (look.tileSize.followsContent) null else cells.height, laid, ruled = frame == LookFrame.ZONE) { part ->
-                        PartContent(part, part.width)
+                        if (halo == app.treelune.core.background.Halo.NONE || part.kind == app.treelune.core.look.TileParts.Kind.PIECE) PartContent(part, part.width)
+                        else CurrentTheme.current.OnDecor(icon = part.kind == app.treelune.core.look.TileParts.Kind.ICON || part.kind == app.treelune.core.look.TileParts.Kind.PAIR, color = haloColor) {
+                            PartContent(part, part.width)
+                        }
                     }
                 }
             }

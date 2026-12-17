@@ -101,6 +101,10 @@ fun BackgroundScreen(place: Place.Background) {
         val result = coordinator.processUserAction("backgrounds.$action", params + ("owner" to owner))
         version++
         if (!result.isSuccess) UI.Toast(result.error ?: s.shared("error_operation_failed"), Duration.LONG)
+        // A scene changed: the dimensions it no longer has, which a Task or a program may still set
+        (result.data?.get("dimensions_gone") as? List<*>)?.takeIf { it.isNotEmpty() }?.let { gone ->
+            UI.Toast(s.shared("background_dimensions_gone").format(gone.joinToString(", ")), Duration.LONG)
+        }
         return result.isSuccess
     }
 
@@ -140,7 +144,7 @@ fun BackgroundScreen(place: Place.Background) {
                     })
             }
             SurfaceSettings(if (page) BackgroundSettings.PAGE else BackgroundSettings.TILE, background, settings, s,
-                onShown = { shown -> set { it.put(if (page) "page" else "tile", shown) } }, onBase = ::base)
+                onShown = { shown -> set { it.put(if (page) "page" else "tile", shown) } }, onBase = ::base, onHalo = { halo -> set { it.put("halo", halo) } })
             if (dimensions.isNotEmpty()) DimensionSettings(dimensions, settings, s, onBase = ::base)
             Composition(background, scenes, s, onScene = { choosingScene = true }, onSelect = { selected = it }, onAdd = { addingPiece = true },
                 onLayerOn = { layer, on -> set { b -> b.put("layers_on", (b.optJSONObject("layers_on") ?: JSONObject()).put(layer, on)) } },
@@ -157,6 +161,7 @@ fun BackgroundScreen(place: Place.Background) {
     if (choosingScene) SceneChoice(scenes, background.optString("scene").takeIf { background.has("scene") }, s,
         onImport = { uri -> scope.launch { coordinator.processUserAction("backgrounds.import", mapOf("uris" to listOf(uri))).let { r -> if (!r.isSuccess) UI.Toast(r.error ?: s.shared("error_operation_failed"), Duration.LONG) }; version++ } },
         onChoose = { id -> choosingScene = false; set { b -> if (id == null) b.put("scene", JSONObject.NULL) else b.put("scene", id); b.remove("items") } },
+        onDelete = { id -> scope.launch { coordinator.processUserAction("backgrounds.delete_scene", mapOf("scene" to id)).let { r -> if (!r.isSuccess) UI.Toast(r.error ?: s.shared("error_operation_failed"), Duration.LONG) }; version++ } },
         onDismiss = { choosingScene = false })
     if (addingPiece) PieceChoice(lots, s, onImport = { uri -> scope.launch { coordinator.processUserAction("backgrounds.import", mapOf("uris" to listOf(uri))).let { r -> if (!r.isSuccess) UI.Toast(r.error ?: s.shared("error_operation_failed"), Duration.LONG) }; version++ } },
         onChoose = { lot, piece, at ->
@@ -239,7 +244,7 @@ private fun heldBy(settings: Map<String, Map<*, *>>, key: String): String? = set
 /** What belongs to the tile or to the page: shown or not, its framing, strength, brightness, saturation. */
 @Composable
 private fun SurfaceSettings(surface: String, background: JSONObject, settings: Map<String, Map<*, *>>, s: app.treelune.core.strings.StringsContext,
-                            onShown: (Boolean) -> Unit, onBase: (Map<String, Any?>) -> Unit) {
+                            onShown: (Boolean) -> Unit, onBase: (Map<String, Any?>) -> Unit, onHalo: (String) -> Unit) {
     UI.Card(type = CardType.DEFAULT, size = Size.M) {
         Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
             UI.Text(s.shared(if (surface == BackgroundSettings.TILE) "background_tile" else "background_page"), TextType.SUBTITLE)
@@ -247,6 +252,13 @@ private fun SurfaceSettings(surface: String, background: JSONObject, settings: M
                 label = s.shared(if (surface == BackgroundSettings.TILE) "background_tile_shown" else "background_page_shown"))
             BackgroundSettings.surfaceKeys(surface).forEach { key ->
                 NumberSetting(s.shared("background_setting_${key.substringAfter('.')}"), baseNumber(settings, key), heldBy(settings, key), s) { onBase(mapOf(key to it)) }
+            }
+            // What the theme adds around the tile's icons and texts because of the background
+            if (surface == BackgroundSettings.TILE) {
+                val halos = app.treelune.core.background.Halo.entries
+                UI.Text(s.shared("background_halo"), TextType.LABEL)
+                UI.Tabs(halos.map { s.shared("background_halo_${it.stored}") }, halos.indexOfFirst { it.stored == background.optString("halo", "neutral") }.coerceAtLeast(0)) { onHalo(halos[it].stored) }
+                UI.Text(s.shared("background_halo_help"), TextType.CAPTION)
             }
         }
     }
@@ -394,15 +406,22 @@ private fun Composition(background: JSONObject, scenes: List<Map<*, *>>, s: app.
 
 /** The scenes of the library, and none; « Import… » a `.zip`. */
 @Composable
-private fun SceneChoice(scenes: List<Map<*, *>>, current: String?, s: app.treelune.core.strings.StringsContext, onImport: (String) -> Unit, onChoose: (String?) -> Unit, onDismiss: () -> Unit) {
+private fun SceneChoice(scenes: List<Map<*, *>>, current: String?, s: app.treelune.core.strings.StringsContext, onImport: (String) -> Unit, onChoose: (String?) -> Unit,
+                        onDelete: (String) -> Unit, onDismiss: () -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { onImport(it.toString()) } }
     UI.Dialog(type = DialogType.SELECTION, onConfirm = onDismiss, onCancel = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
             UI.Text(s.shared("background_scene_choose"), TextType.SUBTITLE)
             UI.Button(type = if (current == null) ButtonType.PRIMARY else ButtonType.DEFAULT, size = Size.M, onClick = { onChoose(null) }) { UI.Text(s.shared("background_scene_none"), TextType.LABEL) }
             scenes.forEach { scene ->
-                UI.Button(type = if (scene["id"] == current) ButtonType.PRIMARY else ButtonType.DEFAULT, size = Size.M, onClick = { onChoose(scene["id"].toString()) }) {
-                    UI.Text(scene["name"].toString(), TextType.LABEL)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        UI.Button(type = if (scene["id"] == current) ButtonType.PRIMARY else ButtonType.DEFAULT, size = Size.M, onClick = { onChoose(scene["id"].toString()) }) {
+                            UI.Text(scene["name"].toString(), TextType.LABEL)
+                        }
+                    }
+                    UI.ActionButton(ButtonAction.DELETE, display = ButtonDisplay.ICON, requireConfirmation = true,
+                        confirmMessage = s.shared("background_scene_delete_confirm").format(scene["name"].toString()), onClick = { onDelete(scene["id"].toString()) })
                 }
             }
             if (scenes.isEmpty()) UI.Text(s.shared("background_library_empty"), TextType.CAPTION)

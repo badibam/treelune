@@ -63,6 +63,9 @@ class GroundPainter(
         loaded.scene?.layers?.any { it.frames > 1 } == true ||
         loaded.background.pieces.any { p -> spec(p)?.let { it.frames > 1 } == true }
 
+    /** What the theme adds around the tile's parts because of the background. */
+    val halo: app.treelune.core.background.Halo get() = loaded.background.halo
+
     /** Whether a sheet moves in it: a frame must follow each frame. */
     val sheets: Boolean = loaded.scene?.layers?.any { it.frames > 1 } == true || loaded.background.pieces.any { p -> spec(p)?.let { it.frames > 1 } == true }
 

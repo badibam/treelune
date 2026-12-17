@@ -54,6 +54,7 @@ object BackgroundJson {
                     .apply { p.at?.let { put("at", it.stored) } }.put("on", p.on.stored)
             }))
             .put("programs", JSONArray(background.programs.map { program(it, ::key) }))
+            .put("halo", background.halo.stored)
     }
 
     /** [program]'s stored form, each setting's key passed through [key]. */
@@ -107,7 +108,8 @@ object BackgroundJson {
             items = items(json.optJSONArray("items") ?: JSONArray()) { it },
             layersOn = json.optJSONObject("layers_on")?.let { o -> o.keys().asSequence().associateWith { requireNotNull(Surfaces.of(o.getString(it))) } }.orEmpty(),
             pieces = pieces,
-            programs = (json.optJSONArray("programs") ?: JSONArray()).let { a -> (0 until a.length()).map { storedProgram(a.getJSONObject(it)) } }
+            programs = (json.optJSONArray("programs") ?: JSONArray()).let { a -> (0 until a.length()).map { storedProgram(a.getJSONObject(it)) } },
+            halo = Halo.of(json.optString("halo")) ?: Halo.NEUTRAL
         )
     }
 
@@ -249,7 +251,8 @@ object BackgroundJson {
                 list.groupBy { it.name }.filterValues { it.size > 1 }.keys.firstOrNull()?.let { refuse(words, "background_error_program_twice", it) }
             }.map { it.copy(transient = false) }
         }
-        return withItems.copy(programs = programs)
+        val halo = if (given.has("halo")) Halo.of(given.optString("halo")) ?: refuse(words, "background_error_halo", given.optString("halo")) else old.halo
+        return withItems.copy(programs = programs, halo = halo)
     }
 
     /**
