@@ -203,6 +203,18 @@ class GroundPainter(
             mixed(layer.images, { it }) { image, alpha -> put(files("scene/${scene.id}/", image.file), layer.frames, step, x, y, w, h, alpha, scene.render == Render.PIXELS) }
         }
 
+        /** The outline's width. */
+        private val stroke = 2f * scope.density
+
+        /** What runs to the surface's edges, its outline brought whole inside them. */
+        private fun inside(left: Float, top: Float, right: Float, bottom: Float) =
+            Rect(left + stroke / 2, top + stroke / 2, right - stroke / 2, bottom - stroke / 2)
+
+        /** [placed] outlined on [around] when it is the piece chosen. */
+        private fun outline(placed: Placed, around: Rect) {
+            if (highlight?.first == placed.name) scope.drawRect(highlight.second, around.topLeft, around.size, style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
+        }
+
         fun piece(placed: Placed, t: Long) {
             val lot = loaded.lots[placed.lot] ?: return
             val spec = lot.pieces.firstOrNull { it.name == placed.piece } ?: return
@@ -247,14 +259,13 @@ class GroundPainter(
                         else -> along("${placed.id}.x", w, W, spec.x) - w / 2 to along("${placed.id}.y", h, H, spec.y) - h / 2
                     }
                     put(files(prefix, image.shown.file), spec.frames, step, left, top, w, h, alpha, sharp)
-                    if (highlight?.first == placed.name) scope.drawRect(highlight.second, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(w, h),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f * scope.density))
+                    outline(placed, Rect(left, top, left + w, top + h))
                 }
                 PieceKind.AMBIANCE -> mixed(images, { it.shown }) { image, alpha ->
                     val (w, h) = sizeOf(image.shown.file) ?: return@mixed
                     var y = 0f
                     while (y < H) { var x = 0f; while (x < W) { put(files(prefix, image.shown.file), spec.frames, step, x, y, w, h, alpha, sharp); x += w }; y += h }
-                }
+                }.also { outline(placed, inside(0f, 0f, W, H)) }
                 PieceKind.FRIEZE -> {
                     val across = placed.at?.across ?: true
                     val total = if (across) W else H
@@ -283,6 +294,15 @@ class GroundPainter(
                         }
                         mixed(start, { it.shown }) { image, alpha -> sizeOf(image.shown.file)?.let { (w, h) -> at(0f, w, h).let { (l, t0) -> put(files(prefix, image.shown.file), spec.frames, step, l, t0, w, h, alpha, sharp) } } }
                         mixed(end, { it.shown }) { image, alpha -> sizeOf(image.shown.file)?.let { (w, h) -> at(total - (if (across) w else h), w, h).let { (l, t0) -> put(files(prefix, image.shown.file), spec.frames, step, l, t0, w, h, alpha, sharp) } } }
+                    }
+                    // Its whole edge, as deep as its deepest image
+                    images.mapNotNull { sizeOf(it.shown.file) }.maxOfOrNull { (w, h) -> if (across) h else w }?.let { deep ->
+                        outline(placed, when (placed.at) {
+                            Spot.BOTTOM -> inside(0f, H - deep, W, H)
+                            Spot.LEFT -> inside(0f, 0f, deep, H)
+                            Spot.RIGHT -> inside(W - deep, 0f, W, H)
+                            else -> inside(0f, 0f, W, deep)
+                        })
                     }
                 }
             }

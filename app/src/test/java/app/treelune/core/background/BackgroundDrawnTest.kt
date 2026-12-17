@@ -67,4 +67,41 @@ class BackgroundDrawnTest {
     fun theMiddleGreyOfATintedPart_isTheColourItself() {
         near(listOf(255, 47, 158, 143), middle(mapOf("day" to 100.0), 0xFF2F9E8F.toInt()))
     }
+
+    /** A surface of 32 pixels with one piece of [kind] at [at], chosen, outlined in red; its pixels. */
+    private fun chosen(kind: String, at: String?): (Int, Int) -> Int = runBlocking {
+        val image = if (kind == "frieze") """{"file": "a.png", "part": "middle", "at": "$at"}""" else """{"file": "a.png"}"""
+        Backgrounds.library(context).import(mapOf(
+            "lot.json" to """{"id": "lot-$kind", "cell": 32, "render": "pixels", "pieces": [{"name": "grass", "kind": "$kind", "images": [$image]}]}""".toByteArray(),
+            "a.png" to png(0, 200, 0)), replace = true) { it }
+        Backgrounds.libraryChanged()
+        val place = at?.let { """, "at": "$it"""" }.orEmpty()
+        val background = BackgroundJson.read(JSONObject("""{"tile": true, "page": false, "items": [{"piece": "p1"}, "content"],
+            "pieces": [{"id": "p1", "name": "grass", "lot": "lot-$kind", "piece": "grass"$place}]}"""))
+        val loaded = Backgrounds.of(context, "zone:z", background, BackgroundState(emptyMap(), emptyList(), 0L))
+        val images = GroundImages.files(context, loaded, page = false, dark = false, tint = null, sample = 1)
+            .mapNotNull { (name, read) -> GroundImages.load(context, read.file, read.sample, read.tint)?.let { name to it } }.toMap()
+        val painter = GroundPainter(loaded, images)
+        val out = ImageBitmap(32, 32)
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(out), Size(32f, 32f)) {
+            painter.draw(this, GroundSurface.TILE, false, 0L, painter.values(0L), 32f, highlight = "grass" to androidx.compose.ui.graphics.Color.Red)
+        }
+        val drawn = out.asAndroidBitmap()
+        return@runBlocking { x: Int, y: Int -> drawn.getPixel(x, y) }
+    }
+
+    @Test
+    fun aFriezeAndAnAmbianceChosen_areOutlinedAsTheOthers() {
+        val red = 0xFFFF0000.toInt()
+        // The grass, 4 pixels deep along the bottom: its outline at its top and at the tile's bottom, nothing above
+        val frieze = chosen("frieze", "bottom")
+        org.junit.Assert.assertEquals(red, frieze(16, 28))
+        org.junit.Assert.assertEquals(red, frieze(16, 31))
+        org.junit.Assert.assertEquals(0, frieze(16, 10))
+        // The ambiance: the whole tile, its middle still the pattern
+        val ambiance = chosen("ambiance", null)
+        org.junit.Assert.assertEquals(red, ambiance(0, 16))
+        org.junit.Assert.assertEquals(red, ambiance(16, 31))
+        org.junit.Assert.assertEquals(0xFF00C800.toInt(), ambiance(16, 16))
+    }
 }

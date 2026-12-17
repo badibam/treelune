@@ -3,6 +3,7 @@ package app.treelune.core.background.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -179,7 +180,7 @@ fun BackgroundScreen(place: Place.Background) {
                 onShown = { shown -> set { it.put(if (page) "page" else "tile", shown) } }, onBase = ::base, onHalo = { halo -> set { it.put("halo", halo) } },
                 onRows = { key, rows -> set { it.put(key, rows) } })
             if (dimensions.isNotEmpty()) DimensionSettings(dimensions, settings, s, live, onBase = ::base)
-            Composition(background, scenes, s, onScene = { choosingScene = true }, onSelect = { selected = it }, onAdd = { addingPiece = true },
+            Composition(background, scenes, s, selected, onScene = { choosingScene = true }, onSelect = { selected = it }, onAdd = { addingPiece = true },
                 onLayerOn = { layer, on -> set { b -> b.put("layers_on", (b.optJSONObject("layers_on") ?: JSONObject()).put(layer, on)) } },
                 onItems = { items -> set { it.put("items", items) } })
             Programs(background, runs, (current["missing"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> },
@@ -482,28 +483,27 @@ private fun Surfaces(on: String, s: app.treelune.core.strings.StringsContext, on
 }
 
 /**
- * The composition from the back to the front: the scene's block (its name, which changes it, and
- * its layers, each with where it shows, without a handle: their order is the scene's), the
- * pieces and the tile's content, which slide by their handle anywhere, between two layers too;
- * « Add a piece » at its end.
+ * The composition from the back to the front: the scene's name, which changes it, then one pile,
+ * always whole, so that what stands between two things is seen. A layer of the scene is a small
+ * line that says so, without a handle, its order being the scene's; touched, it opens where it
+ * shows. The pieces and the tile's content slide by their handle anywhere, between two layers
+ * too; the piece chosen ([selected]) has its button filled. « Add a piece » at its end.
  */
 @Composable
-private fun Composition(background: JSONObject, scenes: List<Map<*, *>>, s: app.treelune.core.strings.StringsContext, onScene: () -> Unit, onSelect: (String) -> Unit,
+private fun Composition(background: JSONObject, scenes: List<Map<*, *>>, s: app.treelune.core.strings.StringsContext, selected: String?, onScene: () -> Unit, onSelect: (String?) -> Unit,
                         onAdd: () -> Unit, onLayerOn: (String, String) -> Unit, onItems: (JSONArray) -> Unit) {
     val items = background.optJSONArray("items")?.let { a -> (0 until a.length()).map { a.get(it) } }.orEmpty()
     val sceneId = background.optString("scene").takeIf { background.has("scene") && it.isNotEmpty() }
     val sceneName = sceneId?.let { id -> scenes.firstOrNull { it["id"] == id }?.get("name")?.toString() ?: id }
     val layersOn = background.optJSONObject("layers_on") ?: JSONObject()
-    var folded by remember { mutableStateOf(true) }
+    // The layer whose settings are open, in its place in the pile
+    var layerOpen by remember(sceneId) { mutableStateOf<String?>(null) }
     UI.Card(type = CardType.DEFAULT, size = Size.M) {
         Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
             UI.Text(s.shared("background_composition"), TextType.SUBTITLE)
             UI.Text(s.shared("background_composition_help"), TextType.CAPTION)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
                 Box(modifier = Modifier.weight(1f)) { UI.Text(sceneName?.let { s.shared("background_scene_named").format(it) } ?: s.shared("background_scene_none"), TextType.BODY) }
-                if (sceneId != null) UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = { folded = !folded }) {
-                    UI.Text(s.shared(if (folded) "background_layers_show" else "background_layers_hide"), TextType.LABEL)
-                }
                 UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = onScene) { UI.Text(s.shared("background_scene_change"), TextType.LABEL) }
             }
             val keyed = items.map { item -> when (item) { is JSONObject -> if (item.has("layer")) "layer:${item.getString("layer")}" else "piece:${item.getString("piece")}"; else -> "content" } }
@@ -519,11 +519,16 @@ private fun Composition(background: JSONObject, scenes: List<Map<*, *>>, s: app.
                 }))
             }) { _, key ->
                 when {
-                    key.startsWith("layer:") -> if (!folded) {
+                    key.startsWith("layer:") -> {
                         val layer = key.removePrefix("layer:")
-                        Column(modifier = Modifier.padding(start = UI.Space.M)) {
-                            UI.Text(layer, TextType.BODY)
-                            Surfaces(layersOn.optString(layer, "both"), s) { onLayerOn(layer, it) }
+                        val on = layersOn.optString(layer, "both")
+                        Column {
+                            Row(modifier = Modifier.fillMaxWidth().clickable { layerOpen = layer.takeIf { it != layerOpen } }.padding(horizontal = UI.Space.M, vertical = UI.Space.S),
+                                horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
+                                Box(modifier = Modifier.weight(1f)) { UI.Text(layer, TextType.CAPTION) }
+                                UI.Text(s.shared("background_layer_on_$on"), TextType.CAPTION)
+                            }
+                            if (layerOpen == layer) Surfaces(on, s) { onLayerOn(layer, it) }
                         }
                     }
                     key == "content" -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -531,9 +536,12 @@ private fun Composition(background: JSONObject, scenes: List<Map<*, *>>, s: app.
                         UI.Text(s.shared("background_content"), TextType.STRONG)
                     }
                     else -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        val piece = key.removePrefix("piece:")
                         DragHandle()
                         Box(modifier = Modifier.weight(1f)) {
-                            UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = { onSelect(key.removePrefix("piece:")) }) { UI.Text(key.removePrefix("piece:"), TextType.LABEL) }
+                            UI.Button(type = if (piece == selected) ButtonType.PRIMARY else ButtonType.DEFAULT, size = Size.S, onClick = { onSelect(piece.takeIf { it != selected }) }) {
+                                UI.Text(piece, TextType.LABEL)
+                            }
                         }
                     }
                 }
