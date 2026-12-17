@@ -95,6 +95,21 @@ Récrit le 2026-11-22, codé le 2026-11-23 (`GitHubRecipeProvider`, `assets/gith
 - **Les secrets manquants** : la carte de l'API dit « Secret `INWORLD_KEY` à poser », d'après la liste du `recipe.json` comparée aux noms des secrets du dépôt.
 - **Première recette : hypnogen.** Son entrée `context` (le texte qu'envoie la Tâche aujourd'hui) ; ses valeurs, la fiche et l'audio en Opus. Elle reprend sa chaîne actuelle, sa livraison écrivant `result.json` au lieu d'envoyer à l'hébergement OVH, qui reste en place jusqu'à la recette vue sur une séance réelle.
 
+## Partager une recette
+
+Conçu le 2026-12-17, à coder une fois commité le partage des scènes et des décors, qui touche les mêmes fichiers (`PartSelection`, `PartTree`, `PartLinks`, les écrans d'export et d'import) et donne le modèle : une chose à côté des zones, cochée seule.
+
+- **La règle** : si la chose qui utilise la recette peut se partager, la recette part avec elle ; sinon elle se coche seule, et l'import propose de créer ce qui lui manque. Une recette d'API part donc avec son API, et seulement ainsi : une API neuve créée à l'arrivée n'aurait aucun lien avec les Tâches qui l'appellent. Une recette de session se coche seule, un fournisseur d'IA ne partant jamais.
+- **Pas de champ `type` dans `recipe.json`** : `"session": true` dit déjà lequel des deux c'est. Un champ viendrait avec un troisième type (une veille que GitHub lance à heure fixe, par exemple).
+- **L'export** a une section « Recettes », qui liste les recettes de session du dépôt et dit qu'une recette d'API part avec son API. Elle ne se montre que si Réglages › GitHub est rempli, et se lit à part : sans réseau, elle dit pourquoi elle est vide et le reste de l'export marche. Les fichiers sont lus au moment de l'export (`RecipeFiles.read`).
+- **Une recette tient dans son dossier.** L'export refuse une recette dont `command` ou `setup` contient `../`, en la nommant, qu'elle parte seule ou avec son API. Le contrôle est partiel : un script qui lit lui-même un autre dossier n'est pas vu. Écarté : une recette qui déclare les dossiers qu'elle emprunte (`uses`) ; à l'arrivée, remplacer un dossier commun casserait les autres recettes de qui importe, le garder casserait celle qui arrive.
+- **L'import** dit de chaque recette si elle est nouvelle, identique ou différente de celle du dépôt ; différente, celle du dépôt est gardée, sauf si l'utilisateur choisit de la remplacer. Avant d'accepter, il voit les secrets qu'elle demande : c'est le programme d'un autre, qui tournera avec eux.
+- **Sans dépôt réglé**, la recette est montrée décochée, avec un bouton vers Réglages › GitHub ; le reste du fichier s'importe.
+- **Le fournisseur** : pour une recette de session, une case « Créer le fournisseur d'IA qui l'utilise », cochée d'avance. Il porte le nom de la recette, qui est son modèle, et ne devient le premier choix que si l'app n'a aucun autre fournisseur (`createProvider` le fait déjà).
+- **L'explication d'un secret** voyage dans la recette : `recipe.json` prend un objet facultatif `secrets_help`, un texte par nom de secret (d'où il vient, comment l'obtenir), que les workflows ignorent. L'app le montre à l'import et partout où elle signale un secret manquant, sur la carte de l'API comme sur celle du fournisseur, qui ne le signale pas encore ; à côté, un bouton ouvre la page des secrets du dépôt sur GitHub. L'app ne voit jamais la valeur d'un secret et ne sait rien du programme : seul l'auteur de la recette sait d'où vient le jeton.
+- **Dans le dépôt de l'utilisateur**, avant d'essayer : `session.py` copié dans `claude-opus` et `claude-sonnet`, leur commande sans `../`, leur `secrets_help` écrit.
+- **À relire avant de partager une recette qui lance `claude`** : « Ce qui est permis », plus haut. Chacun avec son propre abonnement et son propre jeton.
+
 ## Écarté
 
 - Termux, et la machine virtuelle d'Android tant qu'une autre app ne peut pas y lancer une commande.
