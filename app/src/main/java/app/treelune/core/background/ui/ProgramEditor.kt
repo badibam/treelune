@@ -54,6 +54,8 @@ internal fun ProgramEditor(given: JSONObject, keys: List<String>, dimensions: Li
     val steps = program.optJSONArray("steps") ?: JSONArray().also { program.put("steps", it) }
     val start = program.optJSONObject("start") ?: JSONObject().also { program.put("start", it) }
     val values = dimensions.associate { d -> d["name"].toString() to (d["values"] as? List<*>).orEmpty().map { it.toString() } }
+    // The steps unfolded, by their place: those written before come folded, a step added unfolded
+    val unfolded = remember { androidx.compose.runtime.mutableStateListOf<Int>() }
 
     UI.Dialog(type = DialogType.EDIT, onConfirm = { onSave(program) }, onCancel = onCancel) {
         // Read so that each change draws the editor again
@@ -73,9 +75,19 @@ internal fun ProgramEditor(given: JSONObject, keys: List<String>, dimensions: Li
                     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(modifier = Modifier.weight(1f)) { UI.Text(s.shared("background_step_n").format(i + 1), TextType.LABEL) }
-                            if (i > 0) UI.ActionButton(ButtonAction.UP, display = ButtonDisplay.ICON, onClick = { swap(steps, i, i - 1); changed() })
-                            if (i < steps.length() - 1) UI.ActionButton(ButtonAction.DOWN, display = ButtonDisplay.ICON, onClick = { swap(steps, i, i + 1); changed() })
-                            UI.ActionButton(ButtonAction.DELETE, display = ButtonDisplay.ICON, onClick = { steps.remove(i); changed() })
+                            if (i > 0) UI.ActionButton(ButtonAction.UP, display = ButtonDisplay.ICON, onClick = { swap(steps, i, i - 1); unfolded.clear(); changed() })
+                            if (i < steps.length() - 1) UI.ActionButton(ButtonAction.DOWN, display = ButtonDisplay.ICON, onClick = { swap(steps, i, i + 1); unfolded.clear(); changed() })
+                            UI.ActionButton(ButtonAction.DELETE, display = ButtonDisplay.ICON, onClick = { steps.remove(i); unfolded.clear(); changed() })
+                        }
+                        // Folded: one line saying the step, the dice before it when a value is drawn; touched, it unfolds
+                        if (i !in unfolded) {
+                            UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = { unfolded.add(i) }) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
+                                    if (drawn(step)) UI.Icon(iconName = "dices", size = androidx.compose.ui.unit.Dp(16f))
+                                    UI.Text(summary(step, s), TextType.BODY)
+                                }
+                            }
+                            return@Column
                         }
                         val kinds = listOf("go", "wait", BackgroundJson.BASE)
                         val kind = kinds.firstOrNull { step.has(it) } ?: "go"
@@ -96,7 +108,7 @@ internal fun ProgramEditor(given: JSONObject, keys: List<String>, dimensions: Li
                     }
                 }
             }
-            UI.ActionButton(ButtonAction.ADD, onClick = { steps.put(JSONObject().put("go", JSONObject())); changed() })
+            UI.ActionButton(ButtonAction.ADD, onClick = { steps.put(JSONObject().put("go", JSONObject())); unfolded.add(steps.length() - 1); changed() })
             // The program's end, at the foot of its steps
             val repeat = program.optString("then", "repeat") == "repeat"
             UI.Tabs(listOf(s.shared("background_then_repeat"), s.shared("background_then_stop")), if (repeat) 0 else 1) { program.put("then", if (it == 0) "repeat" else "stop"); changed() }
@@ -260,5 +272,49 @@ private fun Duration(label: String, value: Any?, optional: Boolean, s: StringsCo
             if (t.isBlank() && optional) onValue(null) else t.replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 }?.let { onValue((it * 1000).toLong()) }
         }, fieldType = FieldType.NUMERIC, required = !optional)
         if (optional && text.isBlank()) UI.Text(s.shared("background_step_at_once"), TextType.CAPTION)
+    }
+}
+
+/** Whether a value of [step], or its duration, is drawn at random. */
+private fun drawn(step: JSONObject): Boolean = listOf("go", BackgroundJson.BASE).mapNotNull { step.optJSONObject(it) }.any { goals ->
+    goals.keys().asSequence().any { Draw.isDraw(goals.opt(it)) }
+} || Draw.isDraw(step.opt("duration")) || Draw.isDraw(step.opt("wait"))
+
+/** [millis] as a person says it: « 20 s », « 40 min », « 1 h 30 min ». */
+private fun spoken(millis: Double, s: StringsContext): String {
+    val seconds = Math.round(millis / 1000.0)
+    val h = seconds / 3600
+    val m = seconds % 3600 / 60
+    val sec = seconds % 60
+    return listOfNotNull(h.takeIf { it > 0 }?.let { s.shared("background_hours").format(it) }, m.takeIf { it > 0 }?.let { s.shared("background_minutes").format(it) },
+        sec.takeIf { it > 0 || seconds == 0L }?.let { s.shared("background_seconds_short").format(it) }).joinToString(" ")
+}
+
+/** A duration written or drawn, in words. */
+private fun duration(value: Any?, s: StringsContext): String? = when {
+    value is Number -> spoken(value.toDouble(), s)
+    Draw.isDraw(value) -> (value as JSONObject).optJSONArray(Draw.BETWEEN)?.let { s.shared("background_draw_between").format(spoken(it.optDouble(0), s), spoken(it.optDouble(1), s)) }
+    else -> null
+}
+
+/** A line's value, in words. */
+private fun valueWords(value: Any?, s: StringsContext): String = when {
+    value == BackgroundJson.BASE -> s.shared("background_goal_base").lowercase()
+    value is Number -> format(value.toDouble())
+    value is String -> Shortcut.any(value)?.let { s.shared("background_shortcut_$value").lowercase() } ?: value
+    value is JSONObject && value.has(Draw.BETWEEN) -> value.getJSONArray(Draw.BETWEEN).let { s.shared("background_draw_between").format(format(it.optDouble(0)), format(it.optDouble(1))) }
+    value is JSONObject && value.has(Draw.ONE_OF) -> value.getJSONArray(Draw.ONE_OF).let { a -> s.shared("background_draw_one_of").format((0 until a.length()).joinToString(", ") { a.getString(it) }) }
+    value is JSONObject -> value.keys().asSequence().joinToString(", ") { "$it ${format(value.optDouble(it))}" }
+    else -> value.toString()
+}
+
+/** A step in one line: « Go to: ghost › x → out on the right, in 20 s », « Wait 1 min ». */
+private fun summary(step: JSONObject, s: StringsContext): String {
+    fun lines(goals: JSONObject?) = goals?.keys()?.asSequence()?.joinToString(", ") { "${label(it, s)} → ${valueWords(goals.opt(it), s)}" }.orEmpty()
+    return when {
+        step.has("go") -> s.shared("background_step_go_line").format(lines(step.optJSONObject("go"))) +
+            (duration(step.opt("duration"), s)?.let { " " + s.shared("background_step_in").format(it) } ?: "")
+        step.has("wait") -> s.shared("background_step_wait_line").format(duration(step.opt("wait"), s).orEmpty())
+        else -> s.shared("background_step_base_line").format(lines(step.optJSONObject(BackgroundJson.BASE)))
     }
 }

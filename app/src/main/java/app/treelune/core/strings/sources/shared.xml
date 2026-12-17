@@ -4053,4 +4053,13 @@
     <string name="background_launchers">Others launch programs here</string>
     <string name="background_launcher">The Task “%1$s” launches “%2$s”, which sets %3$s.</string>
     <string name="background_launcher_all">The Task “%1$s” launches “%2$s” on every background, which sets %3$s.</string>
+    <string name="background_hours">%1$d h</string>
+    <string name="background_minutes">%1$d min</string>
+    <string name="background_seconds_short">%1$d s</string>
+    <string name="background_draw_between">between %1$s and %2$s</string>
+    <string name="background_draw_one_of">one of %1$s</string>
+    <string name="background_step_go_line">Go to: %1$s</string>
+    <string name="background_step_in">in %1$s</string>
+    <string name="background_step_wait_line">Wait %1$s</string>
+    <string name="background_step_base_line">Set the base to: %1$s</string>
 </resources>

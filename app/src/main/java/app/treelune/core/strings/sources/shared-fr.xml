@@ -4053,4 +4053,13 @@
     <string name="background_launchers">D\'autres lancent des programmes ici</string>
     <string name="background_launcher">La Tâche « %1$s » lance « %2$s », qui règle %3$s.</string>
     <string name="background_launcher_all">La Tâche « %1$s » lance « %2$s » sur tous les fonds, qui règle %3$s.</string>
+    <string name="background_hours">%1$d h</string>
+    <string name="background_minutes">%1$d min</string>
+    <string name="background_seconds_short">%1$d s</string>
+    <string name="background_draw_between">entre %1$s et %2$s</string>
+    <string name="background_draw_one_of">un parmi %1$s</string>
+    <string name="background_step_go_line">Aller à : %1$s</string>
+    <string name="background_step_in">en %1$s</string>
+    <string name="background_step_wait_line">Attendre %1$s</string>
+    <string name="background_step_base_line">Mettre la base à : %1$s</string>
 </resources>
