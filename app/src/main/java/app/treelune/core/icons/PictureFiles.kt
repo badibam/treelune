@@ -89,7 +89,7 @@ object PictureFiles {
     private val SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
 
     /** The width and height the head of the PNG [bytes] says; null when it is no PNG. */
-    private fun size(bytes: ByteArray): Pair<Int, Int>? {
+    fun size(bytes: ByteArray): Pair<Int, Int>? {
         if (bytes.size < 24 || SIGNATURE.indices.any { bytes[it] != SIGNATURE[it] }) return null
         fun int(at: Int) = (0 until 4).fold(0) { v, i -> (v shl 8) or (bytes[at + i].toInt() and 255) }
         return (int(16) to int(20)).takeIf { it.first > 0 && it.second > 0 }
