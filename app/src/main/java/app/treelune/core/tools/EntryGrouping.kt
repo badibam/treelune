@@ -5,6 +5,7 @@ import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.FieldType
 import app.treelune.core.fields.TextLength
 import app.treelune.core.fields.settings.SettingNode
+import app.treelune.core.fields.draftFieldDefinitions
 import app.treelune.core.fields.toFieldDefinitions
 import org.json.JSONObject
 
@@ -27,9 +28,9 @@ object EntryGrouping {
         FieldDefinition(KEY, text("group_by_label"), text("group_by_description"), FieldType.TEXT, false, mapOf("length" to TextLength.SHORT.name))
     )
 
-    /** The fields of [config] the entries can be grouped by: its user's fields that take a single choice. */
+    /** The fields of [config], stored or being edited, the entries can be grouped by: its user's fields that take a single choice. */
     fun fields(config: JSONObject): List<FieldDefinition> =
-        (config.optJSONArray(ToolConfigSettings.EXTRA_FIELDS)?.toFieldDefinitions() ?: emptyList())
+        (config.optJSONArray(ToolConfigSettings.EXTRA_FIELDS)?.draftFieldDefinitions() ?: emptyList())
             .filter { it.type == FieldType.CHOICE && !ChoiceSettings.fromConfig(it.config).shape.isList }
 
     /** The field [config] groups its entries by; null for none. */

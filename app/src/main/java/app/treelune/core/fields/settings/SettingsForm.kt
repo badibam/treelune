@@ -47,6 +47,10 @@ interface SettingEditor {
      */
     @Composable
     fun Edit(value: Any?, onChange: (Any?) -> Unit)
+
+    /** What its owner shows right under the setting on its form, though no setting of it: a background's line under the texture. */
+    @Composable
+    fun Under() = Unit
 }
 
 /**
@@ -692,7 +696,10 @@ private fun NodesForm(
     editors: Map<String, SettingEditor>
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
-        nodes.forEach { node -> NodeForm(node, level, config, onChange, context, editors) }
+        nodes.forEach { node ->
+            NodeForm(node, level, config, onChange, context, editors)
+            (node as? SettingNode.Field)?.let { editors[it.definition.name] }?.Under()
+        }
     }
 }
 

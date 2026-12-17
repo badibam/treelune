@@ -79,7 +79,8 @@ fun CreateZoneScreen(
     }
 
     // Its icon, colour, texture, size and parts, as every look's (Looks), its pieces among the zone's things
-    val editors = app.treelune.core.look.ui.lookEditors(ZoneSettings.LOOK, settings, s, zoneId = existingZone?.id) { settings = it } + mapOf(
+    val editors = app.treelune.core.look.ui.lookEditors(ZoneSettings.LOOK, settings, s, zoneId = existingZone?.id,
+        background = existingZone?.id?.let { app.treelune.core.background.BackgroundOwner.of("zone", it) } to existingZone?.id) { settings = it } + mapOf(
         "group" to object : SettingEditor {
             @Composable
             override fun Edit(value: Any?, onChange: (Any?) -> Unit) {
@@ -129,9 +130,6 @@ fun CreateZoneScreen(
         Spacer(modifier = Modifier.height(UI.Space.S))
 
         SettingsForm(nodes, settings, { settings = it }, context, editors, origins = origins, pages = pages)
-
-        // Its background, on a page of its own, once the zone exists
-        if (pages.atRoot) app.treelune.core.background.ui.BackgroundLine(existingZone?.id?.let { app.treelune.core.background.BackgroundOwner.of("zone", it) }, existingZone?.id)
 
         // Its events, wiring set up with its settings, each written at once; a zone being created has none yet
         if (pages.atRoot && existingZone != null) app.treelune.core.events.ui.EventsSection(existingZone.id)

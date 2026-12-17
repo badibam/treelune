@@ -20,7 +20,7 @@ import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.coordinator.mapSingleData
 import app.treelune.core.fields.settings.SettingEditor
-import app.treelune.core.fields.toFieldDefinitions
+import app.treelune.core.fields.draftFieldDefinitions
 import app.treelune.core.fields.settings.SettingsForm
 import app.treelune.core.strings.Strings
 import app.treelune.core.tools.ToolConfigSettings
@@ -137,7 +137,7 @@ fun ToolConfigScreen(
                 // The options whose value was edited, renamed: what chose them follows
                 fun fieldsOf(json: JSONObject) = app.treelune.core.fields.migration.EntryMigration.Fields(
                     toolType.getEntryFields(json, context).data,
-                    json.optJSONArray("extra_fields")?.toFieldDefinitions().orEmpty())
+                    json.optJSONArray("extra_fields")?.draftFieldDefinitions().orEmpty())
                 val renames = asLoaded?.let { app.treelune.core.fields.settings.OptionOrigins.renames(fieldsOf(config), fieldsOf(JSONObject(it))) }
                 coordinator.processUserAction("tools.update", buildMap {
                     put("tool_instance_id", existingToolId)
@@ -186,7 +186,8 @@ fun ToolConfigScreen(
 
     // Its icon, colour and texture, as every look's (Looks), shown on its type's icon for none
     val editors = app.treelune.core.look.ui.lookEditors(app.treelune.core.tools.ToolConfigSettings.look(toolType), config, s,
-        app.treelune.core.gestures.PieceGestures.ofTool(tooltype, config, context)) { config = it } + mapOf(
+        app.treelune.core.gestures.PieceGestures.ofTool(tooltype, config, context),
+        background = existingToolId?.let { app.treelune.core.background.BackgroundOwner.of("tool", it) } to zoneId) { config = it } + mapOf(
         "group" to groupEditor(groups, s.shared("label_group")),
         // Among the fields of this draft, for a tool type that groups its entries
         app.treelune.core.tools.EntryGrouping.KEY to app.treelune.core.tools.EntryGrouping.editor(config, s::shared)
@@ -214,8 +215,6 @@ fun ToolConfigScreen(
             // Its conditions read what its type names (`self`, its own views), in the config being written
             conditions = { root -> toolType.conditionSources(app.treelune.core.conditions.AppConditionSources(context, toolType.getRowFields()), root, context) },
             tooltype = tooltype) {
-            // Its background, on a page of its own, once the tool exists
-            app.treelune.core.background.ui.BackgroundLine(existingToolId?.let { app.treelune.core.background.BackgroundOwner.of("tool", it) }, zoneId)
             toolType.ConfigTools(config) { config = it; fill = JSONObject() }
             // The zone is the tool's place, not a setting of its config: offered once the tool
             // exists, on the root page alone
@@ -392,6 +391,8 @@ private fun ownSortEditors(nodes: List<app.treelune.core.fields.settings.Setting
                             throw e
                         } catch (e: IllegalStateException) {
                             emptyMap()
+                        } catch (e: app.treelune.core.fields.ValidationException) {
+                            emptyMap()
                         }
                     }
                     val keys = (value as? org.json.JSONArray)?.let { app.treelune.core.fields.EntrySort.read(it) { k -> s.shared(k) } }.orEmpty()
@@ -400,7 +401,7 @@ private fun ownSortEditors(nodes: List<app.treelune.core.fields.settings.Setting
                 }
                 val fields = androidx.compose.runtime.remember(config.optString("extra_fields")) {
                     app.treelune.core.fields.EntryFilters.sortableFields(toolType.getEntryFields(config, context),
-                        config.optJSONArray("extra_fields")?.let { it.toFieldDefinitions() } ?: emptyList()) { s.shared(it) }
+                        config.optJSONArray("extra_fields")?.draftFieldDefinitions() ?: emptyList()) { s.shared(it) }
                 }
                 val keys = (value as? org.json.JSONArray)?.takeIf { it.length() > 0 }?.let { app.treelune.core.fields.EntrySort.read(it) { k -> s.shared(k) } }
                     ?: listOf(app.treelune.core.fields.SortKey("name", ascending = true))

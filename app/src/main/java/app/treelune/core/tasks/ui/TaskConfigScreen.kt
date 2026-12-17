@@ -186,12 +186,11 @@ fun TaskConfigScreen(place: Place.TaskConfig, onDone: () -> Unit, onDeleted: () 
         }
 
         if (sectionPages.atRoot) {
-            val editors = app.treelune.core.look.ui.lookEditors(TaskSettings.LOOK, settings, s, app.treelune.core.gestures.PieceGestures.ofTask(context)) { settings = it } + mapOf(
+            val editors = app.treelune.core.look.ui.lookEditors(TaskSettings.LOOK, settings, s, app.treelune.core.gestures.PieceGestures.ofTask(context),
+                background = place.taskId?.let { app.treelune.core.background.BackgroundOwner.of("task", it) } to place.zoneId) { settings = it } + mapOf(
                 "group" to app.treelune.core.tools.ui.groupEditor(groups, s.shared("label_group"))
             )
             SettingsForm(head, settings, { settings = it }, context, editors, scroll = scroll, pages = headPages) {
-                // Its background, on a page of its own, once the Task exists
-                app.treelune.core.background.ui.BackgroundLine(place.taskId?.let { app.treelune.core.background.BackgroundOwner.of("task", it) }, place.zoneId)
                 // The zone is its place, not a setting: offered once the Task exists
                 if (place.taskId != null) app.treelune.core.ui.selectors.ZoneChoice(
                     label = s.shared("label_zone"),

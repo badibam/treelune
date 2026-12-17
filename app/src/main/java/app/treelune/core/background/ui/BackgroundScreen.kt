@@ -2,6 +2,7 @@ package app.treelune.core.background.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -24,8 +27,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import app.treelune.core.background.BackgroundOwner
 import app.treelune.core.background.BackgroundSettings
 import app.treelune.core.background.Shortcut
@@ -33,6 +39,7 @@ import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.look.TileSize
 import app.treelune.core.navigation.Place
+import app.treelune.core.selection.ReferenceKind
 import app.treelune.core.strings.Strings
 import app.treelune.core.themes.CurrentTheme
 import app.treelune.core.ui.ButtonAction
@@ -52,6 +59,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.roundToInt
 
 /**
  * The background of a tile and its page (docs/design/tile-background.md, « L'écran de réglage »):
@@ -110,7 +118,10 @@ fun BackgroundScreen(place: Place.Background) {
         return result.isSuccess
     }
 
-    val current = data ?: return
+    val scroll = rememberScrollState()
+    // The height of what stands over the preview, past which the preview stays at the top
+    var above by remember { mutableIntStateOf(0) }
+    val current = data ?: return Column(modifier = Modifier.fillMaxSize().padding(vertical = UI.Space.L)) { Head(owner, s) }
     val background = JsonUtils.toJSONObject(current["background"] as Map<String, Any?>)
 
     /** What is there written with [change] made to a copy of it. */
@@ -130,10 +141,14 @@ fun BackgroundScreen(place: Place.Background) {
     val tileSize = (current["tile_size"] as? String)?.let { TileSize.ofStored(it) }
     val pieces = background.optJSONArray("pieces")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.orEmpty()
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        // The piece chosen, outlined in the preview
-        Preview(owner, page, tileSize, selected?.let { it to CurrentTheme.getCurrentColorScheme().primary })
-        Column(modifier = Modifier.weight(1f).pageScroll(chatSpace = false), verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
+    Column(modifier = Modifier.fillMaxSize().pageScroll(scroll, chatSpace = false).padding(vertical = UI.Space.L)) {
+        Box(modifier = Modifier.onGloballyPositioned { above = it.boundsInParent().bottom.roundToInt() }) { Head(owner, s) }
+        // The piece chosen, outlined in the preview, which stays at the top while the settings pass under it
+        Box(modifier = Modifier.zIndex(1f).offset { androidx.compose.ui.unit.IntOffset(0, (scroll.value - above).coerceAtLeast(0)) }
+            .fillMaxWidth().background(CurrentTheme.getCurrentColorScheme().background)) {
+            Preview(owner, page, tileSize, selected?.let { it to CurrentTheme.getCurrentColorScheme().primary })
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
             if (!home) UI.Tabs(listOf(s.shared("background_tile"), s.shared("background_page")), if (page) 1 else 0) { page = it == 1 }
             // A layer or a piece left empty for want of memory, said with what helps
             val missing by androidx.compose.runtime.produceState(emptyList<String>(), version) {
@@ -191,6 +206,48 @@ fun BackgroundScreen(place: Place.Background) {
                 }
             },
             onCancel = { editing = null })
+    }
+}
+
+/**
+ * The head of the page, as a config's page under its root has (SettingsForm): whose background it
+ * is, by its name and its kind, then the way back to its configuration over the page's title.
+ */
+@Composable
+private fun Head(owner: String, s: app.treelune.core.strings.StringsContext) {
+    val context = LocalContext.current
+    val back = { app.treelune.core.navigation.Navigator.pop() }
+    val named by androidx.compose.runtime.produceState<Pair<String, String?>?>(null, owner) { value = nameOf(owner, context, s) }
+    Column(verticalArrangement = Arrangement.spacedBy(UI.Space.L)) {
+        UI.PageHeader(title = named?.first.orEmpty(), subtitle = named?.second, leftButton = ButtonAction.BACK, onLeftClick = { back() })
+        app.treelune.core.fields.settings.PageHeader(s.shared("background_title"), s.shared("settings_back_to_configuration")) { back() }
+    }
+}
+
+/** The name of the thing [owner] is, and its kind, a tool's its type; the home screen's name alone. */
+private suspend fun nameOf(owner: String, context: android.content.Context, s: app.treelune.core.strings.StringsContext): Pair<String, String?> {
+    val (kind, id) = BackgroundOwner.parts(owner) ?: return s.shared("nav_home") to null
+    val reference = app.treelune.core.selection.Reference(when (kind) {
+        "zone" -> ReferenceKind.ZONE
+        "tool" -> ReferenceKind.TOOL_INSTANCE
+        "variable" -> ReferenceKind.VARIABLE
+        "routine" -> ReferenceKind.ROUTINE
+        "task" -> ReferenceKind.TASK
+        else -> ReferenceKind.READOUT
+    }, id)
+    val name = try {
+        app.treelune.core.fields.referenceTexts(listOf(reference), context).values.single()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: IllegalStateException) {
+        app.treelune.core.utils.LogManager.ui("BackgroundScreen: ${e.message}", "ERROR")
+        ""
+    }
+    return name to when (kind) {
+        "zone" -> s.shared("label_zone")
+        "tool" -> app.treelune.core.database.AppDatabase.getDatabase(context).toolInstanceDao().getToolInstanceById(id)
+            ?.let { app.treelune.core.tools.ToolTypeManager.getToolTypeName(it.tooltype, context) }
+        else -> s.shared("${kind}_display_name")
     }
 }
 
@@ -268,13 +325,11 @@ private fun SurfaceSettings(surface: String, background: JSONObject, settings: M
             if (surface == BackgroundSettings.PAGE) listOf("rows_top", "rows_bottom").forEach { key ->
                 NumberSetting(s.shared("background_$key"), background.optInt(key, 0).toDouble(), null, s) { onRows(key, it.toInt()) }
             }
-            // What the theme adds around the tile's icons and texts because of the background
-            if (surface == BackgroundSettings.TILE) {
-                val halos = app.treelune.core.background.Halo.entries
-                UI.Text(s.shared("background_halo"), TextType.LABEL)
-                UI.Tabs(halos.map { s.shared("background_halo_${it.stored}") }, halos.indexOfFirst { it.stored == background.optString("halo", "neutral") }.coerceAtLeast(0)) { onHalo(halos[it].stored) }
-                UI.Text(s.shared("background_halo_help"), TextType.CAPTION)
-            }
+            // What the theme adds around the icons and texts because of the background, the tile's and the page's alike
+            val halos = app.treelune.core.background.Halo.entries
+            UI.Text(s.shared("background_halo"), TextType.LABEL)
+            UI.Tabs(halos.map { s.shared("background_halo_${it.stored}") }, halos.indexOfFirst { it.stored == background.optString("halo", "neutral") }.coerceAtLeast(0)) { onHalo(halos[it].stored) }
+            UI.Text(s.shared("background_halo_help"), TextType.CAPTION)
         }
     }
 }
@@ -556,10 +611,15 @@ fun BackgroundLine(owner: String?, zoneId: String?) {
     val summary = loaded?.takeIf { !it.background.empty }?.let { l ->
         listOfNotNull(l.scene?.name, l.background.pieces.size.takeIf { it > 0 }?.let { s.shared("background_pieces_count").format(it) }).joinToString(" · ")
     } ?: s.shared("background_none")
-    Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
-        UI.Text(s.shared("background_title"), TextType.LABEL)
-        UI.Button(type = ButtonType.DEFAULT, size = Size.M, onClick = { app.treelune.core.navigation.Navigator.push(Place.Background(owner, zoneId)) }) {
-            UI.Text(summary, TextType.BODY)
-        }
+    UI.Card(type = CardType.DEFAULT) {
+        app.treelune.core.fields.settings.PageLine(
+            title = { UI.Text(s.shared("background_title"), TextType.LABEL) },
+            summary = { UI.Text(summary, TextType.BODY) },
+            nodes = emptyList(),
+            config = JSONObject(),
+            context = context,
+            onOpen = { app.treelune.core.navigation.Navigator.push(Place.Background(owner, zoneId)) },
+            trailing = {}
+        )
     }
 }

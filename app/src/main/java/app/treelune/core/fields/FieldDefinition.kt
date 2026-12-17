@@ -113,6 +113,16 @@ fun JSONObject.toFieldConfig(): Map<String, Any> =
     @Suppress("UNCHECKED_CAST") (app.treelune.core.utils.JsonUtils.toMap(this).filterValues { it != null } as Map<String, Any>)
 
 /**
+ * The fields of a config being edited, those that read: one just added has no name or no type
+ * yet, and is left out until it has. For a screen over a draft alone; a config stored has only
+ * fields that read (toFieldDefinitions), the service refusing one that does not, named.
+ */
+fun JSONArray.draftFieldDefinitions(): List<FieldDefinition> = (0 until length()).mapNotNull { i ->
+    val field = optJSONObject(i)?.takeIf { it.optString("display_name").isNotBlank() && it.optString("type").isNotBlank() } ?: return@mapNotNull null
+    try { field.toFieldDefinition() } catch (e: ValidationException) { null }
+}
+
+/**
  * Parses a list of FieldDefinitions from a JSONArray.
  */
 fun JSONArray.toFieldDefinitions(): List<FieldDefinition> {

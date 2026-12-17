@@ -126,14 +126,13 @@ fun ReadoutConfigScreen(place: Place.ReadoutConfig, onDone: () -> Unit) {
             UI.Text(s.shared("message_loading"), TextType.BODY)
             return@Column
         }
-        val editors = app.treelune.core.look.ui.lookEditors(ReadoutSettings.LOOK, settings, s) { settings = it } + mapOf(
+        val editors = app.treelune.core.look.ui.lookEditors(ReadoutSettings.LOOK, settings, s,
+            background = place.readoutId?.let { app.treelune.core.background.BackgroundOwner.of("readout", it) } to place.zoneId) { settings = it } + mapOf(
             "group" to app.treelune.core.tools.ui.groupEditor(groups, s.shared("label_group"))
         )
         SettingsForm(nodes, settings, { settings = it }, context, editors, rows = ReadoutRows, scroll = scroll, pages = pages)
         // The actions on the root page alone: under one, the back arrow goes up (SettingsPages)
         if (!pages.atRoot) return@Column
-        // Its background, on a page of its own, once the readout exists
-        app.treelune.core.background.ui.BackgroundLine(place.readoutId?.let { app.treelune.core.background.BackgroundOwner.of("readout", it) }, place.zoneId)
 
         UI.ToolConfigActions(
             isEditing = place.readoutId != null,

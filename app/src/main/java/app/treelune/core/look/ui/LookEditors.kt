@@ -16,14 +16,15 @@ import org.json.JSONObject
  * first; the colour and the texture each on a page of the form, shown on the icon the owner will
  * have; the size by its width and its height (TileSizeSelector), the owner's default until one is
  * chosen; the parts in their frame (TilePartsEditor), [gestures] the owner's own, [zoneId] a
- * zone's, whose things give its pieces. [values] holds the form's settings, [onValues] replaces them.
+ * zone's, whose things give its pieces; [background], whose background this is and the zone it
+ * stands in, its line under the texture once the owner exists (BackgroundLine). [values] holds the form's settings, [onValues] replaces them.
  *
  * An owner with a default icon shows it while it has none of its own, and an icon chosen can be
  * taken away, bringing the default back. An owner whose icon is optional loses it, its tile its
  * name alone, and an ICON texture with it, having nothing left to repeat.
  */
 fun lookEditors(spec: LookSpec, values: JSONObject, s: StringsContext, gestures: app.treelune.core.gestures.PieceGestures = app.treelune.core.gestures.PieceGestures.NONE,
-                zoneId: String? = null, onValues: (JSONObject) -> Unit): Map<String, SettingEditor> {
+                zoneId: String? = null, background: Pair<String?, String?> = null to null, onValues: (JSONObject) -> Unit): Map<String, SettingEditor> {
     val shown = values.optString(Looks.ICON).ifBlank { spec.defaultIcon.orEmpty() }
     val color = values.optString(IconColor.KEY).ifBlank { null }
     val texture = values.optString(Texture.KEY).ifBlank { null }
@@ -43,7 +44,9 @@ fun lookEditors(spec: LookSpec, values: JSONObject, s: StringsContext, gestures:
             }
         },
         IconColor.KEY to app.treelune.core.ui.components.iconColorPage(s.shared("label_icon_color"), shown, texture),
-        Texture.KEY to app.treelune.core.ui.components.texturePage(s.shared("label_texture"), shown, color),
+        Texture.KEY to app.treelune.core.ui.components.texturePage(s.shared("label_texture"), shown, color) {
+            app.treelune.core.background.ui.BackgroundLine(background.first, background.second)
+        },
         Looks.TILE_SIZE to object : SettingEditor {
             @Composable
             override fun Edit(value: Any?, onChange: (Any?) -> Unit) {

@@ -181,7 +181,7 @@ object ComputedFields {
 
     /** The fields of an entry by the name a formula gives them: the user's, over which its tool type's own win. */
     private fun fields(toolType: ToolTypeContract, config: JSONObject, context: Context): Map<String, FieldDefinition> =
-        config.optJSONArray("extra_fields")?.toFieldDefinitions().orEmpty().filter { it.name.isNotEmpty() }.associateBy { it.name } +
+        config.optJSONArray("extra_fields")?.draftFieldDefinitions().orEmpty().filter { it.name.isNotEmpty() }.associateBy { it.name } +
             toolType.getEntryFields(config, context).data.map { it.definition }.associateBy { it.name }
 
     /**

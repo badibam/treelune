@@ -119,8 +119,11 @@ fun TextureSelector(current: String?, iconName: String, iconColor: String?, onCh
  * @param iconName The thing's icon; blank while it has none
  * @param iconColor The stored name of its icon's colour; null for none
  */
-fun texturePage(label: String, iconName: String, iconColor: String?) = object : SettingPageEditor {
+fun texturePage(label: String, iconName: String, iconColor: String?, under: @Composable () -> Unit = {}) = object : SettingPageEditor {
     override val label = label
+
+    @Composable
+    override fun Under() = under()
 
     @Composable
     override fun Summary(value: Any?) {
