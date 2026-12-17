@@ -25,6 +25,9 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Pouvoir placer une marqie sir un outil (via commande/tâche) ? Cohérent avec système actuel ? — Outils — Idée
 - Parcours : Dans cette disposition : ça ne tiendrait pas horizontalement ? Pb de marge ou de choix de disposition ? — UI — Amélioration — images : `tmp/inbox/d1ac1124-88c0-4862-9c19-717c72e9b8fc.png`
 - Idée : délai de figeage des données dans un parcours ? Éviterait de tout rejouer depuis le début, garderait état passé figé jusqu'à une certaine durée (exemple : 30jours)... ?? — Core — Idée
+- La pastille ne part pas de la tuile. Rien à faire, elle reste, même en lisant l'exécution. — UI — Bug — images : `tmp/inbox/f622326a-bd55-428c-aa44-8a2b833403d4.png`
+- Fonds : pas très i tuitif, la manière de supprimer des pièces. Lorsqu'une pièce est sélectionnée elle devrait être mise en valeur sur sont label et aussi sur l'aperçu. Pour l'aperçu c'est le cas pour le fantôme mais apparemment pas pour l'herbe, par exemple. Ajouter une phrase qui précise d'appuyer sur un décor pour le modifier. — UI — Amélioration
+- Fonds : dans la composition, c'est super confus de replier ou déplier ce qui appartient à la scène. Selon l'agencement qu'on a fait ça se comporte de façon peu intuitive... Je serais pour : laisser déplier mais faire en sorte qu'on disti gué visuellement le fait qu'il s'agisse d'une couche de scène. — UI — Amélioration
 
 
 
