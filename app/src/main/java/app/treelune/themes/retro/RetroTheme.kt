@@ -1259,6 +1259,19 @@ object RetroTheme : ThemeContract {
                 ) {
                     val fraction = value?.let { ((it - min) / (lastStop - min)).toFloat() } ?: 0f
                     GaugeBlocks(cells, fraction, s.ink.srgb, s.borderInner.srgb)
+                    // The handle, what says the gauge is dragged: a block two cells high round the
+                    // ground's colour, whole at both ends of the track; none without an answer
+                    if (value != null) {
+                        val room = cells * grid.cellPx - grid.px(RetroGrid.CELL)
+                        val left = (fraction.coerceIn(0f, 1f) * room / grid.px(1)).roundToInt()
+                        Box(
+                            modifier = Modifier
+                                .offset { IntOffset(grid.px(left), 0) }
+                                .size(width = grid.cells(1), height = grid.cells(2))
+                                .background(s.ground.srgb)
+                                .border(grid.dp(2), s.ink.srgb)
+                        )
+                    }
                 }
             }
             if (minLabel.isNotEmpty() || maxLabel.isNotEmpty()) {
