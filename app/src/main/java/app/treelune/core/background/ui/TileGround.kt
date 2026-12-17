@@ -38,7 +38,9 @@ class Ground(
     val cells: Int,
     val time: MutableLongState,
     /** Where the page is scrolled, from 0 at its top to 1 at its bottom; 0 on a tile. */
-    val scroll: MutableFloatState
+    val scroll: MutableFloatState,
+    /** The layers and pieces left empty, the phone having had not the memory to read them. */
+    val missing: List<String> = emptyList()
 )
 
 /**
@@ -103,12 +105,28 @@ fun rememberGround(owner: String?, surface: GroundSurface, cells: Int, color: Ta
         delay((next - System.currentTimeMillis()).coerceAtLeast(0L) + 1)
         Backgrounds.settle(context, owner, System.currentTimeMillis())
     }
-    return remember(painter, surface, cells) { Ground(painter, surface, cells, time, scroll) }
+    val missing = remember(images) { missing(context, current) }
+    return remember(painter, surface, cells, missing) { Ground(painter, surface, cells, time, scroll, missing) }
 }
 
-/** Every image [loaded] draws, read; one the phone could not read is left out. */
-private suspend fun load(context: Context, loaded: Backgrounds.Loaded): Map<String, ImageBitmap> =
-    GroundImages.files(context, loaded).mapNotNull { (key, file) -> GroundImages.load(context, file)?.let { key to it } }.toMap()
+/** Every image [loaded] draws, read, a smooth scene's reduced to what it shows; one the phone could not read is left out. */
+private suspend fun load(context: Context, loaded: Backgrounds.Loaded): Map<String, ImageBitmap> {
+    val sample = GroundImages.sceneSample(context, loaded)
+    return GroundImages.files(context, loaded).mapNotNull { (key, file) ->
+        GroundImages.load(context, file, if (key.startsWith("scene/")) sample else 1)?.let { key to it }
+    }.toMap()
+}
+
+/** The layers and pieces of [loaded] the phone had not the memory to read an image of, by their names. */
+fun missing(context: Context, loaded: Backgrounds.Loaded): List<String> {
+    val files = GroundImages.files(context, loaded).filterValues { GroundImages.failed(it) }.keys
+    if (files.isEmpty()) return emptyList()
+    val layers = loaded.scene?.layers.orEmpty().filter { l -> l.images.any { "scene/${loaded.scene!!.id}/${it.file}" in files } }.map { it.name }
+    val pieces = loaded.background.pieces.filter { p ->
+        loaded.lots[p.lot]?.pieces?.firstOrNull { it.name == p.piece }?.images?.any { "lot/${p.lot}/${it.shown.file}" in files } == true
+    }.map { it.name }
+    return layers + pieces
+}
 
 /**
  * The background of the tile or page being drawn ([LocalTileGround]), laid on the box of its frame

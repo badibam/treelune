@@ -1249,16 +1249,25 @@ object UI {
                     // Over a background, each part detached by the theme, in the colour the tile sets
                     val halo = tileGround?.painter?.halo ?: app.treelune.core.background.Halo.NONE
                     val haloColor = if (halo == app.treelune.core.background.Halo.COLOR) color?.let { CurrentTheme.current.pictureTone(it, CurrentTheme.paletteMode) } else null
-                    app.treelune.core.ui.components.TilePartsLayout(cells.width, if (look.tileSize.followsContent) null else cells.height, laid, ruled = frame == LookFrame.ZONE) { part ->
-                        if (halo == app.treelune.core.background.Halo.NONE || part.kind == app.treelune.core.look.TileParts.Kind.PIECE) PartContent(part, part.width)
-                        else CurrentTheme.current.OnDecor(icon = part.kind == app.treelune.core.look.TileParts.Kind.ICON || part.kind == app.treelune.core.look.TileParts.Kind.PAIR, color = haloColor) {
-                            PartContent(part, part.width)
+                    Box {
+                        app.treelune.core.ui.components.TilePartsLayout(cells.width, if (look.tileSize.followsContent) null else cells.height, laid, ruled = frame == LookFrame.ZONE) { part ->
+                            if (halo == app.treelune.core.background.Halo.NONE || part.kind == app.treelune.core.look.TileParts.Kind.PIECE) PartContent(part, part.width)
+                            else CurrentTheme.current.OnDecor(icon = part.kind == app.treelune.core.look.TileParts.Kind.ICON || part.kind == app.treelune.core.look.TileParts.Kind.PAIR, color = haloColor) {
+                                PartContent(part, part.width)
+                            }
+                        }
+                        // A layer of its background left empty for want of memory, marked; its config says which
+                        if (tileGround?.missing?.isNotEmpty() == true) Box(modifier = Modifier.align(Alignment.BottomEnd)) {
+                            Icon(iconName = "triangle-alert", size = MISSING_MARK, tint = statusColor(app.treelune.core.ui.StatusColor.WARNING))
                         }
                     }
                 }
             }
         }
     }
+
+    /** The size of the mark a tile bears when a layer of its background could not be read. */
+    private val MISSING_MARK = 12.dp
 
     /** The width a body's room says, in the grid's cells: in one column, where cells are drawn twice as wide, half the width laid. */
     private fun roomWidth(laidWidth: Int, oneColumn: Boolean): Int = if (oneColumn) (laidWidth / 2).coerceAtLeast(1) else laidWidth

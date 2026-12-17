@@ -132,6 +132,11 @@ fun BackgroundScreen(place: Place.Background) {
         Preview(owner, page, tileSize)
         Column(modifier = Modifier.weight(1f).pageScroll(chatSpace = false), verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
             if (!home) UI.Tabs(listOf(s.shared("background_tile"), s.shared("background_page")), if (page) 1 else 0) { page = it == 1 }
+            // A layer or a piece left empty for want of memory, said with what helps
+            val missing by androidx.compose.runtime.produceState(emptyList<String>(), version) {
+                value = app.treelune.core.background.Backgrounds.load(context, owner)?.let { missing(context, it) }.orEmpty()
+            }
+            if (missing.isNotEmpty()) UI.Text(s.shared("background_memory_missing").format(missing.joinToString(", ")), TextType.WARNING)
             selected?.let { name -> pieces.firstOrNull { it.optString("name") == name } }?.let { piece ->
                 PieceSettings(piece, settings, s, onBase = ::base, onClose = { selected = null },
                     onOn = { on -> set { b -> b.getJSONArray("pieces").let { a -> (0 until a.length()).map { a.getJSONObject(it) }.first { it.optString("name") == piece.optString("name") }.put("on", on) } } },

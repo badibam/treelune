@@ -41,14 +41,19 @@ object GroundImages {
     /** Whether reading [file] failed for want of memory. */
     fun failed(file: File): Boolean = file.path in missing
 
-    /** The image [file], read on a background thread when it is not held; null when the phone had not the memory for it. */
-    suspend fun load(context: Context, file: File): ImageBitmap? {
-        cached(context, file)?.let { return it }
+    /**
+     * The image [file], read on a background thread when it is not held; null when the phone had
+     * not the memory for it. [sample], one pixel kept in that many each way: an image shown smaller
+     * than drawn costs what it shows (a smooth scene alone, never a drawing in pixels).
+     */
+    suspend fun load(context: Context, file: File, sample: Int = 1): ImageBitmap? {
+        val key = if (sample > 1) "${file.path}@$sample" else file.path
+        cache(context).get(key)?.let { return it }
         if (file.path in missing) return null
         return withContext(Dispatchers.IO) {
             try {
-                val options = BitmapFactory.Options().apply { inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888; inScaled = false }
-                BitmapFactory.decodeFile(file.path, options)?.asImageBitmap()?.also { cache(context).put(file.path, it) }
+                val options = BitmapFactory.Options().apply { inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888; inScaled = false; inSampleSize = sample }
+                BitmapFactory.decodeFile(file.path, options)?.asImageBitmap()?.also { cache(context).put(key, it) }
             } catch (e: OutOfMemoryError) {
                 LogManager.ui("GroundImages: no memory to read ${file.name}", "WARN")
                 missing += file.path
@@ -67,6 +72,21 @@ object GroundImages {
      * The files [loaded] draws, by their name in the background's terms (`scene/<id>/<file>`,
      * `lot/<id>/<file>`), each image with the companions it has beside it.
      */
+    /**
+     * The sample [loaded]'s scene is read at: a smooth scene shown at less than half its size on the
+     * smallest grain a tile or the page gives it (a cell a quarter of the screen's width, zoom 1)
+     * is read at one pixel in two, four… each way; a scene in pixels, and a lot, whole.
+     */
+    fun sceneSample(context: Context, loaded: Backgrounds.Loaded): Int {
+        val scene = loaded.scene ?: return 1
+        if (scene.render == app.treelune.core.background.Render.PIXELS) return 1
+        val cellPx = context.resources.displayMetrics.widthPixels / 4f
+        val scale = cellPx / scene.cell
+        var sample = 1
+        while (scale * sample * 2 <= 1f) sample *= 2
+        return sample
+    }
+
     fun files(context: Context, loaded: Backgrounds.Loaded): Map<String, File> {
         val library = Backgrounds.library(context)
         val out = linkedMapOf<String, File>()
