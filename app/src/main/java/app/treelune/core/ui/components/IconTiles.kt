@@ -26,6 +26,6 @@ fun IconPair(vertical: Boolean, first: @Composable () -> Unit, second: @Composab
 /** A second cell that counts what waits: the number, or a check when nothing does (ToolTile.Second). */
 @Composable
 fun IconCount(count: Int) {
-    if (count > 0) UI.Text(count.toString(), TextType.HEADING, maxLines = 1)
-    else UI.Icon("check")
+    if (count > 0) app.treelune.core.background.ui.OnGround { UI.Text(count.toString(), TextType.HEADING, maxLines = 1) }
+    else app.treelune.core.background.ui.OnIcon { UI.Icon("check") }
 }

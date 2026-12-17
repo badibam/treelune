@@ -143,7 +143,7 @@ import app.treelune.core.ui.horizontalPick
  */
 @OptIn(ExperimentalFoundationApi::class)
 /** Whether an icon is drawn over a tile's background: a pixel of contour then sets it off (OnDecor). */
-internal val LocalRetroOnDecor = androidx.compose.runtime.staticCompositionLocalOf { false }
+internal val LocalRetroOnDecor = androidx.compose.runtime.staticCompositionLocalOf<Color?> { null }
 
 object RetroTheme : ThemeContract {
 
@@ -324,7 +324,9 @@ object RetroTheme : ThemeContract {
             painter = RetroIcons.painter(app.treelune.core.icons.Icons.named(action.iconName)),
             contentDescription = null,
             colorFilter = ColorFilter.tint(retroSurface.ground.srgb),
-            modifier = Modifier.background(fill).padding(with(density) { grid.scale.toDp() }).size(side)
+            // Over a background, a pixel of the surface around its fill, as around an icon
+            modifier = (LocalRetroOnDecor.current?.let { Modifier.background(it).padding(with(density) { grid.scale.toDp() }) } ?: Modifier)
+                .background(fill).padding(with(density) { grid.scale.toDp() }).size(side)
         )
     }
 
@@ -460,7 +462,7 @@ object RetroTheme : ThemeContract {
         /** A part of a tile over its background set off its way: an icon by a pixel of contour on its own grid (Icon), a text on a square plate, as square as its frames. */
     @Composable
     override fun OnDecor(icon: Boolean, color: androidx.compose.ui.graphics.Color?, content: @Composable () -> Unit) =
-        if (icon) CompositionLocalProvider(LocalRetroOnDecor provides true) { content() }
+        if (icon) CompositionLocalProvider(LocalRetroOnDecor provides app.treelune.core.themes.decorEdgeColor(color)) { content() }
         else app.treelune.core.themes.DecorPlate(app.treelune.core.themes.DecorStyle.SQUARE, icon, color, content = content)
 
     @Composable
@@ -599,7 +601,7 @@ object RetroTheme : ThemeContract {
         val grid = retroGrid()
         val times = with(LocalDensity.current) { (size.toPx() / grid.px(RetroGrid.ICON)).roundToInt().coerceAtLeast(1) }
         val pixels = times * RetroGrid.ICON
-        if (LocalRetroOnDecor.current && Contoured(icon, grid.dp(pixels), contentDescription, tint ?: LocalRetroInk.current ?: retroSurface.ink.srgb)) return
+        if (LocalRetroOnDecor.current != null && Contoured(icon, grid.dp(pixels), contentDescription, tint ?: LocalRetroInk.current ?: retroSurface.ink.srgb)) return
         Image(
             painter = RetroIcons.painter(icon),
             contentDescription = contentDescription,
@@ -610,12 +612,13 @@ object RetroTheme : ThemeContract {
 
     /**
      * [icon] [side] wide over a tile's background (OnDecor), one pixel of contour in the surface's
-     * colour under its own: of an icon in one ink in [ink], of one in its own colours around its
+     * colour, tinted by the thing's when its background asks for it, under its own: of an icon in one ink in [ink], of one in its own colours around its
      * whole shape, whatever edge it was drawn with. False, nothing drawn, for one that has none (a
      * smooth drawing in one ink, a file that does not read).
      */
     @Composable
     private fun Contoured(icon: app.treelune.core.icons.IconImage, side: Dp, contentDescription: String?, ink: Color): Boolean {
+        val edge = LocalRetroOnDecor.current ?: return false
         val density = LocalDensity.current
         val sizePx = with(density) { side.roundToPx() }
         val mode = app.treelune.core.themes.CurrentTheme.paletteMode
@@ -629,7 +632,7 @@ object RetroTheme : ThemeContract {
         } ?: return false
         Box(modifier = Modifier.size(side), contentAlignment = Alignment.Center) {
             Image(painter = androidx.compose.ui.graphics.painter.BitmapPainter(contour, filterQuality = androidx.compose.ui.graphics.FilterQuality.None), contentDescription = null,
-                colorFilter = ColorFilter.tint(retroSurface.ground.srgb), modifier = Modifier.requiredSize(if (picture) with(density) { contour.width.toDp() } else side))
+                colorFilter = ColorFilter.tint(edge), modifier = Modifier.requiredSize(if (picture) with(density) { contour.width.toDp() } else side))
             Image(painter = RetroIcons.painter(icon), contentDescription = contentDescription, colorFilter = ColorFilter.tint(ink), modifier = Modifier.size(side))
         }
         return true
@@ -659,7 +662,7 @@ object RetroTheme : ThemeContract {
         val zoneUnit = (tileIconPx / grid.px(RetroGrid.ICON)).roundToInt().coerceAtLeast(1) * grid.scale
         val side = with(density) { (RetroGrid.ICON * RetroGrid.smallIconUnit(kind, zoneUnit, grid.scale)).toDp() }
         val ink = color?.takeIf { it != TagColor.GREY }?.let { retroColors.icon(it, retroSurface).srgb } ?: LocalRetroInk.current ?: retroSurface.ink.srgb
-        if (LocalRetroOnDecor.current && Contoured(icon, side, null, ink)) return
+        if (LocalRetroOnDecor.current != null && Contoured(icon, side, null, ink)) return
         Image(painter = RetroIcons.painter(icon), contentDescription = null, colorFilter = ColorFilter.tint(ink), modifier = Modifier.size(side))
     }
 

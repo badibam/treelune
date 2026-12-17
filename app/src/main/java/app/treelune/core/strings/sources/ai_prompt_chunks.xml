@@ -549,7 +549,7 @@ The images are made outside the app, never by it, in the format published at htt
 
 - `owner` (string, optional): whose background, `zone:<id>`, `tool:<id>`, `variable:<id>`, `routine:<id>`, `task:<id>`, `readout:<id>`, or `home`
 
-**Returns**: `background` (as SET_BACKGROUND takes it), `dimensions`, `settings` (each `key`, its `base` value, its value `now`, `held_by` the program moving it), `runs` (each program running or waiting, `held`, `launched_by`), `missing` (lines of programs whose setting is gone), `tile_size`.]]></string>
+**Returns**: `background` (as SET_BACKGROUND takes it), `dimensions`, `settings` (each `key`, its `base` value, its value `now`, `held_by` the program moving it), `runs` (each program running or waiting, `held`, `launched_by`), `missing` (lines of programs whose setting is gone), `tile_size`, `icon_color`.]]></string>
     <string name="ai_command_app_config"><![CDATA[### APP_CONFIG
 
 Reads the settings of a category of the app open to you.

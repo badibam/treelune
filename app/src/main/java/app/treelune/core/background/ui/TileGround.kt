@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -30,16 +33,17 @@ import app.treelune.core.background.GroundNeeds
 import app.treelune.core.themes.CurrentTheme
 import app.treelune.core.themes.TagColor
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 /**
  * A background ready to be drawn on one surface, a tile or a page: what draws it, the instant it
- * is drawn at (moving while something of it moves), how many cells of the grid its surface is wide.
+ * is drawn at (moving while something of it moves), how wide a cell of the grid is there.
  */
 class Ground(
     val painter: GroundPainter,
     val surface: GroundSurface,
-    /** How many cells of the grid its surface is wide: a tile's width, four for a page. */
-    val cells: Int,
+    /** How wide a cell of the tiles' grid is, gap included, in screen pixels: the same on every tile and page, so that a scene has one grain everywhere. */
+    val cellPx: Float,
     val time: MutableLongState,
     /** Where the page is scrolled, from 0 at its top to 1 at its bottom; 0 on a tile. */
     val scroll: MutableFloatState,
@@ -47,13 +51,13 @@ class Ground(
     val missing: List<String> = emptyList(),
     /** The piece chosen on the background's settings page, by its name, which its preview outlines in the colour given. */
     val highlight: Pair<String, androidx.compose.ui.graphics.Color>? = null,
-    /** The colour laid over all that comes behind the content, for a tile with something to read. */
-    private val veil: androidx.compose.ui.graphics.Color? = null,
+    /** The colour laid over what comes behind the content, where something is to be read: the whole of it, or a part, in shares of the surface. */
+    private val veil: Pair<androidx.compose.ui.graphics.Color, Rect>? = null,
     /** Settings shown at other values than theirs, by their keys, pieces by their names: those a slider is being moved to on its settings page. */
     private val live: Map<String, app.treelune.core.background.Setting> = emptyMap()
 ) {
-    /** It with [veil] over what comes behind the content. */
-    fun veiled(veil: androidx.compose.ui.graphics.Color) = Ground(painter, surface, cells, time, scroll, missing, highlight, veil, live)
+    /** It with [veil] over what comes behind the content, on [part] of it, in shares of its width and height. */
+    fun veiled(veil: androidx.compose.ui.graphics.Color, part: Rect = WHOLE) = Ground(painter, surface, cellPx, time, scroll, missing, highlight, veil to part, live)
 
     /** Its part behind the content ([front] false), its veil over it, or in front of it, on the whole of [scope]. */
     fun draw(scope: androidx.compose.ui.graphics.drawscope.DrawScope, front: Boolean) {
@@ -61,8 +65,16 @@ class Ground(
         val moved = live.entries.associate { (key, value) ->
             app.treelune.core.background.BackgroundSettings.renamed(key, painter.loaded.background, toName = false) to app.treelune.core.background.Moving.still(value)
         }
-        painter.draw(scope, surface, front, t, painter.values(t) + moved, scope.size.width / cells.coerceAtLeast(1), scroll.floatValue, highlight)
-        if (!front) veil?.let { scope.drawRect(it) }
+        painter.draw(scope, surface, front, t, painter.values(t) + moved, cellPx, scroll.floatValue, highlight)
+        if (!front) veil?.let { (color, part) ->
+            val (w, h) = scope.size
+            val from = Offset((part.left * w).roundToInt().toFloat(), (part.top * h).roundToInt().toFloat())
+            scope.drawRect(color, from, Size((part.right * w).roundToInt() - from.x, (part.bottom * h).roundToInt() - from.y))
+        }
+    }
+
+    private companion object {
+        val WHOLE = Rect(0f, 0f, 1f, 1f)
     }
 }
 
@@ -127,6 +139,15 @@ fun OnGround(text: @Composable () -> Unit) {
     }
 }
 
+/** [icon] as it is on a plain ground; laid straight on a background, set off from it the theme's way at its own size (ThemeContract.OnDecor). */
+@Composable
+fun OnIcon(icon: @Composable () -> Unit) {
+    val decor = LocalDecor.current ?: return icon()
+    CurrentTheme.current.OnDecor(icon = true, color = decor.color) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalDecor provides null) { icon() }
+    }
+}
+
 /** The empty rows the page being shown keeps at its top and its bottom (Background.rowsTop, rowsBottom). */
 val LocalPageRows = staticCompositionLocalOf { 0 to 0 }
 
@@ -171,17 +192,17 @@ fun rememberGround(owner: String?, surface: GroundSurface, cells: Int, color: Ta
     val tint = color?.let { CurrentTheme.current.pictureTone(it, CurrentTheme.paletteMode) }
     // The surfaces its scene covers, the page the screen, as high as it at most for a tile whose height is not known
     val screen = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
-    val cellPx = CurrentTheme.current.gridCellPx(screen.width)
-    val rowPx = CurrentTheme.current.gridRowPx(cellPx)
-    val tileCell = if (wide) screen.width / cells.coerceAtLeast(1) else cellPx
-    val tileSize = GroundNeeds.Surface((tileCell * cells).toFloat(), rows?.let { it * rowPx * tileCell / cellPx.coerceAtLeast(1).toFloat() } ?: screen.height.toFloat(), tileCell.toFloat())
-    val pageSize = GroundNeeds.Surface(screen.width.toFloat(), screen.height.toFloat(), screen.width / PAGE_CELLS.toFloat())
+    val cellPx = gridPitchPx()
+    // In one column, a tile of one or two cells is drawn twice as wide
+    val tileCell = if (wide) cellPx * PAGE_CELLS / cells.coerceIn(2, PAGE_CELLS) else cellPx
+    val tileSize = GroundNeeds.Surface(tileCell * cells, rows?.let { it * tileCell } ?: screen.height.toFloat(), tileCell)
+    val pageSize = GroundNeeds.Surface(screen.width.toFloat(), screen.height.toFloat(), cellPx)
     val painted by produceState<GroundPainter?>(null, current, surface, dark, tint, screen, tileSize) {
         // Nothing of it read yet: what draws it is there at once, drawing nothing, its page laid only once
         if (value?.loaded?.owner != owner) value = GroundPainter(current, emptyMap())
         val sample = GroundNeeds(current).sample(
             // Drawn on its page, a tile is the smaller of the two: its zoom alone counts, its size unknown there
-            if (!current.background.tile) null else if (surface == GroundSurface.TILE) tileSize else GroundNeeds.Surface(0f, 0f, cellPx.toFloat()),
+            if (!current.background.tile) null else if (surface == GroundSurface.TILE) tileSize else GroundNeeds.Surface(0f, 0f, cellPx),
             if (current.background.page) pageSize else null)
         value = GroundPainter(current, GroundImages.files(context, current, surface == GroundSurface.PAGE, dark, tint?.toArgb(), sample)
             .mapNotNull { (name, read) -> GroundImages.load(context, read.file, read.sample, read.tint)?.let { name to it } }.toMap())
@@ -205,7 +226,16 @@ fun rememberGround(owner: String?, surface: GroundSurface, cells: Int, color: Ta
         Backgrounds.settle(context, owner, System.currentTimeMillis())
     }
     val missing = remember(painter) { GroundImages.missing(context, painter.loaded) }
-    return remember(painter, surface, cells, missing) { Ground(painter, surface, cells, time, scroll, missing) }
+    val cell = if (surface == GroundSurface.TILE) tileCell else cellPx
+    return remember(painter, surface, cell, missing) { Ground(painter, surface, cell, time, scroll, missing) }
+}
+
+/** How wide a cell of the tiles' grid is on a page of this screen, the gap after it included (GridLayout), in pixels. */
+@Composable
+internal fun gridPitchPx(): Float {
+    val edge = with(androidx.compose.ui.platform.LocalDensity.current) { app.treelune.core.ui.UI.Space.EDGE.roundToPx() }
+    val width = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width - 2 * edge
+    return (CurrentTheme.current.gridCellPx(width) + CurrentTheme.current.gridColumnGapPx()).toFloat()
 }
 
 /**

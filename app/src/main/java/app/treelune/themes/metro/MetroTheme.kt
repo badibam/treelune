@@ -144,7 +144,7 @@ import kotlin.math.roundToInt
  */
 @OptIn(ExperimentalFoundationApi::class)
 /** Whether an icon is drawn over a tile's background: its ring, empty otherwise, filled (OnDecor). */
-internal val LocalMetroOnDecor = androidx.compose.runtime.staticCompositionLocalOf { false }
+internal val LocalMetroOnDecor = androidx.compose.runtime.staticCompositionLocalOf<Color?> { null }
 
 object MetroTheme : ThemeContract {
 
@@ -439,7 +439,7 @@ object MetroTheme : ThemeContract {
         /** A part of a tile over its background set off its way: the ring of an icon without colour filled (ItemIcon), a text on a rounded plate. */
     @Composable
     override fun OnDecor(icon: Boolean, color: androidx.compose.ui.graphics.Color?, content: @Composable () -> Unit) =
-        if (icon) CompositionLocalProvider(LocalMetroOnDecor provides true) { content() }
+        if (icon) CompositionLocalProvider(LocalMetroOnDecor provides app.treelune.core.themes.decorEdgeColor(color)) { content() }
         else app.treelune.core.themes.DecorPlate(app.treelune.core.themes.DecorStyle.ROUND, icon, color, content = content)
 
     @Composable
@@ -603,7 +603,7 @@ object MetroTheme : ThemeContract {
                 if (fill != null) drawCircle(fill)
                 else {
                     // Over a tile's background, the ring of an icon without colour filled with the panel
-                    if (onDecor) drawCircle(c.panel.srgb)
+                    if (onDecor != null) drawCircle(onDecor)
                     drawCircle(ringColor, this.size.minDimension / 2 - ring.toPx() / 2, style = Stroke(ring.toPx()))
                 }
             },

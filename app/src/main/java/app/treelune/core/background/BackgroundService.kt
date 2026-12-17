@@ -87,18 +87,20 @@ class BackgroundService(private val context: Context) : ExecutableService {
         return Rows.read(database, table, id) != null
     }
 
-    /** The size of [owner]'s tile, as its look stores it (`2x2`), none for the home screen. */
-    private suspend fun tileSize(owner: String): String? {
-        val (kind, id) = BackgroundOwner.parts(owner) ?: return null
-        val table = when (kind) {
-            "zone" -> CoveredTable.ZONES
-            "tool" -> return Rows.read(database, CoveredTable.TOOL_INSTANCES, id)?.optString("config_json")?.let { JSONObject(it).optString("tile_size") }?.takeIf { it.isNotEmpty() }
-            "variable" -> CoveredTable.VARIABLES
-            "routine" -> CoveredTable.ROUTINES
-            "task" -> CoveredTable.TASKS
-            else -> CoveredTable.READOUTS
+    /** The size (`2x2`) and the colour of [owner]'s tile, as its look stores them, each null without one; none for the home screen. */
+    private suspend fun look(owner: String): Map<String, Any> {
+        val row = BackgroundOwner.parts(owner)?.let { (kind, id) ->
+            val table = when (kind) {
+                "zone" -> CoveredTable.ZONES
+                "tool" -> return@let Rows.read(database, CoveredTable.TOOL_INSTANCES, id)?.optString("config_json")?.let { JSONObject(it) }
+                "variable" -> CoveredTable.VARIABLES
+                "routine" -> CoveredTable.ROUTINES
+                "task" -> CoveredTable.TASKS
+                else -> CoveredTable.READOUTS
+            }
+            Rows.read(database, table, id)
         }
-        return Rows.read(database, table, id)?.optString("tile_size")?.takeIf { it.isNotEmpty() }
+        return listOf("tile_size", "icon_color").associateWith { key -> row?.takeIf { !it.isNull(key) }?.optString(key)?.takeIf { it.isNotEmpty() } ?: JSONObject.NULL }
     }
 
     private suspend fun existing(owner: String) {
@@ -171,12 +173,10 @@ class BackgroundService(private val context: Context) : ExecutableService {
 
     private suspend fun get(owner: String): OperationResult {
         val loaded = Backgrounds.settle(context, owner, now())
-            ?: return OperationResult.success(mapOf("background" to JsonUtils.toMap(BackgroundJson.write(Background.NONE, byName = true)), "found" to false,
-                "tile_size" to (tileSize(owner) ?: JSONObject.NULL)))
+            ?: return OperationResult.success(mapOf("background" to JsonUtils.toMap(BackgroundJson.write(Background.NONE, byName = true)), "found" to false) + look(owner))
         val shown = loaded.runs.shown(loaded.state, loaded.settings, now())
         return OperationResult.success(mapOf(
             "found" to true,
-            "tile_size" to (tileSize(owner) ?: JSONObject.NULL),
             "background" to JsonUtils.toMap(BackgroundJson.write(loaded.background, byName = true)),
             "dimensions" to loaded.dimensions.map { dimensionMap(it) },
             "settings" to loaded.settings.map { key ->
@@ -194,7 +194,7 @@ class BackgroundService(private val context: Context) : ExecutableService {
             },
             "missing" to missing(loaded),
             "launchers" to launchers(owner, loaded.background)
-        ))
+        ) + look(owner))
     }
 
     /**

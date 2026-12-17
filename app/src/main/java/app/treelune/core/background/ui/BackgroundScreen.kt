@@ -155,7 +155,7 @@ fun BackgroundScreen(place: Place.Background) {
         // The piece chosen, outlined in the preview, which stays at the top while the settings pass under it
         Box(modifier = Modifier.zIndex(1f).offset { androidx.compose.ui.unit.IntOffset(0, (scroll.value - above).coerceAtLeast(0)) }
             .fillMaxWidth().background(CurrentTheme.getCurrentColorScheme().background)) {
-            Preview(owner, page, tileSize, selected?.let { it to CurrentTheme.getCurrentColorScheme().primary }, live)
+            Preview(owner, page, tileSize, selected?.let { it to CurrentTheme.getCurrentColorScheme().primary }, live, app.treelune.core.themes.IconColor.of(current["icon_color"] as? String))
         }
         Column(verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
             if (!home) UI.Tabs(listOf(s.shared("background_tile"), s.shared("background_page")), if (page) 1 else 0) { page = it == 1 }
@@ -262,16 +262,21 @@ private suspend fun nameOf(owner: String, context: android.content.Context, s: a
 
 /** The tile or the page as they show, small, its background alone in its frame. */
 @Composable
-private fun Preview(owner: String, page: Boolean, size: TileSize?, highlight: Pair<String, androidx.compose.ui.graphics.Color>?, live: Live) {
-    fun Ground?.outlined() = this?.let { Ground(it.painter, it.surface, it.cells, it.time, it.scroll, it.missing, highlight, live = live.values) }
+private fun Preview(owner: String, page: Boolean, size: TileSize?, highlight: Pair<String, androidx.compose.ui.graphics.Color>?, live: Live, color: app.treelune.core.themes.TagColor?) {
+    fun Ground?.outlined() = this?.let { Ground(it.painter, it.surface, it.cellPx, it.time, it.scroll, it.missing, highlight, live = live.values) }
     val shown = size?.takeIf { !it.followsContent } ?: TileSize.ofStored("2x2")
     val width = if (page) 4 else shown?.width ?: 2
     val height = shown?.height ?: 2
-    val ground = (if (page) rememberGround(owner, GroundSurface.PAGE, 4, null) else rememberGround(owner, GroundSurface.TILE, width, null, height)).outlined()
+    val ground = (if (page) rememberGround(owner, GroundSurface.PAGE, 4, color) else rememberGround(owner, GroundSurface.TILE, width, color, height)).outlined()
     // Drawn at its real size, so that it is framed as it is there, then brought down whole to the room it has
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(vertical = UI.Space.S), contentAlignment = Alignment.Center) {
-        val wide = maxWidth * width / 4
-        val high = if (page) wide * 19 / 9 else wide * height / width
+        // A tile as wide and as high as the grid makes it (GridLayout), a page as the screen
+        val theme = CurrentTheme.current
+        val gap = theme.gridColumnGapPx()
+        val cell = gridPitchPx().roundToInt() - gap
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val wide = if (page) maxWidth else with(density) { (width * cell + (width - 1) * gap).toDp() }
+        val high = if (page) wide * 19 / 9 else (theme.gridRowPx(cell) * height + theme.gridRowGapPx() * (height - 1)).let { with(density) { it.toDp() } }
         val scale = (PREVIEW_HEIGHT.dp / high).coerceAtMost(1f)
         Box(modifier = Modifier.size(wide * scale, high * scale), contentAlignment = Alignment.Center) {
             Box(modifier = Modifier.requiredSize(wide, high).graphicsLayer { scaleX = scale; scaleY = scale }) {

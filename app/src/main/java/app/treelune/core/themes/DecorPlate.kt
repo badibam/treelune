@@ -3,6 +3,7 @@ package app.treelune.core.themes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,10 +35,11 @@ enum class DecorStyle {
  * [color], the tile's own, that surface tinted by it, never the plain colour, on which they would not.
  */
 @Composable
-fun decorPlateColor(color: Color?): Color {
-    val surface = CurrentTheme.getCurrentColorScheme().surface
-    return (color?.let { lerp(surface, it, DECOR_TINT) } ?: surface).copy(alpha = DECOR_PLATE_ALPHA)
-}
+fun decorPlateColor(color: Color?): Color = decorEdgeColor(color).copy(alpha = DECOR_PLATE_ALPHA)
+
+/** The plate's colour, plain: what a theme draws around an icon instead of a plate (a contour, a ring filled). */
+@Composable
+fun decorEdgeColor(color: Color?): Color = CurrentTheme.getCurrentColorScheme().surface.let { surface -> color?.let { lerp(surface, it, DECOR_TINT) } ?: surface }
 
 /** How much of the tile's colour its plates take. */
 private const val DECOR_TINT = 0.25f
@@ -60,5 +62,6 @@ fun DecorPlate(style: DecorStyle, icon: Boolean, color: Color?, bareIcon: Boolea
             drawRect(Brush.radialGradient(listOf(plate, plate.copy(alpha = plate.alpha * 0.6f), Color.Transparent), radius = maxOf(size.width, size.height) * 0.75f))
         }
     }
-    Box(modifier = modifier, contentAlignment = Alignment.Center) { content() }
+    // An icon a little inside its plate, a text bringing its own margins (OnGround)
+    Box(modifier = if (icon) modifier.padding(app.treelune.core.ui.UI.Space.XS) else modifier, contentAlignment = Alignment.Center) { content() }
 }
