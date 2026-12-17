@@ -6,7 +6,6 @@ without requiring questionary.
 """
 
 import os
-import shlex
 import shutil
 import subprocess
 import sys
@@ -815,19 +814,47 @@ def task_install_release():
     if apk is None:
         print("No release APK was produced.", file=sys.stderr)
         return 1
-    # The build lasts minutes, long enough for the phone to be unplugged. Launching after a
-    # failed install would open the version already there, which looks like a success.
+    return put_on_device(apk)
+
+
+def put_on_device(apk):
+    """Install a signed APK and start it; a refusal says that it is not installed.
+
+    A build lasts minutes, long enough for the phone to be unplugged, and launching after a
+    failed install would open the version already there, which looks like a success.
+    """
     code = subprocess.run(["adb", "install", "-r", str(apk)], check=False).returncode
     if code != 0:
         print(
             f"\nThe APK is built and signed, but NOT installed: {apk}\n"
             "Once the phone is connected, install it without building again:\n"
-            f"  adb install -r {shlex.quote(str(apk))}",
+            "  ./run install-last",
             file=sys.stderr,
         )
         return code
     launch(APPLICATION_ID)
     return 0
+
+
+def task_install_last():
+    """Put the last signed release built on the device, without building anything.
+
+    The newest of the working tree's APK and of those `release-tag` built from a tag. Its
+    signature is verified first: a build stopped midway may have left a file that is not one.
+    """
+    roots = [ROOT, *(p for p in RELEASE_CLONES.glob("*") if p.is_dir())]
+    apks = [apk for apk in map(release_apk, roots) if apk is not None]
+    if not apks:
+        print("No signed APK was ever built here: ./run release builds one.", file=sys.stderr)
+        return 1
+    apk = max(apks, key=lambda p: p.stat().st_mtime)
+    built = time.strftime("%Y-%m-%d %H:%M", time.localtime(apk.stat().st_mtime))
+    print(f"{apk}\nbuilt on {built}")
+    if ready_device() is None:
+        return 1
+    if verify_signature(apk) != 0:
+        return 1
+    return put_on_device(apk)
 
 
 def task_logs(which=None):
@@ -1113,6 +1140,7 @@ ACTIONS = {
     "release": task_release,
     "release-tag": task_release_tag,
     "install-release": task_install_release,
+    "install-last": task_install_last,
     "provider-facts": task_provider_facts,
     "retrace": task_retrace,
     "backup": task_backup,
@@ -1139,6 +1167,7 @@ LABELS = {
     "release": "release    assemble the signed release APK from the working tree, to try it",
     "release-tag": "release-tag       assemble the signed release to publish, from a clean clone of the tag on HEAD",
     "install-release": "install-release   assemble, install and start the release",
+    "install-last": "install-last      install and start the last signed release built, without building",
     "provider-facts": "provider-facts    check the app against the providers' facts (run by release)",
     "retrace": "retrace    decode a crash's stack with the R8 mapping of its build (a file, or pasted)",
     "backup": "backup     pull the app's automatic backups from the phone, the PC keeping 7 days, 4 weeks, 6 months",
@@ -1194,7 +1223,7 @@ def menu():
     choices += [Separator("Device")]
     choices += [Choice(LABELS[k], k) for k in ("logs", "devices", "backup", "db", "bench")]
     choices += [Separator("Release")]
-    choices += [Choice(LABELS[k], k) for k in ("release", "install-release", "release-tag", "provider-facts", "retrace")]
+    choices += [Choice(LABELS[k], k) for k in ("release", "install-release", "install-last", "release-tag", "provider-facts", "retrace")]
     choices += [Separator("Theme")]
     choices += [Choice(LABELS[k], k) for k in ("themes", "tracks")]
     choices += [Separator("Site")]
