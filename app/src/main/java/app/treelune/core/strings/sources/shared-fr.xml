@@ -4035,4 +4035,5 @@
     <string name="task_background_steps">%1$d étape(s)</string>
     <string name="task_background_write">Écrire le programme</string>
     <string name="task_background_unnamed">Sans nom, il prend celui de la Tâche</string>
+    <string name="background_by_ai">l\'IA</string>
 </resources>

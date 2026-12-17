@@ -191,6 +191,18 @@ class ValidationResolver(private val context: Context) {
                 val target = (params["zone_id"] as? String)?.takeIf { it != zoneId }
                 zoneReason(zoneId, levels) ?: target?.let { zoneReason(it, levels) }
             }
+            // A background as its owner's look: a zone's or a thing's in its zone, the home screen's or every one as the app
+            "SET_BACKGROUND", "SET_BACKGROUND_BASE", "LAUNCH_BACKGROUND_PROGRAM", "STOP_BACKGROUND_PROGRAM" -> {
+                val owner = params["owner"] as? String ?: error(s.shared("validation_reason_no_target"))
+                val parts = app.treelune.core.background.BackgroundOwner.parts(owner)
+                when (parts?.first) {
+                    "zone" -> zoneReason(parts.second, levels)
+                    "tool" -> zoneReason(toolZone(parts.second), levels)
+                    "variable" -> zoneReason(variableZone(parts.second), levels)
+                    "routine" -> zoneReason(routineZone(parts.second), levels)
+                    else -> appReason(levels)
+                }
+            }
             "UNDO_STEP", "REDO_STEP" -> stepReason(params["id"] as? String ?: error(s.shared("validation_reason_no_target")), levels)
 
             // An action this resolver does not know is asked rather than let through

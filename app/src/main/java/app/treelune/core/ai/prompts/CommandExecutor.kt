@@ -720,6 +720,7 @@ class CommandExecutor(private val context: Context) {
                 else -> "All readouts"
             }
             "apis" -> "All APIs"
+            "backgrounds" -> (command.params["owner"] as? String)?.let { "Background of $it" } ?: "Library of scenes and lots of decorations"
             "tasks" -> when (command.operation) {
                 "get" -> "Configuration for Task '${((data["task"] as? Map<*, *>)?.get("settings") as? Map<*, *>)?.get("name")}'"
                 "runs" -> "Runs of Task '${resolveTaskName(command.params["task_id"] as? String)}', the most recent first"

@@ -103,6 +103,10 @@ object CommandTransformer {
                         operation = "list",
                         params = command.params.filterKeys { it == "zone_id" }.mapValues { it.value!! }
                     )
+                    // A background as it is, or the library of scenes and lots without an owner
+                    "BACKGROUNDS" -> (command.params["owner"] as? String)?.let { owner ->
+                        ExecutableCommand(resource = "backgrounds", operation = "get", params = mapOf("owner" to owner))
+                    } ?: ExecutableCommand(resource = "backgrounds", operation = "library", params = emptyMap())
                     // Each API's config but its key (ApiService.configs)
                     "APIS" -> ExecutableCommand(resource = "apis", operation = "configs", params = emptyMap())
                     "TASKS" -> ExecutableCommand(

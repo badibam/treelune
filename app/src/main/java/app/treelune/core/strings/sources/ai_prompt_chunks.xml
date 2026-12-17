@@ -539,6 +539,15 @@ Searches the icons a zone or a tool can take: Lucide\'s, built in, and those of 
 - With parameters: at most `max_results` `icons` (`name`, `tags`), Lucide\'s first, best first; `total`; `truncated`; `count_by_category` and `count_by_pack`, which say where to narrow a search too wide to list.
 
 An icon\'s `name` is the one to store as `icon_name`: Lucide\'s bare, a pack\'s with its id (`tabler/barbell`). A pack\'s icon may be a picture in its own colours: the color set for the zone or the tool then shows around it, as the theme does, and on the part its author drew for it, if any. Parameters together: an icon must match each.]]></string>
+    <string name="ai_command_backgrounds"><![CDATA[### BACKGROUNDS
+
+Reads a background: the images laid behind a tile and on its page, which only show, never say anything. Without `owner`, the library: the scenes and the lots of decorations the user imported, each with its dimensions, its layers or its pieces (`name`, `kind`, the `spots` it goes to).
+
+**Parameters**:
+
+- `owner` (string, optional): whose background, `zone:<id>`, `tool:<id>`, `variable:<id>`, `routine:<id>`, `task:<id>`, `readout:<id>`, or `home`
+
+**Returns**: `background` (as SET_BACKGROUND takes it), `dimensions`, `settings` (each `key`, its `base` value, its value `now`, `held_by` the program moving it), `runs` (each program running or waiting, `held`, `launched_by`), `missing` (lines of programs whose setting is gone), `tile_size`.]]></string>
     <string name="ai_command_app_config"><![CDATA[### APP_CONFIG
 
 Reads the settings of a category of the app open to you.
@@ -871,6 +880,7 @@ Creates a Task in a zone: steps the app runs itself, one after another, without 
 - `tool_operation`: `tool_instance_id`, `operation` (one of its type\'s, read in its entries schema), `params` by name
 - `run_routine`: `routine_id`, `blocks` joined to the end of its run\'s message, in order: `{"type": "text", "text"}` and `{"type": "pointer", "pointer"}` as in CREATE_ROUTINE\'s `message`; `{"type": "entry", "entry": <an input giving an entry>, "attach": true}`, the entry joined whole, or with `false` only mentioned, its AI reading what it needs of it; `{"type": "value", "value": <an input>}`, joined as a text
 - `emit_event`: `event_id` (one of EVENTS), `inputs` by the event\'s value names, every one given
+- `background`: `owner` (as BACKGROUNDS takes it, or `all`), `action` (`launch` or `stop`), `name` (a kept program) or, to launch, `program` (written as LAUNCH_BACKGROUND_PROGRAM takes it, named after the Task when it has no name; on `all`, only dimensions and the tile\'s and the page\'s numbers): an appearance that follows the data, the Task counting and deciding, the background only showing
 - `assemble`: `object`, keys you name, each holding one part: `{"text": "..."}`; `{"pointer": {"selection": <a selection of a tool, its sort and limit, or one entry>, "attach": {"config": <bool>, "entries": true}, "rendering": "readable" | "technical"}}`; `{"entry": <an input giving an entry>}`; `{"value": <an input>}`; `{"object": {<more keys>}}`. It writes nothing and gives `object` (type object), what an API\'s input of type object or a JSON text field takes: `{"result": {"step": 0, "value": "object"}}`; and each key of its first level by its name, of its part\'s type (`{"result": {"step": 0, "value": "<key>"}}`, an identity or an object to an input of type object), no key being named `object`. Readable gives each field under its label, a value as the app says it, each entry\'s id, and with the config the tool\'s name, description and what its fields mean; technical, the stored values under the last part of each path. Assemble rather than a routine when the work is gathering and copying: no AI, no cost, nothing changed on the way
 
 Any step may hold `when`, conditions that must all hold for it to run, otherwise it is skipped, and so is any step reading what it gave: `[{"left": <an input>, "op": "present"}, {"left": <an input>, "op": ">", "right": <an input>}]`, the operators of a filter, `right` a pair for `between` and none for `absent` and `present`; a value missing skips it too. An element may combine conditions: `{"all": [conditions]}` holds when each does, `{"any": [conditions]}` when one does, nestable. One Task listening to a questionnaire with a step per answer, each `when` its answer is `present`, does what one Task per answer would.
@@ -954,6 +964,39 @@ Emits an event of EVENTS: every Task and routine whose triggers listen to it sta
 
 - `event_id` (string, **required**)
 - `values` (object, optional): by the event\'s value names, every one it declares given, of its type, nothing else; an `entry` value is the entry\'s id]]></string>
+    <string name="ai_command_set_background"><![CDATA[### SET_BACKGROUND
+
+Writes what a background holds. The app draws no image itself: a scene (layers from the back to the front, which change with named dimensions such as `time: day, night`) and lots of decorations (pieces for a corner, an edge, anywhere, a frieze along an edge, or an ambiance over everything) come from the library, which the user fills by importing a `.zip` an AI prepared outside the app (BACKGROUNDS without owner lists it). Nothing here reads the data: a background changes only when someone sets it, by hand, by a Task, or by you.
+
+**Parameters**:
+
+- `owner` (string, **required**): as BACKGROUNDS takes it
+- `background` (object, **required**): only the keys given change. `scene` (a scene id, `null` for none); `tile` and `page` (booleans: shown on the tile, on the page); `pieces`, the whole list, each placed one `{"lot", "piece", "at"?, "on"?}` (`at` a corner or an edge among its `spots`; `on` `tile`, `page` or `both`), one already there by its `name`, which the app gives and never changes; `items`, the order from the back to the front: `{"layer": "<name>"}` for each layer of the scene in its order, `{"piece": "<name>"}` for each piece, and `"content"`, the tile\'s icons and texts, once (left out, a new scene comes as its block, the pieces after it); `layers_on` (`{"<layer>": "tile" | "page"}`); `programs`, the whole list of kept programs, as LAUNCH_BACKGROUND_PROGRAM writes one]]></string>
+    <string name="ai_command_set_background_base"><![CDATA[### SET_BACKGROUND_BASE
+
+Sets base values at once: the lasting state a background returns to when no program moves a setting. For a gentle change that lasts, launch a program that goes there over a duration, then sets the base.
+
+**Parameters**:
+
+- `owner` (string, **required**): as BACKGROUNDS takes it, or `all`, every background taking what it has
+- `values` (object, **required**): by setting, `tile.zoom` (1 or more), `tile.x` and `tile.y` (0 to 100, where the scene is framed, 0 its left or top edge against the tile\'s), `tile.strength` (0 to 100), `tile.brightness` and `tile.saturation` (0 to 200, 100 as drawn), the same under `page.` but `y`; a piece\'s `<name>.x`, `<name>.y` (where its middle falls, in percent of the tile, out of 0 to 100 allowed, or `outside_left`, `against_left`, `against_right`, `outside_right`, `outside_top`, `against_top`, `against_bottom`, `outside_bottom`) and `<name>.zoom`; a dimension by its name, one of its values (`"night"`) or its weights (`{"day": 30, "night": 70}`, relative)]]></string>
+    <string name="ai_command_launch_background_program"><![CDATA[### LAUNCH_BACKGROUND_PROGRAM
+
+Launches a program on a background: a kept one by its `name`, or one written here, a passenger that disappears when it ends. The last launched takes the settings it moves; one that held them waits, whole, and resumes at its first step once they are free. A program that ends or is stopped puts its settings back to their base values at once.
+
+**Parameters**:
+
+- `owner` (string, **required**): as BACKGROUNDS takes it, or `all` with a written program setting only dimensions and the tile\'s and the page\'s numbers, each background taking the lines it has
+- `name` (string, optional): a kept program
+- `program` (object, optional): `{"name", "start"?: {<setting>: <value>}, "steps": [...], "then": "repeat" | "stop"}`; a step is `{"go": {<setting>: <value>}, "duration"?: <ms>}` (all at once in that time, at once without it), `{"wait": <ms>}`, or `{"base": {<setting>: <value>}}` (sets base values, moving nothing). A value as SET_BACKGROUND_BASE takes it, `"base"` in a go step (its base value, read when the step starts), or drawn at random when the step starts, each turn: `{"between": [10, 90], "step": 10}`, a dimension\'s `{"one_of": ["day", "night"]}`; a duration in milliseconds may be drawn too. A program that repeats lasts more than nothing per turn]]></string>
+    <string name="ai_command_stop_background_program"><![CDATA[### STOP_BACKGROUND_PROGRAM
+
+Stops a program running or waiting on a background: its settings go back to their base values at once, and a program waiting for them resumes.
+
+**Parameters**:
+
+- `owner` (string, **required**): as BACKGROUNDS takes it
+- `name` (string, **required**)]]></string>
     <string name="ai_command_create_event"><![CDATA[### CREATE_EVENT
 
 Creates an event in a zone, for Tasks and you to emit and Tasks and routines to listen to. Its name is unique in its zone; its description says what it means and when it is emitted, for the user and for you later.
@@ -1846,7 +1889,8 @@ How to answer a need with the app\'s pieces. The principles come first: they say
 - **A drop box, distilled.** A journal where everything arrives unsorted, sorted each week into the tools of their subjects.
 - **A conversation that comes back.** A routine without a schedule, opened as a conversation from its tile when the user wants it: its message says the subject and how to go through it, its pointers what to read again (the last review, the week\'s entries); what comes out is written in a tool, which the next one reads.
 - **The week\'s ritual.** A conversation that comes back on the week, its message pointing to a questionnaire to go through together, a Path per zone whose run is the week, a review per zone in a journal, a summary of the week.
-- **Connecting without a write.** An `event`, emitted by a step (`emit_event`), a reminder or the end of a routine, starts the Tasks and routines that listen to it: when what happened is no entry written.]]></string>
+- **Connecting without a write.** An `event`, emitted by a step (`emit_event`), a reminder or the end of a routine, starts the Tasks and routines that listen to it: when what happened is no entry written.
+- **A background that feels like home, and follows the data.** A tile\'s background (SET_BACKGROUND) is for recognising a zone and feeling at home, never for saying something: no text, no number, nothing lost when it is taken away; a gauge is a readout\'s work. Before a new wish, ask whether one image more would do. A scene drawn taller than a tile serves every size and the page at the same grain: draw its subject in the middle. Three dimensions per layer at most, its images being the product of their values. A shared vocabulary (a dimension time of day, dusk and night; a season of summer and winter) lets a scene and decorations from elsewhere follow the same setting. Behind a list or a journal, a vine on an edge rather than a full landscape; a plate behind a text does not protect it from what passes in front of it. An appearance that follows the data is a Task: triggered when the tool\'s entries are written and each morning, it counts (a reading), compares (`when`) and launches a program (`background` step) that goes there over a duration then sets the base; the hour of the whole home screen, one Task launching on `all` at 19:30 a program to `time` night in 40 minutes.]]></string>
 
     <!-- Header of the operations a tool's entries schema comes with (CommandExecutor) -->
     <string name="ai_chunk_tool_operations_header">Operations (TOOL_OPERATION)</string>

@@ -279,6 +279,11 @@ class AICommandProcessor(private val context: Context) {
             "RUN_ROUTINE" -> ExecutableCommand(resource = "routines", operation = "execute_manual", params = command.params, isActionCommand = true)
             // An event emitted, with the values it declares: what listens to it starts (EventTriggers)
             "EMIT_EVENT" -> ExecutableCommand(resource = "events", operation = "emit", params = command.params, isActionCommand = true)
+            // A background's composition and programs, its base values, a program launched or stopped (BackgroundService)
+            "SET_BACKGROUND" -> ExecutableCommand(resource = "backgrounds", operation = "set", params = command.params, isActionCommand = true)
+            "SET_BACKGROUND_BASE" -> ExecutableCommand(resource = "backgrounds", operation = "set_base", params = command.params, isActionCommand = true)
+            "LAUNCH_BACKGROUND_PROGRAM" -> ExecutableCommand(resource = "backgrounds", operation = "launch", params = command.params + ("launched_by" to s.shared("background_by_ai")), isActionCommand = true)
+            "STOP_BACKGROUND_PROGRAM" -> ExecutableCommand(resource = "backgrounds", operation = "stop", params = command.params, isActionCommand = true)
             // An event of a zone, written as EVENTS reads it
             "CREATE_EVENT", "UPDATE_EVENT", "DELETE_EVENT" -> ExecutableCommand(
                 resource = "events",
@@ -410,6 +415,11 @@ class AICommandProcessor(private val context: Context) {
             "RUN_ROUTINE" -> ExecutableCommand(resource = "routines", operation = "execute_manual", params = command.params, isActionCommand = true)
             // An event emitted, with the values it declares: what listens to it starts (EventTriggers)
             "EMIT_EVENT" -> ExecutableCommand(resource = "events", operation = "emit", params = command.params, isActionCommand = true)
+            // A background's composition and programs, its base values, a program launched or stopped (BackgroundService)
+            "SET_BACKGROUND" -> ExecutableCommand(resource = "backgrounds", operation = "set", params = command.params, isActionCommand = true)
+            "SET_BACKGROUND_BASE" -> ExecutableCommand(resource = "backgrounds", operation = "set_base", params = command.params, isActionCommand = true)
+            "LAUNCH_BACKGROUND_PROGRAM" -> ExecutableCommand(resource = "backgrounds", operation = "launch", params = command.params + ("launched_by" to s.shared("background_by_ai")), isActionCommand = true)
+            "STOP_BACKGROUND_PROGRAM" -> ExecutableCommand(resource = "backgrounds", operation = "stop", params = command.params, isActionCommand = true)
             // An event of a zone, written as EVENTS reads it
             "CREATE_EVENT", "UPDATE_EVENT", "DELETE_EVENT" -> ExecutableCommand(
                 resource = "events",
