@@ -1,0 +1,77 @@
+# L'outil Statistiques
+
+Conception commencée le 2026-12-18, rien n'est codé. Un nouveau type d'outil, une instance par sujet (« Humeur », « Courses ») : il lit ce que les autres outils gardent, apprend ce qui va avec quoi, et le vérifie par des expériences.
+
+## Ce qui existe déjà
+
+- Une variable calcule une valeur par des Lectures (une sélection d'entrées, un champ, une réduction, un regroupement par date ou par champ), une formule, et garde sa série jour par jour (la vue `series`).
+- Un Graphique dessine des entrées et des variables sans rien calculer ; un Repère montre une valeur et sa couleur.
+- Ce qu'aucune pièce ne sait faire : relier deux données, comparer deux groupes de jours avec la part du hasard, tirer au sort pour vérifier un effet. La médiane manque aussi aux réductions.
+
+## Le but
+
+Une boucle : découvrir ce qui va avec ce qui compte pour l'utilisateur, puis le vérifier par une expérience, un lien observé n'étant pas une cause.
+
+## Décidé
+
+- L'outil ne connaît aucun autre type d'outil : il lit par les briques du cœur (sélection d'entrées, champ, Lecture, série d'une variable, champ Référence suivi jusqu'aux champs de sa cible). Rien n'est deviné d'après le type de l'outil lu.
+- L'IA n'intervient pas dans l'outil : une discussion ou une routine lit ce que l'outil montre (le nombre de valeurs d'une donnée, sa variation, sa tendance, sa fréquence) et conçoit les questions et les expériences.
+
+### Les données suivies (la config)
+
+Ajoutées à la main, comme les champs d'un outil ; une instance n'en suit que quelques-unes. Chacune :
+
+- sa source : un champ d'un outil, ou une variable ;
+- pour un pas de temps, sa réduction sur un pas (celles de la Lecture : somme, moyenne, la dernière…) ;
+- pour un pas de temps, ce que vaut un pas sans valeur : zéro (rien n'a eu lieu), inconnu (pas noté), inchangé (la dernière valeur vaut encore, peut-être jusqu'à une limite), ou une valeur normale (seuls les écarts sont notés).
+
+### La table
+
+Recalculée à chaque lecture, jamais stockée. Une colonne par donnée ; une ligne, au choix de chaque question, parmi ce que ses données permettent :
+
+- un pas de temps : jour (celui de l'app), semaine, mois ;
+- une fenêtre après une entrée d'une donnée (chaque café, et ce qui suit dans les 4 h) ;
+- une entrée d'un outil, quand toutes les données sont ses champs ou ceux qu'atteignent ses Références ;
+- une entrée visée par un champ Référence (une ligne par personne, par aliment, par paire de chaussures), ses valeurs résumant les entrées qui la visent et ses propres champs en plus. Chaque visée y compte une fois, quel que soit le nombre d'entrées qui la visent : l'écran le dit. « Chose » est un nom de travail, à remplacer.
+
+Elle est offerte aux autres pièces comme une vue de l'outil, que lisent un Graphique et l'IA.
+
+### Les entrées : les questions
+
+Une entrée est une question posée à la table, d'une de trois sortes, selon le nombre de données qu'elle regarde :
+
+- **Décrire**, une donnée : nombre de valeurs, moyenne, médiane, étendue, distribution, profil (par jour de la semaine…), tendance.
+- **Lien**, deux données : A ce qui varie, B ce qu'on regarde. Si A fait des groupes (oui/non, choix, un nombre coupé à un seuil, une période, un tirage), le résultat est la moyenne de B par groupe, l'écart, le nombre de lignes de chaque groupe ; si A et B sont des nombres, un nuage de points et une pente. Puis la part du hasard et la preuve. Sur des pas de temps, un décalage (A la veille). Comparer deux périodes est un Lien dont A est « avant / après une date ».
+- **Découvrir**, une cible et les autres données de l'instance, jamais celles du reste de l'app : un Lien par donnée, au même pas et à la veille, en une ligne chacun, classés. Une ligne s'ouvre en Lien, qu'on garde. Une correction tient compte du nombre de liens essayés.
+
+Une question est ouverte (recalculée à chaque ouverture, avec les nouveaux jours) ou figée à une date : son résultat est gardé tel quel, une donnée corrigée plus tard ne le change pas. La page de l'instance est la liste de ses questions, ouvertes, en cours ou figées.
+
+La preuve d'un Lien : observé, avant / après, ou tiré au sort. La part du hasard d'une observation sur des pas de temps se calcule en respectant que deux jours qui se suivent se ressemblent.
+
+### L'expérience
+
+Un Lien dont A est un tirage fait par l'app.
+
+- Deux étiquettes écrites par l'utilisateur (« sport », « repos »), chacune avec une condition posée sur la ligne (la brique Condition, comme sur les valeurs d'un Repère) qui dit si le tirage a été suivi (« sport > 0 »).
+- Ce qui est tiré : un jour, une occasion (au toucher de la tuile, juste avant), ou un élément (une fois, au début : la moitié des mots d'un lexique).
+- Une durée, écrite à la création ; pendant l'expérience, l'écran montre l'avancement (le jour, le tirage suivi), jamais un résultat.
+- Un verdict, une seule fois, à la fin, au seuil de 5 % : l'app rejoue le tirage des milliers de fois sur les vraies valeurs et compte combien donnent un écart au moins aussi grand. Pas assez net : une nouvelle expérience, qui repart de zéro ; pas de prolongation.
+- Chaque ligne compte dans le groupe tiré, même quand le tirage n'a pas été suivi ; le taux de suivi est montré, et l'app dit qu'il est bas.
+- Les tirages sont gardés dans l'entrée de l'expérience, un fait fait une fois et relu tel quel ; une vue « tirages » de l'outil les donne à une variable.
+- Le tirage du jour prévient comme les autres outils : une notification (`notify`) et, en option, un événement (`emit_event`) qui porte l'entrée de l'expérience.
+
+## Ouvert
+
+- Le résultat de Décrire et de Découvrir : quelle part du hasard, quelle forme exacte.
+- La fenêtre après une entrée : à quoi elle se compare (des fenêtres sans cette entrée, prises où).
+- Le tirage par occasion : relier chaque tirage à son résultat, par un champ de l'outil mesuré qui dit la variante, ou par le temps (la première entrée qui suit).
+- L'événement d'un tirage : une Tâche qui le reçoit sait-elle lire dans l'entrée portée l'étiquette tirée ce jour-là ? Non vérifié.
+- Les noms à l'écran : « chose », les questions, l'outil lui-même.
+- L'écran d'une question, la tuile de l'instance.
+- Ce qui se construit en premier.
+
+## Hors de portée
+
+- Plusieurs causes à la fois (régression multiple).
+- Un verdict en cours d'expérience (les plans séquentiels).
+- Une valeur de l'outil lue par une variable ou un Repère (un écart surveillé pousse à conclure trop tôt) ; la vue des lignes suffit.
