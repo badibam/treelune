@@ -30,7 +30,7 @@ Ajoutées à la main, comme les champs d'un outil ; une instance n'en suit que q
 Recalculée à chaque lecture, jamais stockée. Une colonne par donnée ; une ligne, au choix de chaque question, parmi ce que ses données permettent :
 
 - un pas de temps : jour (celui de l'app), semaine, mois ;
-- une fenêtre après une entrée d'une donnée (chaque café, et ce qui suit dans les 4 h) ;
+- une fenêtre ouverte par un moment, une entrée d'une donnée ou un tirage par occasion (chaque café, et ce qui suit), ses valeurs lues dans la fenêtre ; sa fin une durée (« 4 h après ») ou la fin d'un jour de l'app (la nuit qui suit un café de l'après-midi), deux Instants relatifs au moment. Relier un tirage par occasion à son résultat, c'est lire sa fenêtre : la condition de suivi y lit le champ de l'outil mesuré quand il l'a ;
 - une entrée d'un outil, quand toutes les données sont ses champs ou ceux qu'atteignent ses Références ;
 - une entrée visée par un champ Référence (une ligne par personne, par aliment, par paire de chaussures), ses valeurs résumant les entrées qui la visent et ses propres champs en plus. Chaque visée y compte une fois, quel que soit le nombre d'entrées qui la visent : l'écran le dit. « Chose » est un nom de travail, à remplacer.
 
@@ -70,8 +70,7 @@ Aujourd'hui, un événement émis là où un outil prévient (`EventPoints`) por
 
 ## Ouvert
 
-- La fenêtre après une entrée : à quoi elle se compare (des fenêtres sans cette entrée, prises où).
-- Le tirage par occasion : relier chaque tirage à son résultat, par un champ de l'outil mesuré qui dit la variante, ou par le temps (la première entrée qui suit).
+- La fenêtre observée, sans tirage : à quoi elle se compare. Un champ de l'entrée qui l'ouvre (café normal ou déca) suffit à un Lien ; « avec ou sans café » demanderait des fenêtres témoins, placées les jours sans entrée aux heures où les vraies s'ouvrent. Proposé, pas encore discuté jusqu'au bout.
 - Les noms à l'écran : « chose », les questions, l'outil lui-même.
 - L'écran d'une question, la tuile de l'instance.
 

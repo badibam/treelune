@@ -43,7 +43,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## À concevoir
 
-- L'outil Statistiques (`docs/design/statistics.md`), en cours de conception le 2026-12-18 : ses points ouverts, puis ce qui se construit en premier.
+- L'outil Statistiques (`docs/design/statistics.md`), en cours de conception le 2026-12-18 : ses points ouverts, puis le coder d'un bout à l'autre.
 
 - Un pack de scènes et de décors d'exemple pour le fond des tuiles, à concevoir avec la démo, le Guide et le site refaits (l'item suivant) : l'app n'en contient aucun, et qui ouvre la page « Fond » trouve une bibliothèque vide.
 - La démo et le Guide refaits, pour montrer ce que l'app sait faire aujourd'hui, avant la mise à jour du site. D'abord le site figé : `scripts/make_site_data.py` cesse de lire la démo vivante, la zone Italien de `site/private/generated.json` restant telle quelle et l'empreinte des fichiers de la démo (vérifiée par `./run release-tag`) supprimée . Puis la démo refaite, peut-être en profondeur, le Guide aussi, l'app ayant beaucoup changé sur une histoire, pas sur un catalogue : le parcours de qui découvre l'app, dans l'ordre où les notions se comprennent (une page, des outils, une variable, une Tâche, une routine, une identité, un Parcours), chaque étape montrée par une zone existante ou nouvelle ; les chapitres du Guide qui citent la démo réécrits avec elle (`scripts/check_guide.py`).
