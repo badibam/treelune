@@ -62,13 +62,16 @@ Un Lien dont A est un tirage fait par l'app.
 - Un verdict, une seule fois, à la fin, au seuil de 5 % : l'app rejoue le tirage des milliers de fois sur les vraies valeurs et compte combien donnent un écart au moins aussi grand. Pas assez net : une nouvelle expérience, qui repart de zéro ; pas de prolongation.
 - Chaque ligne compte dans le groupe tiré, même quand le tirage n'a pas été suivi ; le taux de suivi est montré, et l'app dit qu'il est bas.
 - Les tirages sont gardés dans l'entrée de l'expérience, un fait fait une fois et relu tel quel ; une vue « tirages » de l'outil les donne à une variable.
-- Le tirage du jour prévient comme les autres outils : une notification (`notify`) et, en option, un événement (`emit_event`) qui porte l'entrée de l'expérience.
+- Le tirage prévient comme les autres outils : une notification (`notify`) et, en option, un événement (`emit_event`), qui porte l'entrée de l'expérience, l'étiquette tirée (texte) et le numéro du tirage (nombre). Une Tâche qui l'écoute agit selon l'étiquette par les conditions `when` de ses étapes.
+
+### Dans le cœur : des valeurs aux événements émis par un outil
+
+Aujourd'hui, un événement émis là où un outil prévient (`EventPoints`) porte au plus l'entrée concernée, quand un événement déclaré sait porter plusieurs valeurs nommées et typées (`EventValues`). Chaque endroit où un outil prévient déclare les valeurs qu'il fournit en plus de l'entrée ; l'événement choisi les déclare, du même type, vérifié à l'écriture de la config. Règle générale, dont d'autres outils peuvent se servir (l'heure prévue d'une invitation de Questionnaire).
 
 ## Ouvert
 
 - La fenêtre après une entrée : à quoi elle se compare (des fenêtres sans cette entrée, prises où).
 - Le tirage par occasion : relier chaque tirage à son résultat, par un champ de l'outil mesuré qui dit la variante, ou par le temps (la première entrée qui suit).
-- L'événement d'un tirage : une Tâche qui le reçoit sait-elle lire dans l'entrée portée l'étiquette tirée ce jour-là ? Non vérifié.
 - Les noms à l'écran : « chose », les questions, l'outil lui-même.
 - L'écran d'une question, la tuile de l'instance.
 
