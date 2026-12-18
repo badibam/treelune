@@ -30,6 +30,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Décidé, à coder
 
+- Une ligne d'ajustement dans le Graphique, en mots de Vega-Lite : `regression` avec toutes ses méthodes (`linear`, `quad`, `poly`, `log`, `exp`, `pow`) et `loess`, du dessin, que la règle « le Graphique ne calcule rien » n'interdit pas, elle qui garde les totaux dans une variable lisible par d'autres ; pas de moyenne glissante, qu'une variable lue pas à pas calcule déjà. Le calcul de l'ajustement une seule fois dans le cœur, l'outil Statistiques s'en servant pour le nuage d'un Lien (`docs/design/statistics.md`).
 - À voir sur le téléphone (2026-12-14) : la fenêtre d'une brique de Parcours dont l'état est calculé (« calculé », sans date), le temps d'affichage d'un gros Parcours ; et, avec une sauvegarde d'une copie modifiée de l'app, l'annonce d'un thème inconnu avant la restauration et après le redémarrage.
 - La partie colorable de la version sombre d'une icône en couleurs, `X.dark.tint.png`, facultative, `X.dark.png` prenant sinon `X.tint.png` (règle commune à toutes les images, posée avec le fond de tuile, `docs/design/tile-background.md`) : `PictureFiles` et `docs/ICON_PACK.md`.
 - Le sélecteur de condition unifié (2026-12-11), à voir sur le téléphone dans le test d'une couche de Graphique et dans « Colorer quand » d'un repère.

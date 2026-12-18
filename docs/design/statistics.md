@@ -46,6 +46,10 @@ Une entrée est une question posée à la table, d'une de trois sortes, selon le
 
 Une question est ouverte (recalculée à chaque ouverture, avec les nouveaux jours) ou figée à une date : son résultat est gardé tel quel, une donnée corrigée plus tard ne le change pas. La page de l'instance est la liste de ses questions, ouvertes, en cours ou figées.
 
+Sur l'écran, une question se crée en partant d'une donnée : la toucher montre son résumé (Décrire) ; « avec… » et une autre donnée, le Lien ; « ce qui va avec », Découvrir ; depuis un Lien, « Vérifier par une expérience ». Chaque pas montre déjà un résultat. Le formulaire complet (sorte, données, unité de ligne, décalage) sert à modifier une question gardée, et c'est la forme que l'IA écrit.
+
+Le nuage d'un Lien porte sa droite, dont le calcul vit une seule fois dans le cœur, partagé avec la ligne d'ajustement du Graphique (`TODO.md`).
+
 La preuve d'un Lien : observé, avant / après, ou tiré au sort. La part du hasard d'une observation sur des pas de temps se calcule en respectant que deux jours qui se suivent se ressemblent.
 
 ### L'expérience
@@ -67,7 +71,6 @@ Un Lien dont A est un tirage fait par l'app.
 - L'événement d'un tirage : une Tâche qui le reçoit sait-elle lire dans l'entrée portée l'étiquette tirée ce jour-là ? Non vérifié.
 - Les noms à l'écran : « chose », les questions, l'outil lui-même.
 - L'écran d'une question, la tuile de l'instance.
-- Ce qui se construit en premier.
 
 ## Hors de portée
 
