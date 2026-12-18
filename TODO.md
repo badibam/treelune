@@ -34,6 +34,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - La partie colorable de la version sombre d'une icône en couleurs, `X.dark.tint.png`, facultative, `X.dark.png` prenant sinon `X.tint.png` (règle commune à toutes les images, posée avec le fond de tuile, `docs/design/tile-background.md`) : `PictureFiles` et `docs/ICON_PACK.md`.
 - Un Parcours qui a des effets, ou une règle d'état qui lit l'état de sa propre brique, est encore rejugé en entier à chaque mouvement (`PathGrammar.followsHistory`) ; les autres ne le sont plus qu'une fois. À voir avec le délai de figeage d'un Parcours (« En provenance du tel »), et seulement si un vrai Parcours à effets est lent.
 - Élaguer `docs/design/tile-background.md` et `docs/design/coloured-icons.md`, codés et vus sur le téléphone (2026-12-17) : leurs garanties en tests, ce qui dure dans `docs/BACKGROUNDS.md` et `docs/ICONS.md`.
+- Des questions à réviser (`docs/design/questions.md`) : un champ `Questions` dans une Fiche (questions écrites, texte à trous, image à trous), les types de champs Ordre, Associations et Zone d'image, le Flashcards qui le lit, ses paquets, l'ordre de ses nouvelles et sa séance.
 
 ## À concevoir
 
@@ -111,7 +112,7 @@ Ce qui doit monter dans un module de sagesse (`/update push`).
 - L'occurrence d'un questionnaire ouvert par sa notification ou sa tuile, dite quand plusieurs attendent (deux en retard, on croit répondre à la dernière) : sur l'écran de saisie (« Prévu il y a 2 jours · 1 sur 2 à remplir »), ou un écran intermédiaire, la liste « À remplir », quand plusieurs attendent.
 - Le champ Image : la galerie comme affichage d'un outil (la grille des premières images de ses entrées).
 - Le relais de l'accès externe (le projet `relay`) servi à d'autres : il n'a pas de licence aujourd'hui.
-- Flashcards : les statistiques (cartes acquises, prévision des jours à venir), la liste des cartes et leur état, la réponse tapée, le jugement d'une réponse libre par l'IA, une face en image, les révisions d'une ligne disparue de la source.
+- Flashcards : les statistiques (cartes acquises, prévision des jours à venir), la liste des cartes et leur état, les révisions d'une ligne disparue de la source.
 - Le texte d'une image d'un message (un ticket) transcrit par un modèle qui lit les images, réglé à part, pour un modèle qui ne les lit pas : modifiable dans son bloc, il part à la place de l'image.
 - Un champ obligatoire dans `extra` : une saisie rapide ouvrirait alors la fenêtre d'édition préremplie.
 - Les quasi-doublons d'un CHOICE ouvert (« Travail » / « travail » / « boulot ») : aujourd'hui chacun devient une option.
@@ -121,12 +122,14 @@ Ce qui doit monter dans un module de sagesse (`/update push`).
 - Un modèle sous la classe 30B, ou dans l'app sur le téléphone (la campagne 1 du banc : `docs/AI.md`) : un prompt par portée de tâche plutôt que par taille de modèle, une session bornée à une zone ou un outil, le forçage par schéma seul, des exemples choisis selon la demande, un aiguillage vers un mini-prompt, l'appel de fonctions natif, des modèles mélangés par session, un fine-tuning léger en dernier recours — aucune piste mesurée.
 - Des valeurs de champs de l'utilisateur recopiées dans chaque occurrence d'une série d'Agenda.
 - Retenir un fichier sans le posséder (un historique qui le nomme, le fichier gardé tant qu'il le nomme) : une table `file_retentions` (`file_id`, `reason`, ce qui retient), le propriétaire d'un fichier qui ne l'emporte plus en partant (`ON DELETE SET NULL`), ce qui n'est plus que retenu listé par raison avec sa taille et libéré ; premier usage, une séance passée qui rejoue le média de chaque étape. Aujourd'hui un fichier n'a qu'un propriétaire, et une séance note d'où venait chaque média en texte.
+- Des questions plus tard (`docs/design/questions.md`, « Plus tard ») : le calcul aux valeurs tirées au hasard, l'import d'un paquet Anki, un ordre des nouvelles par paquet, un échiquier dessiné depuis sa notation.
 - Un pointeur touché dans un message ouvre sa cible.
 - Le moment où une brique d'un Parcours entre dans un état : un réglage « À l'entrée » par état, un son (aucun, réussite, alerte, neutre, chaque thème fournissant le sien) et un battement de la boîte dans sa couleur, le ton choisi par l'auteur, l'outil ignorant toujours le sens d'un état (`docs/design/progression.md`).
 - L'ordre des Notes et des Listes trié par des champs (la brique Tri, `SettingNode.Sort`, comme les Fiches), à la place de l'ordre manuel dans chaque section : écarté du regroupement du 2026-12-11 faute de besoin, ajoutable comme option de l'ordre sans rien casser.
 
 ## Écarté
 
+- Les dossiers à étapes et le TCS parmi les questions à réviser (2026-12-18, `docs/design/questions.md`, « Écarté ») : propres à l'examen de médecine ; une ligne par étape les contourne.
 - Le noir parmi les couleurs nommées (`TagColor`), pour une case « au pire » au-delà du rouge (2026-12-14) : noir, il disparaît sur un fond sombre ; éclairci, il devient le gris, qui existe déjà.
 - Une pile en liste, chaque boîte d'une partie à la largeur de son cadre, le nom à gauche, la valeur à droite, la jauge sur toute la largeur (2026-12-05) : seule une partie d'une boîte pourrait le faire, des boîtes côte à côte restant des boîtes, et le même dessin parlerait deux langages ; les parties d'une pile, déjà à la même largeur, se lisent en bandes égales. Une liste voulue serait un autre affichage de tout le Parcours, comme le Plan.
 - L'IA qui crée un fournisseur (« Recette sur GitHub » demandé par l'IA d'un autre utilisateur, le 2026-11-27) : aucune commande de l'IA ne touche aux fournisseurs ; la création finirait sur l'écran de toute façon, le jeton n'étant jamais lu ni écrit par l'IA ; le gain, deux champs non secrets.
