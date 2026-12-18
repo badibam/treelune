@@ -31,15 +31,9 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 ## Décidé, à coder
 
 - Une ligne d'ajustement dans le Graphique, en mots de Vega-Lite : `regression` avec toutes ses méthodes (`linear`, `quad`, `poly`, `log`, `exp`, `pow`) et `loess`, du dessin, que la règle « le Graphique ne calcule rien » n'interdit pas, elle qui garde les totaux dans une variable lisible par d'autres ; pas de moyenne glissante, qu'une variable lue pas à pas calcule déjà. Le calcul de l'ajustement une seule fois dans le cœur, l'outil Statistiques s'en servant pour le nuage d'un Lien (`docs/design/statistics.md`).
-- À voir sur le téléphone (2026-12-14) : la fenêtre d'une brique de Parcours dont l'état est calculé (« calculé », sans date), le temps d'affichage d'un gros Parcours ; et, avec une sauvegarde d'une copie modifiée de l'app, l'annonce d'un thème inconnu avant la restauration et après le redémarrage.
 - La partie colorable de la version sombre d'une icône en couleurs, `X.dark.tint.png`, facultative, `X.dark.png` prenant sinon `X.tint.png` (règle commune à toutes les images, posée avec le fond de tuile, `docs/design/tile-background.md`) : `PictureFiles` et `docs/ICON_PACK.md`.
-- Le sélecteur de condition unifié (2026-12-11), à voir sur le téléphone dans le test d'une couche de Graphique et dans « Colorer quand » d'un repère.
 - Un Parcours qui a des effets, ou une règle d'état qui lit l'état de sa propre brique, est encore rejugé en entier à chaque mouvement (`PathGrammar.followsHistory`) ; les autres ne le sont plus qu'une fois. À voir avec le délai de figeage d'un Parcours (« En provenance du tel »), et seulement si un vrai Parcours à effets est lent.
-
 - Élaguer `docs/design/tile-background.md` et `docs/design/coloured-icons.md`, codés et vus sur le téléphone (2026-12-17) : leurs garanties en tests, ce qui dure dans `docs/BACKGROUNDS.md` et `docs/ICONS.md`.
-- Une valeur tirée au hasard dans une entrée d'étape de Tâche (`FieldDraw`), codée le 2026-12-17 : à voir sur le téléphone, le choix « Au hasard » pour un nombre, une échelle, une durée, une heure et un choix, et ce qui est tiré dans le détail d'une exécution.
-- Le partage d'une recette de session (`docs/design/github-worker.md`, « Partager une recette »), essayé sur le téléphone le 2026-12-17 : exportée, retirée du dépôt, importée, une conversation tenue. Pas vus : un dépôt encore vide, où le workflow fait le premier commit ; un secret manquant, son explication et son bouton ; une recette différente du même nom, gardée ou remplacée.
-- Codés le 2026-12-17, à voir sur le téléphone : l'invitation d'une routine en tête de sa page, « Ouvrir la conversation » et « Ignorer », la pastille qui part ; sur la page « Fond », la pile toujours entière, les couches de la scène en petit, le décor choisi en bouton plein, ses réglages resserrés sous sa ligne et sa corbeille au bout, son contour dans l'aperçu pour une frise et une ambiance ; les curseurs de cette page sans leur nombre, sur la ligne de leur champ, dans chaque thème ; la poignée des curseurs du rétro.
 
 ## À concevoir
 
