@@ -40,9 +40,9 @@ Elle est offerte aux autres pièces comme une vue de l'outil, que lisent un Grap
 
 Une entrée est une question posée à la table, d'une de trois sortes, selon le nombre de données qu'elle regarde :
 
-- **Décrire**, une donnée : nombre de valeurs, moyenne, médiane, étendue, distribution, profil (par jour de la semaine…), tendance.
-- **Lien**, deux données : A ce qui varie, B ce qu'on regarde. Si A fait des groupes (oui/non, choix, un nombre coupé à un seuil, une période, un tirage), le résultat est la moyenne de B par groupe, l'écart, le nombre de lignes de chaque groupe ; si A et B sont des nombres, un nuage de points et une pente. Puis la part du hasard et la preuve. Sur des pas de temps, un décalage (A la veille). Comparer deux périodes est un Lien dont A est « avant / après une date ».
-- **Découvrir**, une cible et les autres données de l'instance, jamais celles du reste de l'app : un Lien par donnée, au même pas et à la veille, en une ligne chacun, classés. Une ligne s'ouvre en Lien, qu'on garde. Une correction tient compte du nombre de liens essayés.
+- **Décrire**, une donnée : un résumé, sans part du hasard, rien n'étant comparé. Un nombre, une échelle, une durée : le nombre de valeurs et de lignes sans valeur, la moyenne, la médiane, la moitié centrale (entre quel et quel), le plus petit et le plus grand, un histogramme. Un oui/non, un choix : la part de chaque réponse.
+- **Lien**, deux données : A ce qui varie, B ce qu'on regarde. Si A fait des groupes (oui/non, choix, un nombre coupé à un seuil, une période, un tirage), le résultat est la moyenne de B par groupe, l'écart, le nombre de lignes de chaque groupe ; si A et B sont des nombres, un nuage de points et une pente. Puis la part du hasard et la preuve. Sur des pas de temps, un décalage (A la veille). Comparer deux périodes est un Lien dont A est « avant / après une date » ; le profil (« le lundi est-il mon pire jour ? ») un Lien dont A est le jour de la semaine ; la tendance un Lien dont A est la date. Le jour de la semaine, le mois et la date sont proposés comme A sans être des données suivies (la brique Champ lit déjà la partie d'une date).
+- **Découvrir**, une cible et les autres données de l'instance, jamais celles du reste de l'app : un Lien par donnée, au même pas et à la veille, en une ligne chacun, classés. Classés par leur force : chaque lien ramené à la variation habituelle de la cible (« cet écart vaut 0,7 fois sa variation »), dite en mots (forte, moyenne, faible), un écart de groupes et une pente devenant comparables. À côté, net ou pas net, la part du hasard corrigée pour le nombre de liens essayés. Classer par le hasard mettrait un lien faible sur beaucoup de jours devant un lien fort sur peu, quand « fort, pas net » est justement ce qui mérite une expérience. Une ligne s'ouvre en Lien, qu'on garde.
 
 Une question est ouverte (recalculée à chaque ouverture, avec les nouveaux jours) ou figée à une date : son résultat est gardé tel quel, une donnée corrigée plus tard ne le change pas. La page de l'instance est la liste de ses questions, ouvertes, en cours ou figées.
 
@@ -62,7 +62,6 @@ Un Lien dont A est un tirage fait par l'app.
 
 ## Ouvert
 
-- Le résultat de Décrire et de Découvrir : quelle part du hasard, quelle forme exacte.
 - La fenêtre après une entrée : à quoi elle se compare (des fenêtres sans cette entrée, prises où).
 - Le tirage par occasion : relier chaque tirage à son résultat, par un champ de l'outil mesuré qui dit la variante, ou par le temps (la première entrée qui suit).
 - L'événement d'un tirage : une Tâche qui le reçoit sait-elle lire dans l'entrée portée l'étiquette tirée ce jour-là ? Non vérifié.
