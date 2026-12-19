@@ -44,7 +44,8 @@ Chaque question, trou ou zone revient seul en révision, avec son contexte, sans
 
 - Un énoncé, des médias (image, son, vidéo) joints à tout texte, une explication générale, une explication par proposition, facultative.
 - **Ce qu'on remplit est un champ de l'app** : sa définition (un Choix et ses options, un Nombre et sa précision) et la bonne réponse, une valeur de ce champ. Les formes : rien (on répond dans sa tête), texte libre, texte court, nombre, un choix, plusieurs choix, échelle, ordre, associations, zone d'image. Les noms d'examens n'en sont que des réglages : QRM et son barème (tout ou rien, ou selon le nombre d'erreurs : 1 ; 0,5 ; 0,2 ; 0), KFP (exactement N à cocher), menu long (une recherche au-delà de 15 propositions).
-- **Ordre, Associations et Zone d'image** sont des types de champs de toute l'app (Questionnaire, modules de la conversation, entrées). Ordre : les éléments écrits dans l'ordre, mélangés en séance. Associations : des paires, la colonne de droite mélangée, des éléments en trop à droite pour ne pas trouver le dernier par élimination.
+- **Ordre** est le Choix ordonné qui existe (`ordered`), pas un nouveau type : la bonne réponse est la liste des options dans le bon ordre. Révision donne au composant de saisie une copie des options mélangée, jamais déjà dans le bon ordre (le champ n'enregistre une valeur qu'au premier déplacement) ; le composant affiche la liste qu'il reçoit, son code ne change pas.
+- **Associations et Zone d'image** sont des types de champs de toute l'app (Questionnaire, modules de la conversation, entrées). Associations : des paires, la colonne de droite mélangée, des éléments en trop à droite pour ne pas trouver le dernier par élimination.
 
 ### Des zones sur une image
 
@@ -69,7 +70,7 @@ Chaque question, trou ou zone revient seul en révision, avec son contexte, sans
 
 ## Ouvert
 
-- Les types de champs Ordre et Associations : leur config, leur valeur, leur saisie hors de Révision.
+- Les Associations : leur config, leur valeur, leur saisie hors de Révision.
 
 ## Écarté
 
