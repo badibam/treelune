@@ -64,6 +64,8 @@ L'écran d'un Lien, le même pour tous, fait de textes fixes et des noms et vale
 
 Les listes (la page de l'instance, Découvrir) montrent le titre, l'écart et le mot. Écartés : « p = 0,02 », souvent lu de travers ; le mot seul, qui cache que 4,9 % et 5,1 % sont presque pareils.
 
+**Dans Découvrir, « net » est plus exigeant** : à chaque décalage de la cible, l'app garde le plus fort de tous les liens essayés, et un lien n'est net que s'il bat ces plus forts-là. Le hasard a autant d'occasions que de liens. Un lien ouvert ou gardé depuis la liste garde ce mot et porte le texte fixe « Trouvé parmi 18 liens ». Simulé avec dix données (18 liens, le même jour et la veille) : sans aucun vrai lien, au moins un faux « net » dans 50 % des listes au seuil d'un lien seul, 4 % ainsi (98 jours) ; un vrai effet de 0,8 net dans 62 % des cas sur 98 jours (92 % au seuil d'un lien seul), un effet de 0,5 dans 86 % sur un an. Un vrai lien raté reste visible, la liste étant classée par force.
+
 **Face au calendrier, l'app montre sans juger** : quand A est le jour de la semaine, le mois ou la date, le tableau (ou la pente) et le dessin, ni écart ni mot. Le décalage n'y convient pas (après 7 jours, les lundis retombent sur les lundis) ; un calcul propre à chacun serait autant de cas particuliers, ajoutables plus tard.
 
 Le nuage d'un Lien porte sa droite, dont le calcul vit une seule fois dans le cœur, partagé avec la ligne d'ajustement du Graphique (`TODO.md`).
@@ -99,10 +101,6 @@ Aujourd'hui, un événement émis là où un outil prévient (`EventPoints`) por
 - L'outil : « Statistiques ».
 - Les questions : « Résumé » (Décrire), « Lien », « Ce qui va avec » (Découvrir, qui promettrait une trouvaille), « Expérience ».
 - L'unité de ligne : « Une ligne par : Jour, Semaine, Mois, Courses, Chaussures », un outil lu ou visé par une Référence portant son propre nom, sans mot général. Sous un outil visé : « Chaque entrée de « Chaussures » compte une fois, quel que soit le nombre d'entrées qui la désignent. »
-
-## Ouvert
-
-- Découvrir : la correction pour le nombre de liens essayés, avec des décalages dont le nombre est celui des jours.
 
 ## Hors de portée
 
