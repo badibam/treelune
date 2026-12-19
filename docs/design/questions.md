@@ -14,6 +14,7 @@ Conçu le 2026-12-18, le modèle revu le 2026-12-19, rien n'est codé. Des quest
 ### Un seul type d'outil, une seule sorte d'entrée
 
 - **Le Flashcards s'élargit, il n'y a pas de second outil de révision.** Une entrée est une chose à réviser, avec dans son `state` le journal de ses réponses et son calendrier FSRS. Aujourd'hui une entrée est une révision : la migration regroupe les révisions d'une carte en une entrée.
+- **Il s'appelle « Révision », « Study » en anglais**, son identifiant dans le code renommé de même (`flashcards` → `study`) par la migration ; « flashcards » reste dans sa phrase de présentation, pour qui cherche ce mot. Écartés : Flashcards, qui ne dit pas les QRM ; Quiz, qui ne dit pas le vocabulaire et se confond avec Questionnaire.
 - **D'où vient le contenu se choisit pour l'instance, à sa création** ; en changer vide l'outil de ses cartes.
   - **Questions écrites ici** : l'entrée porte la question dans `data`, une structure que l'outil déclare, sans nouveau type de champ pour elle ; les champs de l'utilisateur (une discipline, un rang) sont dans `extra`, son nom est le titre de la question. Un recto-verso écrit ici est une question sans rien à remplir.
   - **Lignes d'un autre outil** : le Flashcards d'aujourd'hui, une source et ses sens. L'entrée ne garde que la référence à la ligne, le sens, le journal et le calendrier ; le contenu se lit dans la source, où il se corrige. L'app crée l'entrée à la première réponse (ou au premier « Signaler ») ; avant, la vue `cards` montre la ligne comme nouvelle.
@@ -57,10 +58,6 @@ Chaque question, trou ou zone revient seul en révision, avec son contexte, sans
 - **La séance** : un périmètre (Tout ou un paquet, « + Nouveau paquet » en créant un), une règle (à revoir, toutes, N au hasard), un chronomètre ou non, la correction après chaque question ou à la fin. Toucher un paquet sur la page lance « à revoir » dessus. Toute réponse compte pour la révision espacée, celle d'un examen blanc aussi : une question ratée samedi ne doit pas attendre trois semaines.
 - Les notes deviennent Difficile, Moyen, Facile (« Bien » renommé), pour les Recto-verso aussi.
 - **Les statistiques** passent par les vues, que lisent les lectures et les Graphiques. Pas d'écran de statistiques dans l'outil.
-
-## Ouvert
-
-- Le nom de l'outil, « Flashcards » ne disant pas les QRM.
 
 ## Écarté
 
