@@ -32,7 +32,7 @@ Recalculée à chaque lecture, jamais stockée. Une colonne par donnée ; une li
 - un pas de temps : jour (celui de l'app), semaine, mois ;
 - une fenêtre ouverte par un moment, une entrée d'une donnée ou un tirage par occasion (chaque café, et ce qui suit), ses valeurs lues dans la fenêtre ; sa fin une durée (« 4 h après ») ou la fin d'un jour de l'app (la nuit qui suit un café de l'après-midi), deux Instants relatifs au moment. Relier un tirage par occasion à son résultat, c'est lire sa fenêtre : la condition de suivi y lit le champ de l'outil mesuré quand il l'a. La fenêtre peut aussi finir au moment au lieu d'y commencer : « avec ou sans café » se lit d'une ligne par note d'énergie, un café ou non dans les 4 h d'avant, les deux groupes venant de vraies notes. L'heure peut fausser la comparaison (une note de 9:00 est presque toujours sans café) : on ne garde alors que les notes d'une tranche d'heures. Écarté : des fenêtres témoins, inventées les jours sans café aux heures habituelles, souvent vides et demandant une règle à expliquer ;
 - une entrée d'un outil, quand toutes les données sont ses champs ou ceux qu'atteignent ses Références ;
-- une entrée visée par un champ Référence (une ligne par personne, par aliment, par paire de chaussures), ses valeurs résumant les entrées qui la visent et ses propres champs en plus. Chaque visée y compte une fois, quel que soit le nombre d'entrées qui la visent : l'écran le dit. « Chose » est un nom de travail, à remplacer.
+- une entrée visée par un champ Référence (une ligne par personne, par aliment, par paire de chaussures), ses valeurs résumant les entrées qui la visent et ses propres champs en plus. Chaque visée y compte une fois, quel que soit le nombre d'entrées qui la visent : l'écran le dit.
 
 Elle est offerte aux autres pièces comme une vue de l'outil, que lisent un Graphique et l'IA.
 
@@ -72,10 +72,11 @@ Un Lien dont A est un tirage fait par l'app.
 
 Aujourd'hui, un événement émis là où un outil prévient (`EventPoints`) porte au plus l'entrée concernée, quand un événement déclaré sait porter plusieurs valeurs nommées et typées (`EventValues`). Chaque endroit où un outil prévient déclare les valeurs qu'il fournit en plus de l'entrée ; l'événement choisi les déclare, du même type, vérifié à l'écriture de la config. Règle générale, dont d'autres outils peuvent se servir (l'heure prévue d'une invitation de Questionnaire).
 
-## Ouvert
+### Les noms à l'écran
 
-- Les noms à l'écran : « chose », les questions, l'outil lui-même.
-
+- L'outil : « Statistiques ».
+- Les questions : « Résumé » (Décrire), « Lien », « Ce qui va avec » (Découvrir, qui promettrait une trouvaille), « Expérience ».
+- L'unité de ligne : « Une ligne par : Jour, Semaine, Mois, Courses, Chaussures », un outil lu ou visé par une Référence portant son propre nom, sans mot général. Sous un outil visé : « Chaque entrée de « Chaussures » compte une fois, quel que soit le nombre d'entrées qui la désignent. »
 
 ## Hors de portée
 
