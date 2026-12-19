@@ -44,7 +44,9 @@ Une entrée est une question posée à la table, d'une de trois sortes, selon le
 - **Lien**, deux données : A ce qui varie, B ce qu'on regarde. Si A fait des groupes (oui/non, choix, un nombre coupé à un seuil, une période, un tirage), le résultat est la moyenne de B par groupe, l'écart, le nombre de lignes de chaque groupe ; si A et B sont des nombres, un nuage de points et une pente. Puis la part du hasard et la preuve. Sur des pas de temps, un décalage (A la veille). Comparer deux périodes est un Lien dont A est « avant / après une date » ; le profil (« le lundi est-il mon pire jour ? ») un Lien dont A est le jour de la semaine ; la tendance un Lien dont A est la date. Le jour de la semaine, le mois et la date sont proposés comme A sans être des données suivies (la brique Champ lit déjà la partie d'une date).
 - **Découvrir**, une cible et les autres données de l'instance, jamais celles du reste de l'app : un Lien par donnée, au même pas et à la veille, en une ligne chacun, classés. Classés par leur force : chaque lien ramené à la variation habituelle de la cible (« cet écart vaut 0,7 fois sa variation »), dite en mots (forte, moyenne, faible), un écart de groupes et une pente devenant comparables. À côté, net ou pas net, la part du hasard corrigée pour le nombre de liens essayés. Classer par le hasard mettrait un lien faible sur beaucoup de jours devant un lien fort sur peu, quand « fort, pas net » est justement ce qui mérite une expérience. Une ligne s'ouvre en Lien, qu'on garde.
 
-Une question est ouverte (recalculée à chaque ouverture, avec les nouveaux jours) ou figée à une date : son résultat est gardé tel quel, une donnée corrigée plus tard ne le change pas. La page de l'instance est la liste de ses questions, ouvertes, en cours ou figées.
+Une question est ouverte (recalculée à chaque ouverture, avec les nouveaux jours) ou figée à une date : son résultat est gardé tel quel, une donnée corrigée plus tard ne le change pas.
+
+La page de l'instance, de haut en bas : l'expérience en cours et son tirage du jour (« Aujourd'hui : sport · jour 12 sur 30 ») ; les questions gardées, chacune avec sa réponse en une ligne ; les données suivies, chacune avec son nom et sa moyenne (la part de chaque réponse pour un oui/non ou un choix), à toucher pour créer une question. Le premier jour, les données sont donc en haut. La tuile montre le tirage du jour s'il y a une expérience, sinon la réponse d'une question choisie.
 
 Sur l'écran, une question se crée en partant d'une donnée : la toucher montre son résumé (Décrire) ; « avec… » et une autre donnée, le Lien ; « ce qui va avec », Découvrir ; depuis un Lien, « Vérifier par une expérience ». Chaque pas montre déjà un résultat. Le formulaire complet (sorte, données, unité de ligne, décalage) sert à modifier une question gardée, et c'est la forme que l'IA écrit.
 
@@ -71,7 +73,7 @@ Aujourd'hui, un événement émis là où un outil prévient (`EventPoints`) por
 ## Ouvert
 
 - Les noms à l'écran : « chose », les questions, l'outil lui-même.
-- L'écran d'une question, la tuile de l'instance.
+- L'écran d'une question.
 
 ## Hors de portée
 
