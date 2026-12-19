@@ -36,6 +36,8 @@ Recalculée à chaque lecture, jamais stockée. Une colonne par donnée ; une li
 
 Elle est offerte aux autres pièces comme une vue de l'outil, que lisent un Graphique et l'IA.
 
+Relevé dans le code le 2026-12-19 : `ReadingService` lit déjà un champ à plusieurs instants (`at`), sa période relative à chacun (« de 4 h avant à l'instant »), les entrées lues une seule fois quand aucun filtre ne tient de date relative ; l'assemblage en table reste à coder.
+
 ### Les entrées : les questions
 
 Une entrée est une question posée à la table, d'une de trois sortes, selon le nombre de données qu'elle regarde :
@@ -46,7 +48,7 @@ Une entrée est une question posée à la table, d'une de trois sortes, selon le
 
 Une question est ouverte (recalculée à chaque ouverture, avec les nouveaux jours) ou figée à une date : son résultat est gardé tel quel, une donnée corrigée plus tard ne le change pas.
 
-La page de l'instance, de haut en bas : l'expérience en cours et son tirage du jour (« Aujourd'hui : sport · jour 12 sur 30 ») ; les questions gardées, chacune avec sa réponse en une ligne ; les données suivies, chacune avec son nom et sa moyenne (la part de chaque réponse pour un oui/non ou un choix), à toucher pour créer une question. Le premier jour, les données sont donc en haut. La tuile montre le tirage du jour s'il y a une expérience, sinon la réponse d'une question choisie.
+La page de l'instance, de haut en bas : l'expérience en cours et son tirage du jour (« Aujourd'hui : sport · tirage 12 sur 30 ») ; les questions gardées, chacune avec sa réponse en une ligne ; les données suivies, chacune avec son nom et sa moyenne (la part de chaque réponse pour un oui/non ou un choix), à toucher pour créer une question. Le premier jour, les données sont donc en haut. La tuile montre le tirage du jour s'il y a une expérience, sinon la réponse d'une question choisie.
 
 Sur l'écran, une question se crée en partant d'une donnée : la toucher montre son résumé (Décrire) ; « avec… » et une autre donnée, le Lien ; « ce qui va avec », Découvrir ; depuis un Lien, « Vérifier par une expérience ». Chaque pas montre déjà un résultat. Le formulaire complet (sorte, données, unité de ligne, décalage) sert à modifier une question gardée, et c'est la forme que l'IA écrit.
 
@@ -54,15 +56,17 @@ L'écran d'un Lien, de haut en bas : l'écart en grand (« Humeur : +0,8 les jou
 
 Le nuage d'un Lien porte sa droite, dont le calcul vit une seule fois dans le cœur, partagé avec la ligne d'ajustement du Graphique (`TODO.md`).
 
-La preuve d'un Lien : observé, avant / après, ou tiré au sort. La part du hasard d'une observation se calcule en respectant que deux jours qui se suivent se ressemblent, et que les lignes d'un même jour se ressemblent.
+La preuve d'un Lien : observé, avant / après, ou tiré au sort. La part du hasard d'une observation se calcule en respectant que deux jours qui se suivent se ressemblent, et que les lignes d'un même jour se ressemblent. Mesuré sur un PC, des nombres inventés : 18 liens et 10 000 mélanges de semaines entières, 0,16 s sur 365 jours, 0,46 s sur 1 095 ; ni le téléphone ni la lecture des données ne sont mesurés.
 
 ### L'expérience
 
 Un Lien dont A est un tirage fait par l'app.
 
 - Deux étiquettes écrites par l'utilisateur (« sport », « repos »), chacune avec une condition posée sur la ligne (la brique Condition, comme sur les valeurs d'un Repère) qui dit si le tirage a été suivi (« sport > 0 »).
-- Ce qui est tiré : un jour, une occasion (au toucher de la tuile, juste avant), ou un élément (une fois, au début : la moitié des mots d'un lexique).
-- Une durée, écrite à la création ; pendant l'expérience, l'écran montre l'avancement (le jour, le tirage suivi), jamais un résultat.
+- Une longueur en nombre de tirages, écrite à la création, pas en jours. L'app mélange alors une liste moitié-moitié (15 « sport », 15 « repos »), la garde, et en dévoile la ligne suivante à chaque fois qu'il en faut une : par jour, à l'heure choisie ; par occasion, au toucher de la tuile, juste avant ; par élément (la moitié des mots d'un lexique), toute la liste d'un coup au début. Écarté : un tirage à pile ou face chaque matin, qui donne environ une fois sur dix un groupe de 10 jours ou moins sur 30.
+- Téléphone éteint à l'heure dite : la ligne est dévoilée au réveil, le même jour de l'app ; éteint tout le jour, rien n'est dévoilé, le jour ne compte pas et le lendemain prend la ligne suivante. La date de fin n'est donc pas fixe ; une expérience abandonnée se ferme sans verdict.
+- Les tirages à venir sont cachés partout, à l'IA aussi (l'entrée lue, la vue « tirages »).
+- Pendant l'expérience, l'écran montre l'avancement (le numéro du tirage, le tirage suivi), jamais un résultat.
 - Un verdict, une seule fois, à la fin, au seuil de 5 % : l'app rejoue le tirage des milliers de fois sur les vraies valeurs et compte combien donnent un écart au moins aussi grand. Pas assez net : une nouvelle expérience, qui repart de zéro ; pas de prolongation.
 - Chaque ligne compte dans le groupe tiré, même quand le tirage n'a pas été suivi ; le taux de suivi est montré, et l'app dit qu'il est bas.
 - Les tirages sont gardés dans l'entrée de l'expérience, un fait fait une fois et relu tel quel ; une vue « tirages » de l'outil les donne à une variable.
