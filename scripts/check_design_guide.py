@@ -77,6 +77,9 @@ def main():
             ok = name in known_functions
         elif re.fullmatch(r"[a-z]+\.[a-z_]+", name) and (TOOLS / name.split(".")[0]).is_dir():
             ok = name in known_operations
+        elif re.fullmatch(r"(?:state|data)\.[a-z_]+", name):
+            # A field of an entry by its path, which its tool type declares by its name alone
+            ok = name in known_literals or name.split(".")[1] in known_literals
         else:
             ok = name in known_literals
         if not ok:
