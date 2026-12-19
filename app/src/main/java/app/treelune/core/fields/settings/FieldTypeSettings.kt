@@ -109,6 +109,20 @@ object FieldTypeSettings {
     private fun typeMeanings(types: List<FieldType>, text: (String) -> String): Map<String, String> =
         types.associate { it.name to text("field_type_${it.name.lowercase()}_description") }
 
+    /**
+     * A field without a name of its own, its type among [types] and that type's settings: what is
+     * filled in to answer a question, its texts up to [labels] long.
+     */
+    fun valueNodes(text: (String) -> String, types: List<FieldType>, labels: TextLength): List<SettingNode> = listOf(
+        SettingNode.Variant(
+            selector = field("type", "custom_fields_type", FieldType.CHOICE, text, required = true,
+                description = "field_type_schema_type_description",
+                config = choice(types.map { it.name }, types.associate { it.name to text("field_type_${it.name.lowercase()}_display_name") })),
+            cases = types.associate { type -> type.name to listOfNotNull(configGroup(type, text, labels)) },
+            descriptions = typeMeanings(types, text)
+        )
+    )
+
     /** The "config" of a value of [type], its unit first for a number or a range; null when the type has no settings. */
     private fun configGroup(type: FieldType, text: (String) -> String, labels: TextLength = TextLength.SHORT): SettingNode.Group? {
         val settings = listOfNotNull(if (type == FieldType.NUMERIC || type == FieldType.RANGE) unit(text) else null) +

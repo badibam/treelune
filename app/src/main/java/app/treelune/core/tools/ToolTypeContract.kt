@@ -336,6 +336,13 @@ interface ToolTypeContract {
     fun refuseEntry(data: Map<String, Any?>, state: Map<String, Any?>, context: Context): String? = null
 
     /**
+     * [entry] completed with what only this tool type writes, before it is checked and stored,
+     * whoever writes it: the ids of a new question's parts, and what a change takes from its
+     * journal (a question gone, its answers). [before] is the entry as stored, null for a new one.
+     */
+    fun completeEntry(entry: ToolDataEntity, before: ToolDataEntity?): ToolDataEntity = entry
+
+    /**
      * Why the AI, a routine or an outside client may not write the user's fields [given] (their
      * values as sent, null clearing one) of an entry of a tool of [config] whose data will be
      * [data], its user's fields [before] the write; null when they may: a session's fields its
@@ -372,6 +379,13 @@ interface ToolTypeContract {
      * elsewhere (a deck's reviews), where no one would ever enter them.
      */
     fun takesUserFields(): Boolean = keepsEntries()
+
+    /**
+     * The option of one of its settings the user's fields serve, where the config decides whether
+     * its entries take any (a Study tool writing its questions, not one reading another tool's
+     * lines): the form shows them only then, the type refusing them otherwise (refuseConfig).
+     */
+    fun userFieldsShownWith(): app.treelune.core.fields.settings.SettingNode.ShownWith? = null
 
     /**
      * Whether a tool of this type offers fields computed on its entries (ComputedFields): one whose

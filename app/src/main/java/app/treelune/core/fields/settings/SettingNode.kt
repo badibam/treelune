@@ -47,6 +47,9 @@ sealed class SettingNode {
      *   alone: the schema and the service know nothing of it
      * @property entryFormula A formula on the fields of an entry of the tool configured
      *   (ComputedFields), entered with the names it may read offered under it
+     * @property anyValue A value of the field the setting beside it holds whole ([definition]'s
+     *   name says which value, `field` which field): a question's right answer, a value of what is
+     *   filled in. Its schema takes any field type's form, its owner checks it against the field
      * @property withVariable Shown only while the formula beside it reads a variable; the screen's alone
      */
     data class Field(
@@ -65,7 +68,8 @@ sealed class SettingNode {
         val keyOf: KeyOf? = null,
         val shownWith: ShownWith? = null,
         val entryFormula: Boolean = false,
-        val withVariable: Boolean = false
+        val withVariable: Boolean = false,
+        val anyValue: Boolean = false
     ) : SettingNode() {
         init {
             require(!newId || systemWritten) { "The id '${definition.name}' given by the form is written by the app: systemWritten" }

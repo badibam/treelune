@@ -4154,4 +4154,5 @@
     <string name="image_zone_error_twice">Two zones have the same id: %1$s.</string>
     <string name="image_zone_error_outside">The zone %1$s goes beyond the image, or is too small: its place runs from 0 to 1, its sides 0.01 at least.</string>
     <string name="image_zone_error_reserved">No zone may have the id %1$s: it is the answer beside the zones.</string>
+    <string name="service_error_state_by_app">The state of these entries is written by the app alone: leave it out.</string>
 </resources>

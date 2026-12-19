@@ -110,6 +110,8 @@ object SettingsSchemaGenerator {
 
     private fun fieldSchema(field: SettingNode.Field, text: (String) -> String): JSONObject =
         valueOfDefinedSchema(field)
+            ?: (if (field.anyValue) JSONObject().put("type", JSONArray().put("string").put("number").put("boolean").put("array"))
+                .put("title", field.definition.displayName).apply { field.definition.description?.let { put("description", it) } } else null)
             ?: FieldValueSchema.forReader(field.definition, text).also { schema ->
             field.default?.let { schema.put("default", it) }
             if (field.secret) schema.put(SECRET, true)

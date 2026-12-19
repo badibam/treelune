@@ -36,7 +36,7 @@ object EntriesCsv {
         if (declared.timestamp != CoreFieldUsage.ABSENT) add(Column("timestamp", CoreFields.timestamp(text)))
         declared.data.forEach { add(Column("data.${it.definition.name}", it.definition)) }
         extra.forEach { add(Column("extra.${it.name}", it)) }
-        declared.state.filterNot { it.bookkeeping }.forEach { add(Column("state.${it.definition.name}", it.definition)) }
+        declared.state.filterNot { it.bookkeeping || it.journal }.forEach { add(Column("state.${it.definition.name}", it.definition)) }
         add(Column("created_at", CoreFields.createdAt(text)))
         add(Column("updated_at", CoreFields.updatedAt(text)))
     }

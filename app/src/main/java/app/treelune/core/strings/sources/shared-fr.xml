@@ -4154,4 +4154,5 @@
     <string name="image_zone_error_twice">Deux zones ont le même identifiant : %1$s.</string>
     <string name="image_zone_error_outside">La zone %1$s dépasse de l\'image, ou elle est trop petite : sa place va de 0 à 1, ses côtés font 0,01 au moins.</string>
     <string name="image_zone_error_reserved">Aucune zone ne peut avoir l\'identifiant %1$s : c\'est la réponse à côté des zones.</string>
+    <string name="service_error_state_by_app">L\'état de ces entrées n\'est écrit que par l\'app : ne l\'envoie pas.</string>
 </resources>

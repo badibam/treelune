@@ -56,7 +56,7 @@ class Undo(private val context: Context) {
 
         for (change in changes) {
             val current = Rows.read(database, change.table, change.id)
-            if (!stillAs(change.table, current, from(change))) return@transaction refusal(change, undo)
+            if (!stillAs(change.table, current, from(change), goes = to(change) == null)) return@transaction refusal(change, undo)
         }
         // A row deleted takes along what hangs from it: all of it must be the step's
         val written = changes.map { it.table.tableName to it.id }.toSet()
@@ -100,10 +100,13 @@ class Undo(private val context: Context) {
                 )
             }
 
-    /** Whether [current] is still as [copy], the parts the app alone writes and the secrets aside. */
-    private suspend fun stillAs(table: CoveredTable, current: JSONObject?, copy: JSONObject?): Boolean {
+    /**
+     * Whether [current] is still as [copy], the parts the app alone writes and the secrets aside;
+     * its journals looked at too when the row [goes], which would take them along.
+     */
+    private suspend fun stillAs(table: CoveredTable, current: JSONObject?, copy: JSONObject?, goes: Boolean): Boolean {
         if (current == null || copy == null) return current == null && copy == null
-        val parts = kept.of(table, current)
+        val parts = kept.of(table, current) - (if (goes) kept.journals(table, current) else emptyList()).toSet()
         return kept.same(kept.without(current, parts), kept.without(copy, parts))
     }
 
