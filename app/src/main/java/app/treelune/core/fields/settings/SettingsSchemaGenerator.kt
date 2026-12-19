@@ -93,6 +93,7 @@ object SettingsSchemaGenerator {
                 is SettingNode.Sort -> Triple(node.name, false, sortSchema(text).put("title", node.label).put("description", node.description))
                 is SettingNode.Period -> Triple(node.name, node.required, periodSchema(node, text))
                 is SettingNode.Instants -> Triple(node.name, node.required, instantsSchema(node, text))
+                is SettingNode.RowValues -> Triple(node.name, false, JSONObject().put("type", "object").put("title", node.label).put("description", node.description))
                 is SettingNode.FieldValues -> Triple(node.name, false, fieldValuesSchema(node, text))
                 is SettingNode.Variant, is SettingNode.Section -> error("flattened before")
             }
@@ -222,6 +223,7 @@ object SettingsSchemaGenerator {
         .put("description", text("selection_schema_description"))
         .put("properties", JSONObject()
             .put("target", JSONObject().put("type", "object"))
+            .apply { if (node.views) put("view", JSONObject().put("type", "string").put("description", text("selection_schema_view"))) }
             .put("filters", JSONObject().put("type", "array").put("items", JSONObject().put("type", "object")))
             .put("fields", JSONObject().put("type", "array").put("items", JSONObject().put("type", "string")))
             .apply { if (node.ordered) put("sort", sortSchema(text)).put("limit", limitSchema(text)) })

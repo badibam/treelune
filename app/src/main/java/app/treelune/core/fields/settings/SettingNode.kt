@@ -286,13 +286,16 @@ sealed class SettingNode {
      * @property reference The name of the instant its filters' relative dates resolve against
      * @property ordered Whether its entries are read in an order (its sort, never empty, and its
      *   limit); not a trigger's, which judges one entry written
+     * @property views Whether one of the tool's views may be read in place of its entries (a chart's
+     *   layer: a Study tool's answers)
      */
     data class Selection(
         val name: String,
         val label: String,
         val reference: String,
         val required: Boolean = false,
-        val ordered: Boolean = true
+        val ordered: Boolean = true,
+        val views: Boolean = false
     ) : SettingNode()
 
     /**
@@ -301,13 +304,30 @@ sealed class SettingNode {
      * (EntryFilters.sortableFields), empty for its default order; drawn by SortSetting, which the
      * config's screen gives it with the tool's fields (ToolConfigScreen). With [view], the order
      * of the rows of that view of the tool itself instead (ToolView: a session's programs, by the
-     * columns of `playable`), each key a field of its rows.
+     * columns of `playable`), each key a field of its rows. With [rowField], the order of the rows
+     * the config describes (RowFields), each key one of their fields: the lines of another tool a
+     * Study tool takes its cards from.
      */
     data class Sort(
         val name: String,
         val label: String,
         val description: String,
-        val view: String? = null
+        val view: String? = null,
+        val rowField: Boolean = false
+    ) : SettingNode()
+
+    /**
+     * Values chosen in the fields of the rows the config describes (RowFields), stored under [name]
+     * by the fields' paths: `{"extra.subject": ["cardio", "neuro"]}`, those of one field adding up,
+     * the fields narrowing each other. What a Study tool's shortcut keeps of its filter tiles:
+     * chosen on the tool's page, where the values present are; the form shows them alone.
+     *
+     * @property description What the values are for, for the AI that reads its schema
+     */
+    data class RowValues(
+        val name: String,
+        val label: String,
+        val description: String
     ) : SettingNode()
 
     /**
@@ -405,7 +425,7 @@ fun List<SettingNode>.storedField(name: String): FieldDefinition? {
             is SettingNode.Section -> node.nodes.storedField(name)
             is SettingNode.Group, is SettingNode.ListOf, is SettingNode.Condition,
             is SettingNode.Term, is SettingNode.Selection, is SettingNode.Sort, is SettingNode.Period, is SettingNode.Instants,
-            is SettingNode.FieldValues -> null
+            is SettingNode.FieldValues, is SettingNode.RowValues -> null
         }
         if (found != null) return found
     }
@@ -450,6 +470,7 @@ fun List<SettingNode>.labelOf(name: String): String? {
             is SettingNode.Period -> node.label.takeIf { node.name == name }
             is SettingNode.Instants -> node.label.takeIf { node.name == name }
             is SettingNode.FieldValues -> node.label.takeIf { node.name == name }
+            is SettingNode.RowValues -> node.label.takeIf { node.name == name }
         }
         if (found != null) return found
     }

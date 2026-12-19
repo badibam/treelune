@@ -28,7 +28,7 @@ object SettingProblems {
             // Empty is the tool's default order
             is SettingNode.Sort -> false
             // An empty sort is the newest first
-            is SettingNode.FieldValues -> false
+            is SettingNode.FieldValues, is SettingNode.RowValues -> false
             is SettingNode.Period -> node.required && config.optJSONObject(node.name) == null
             is SettingNode.Instants -> node.required && (config.optJSONArray(node.name)?.length() ?: 0) == 0
             is SettingNode.Section -> any(node.nodes, config)

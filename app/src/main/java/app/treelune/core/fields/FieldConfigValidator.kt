@@ -59,22 +59,8 @@ object FieldConfigValidator {
 
         // A default value is a value of the field itself: one of its options, within its bounds
         fieldDef.defaultValue?.let { default ->
-            val schema = app.treelune.core.validation.Schema(
-                id = "default_value_${fieldDef.name}",
-                displayName = fieldDef.displayName,
-                description = "",
-                category = app.treelune.core.validation.SchemaCategory.TOOL_DATA,
-                content = org.json.JSONObject()
-                    .put("type", "object")
-                    .put("properties", org.json.JSONObject().put(DEFAULT_KEY, FieldValueSchema.of(fieldDef)))
-                    .toString()
-            )
-            val checked = app.treelune.core.validation.SchemaValidator.validate(schema, mapOf(DEFAULT_KEY to default), context)
-            if (!checked.isValid) {
-                return ValidationResult(
-                    isValid = false,
-                    errorMessage = s.shared("field_validation_default_value").format(fieldDef.displayName, checked.errorMessage ?: "")
-                )
+            valueRefusal(fieldDef, default, context)?.let { refusal ->
+                return ValidationResult(isValid = false, errorMessage = s.shared("field_validation_default_value").format(fieldDef.displayName, refusal))
             }
         }
 
@@ -89,7 +75,23 @@ object FieldConfigValidator {
     fun configRefusal(fieldDef: FieldDefinition, context: Context): String? =
         validateTypeConfig(fieldDef.type, fieldDef.config, Strings.`for`(context = context)).takeIf { !it.isValid }?.errorMessage
 
-    /** The key a default value is checked under, alone in its object. */
+    /** Why [value] is no value of [fieldDef] — none of its options, outside its bounds —, null when it is one. */
+    fun valueRefusal(fieldDef: FieldDefinition, value: Any, context: Context): String? {
+        val schema = app.treelune.core.validation.Schema(
+            id = "value_${fieldDef.name}",
+            displayName = fieldDef.displayName,
+            description = "",
+            category = app.treelune.core.validation.SchemaCategory.TOOL_DATA,
+            content = org.json.JSONObject()
+                .put("type", "object")
+                .put("properties", org.json.JSONObject().put(DEFAULT_KEY, FieldValueSchema.of(fieldDef)))
+                .toString()
+        )
+        val checked = app.treelune.core.validation.SchemaValidator.validate(schema, mapOf(DEFAULT_KEY to value), context)
+        return if (checked.isValid) null else checked.errorMessage ?: ""
+    }
+
+    /** The key a value is checked under, alone in its object. */
     private const val DEFAULT_KEY = "default_value"
 
     /**

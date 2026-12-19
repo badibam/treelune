@@ -7,10 +7,11 @@ import app.treelune.core.selection.ReferenceKind
 import app.treelune.core.selection.TimePoint
 import app.treelune.core.selection.TimeResolver
 import app.treelune.core.selection.PeriodType
-import app.treelune.tools.flashcards.FlashcardsDeck
-import app.treelune.tools.flashcards.FlashcardsDue
-import app.treelune.tools.flashcards.FlashcardsSession
-import app.treelune.tools.flashcards.Fsrs
+import app.treelune.tools.study.StudyDeck
+import app.treelune.tools.study.StudyDue
+import app.treelune.tools.study.StudyJournal
+import app.treelune.tools.study.StudySession
+import app.treelune.tools.study.Fsrs
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.DayOfWeek
@@ -418,23 +419,24 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
     private val reviewRandom = java.util.Random(SEED + 2)
 
     /**
-     * Giulia's reviews of the deck Ripasso over its lexicon, three weeks up to yesterday: an evening
-     * session most days at 21:00, over the cards the deck offers that day (FlashcardsDue), each
-     * rating drawn from the seed, a failed card asked again in the same session (FlashcardsSession),
-     * every state computed by FSRS. Today's cards are left to review.
+     * Giulia's cards of the tool Ripasso over its lexicon, three weeks of answers up to yesterday: an
+     * evening session most days at 21:00, over the cards the tool offers that day (StudyDue), each
+     * rating drawn from the seed, a failed card asked again in the same session (StudySession), every
+     * state computed by FSRS; an entry per card, its answers in its journal. Today's cards are left
+     * to review.
      */
     private fun deckReviews(): List<JSONObject> {
         val words = handOf("demo-italian-lexicon")
         val directions = listOf("d_it", "d_back")
-        val deck = FlashcardsDeck(
+        val deck = StudyDeck(
             source = EntrySelection(Reference(ReferenceKind.TOOL_INSTANCE, "demo-italian-lexicon")),
-            groupBy = "extra.theme",
-            directions = directions.map { FlashcardsDeck.Direction(it, it, emptyList(), emptyList()) },
-            afterAnother = false, newPerDay = 6, reviewsPerDay = 200, desiredRetention = 0.9
+            filterFields = listOf("extra.theme"),
+            directions = directions.map { StudyDeck.Direction(it, it, emptyList(), emptyList()) },
+            afterAnother = false, newOrder = emptyList(), newPerDay = 6, reviewsPerDay = 200, desiredRetention = 0.9
         )
-        val lines = words.map { FlashcardsDue.Line(it.getString("id"), setOf(it.getJSONObject("extra").getString("theme")), directions.toSet()) }
-        val cards = mutableMapOf<FlashcardsDue.CardKey, FlashcardsDue.Card>()
-        val reviews = mutableListOf<JSONObject>()
+        val lines = words.map { StudyDue.Thing(it.getString("id"), mapOf("extra.theme" to setOf(it.getJSONObject("extra").getString("theme"))), directions) }
+        val cards = mutableMapOf<StudyDue.CardKey, StudyDue.Card>()
+        val journals = linkedMapOf<StudyDue.CardKey, MutableList<JSONObject>>()
         fun rating(again: Boolean): Fsrs.Rating {
             val r = reviewRandom.nextDouble()
             return when {
@@ -447,27 +449,26 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
         }
         for (date in days.dropLast(1).takeLast(21)) {
             if (isRush(date) || reviewRandom.nextDouble() < 0.15) continue
-            val offer = FlashcardsDue.offer(deck, lines, cards, time.startOf(date), time.startOf(date.plusDays(1)))
-            var session = FlashcardsSession.of(offer.cards.map { it.key })
+            val offer = StudyDue.offer(deck, lines, cards, emptySet(), time.startOf(date), time.startOf(date.plusDays(1)))
+            var session = StudySession.of(offer.cards.map { it.key })
             var time = at(date, 21, 0)
-            val failed = mutableSetOf<FlashcardsDue.CardKey>()
+            val failed = mutableSetOf<StudyDue.CardKey>()
             while (!session.over) {
                 val key = session.next(time)!!
                 val rated = rating(key in failed)
                 val previous = cards[key]
                 val state = Fsrs.review(previous?.last, rated, time, deck.desiredRetention)
-                cards[key] = FlashcardsDue.Card(previous?.first ?: time, state, rated)
+                cards[key] = StudyDue.Card(previous?.first ?: time, state, rated)
                 if (rated == Fsrs.Rating.AGAIN) failed += key
-                val id = "demo-e-deck-review-${reviews.size}"
-                reviews += entry(id, timestamp = time,
-                    data = json("source_entry" to ref(key.line), "direction" to key.direction, "rating" to rated.name),
-                    state = json("stability" to state.stability, "difficulty" to state.difficulty, "due" to state.due,
-                        "fsrs_version" to Fsrs.VERSION))
-                session = session.rated(key, rated, time, id)
+                journals.getOrPut(key) { mutableListOf() } += StudyJournal.reviewJson(null, time, null, rated, state)
+                session = session.rated(key, rated, time)
                 time += (8 + reviewRandom.nextInt(20)) * 1000L
             }
         }
-        return reviews
+        return journals.entries.mapIndexed { i, (key, reviews) ->
+            entry("demo-e-deck-card-$i", data = json("source_entry" to ref(key.thing), "direction" to key.part), state = json("reviews" to JSONArray(reviews),
+                "last_rating" to cards.getValue(key).lastRating.name))
+        }
     }
 
     /** The evening's ranking, hardest first: speaking or listening on top, turn by turn, grammar last but now and then. */

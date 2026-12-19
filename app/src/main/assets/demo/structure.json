@@ -2476,20 +2476,20 @@
     {
       "id": "demo-italian-deck",
       "zone_id": "demo-italian",
-      "tooltype": "flashcards",
+      "tooltype": "study",
       "config": {
         "name": "@deck_name",
         "description": "@deck_description",
         "icon_name": "layers",
         "icon_color": "TEAL",
         "tile_size": "4x2",
-        "source": {
+        "content": "lines", "source": {
           "target": {
             "kind": "TOOL_INSTANCE",
             "id": "demo-italian-lexicon"
           }
         },
-        "group_by": "extra.theme",
+        "filter_fields": ["extra.theme"],
         "directions": [
           {
             "key": "d_it",

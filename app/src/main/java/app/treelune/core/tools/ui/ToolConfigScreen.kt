@@ -382,6 +382,16 @@ private fun ownSortEditors(nodes: List<app.treelune.core.fields.settings.Setting
             @androidx.compose.runtime.Composable
             override fun Edit(value: Any?, onChange: (Any?) -> Unit) {
                 val context = androidx.compose.ui.platform.LocalContext.current
+                if (node.rowField) {
+                    // The fields of the rows the draft describes, those of a source still to choose none
+                    val rows = requireNotNull(toolType.getRowFields()) { "The sort '${node.name}' orders rows its tool type gives no fields of" }
+                    val fields by androidx.compose.runtime.produceState<Map<String, app.treelune.core.fields.FieldDefinition>>(emptyMap(), rows.dependsOn(config, emptyList())) {
+                        this.value = rows.at(config, emptyList(), context)
+                    }
+                    val keys = (value as? org.json.JSONArray)?.let { app.treelune.core.fields.EntrySort.read(it) { k -> s.shared(k) } }.orEmpty()
+                    app.treelune.core.ui.selectors.SortSetting(node.label, keys, fields) { onChange(app.treelune.core.fields.EntrySort.toJson(it)) }
+                    return
+                }
                 node.view?.let { name ->
                     // Its rows' fields as this draft makes them; one that does not read yet offers none, the save naming why
                     val fields by androidx.compose.runtime.produceState<Map<String, app.treelune.core.fields.FieldDefinition>>(emptyMap(), config.toString()) {

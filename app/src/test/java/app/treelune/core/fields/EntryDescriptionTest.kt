@@ -62,8 +62,8 @@ class EntryDescriptionTest {
         assertFalse(level1("questionnaire")!!.contains("`name`"))
         // A note's title is there only while the titles are on: the type says so
         assertTrue(level1("notes")!!.contains("`name`"))
-        // A deck's reviews take no fields of the user's
-        assertFalse(level1("flashcards")!!.contains("`extra`"))
+        // A Path's stages take no fields of the user's
+        assertFalse(level1("path")!!.contains("`extra`"))
         // A chart keeps no entries
         assertNull(level1("chart"))
     }

@@ -32,7 +32,7 @@ object ConfigSorts {
                 is SettingNode.Section -> refuse(node.nodes, config, context, s)
                 // The tool's own sort, checked by its tool type, which knows its fields (refuseConfig)
                 is SettingNode.Field, is SettingNode.Condition, is SettingNode.Term, is SettingNode.Sort,
-                is SettingNode.Period, is SettingNode.Instants, is SettingNode.FieldValues -> null
+                is SettingNode.Period, is SettingNode.Instants, is SettingNode.FieldValues, is SettingNode.RowValues -> null
             }
             if (refusal != null) return refusal
         }
@@ -60,12 +60,12 @@ object ConfigSorts {
         } catch (e: IllegalArgumentException) {
             return s.shared("settings_count").format(node.label, e.message ?: "")
         }
-        selection.problem(trigger = !node.ordered) { s.shared(it) }?.let { return s.shared("settings_count").format(node.label, it) }
+        selection.problem(views = node.views, trigger = !node.ordered) { s.shared(it) }?.let { return s.shared("settings_count").format(node.label, it) }
         if (node.ordered) selection.unordered { s.shared(it) }?.let { return s.shared("settings_count").format(node.label, it) }
         if (selection.sort.isEmpty()) return null
         val toolId = selection.target.id ?: return s.shared("sort_error_without_selection").format(node.label)
         val fields = try {
-            ToolFields.filterable(toolId, context, s, sortKeys = true)
+            if (selection.view != null) app.treelune.core.views.Views.of(selection.target, selection.view, context, s).fields else ToolFields.filterable(toolId, context, s, sortKeys = true)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: IllegalStateException) {

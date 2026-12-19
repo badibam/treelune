@@ -1986,6 +1986,9 @@ class BackupService(private val context: Context) : ExecutableService {
                 app.treelune.core.versioning.ZoneTitleAtV137.backup(data)
                 app.treelune.core.versioning.ReadoutBodyAtV137.backup(data)
             }
+            if (fromVersion < 139 && toVersion >= 139) {
+                app.treelune.core.versioning.StudyAtV139.backup(data)
+            }
 
             // Transform app settings
             data.optJSONArray("app_settings_categories")?.let { array ->

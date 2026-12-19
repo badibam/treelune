@@ -138,7 +138,7 @@ object ChartToolType : ToolTypeContract {
                     choice(listOf(ChartKeys.GRID, ChartKeys.ENTRIES)) { s.tool("source_$it") }), required = true, default = ChartKeys.GRID),
                 cases = mapOf(
                     ChartKeys.ENTRIES to listOf(
-                        SettingNode.Selection(ChartKeys.SELECTION, s.tool("field_selection"), s.tool("reference_display"), required = true)
+                        SettingNode.Selection(ChartKeys.SELECTION, s.tool("field_selection"), s.tool("reference_display"), required = true, views = true)
                     ),
                     ChartKeys.GRID to listOf(
                         SettingNode.Field(field(ChartKeys.STEP, s.tool("field_step"), FieldType.CHOICE, s.tool("schema_step"),

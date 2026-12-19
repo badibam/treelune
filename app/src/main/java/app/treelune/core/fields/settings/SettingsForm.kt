@@ -309,7 +309,7 @@ private fun List<SettingNode>.isPage(): Boolean = any { node ->
         is SettingNode.Section -> node.nodes.isPage()
         is SettingNode.Variant -> node.cases.values.any { it.isPage() }
         is SettingNode.Field, is SettingNode.Sort, is SettingNode.Period, is SettingNode.Instants,
-        is SettingNode.FieldValues -> false
+        is SettingNode.FieldValues, is SettingNode.RowValues -> false
     }
 }
 
@@ -958,7 +958,8 @@ private fun NodeForm(
                 selection = config.optJSONObject(node.name),
                 reference = node.reference,
                 onChange = { set(node.name, it) },
-                ordered = node.ordered
+                ordered = node.ordered,
+                offerViews = node.views
             )
         }
 
@@ -974,6 +975,17 @@ private fun NodeForm(
         }
 
         is SettingNode.Instants -> InstantsForm(node, config.optJSONArray(node.name) ?: JSONArray(), { set(node.name, it) }, context)
+
+        is SettingNode.RowValues -> {
+            val values = config.optJSONObject(node.name) ?: JSONObject()
+            val fields = rowFields()
+            if (fields != null) values.keys().forEach { path ->
+                val field = fields[path]
+                val chosen = JsonUtils.toList(values.optJSONArray(path) ?: JSONArray())
+                UI.Text(Strings.`for`(context = context).shared("settings_count").format(field?.displayName ?: path,
+                    chosen.joinToString(", ") { v -> field?.let { app.treelune.core.fields.OptionValues.label(it, v.toString(), context) } ?: v.toString() }), TextType.CAPTION)
+            }
+        }
 
         is SettingNode.FieldValues -> {
             val root = requireNotNull(LocalPlace.current) { "A setting's values of fields are drawn inside a SettingsForm" }.root
