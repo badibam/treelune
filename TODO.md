@@ -35,7 +35,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Un Parcours qui a des effets, ou une règle d'état qui lit l'état de sa propre brique, est encore rejugé en entier à chaque mouvement (`PathGrammar.followsHistory`) ; les autres ne le sont plus qu'une fois. À voir avec le délai de figeage d'un Parcours (« En provenance du tel »), et seulement si un vrai Parcours à effets est lent.
 - Élaguer `docs/design/tile-background.md` et `docs/design/coloured-icons.md`, codés et vus sur le téléphone (2026-12-17) : leurs garanties en tests, ce qui dure dans `docs/BACKGROUNDS.md` et `docs/ICONS.md`.
 - L'outil Statistiques (`docs/design/statistics.md`), conçu le 2026-12-19 : le relire face au code (Lectures, vues d'un outil, `EventPoints`), puis le coder d'un bout à l'autre.
-- Des questions à réviser (`docs/design/questions.md`, conçu le 2026-12-19) : le Flashcards élargi et renommé Révision, une entrée par chose à réviser avec son journal de réponses, son contenu écrit dans l'outil ou lu dans un autre, au choix de l'instance ; toutes les formes de question d'un coup, un seul nouveau type de champ, la Zone d'image ; les paquets, l'ordre des nouvelles et la séance. La structure enregistrée et la migration y sont écrites.
+- Des questions à réviser (`docs/design/questions.md`, conçu le 2026-12-19) : le Flashcards élargi et renommé Révision, une entrée par chose à réviser avec son journal de réponses, son contenu écrit dans l'outil ou lu dans un autre, au choix de l'instance ; toutes les formes de question d'un coup, un seul nouveau type de champ, la Zone d'image ; les tuiles de filtre et leurs raccourcis, l'ordre des nouvelles et la séance. La structure enregistrée et la migration y sont écrites.
 
 ## À concevoir
 

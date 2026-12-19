@@ -19,7 +19,7 @@ Conçu le 2026-12-18, le modèle revu le 2026-12-19, rien n'est codé. Des quest
   - **Questions écrites ici** : l'entrée porte la question dans `data`, une structure que l'outil déclare, sans nouveau type de champ pour elle ; les champs de l'utilisateur (une discipline, un rang) sont dans `extra`, son nom est le titre de la question. Un recto-verso écrit ici est une question sans rien à remplir.
   - **Lignes d'un autre outil** : le Flashcards d'aujourd'hui, une source et ses sens. L'entrée ne garde que la référence à la ligne, le sens, le journal et le calendrier ; le contenu se lit dans la source, où il se corrige. L'app crée l'entrée à la première réponse (ou au premier « Signaler ») ; avant, la vue `cards` montre la ligne comme nouvelle.
 - **Le journal garde trois choses par réponse** : la date, ce qui a été répondu s'il y avait quelque chose à remplir, la note. Le score d'une séance s'affiche à sa fin et n'est pas gardé ; une question laissée sans réponse n'écrit rien, son calendrier ne bouge pas.
-- Les deux cas partagent la séance, les notes, les paquets et les vues.
+- Les deux cas partagent la séance, les notes, les tuiles de filtre et les vues.
 - **Les vues**, calculées depuis les journaux : `cards` (une ligne par chose qui revient en révision, celles jamais vues comprises) et une vue des réponses, une ligne par réponse.
 - La source d'une question écrite ici (la note de cours d'où l'IA l'a tirée) est un champ Référence de l'utilisateur, s'il le veut ; une routine retrouve par lui les questions d'une note pour les mettre à jour.
 
@@ -63,9 +63,11 @@ Chaque question, trou ou zone revient seul en révision, avec son contexte, sans
 ### Le Flashcards
 
 - **Les sens** d'une instance qui lit un autre outil s'appellent Recto-verso, un recto et un verso qui sont des listes de champs, inchangés ; « Un sens après l'autre » reste pour eux.
-- **Les paquets** : des filtres nommés sur les champs de l'utilisateur, ou sur ceux de la source (« Cardio et Neuro, niveau A »), des lignes sous « Tout » avec leurs comptes. Un paquet ne contient rien, c'est un filtre ; une question dans deux paquets a un seul calendrier. Ils remplacent `group_by` : la migration donne un paquet par valeur du champ.
-- **L'ordre des nouvelles** : la brique Tri, sur un ou plusieurs de ces mêmes champs, un seul ordre pour tout le Flashcards ; sans lui, l'ordre d'ajout. Les plafonds par jour restent ceux du Flashcards entier.
-- **La séance** : un périmètre (Tout ou un paquet, « + Nouveau paquet » en créant un), une règle (à revoir, toutes, N au hasard), un chronomètre ou non, la correction après chaque question ou à la fin. Toucher un paquet sur la page lance « à revoir » dessus. Toute réponse compte pour la révision espacée, celle d'un examen blanc aussi : une question ratée samedi ne doit pas attendre trois semaines.
+- **Les tuiles de filtre** : la config porte une liste de champs (`filter_fields`), ceux de l'utilisateur ou de la source, à la place de `group_by`. La page montre une série de tuiles par champ, une par valeur présente, chacune avec son compte ; une valeur nouvelle apparaît seule. Dans une série, les choix s'ajoutent (Cardio ou Neuro) ; entre les séries, ils se croisent (et rang A). Rien de choisi, tout est pris ; la page s'ouvre toujours ainsi. Le nombre d'une tuile dit ce que la toucher donnerait (`+5`, ou le total qui resterait), calculé sur la sélection entière, le plafond de nouvelles par jour valant pour tout l'outil. « Réviser N cartes » lance la séance.
+- **Les champs qui s'y prêtent** : Choix, Oui/non, Échelle, Texte court ; une date ou un nombre libre donnerait une tuile par valeur.
+- **Les raccourcis** : une sélection de tuiles gardée sous un nom (`shortcuts`, dans la config, que l'IA écrit aussi : `{ "name": "Partiel de janvier", "values": { "extra.matiere": ["cardio", "neuro"], "extra.rang": ["A"] } }`), en haut de la page avec son compte. « Garder comme raccourci » le crée, un appui long le supprime, le toucher lance la séance tout de suite. Il garde la sélection, pas les questions : une question ajoutée y entre d'elle-même.
+- **L'ordre des nouvelles** : la brique Tri, sur un ou plusieurs champs de l'utilisateur ou de la source, un seul ordre pour tout le Flashcards ; sans lui, l'ordre d'ajout. Les plafonds par jour restent ceux du Flashcards entier.
+- **La séance** : un périmètre (les tuiles choisies, ou un raccourci), une règle (à revoir, toutes, N au hasard), un chronomètre ou non, la correction après chaque question ou à la fin. Un raccourci lance « à revoir » sur sa sélection. Toute réponse compte pour la révision espacée, celle d'un examen blanc aussi : une question ratée samedi ne doit pas attendre trois semaines.
 - Les notes deviennent Difficile, Moyen, Facile (« Bien » renommé), pour les Recto-verso aussi.
 - **Les statistiques** passent par les vues, que lisent les lectures et les Graphiques. Pas d'écran de statistiques dans l'outil.
 
@@ -184,12 +186,12 @@ Les valeurs sont recopiées, jamais recalculées par FSRS. Les nombres de l'exem
 
 1. **Les entrées** : regroupées par `source_entry` et `direction`, dans l'ordre de l'instant puis de la création, l'ordre d'aujourd'hui (`FlashcardsJournal.ends`). Les cartes dont la ligne a disparu de la source sont gardées.
 2. **Le type** : `flashcards` devient `study` dans `tool_instances` et `tool_data` ; la config reçoit `content: "lines"`.
-3. **`group_by` devient des paquets** : un par valeur présente dans la source, son nom la valeur telle que le champ la montre, son filtre selon le type du champ (`in` pour un Choix, `=` pour un Texte). Une valeur ajoutée plus tard dans la source ne crée pas son paquet, alors qu'elle faisait apparaître son groupe aujourd'hui.
-4. **Ce qui lit les révisions ailleurs** (graphiques, variables, conditions, repères) : une sélection des entrées du Flashcards reçoit `"view": "reviews"`, ses champs `state.*` devenant `data.*` ; dans la vue `cards`, `data.groups` devient `data.packs`.
+3. **`group_by: X` devient `filter_fields: [X]`**, rien n'est perdu.
+4. **Ce qui lit les révisions ailleurs** (graphiques, variables, conditions, repères) : une sélection des entrées du Flashcards reçoit `"view": "reviews"`, ses champs `state.*` devenant `data.*` ; la vue `cards` garde `data.groups`, les valeurs des champs de filtre en un texte.
 5. **Les déclencheurs** « une révision est créée » : une réponse modifie désormais une entrée existante, sauf la première. Le déclencheur écoute les créations et les modifications, `only_entering` faux ; ses filtres sur la note lisent la dernière réponse.
 6. **L'historique des écritures** : ses copies sont prises ligne par ligne, et ne peuvent pas être regroupées. Les étapes qui touchent une révision sont supprimées : elles ne s'annulent plus après la mise à jour. Les copies des configs sont réécrites.
 
-La même transformation sert à la base, à l'import d'une sauvegarde et à celui d'une partie (dont la source peut manquer : pas de paquets alors).
+La même transformation sert à la base, à l'import d'une sauvegarde et à celui d'une partie.
 
 ### Ce qui la garde
 
@@ -198,11 +200,12 @@ La même transformation sert à la base, à l'import d'une sauvegarde et à celu
 
 ## Écarté
 
+- **Les paquets**, des filtres nommés écrits dans la config (2026-12-19) : 30 matières demandaient 30 paquets, et une matière nouvelle n'apparaissait pas seule.
 - **Construire en deux temps**, l'image à trous, l'ordre, les associations et la zone d'image après le reste (2026-12-19) : tout se fait dès le départ.
 - **Garder les points et la séance de chaque réponse**, avec une vue `sessions` (2026-12-19) : trop compliqué pour la seule liste des examens passés et de leurs scores. Ajoutable ensuite, sans les examens d'avant.
 - **Un type de champ `Questions` dans une Fiche**, que le Flashcards lirait (2026-12-19) : deux outils à créer et à relier pour des questions qui n'existent que pour être révisées, et un type de champ de toute l'app pour un seul usage.
 - **Un outil Quiz à côté du Flashcards** : deux séances et deux révisions espacées à maintenir.
-- **Questions écrites ici et lignes d'un autre outil dans une même instance**, ou plusieurs sources : un paquet et l'ordre des nouvelles porteraient sur des champs différents selon l'endroit. Ce qu'on perd : une séance, un plafond par jour et un score communs. Ajoutable ensuite, les entrées ayant la même forme.
+- **Questions écrites ici et lignes d'un autre outil dans une même instance**, ou plusieurs sources : les tuiles de filtre et l'ordre des nouvelles porteraient sur des champs différents selon l'endroit. Ce qu'on perd : une séance, un plafond par jour et un score communs. Ajoutable ensuite, les entrées ayant la même forme.
 - **Les questions dans la config** (2 000 questions, une config de mégaoctets, filtres et lectures à refaire) ou dans un fichier JSON (hors des services, de l'historique, des filtres ; bon pour importer).
 - **Les dossiers à étapes** (un cas clinique révélé étape par étape, sans retour en arrière) : propres à l'examen de médecine, que les plateformes payantes couvrent ; ils demandaient en révision le contexte des étapes passées, un dossier rejoué quand plusieurs de ses questions tombent le même jour, une question en montrant une autre d'un jour à l'autre. Contournement : une entrée par étape, le contexte recopié, ou le cas entier en une question « rien ».
 - **Le TCS** (une hypothèse plus ou moins probable sur −2 … +2, notée selon la répartition des réponses d'experts) : sans usage hors de la médecine, et sans vrais experts l'IA inventerait la répartition.
@@ -211,7 +214,7 @@ La même transformation sert à la base, à l'import d'une sauvegarde et à celu
 
 - Le calcul aux valeurs tirées au hasard (des variables dans l'énoncé, la bonne réponse en formule) : `FieldDraw` et les formules des champs calculés existent.
 - L'import d'un paquet Anki (notes simples en Recto-verso, notes à trous, images masquées, médias, historique FSRS ; le HTML de ses champs) ; un CSV passe déjà par l'IA.
-- Un ordre des nouvelles par paquet.
+- Un ordre des nouvelles par raccourci.
 - Un échiquier dessiné depuis sa notation, que l'IA sait écrire quand elle ne sait pas fournir l'image.
 
 ## À régler dans le code
@@ -223,4 +226,4 @@ La même transformation sert à la base, à l'import d'une sauvegarde et à celu
 - Un cache vraiment opaque dans chaque thème, et `UI.Drawing` posé par-dessus une image, qu'il ne sait pas dessiner lui-même.
 - Un champ fixe de `data` n'a aujourd'hui que les types de champs pour se décrire ; seul un champ de `state` peut porter un schéma à lui (`StateField.schema`). La question est à déclarer avec les nœuds de réglages des configs (`SettingNode`), qui donnent le formulaire, le schéma que lit l'IA et la vérification.
 - `takesUserFields()` ne reçoit pas la config : les champs de l'utilisateur dépendent ici de `content`.
-- Les étapes de Tâche qui appellent `due` avec un groupe, à passer au paquet.
+- L'opération `due` prend une sélection de tuiles (`values`) à la place de `group` : les étapes de Tâche qui donnent un groupe sont à convertir.
