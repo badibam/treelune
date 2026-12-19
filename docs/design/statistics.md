@@ -68,7 +68,7 @@ Les listes (la page de l'instance, Découvrir) montrent le titre, l'écart et le
 
 **Face au calendrier, l'app montre sans juger** : quand A est le jour de la semaine, le mois ou la date, le tableau (ou la pente) et le dessin, ni écart ni mot. Le décalage n'y convient pas (après 7 jours, les lundis retombent sur les lundis) ; un calcul propre à chacun serait autant de cas particuliers, ajoutables plus tard.
 
-Le nuage d'un Lien porte sa droite, dont le calcul vit une seule fois dans le cœur, partagé avec la ligne d'ajustement du Graphique (`TODO.md`).
+Le nuage d'un Lien porte sa droite, dont le calcul vit une seule fois dans le cœur, partagé avec la ligne d'ajustement du Graphique (`chart-fit.md`).
 
 La preuve d'un Lien : observé, avant / après, ou tiré au sort.
 

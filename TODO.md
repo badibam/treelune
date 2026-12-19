@@ -30,7 +30,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Décidé, à coder
 
-- Une ligne d'ajustement dans le Graphique, en mots de Vega-Lite : `regression` avec toutes ses méthodes (`linear`, `quad`, `poly`, `log`, `exp`, `pow`) et `loess`, du dessin, que la règle « le Graphique ne calcule rien » n'interdit pas, elle qui garde les totaux dans une variable lisible par d'autres ; pas de moyenne glissante, qu'une variable lue pas à pas calcule déjà. Le calcul de l'ajustement une seule fois dans le cœur, l'outil Statistiques s'en servant pour le nuage d'un Lien (`docs/design/statistics.md`).
+- La ligne d'ajustement du Graphique (`docs/design/chart-fit.md`) : droite, courbe souple et cinq autres méthodes, son calcul dans le cœur, partagé avec l'outil Statistiques ; trois points ouverts à trancher en codant.
 - La partie colorable de la version sombre d'une icône en couleurs, `X.dark.tint.png`, facultative, `X.dark.png` prenant sinon `X.tint.png` (règle commune à toutes les images, posée avec le fond de tuile, `docs/design/tile-background.md`) : `PictureFiles` et `docs/ICON_PACK.md`.
 - Un Parcours qui a des effets, ou une règle d'état qui lit l'état de sa propre brique, est encore rejugé en entier à chaque mouvement (`PathGrammar.followsHistory`) ; les autres ne le sont plus qu'une fois. À voir avec le délai de figeage d'un Parcours (« En provenance du tel »), et seulement si un vrai Parcours à effets est lent.
 - Élaguer `docs/design/tile-background.md` et `docs/design/coloured-icons.md`, codés et vus sur le téléphone (2026-12-17) : leurs garanties en tests, ce qui dure dans `docs/BACKGROUNDS.md` et `docs/ICONS.md`.
