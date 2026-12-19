@@ -17,6 +17,7 @@ Conçu le 2026-12-18, le modèle revu le 2026-12-19, rien n'est codé. Des quest
 - **D'où vient le contenu se choisit pour l'instance, à sa création** ; en changer vide l'outil de ses cartes.
   - **Questions écrites ici** : l'entrée porte la question dans `data`, une structure que l'outil déclare, sans nouveau type de champ pour elle ; les champs de l'utilisateur (une discipline, un rang) sont dans `extra`, son nom est le titre de la question. Un recto-verso écrit ici est une question sans rien à remplir.
   - **Lignes d'un autre outil** : le Flashcards d'aujourd'hui, une source et ses sens. L'entrée ne garde que la référence à la ligne, le sens, le journal et le calendrier ; le contenu se lit dans la source, où il se corrige. L'app crée l'entrée à la première réponse (ou au premier « Signaler ») ; avant, la vue `cards` montre la ligne comme nouvelle.
+- **Le journal garde trois choses par réponse** : la date, ce qui a été répondu s'il y avait quelque chose à remplir, la note. Le score d'une séance s'affiche à sa fin et n'est pas gardé ; une question laissée sans réponse n'écrit rien, son calendrier ne bouge pas.
 - Les deux cas partagent la séance, les notes, les paquets et les vues.
 - **Les vues**, calculées depuis les journaux : `cards` (une ligne par chose qui revient en révision, celles jamais vues comprises) et une vue des réponses, une ligne par réponse.
 - La source d'une question écrite ici (la note de cours d'où l'IA l'a tirée) est un champ Référence de l'utilisateur, s'il le veut ; une routine retrouve par lui les questions d'une note pour les mettre à jour.
@@ -59,11 +60,11 @@ Chaque question, trou ou zone revient seul en révision, avec son contexte, sans
 
 ## Ouvert
 
-- Ce que le journal garde d'une réponse : la note seule, ou aussi la réponse donnée, les points et la séance, d'où une vue `sessions`, une ligne par séance avec son score.
 - Le nom de l'outil, « Flashcards » ne disant pas les QRM.
 
 ## Écarté
 
+- **Garder les points et la séance de chaque réponse**, avec une vue `sessions` (2026-12-19) : trop compliqué pour la seule liste des examens passés et de leurs scores. Ajoutable ensuite, sans les examens d'avant.
 - **Un type de champ `Questions` dans une Fiche**, que le Flashcards lirait (2026-12-19) : deux outils à créer et à relier pour des questions qui n'existent que pour être révisées, et un type de champ de toute l'app pour un seul usage.
 - **Un outil Quiz à côté du Flashcards** : deux séances et deux révisions espacées à maintenir.
 - **Questions écrites ici et lignes d'un autre outil dans une même instance**, ou plusieurs sources : un paquet et l'ordre des nouvelles porteraient sur des champs différents selon l'endroit. Ce qu'on perd : une séance, un plafond par jour et un score communs. Ajoutable ensuite, les entrées ayant la même forme.
