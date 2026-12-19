@@ -34,7 +34,9 @@ Trois types, choisis pour chaque entrée, en tête de son formulaire ; jamais m�
 
 - **Questions** : un contexte facultatif (un texte, des médias) et des questions écrites, `+ question` pour en ajouter.
 - **Texte à trous** : une liste de segments, certains des trous. Un trou porte sa réponse, un texte court et ses autres réponses acceptées. À l'écran, on sélectionne un mot et on touche « Cacher ». Écartés : des crochets dans le texte (une structure lue dans du texte, un « [sic] » devenant un trou), un passage désigné par son contenu (deux endroits pour une réponse).
-- **Image à trous** : une image et ses zones cachées, un rectangle ou une ellipse en coordonnées relatives à l'image, chacune portant sa réponse en texte court ; dessinées au doigt, ou écrites par l'IA qui lit l'image. En séance, la zone demandée est mise en évidence, les autres restent cachées. Ainsi, une page de livre ou une diapositive devient des questions sans retouche, ce que des lettres posées à la main sur l'image ne permettent pas.
+- **Image à trous** : une image et ses zones cachées, un rectangle ou une ellipse en coordonnées relatives à l'image, chacune portant sa réponse en texte court ; dessinées au doigt, ou écrites par l'IA qui lit l'image. L'entrée ne dit pas quelle zone est demandée : l'app tire une carte par zone, et la carte la nomme. Ainsi, une page de livre ou une diapositive devient des questions sans retouche, ce que des lettres posées à la main sur l'image ne permettent pas.
+
+**Les autres trous** (`others`, pour l'image comme pour le texte) : cachés ou montrés pendant qu'on en demande un, un seul réglage par entrée ; par défaut cachés pour une image (lire « ventricule droit » donne presque « ventricule gauche »), montrés pour un texte. Une légende qui ne trahit rien n'est pas déclarée comme zone et reste visible. Écartés : une liste de zones à cacher sur chaque zone (15 légendes, 15 listes), des cartes écrites par l'auteur (deux listes à tenir d'accord), une entrée par question (l'image et les zones recopiées).
 
 Chaque question, trou ou zone revient seul en révision, avec son contexte, sans les autres questions de l'entrée : chacun a un identifiant fixe, posé par l'app à sa création, que nomme chaque réponse du journal, et son propre calendrier. Pas d'étapes : voir « Écarté ».
 
@@ -43,6 +45,12 @@ Chaque question, trou ou zone revient seul en révision, avec son contexte, sans
 - Un énoncé, des médias (image, son, vidéo) joints à tout texte, une explication générale, une explication par proposition, facultative.
 - **Ce qu'on remplit est un champ de l'app** : sa définition (un Choix et ses options, un Nombre et sa précision) et la bonne réponse, une valeur de ce champ. Les formes : rien (on répond dans sa tête), texte libre, texte court, nombre, un choix, plusieurs choix, échelle, ordre, associations, zone d'image. Les noms d'examens n'en sont que des réglages : QRM et son barème (tout ou rien, ou selon le nombre d'erreurs : 1 ; 0,5 ; 0,2 ; 0), KFP (exactement N à cocher), menu long (une recherche au-delà de 15 propositions).
 - **Ordre, Associations et Zone d'image** sont des types de champs de toute l'app (Questionnaire, modules de la conversation, entrées). Ordre : les éléments écrits dans l'ordre, mélangés en séance. Associations : des paires, la colonne de droite mélangée, des éléments en trop à droite pour ne pas trouver le dernier par élimination.
+
+### Des zones sur une image
+
+- **Un composant du core**, « image à zones » : il reçoit l'image, les zones et l'aspect de chacune (invisible, contour, cache, en valeur, juste, faux), pose les zones sur l'image avec `UI.Drawing` et dit laquelle est touchée. Il ne sait rien des questions. Dessiner les zones au doigt passe par lui aussi.
+- **Révision ne décide que de l'aspect**, calculé à l'affichage, jamais enregistré : la zone demandée en valeur, les autres selon `others` ; à la correction, la zone demandée découverte, en vert ou en rouge.
+- **Le champ Zone d'image** : sa config porte l'image, les zones nommées et `show_zones` ; sa valeur est la zone touchée, qui se filtre et se compte comme une option de Choix. Le composant de saisie ne dépend pas de l'écran où il est : `show_zones` vrai (« où as-tu mal ? »), un contour, et toucher à côté ne fait rien ; faux (« touche le ventricule gauche »), rien n'est dessiné, et toucher à côté vaut « hors zone ». La correction, en vert et rouge, est dessinée par Révision. Écarté : le point touché comme valeur, deux touchers au genou donnant deux valeurs.
 
 ### La notation
 
@@ -61,7 +69,7 @@ Chaque question, trou ou zone revient seul en révision, avec son contexte, sans
 
 ## Ouvert
 
-- Les trois types de champs Ordre, Associations et Zone d'image : leur config, leur valeur, leur saisie hors de Révision.
+- Les types de champs Ordre et Associations : leur config, leur valeur, leur saisie hors de Révision.
 
 ## Écarté
 
@@ -87,3 +95,4 @@ Chaque question, trou ou zone revient seul en révision, avec son contexte, sans
 - L'historique des écritures copie la ligne entière avant et après chaque réponse : environ 18 Mo sur 30 jours à 100 réponses par jour et 3 Ko par entrée (calculé, pas mesuré), le plafond étant de 500 Mo.
 - Annuler la correction d'une question serait refusé si elle a reçu une réponse depuis, sa ligne ayant changé : le journal et le calendrier sont à tenir hors de cette vérification.
 - Le temps de lecture des vues, qui ouvrent le journal de chaque entrée, à mesurer sur 2 000 questions.
+- Un cache vraiment opaque dans chaque thème, et `UI.Drawing` posé par-dessus une image, qu'il ne sait pas dessiner lui-même.
