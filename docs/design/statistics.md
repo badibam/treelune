@@ -50,6 +50,8 @@ La page de l'instance, de haut en bas : l'expérience en cours et son tirage du 
 
 Sur l'écran, une question se crée en partant d'une donnée : la toucher montre son résumé (Décrire) ; « avec… » et une autre donnée, le Lien ; « ce qui va avec », Découvrir ; depuis un Lien, « Vérifier par une expérience ». Chaque pas montre déjà un résultat. Le formulaire complet (sorte, données, unité de ligne, décalage) sert à modifier une question gardée, et c'est la forme que l'IA écrit.
 
+L'écran d'un Lien, de haut en bas : l'écart en grand (« Humeur : +0,8 les jours de sport ») et un mot, « net » ou « pas net », au seuil de 5 % comme le verdict d'une expérience ; la phrase qui décrit le calcul (« En mélangeant les jours au hasard, un écart aussi grand sort 2 fois sur 100. ») ; le dessin, un point par ligne, en colonnes avec la moyenne et le nombre de lignes de chaque groupe, ou en nuage ; la preuve (« Observé : … rien ne dit qu'il la cause ») et « Vérifier par une expérience ». Les listes (la page de l'instance, Découvrir) ne montrent que l'écart et le mot. Écartés : « p = 0,02 », souvent lu de travers ; le mot seul, qui cache que 4,9 % et 5,1 % sont presque pareils.
+
 Le nuage d'un Lien porte sa droite, dont le calcul vit une seule fois dans le cœur, partagé avec la ligne d'ajustement du Graphique (`TODO.md`).
 
 La preuve d'un Lien : observé, avant / après, ou tiré au sort. La part du hasard d'une observation se calcule en respectant que deux jours qui se suivent se ressemblent, et que les lignes d'un même jour se ressemblent.
@@ -73,7 +75,7 @@ Aujourd'hui, un événement émis là où un outil prévient (`EventPoints`) por
 ## Ouvert
 
 - Les noms à l'écran : « chose », les questions, l'outil lui-même.
-- L'écran d'une question.
+
 
 ## Hors de portée
 
