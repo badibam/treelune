@@ -57,6 +57,7 @@ L'écran d'un Lien, le même pour tous, fait de textes fixes et des noms et vale
 - le titre, « Humeur selon Sport » ;
 - pour des groupes, un tableau, une ligne par groupe sous le nom de sa valeur (Oui, Non), sa moyenne et son nombre de lignes ; pour deux nombres, la pente ;
 - « Écart : 0,8 » et un mot, « net » ou « pas net », au seuil de 5 % comme le verdict d'une expérience ; dessous, la part du hasard (« Un écart au moins aussi grand sort 2 fois sur 100 par hasard. ») ;
+- l'écart est celui de la plus haute moyenne à la plus basse, pour deux groupes comme pour dix, le hasard calculé sur ce même écart ; le tableau dit entre quels groupes ;
 - quand un contexte est choisi, son nom, l'écart à contexte égal et son propre mot ;
 - le dessin, un point par ligne, en colonnes ou en nuage ;
 - la preuve (observé, avant / après, tiré au sort), un texte fixe pour chacune, et « Vérifier par une expérience ».
@@ -101,7 +102,6 @@ Aujourd'hui, un événement émis là où un outil prévient (`EventPoints`) por
 
 ## Ouvert
 
-- L'écart quand A fait plus de deux groupes (un choix à cinq réponses) : entre quoi et quoi.
 - Découvrir : la correction pour le nombre de liens essayés, avec des décalages dont le nombre est celui des jours.
 
 ## Hors de portée
