@@ -52,11 +52,17 @@ La page de l'instance, de haut en bas : l'expérience en cours et son tirage du 
 
 Sur l'écran, une question se crée en partant d'une donnée : la toucher montre son résumé (Décrire) ; « avec… » et une autre donnée, le Lien ; « ce qui va avec », Découvrir ; depuis un Lien, « Vérifier par une expérience ». Chaque pas montre déjà un résultat. Le formulaire complet (sorte, données, unité de ligne, décalage) sert à modifier une question gardée, et c'est la forme que l'IA écrit.
 
-L'écran d'un Lien, de haut en bas : l'écart en grand (« Humeur : +0,8 les jours de sport ») et un mot, « net » ou « pas net », au seuil de 5 % comme le verdict d'une expérience ; la phrase qui décrit le calcul (« En mélangeant les jours au hasard, un écart aussi grand sort 2 fois sur 100. ») ; le dessin, un point par ligne, en colonnes avec la moyenne et le nombre de lignes de chaque groupe, ou en nuage ; la preuve (« Observé : … rien ne dit qu'il la cause ») et « Vérifier par une expérience ». Les listes (la page de l'instance, Découvrir) ne montrent que l'écart et le mot. Écartés : « p = 0,02 », souvent lu de travers ; le mot seul, qui cache que 4,9 % et 5,1 % sont presque pareils.
+L'écran d'un Lien, de haut en bas : l'écart en grand (« Humeur : +0,8 les jours de sport ») et un mot, « net » ou « pas net », au seuil de 5 % comme le verdict d'une expérience ; la phrase qui décrit le calcul (« En décalant l'humeur d'un jour, de deux, et ainsi de suite, un écart aussi grand sort 2 fois sur 100. ») ; l'écart à contexte égal, quand un contexte est choisi (« À jour de semaine égal : 0,0 »), avec son propre mot ; le dessin, un point par ligne, en colonnes avec la moyenne et le nombre de lignes de chaque groupe, ou en nuage ; la preuve (« Observé : … rien ne dit qu'il la cause ») et « Vérifier par une expérience ». Les listes (la page de l'instance, Découvrir) ne montrent que l'écart et le mot. Écartés : « p = 0,02 », souvent lu de travers ; le mot seul, qui cache que 4,9 % et 5,1 % sont presque pareils.
 
 Le nuage d'un Lien porte sa droite, dont le calcul vit une seule fois dans le cœur, partagé avec la ligne d'ajustement du Graphique (`TODO.md`).
 
-La preuve d'un Lien : observé, avant / après, ou tiré au sort. La part du hasard d'une observation se calcule en respectant que deux jours qui se suivent se ressemblent, et que les lignes d'un même jour se ressemblent. Mesuré sur un PC, des nombres inventés : 18 liens et 10 000 mélanges de semaines entières, 0,16 s sur 365 jours, 0,46 s sur 1 095 ; ni le téléphone ni la lecture des données ne sont mesurés.
+La preuve d'un Lien : observé, avant / après, ou tiré au sort. 
+
+La part du hasard d'une observation, quand les lignes se suivent dans le temps : l'app décale une série contre l'autre, de tous les décalages possibles, et compte combien donnent un écart au moins aussi grand ; chaque série garde ainsi ses propres rythmes, sans longueur écrite en dur. Sans ordre dans le temps (une ligne par personne), elle mélange les lignes.
+
+**À contexte égal** : un Lien peut recevoir un contexte, un seul, n'importe quelle donnée qui fait des groupes (le jour de la semaine, les vacances, une semaine sur deux). L'app compare alors les samedis avec sport aux samedis sans, les mardis aux mardis : elle retire à chaque ligne la moyenne de son groupe, pour A et pour B, puis décale. Elle ne tient compte que de ce qui est noté ; pour le reste, une expérience.
+
+Simulé sur 98 jours inventés, « net » affiché au seuil de 5 %, sans contexte puis avec le bon : le week-end seul joue, 21 % puis 4 % ; une semaine sur deux, 19 % puis 4 % ; les vacances, 32 % puis 4 % ; un vrai effet de 0,8 fois la variation, 95 % puis 93 % (à jour de semaine égal). Écartés : mélanger les jours un par un (66 % pour le week-end seul) ; des blocs d'une longueur déduite des données (Politis et White, 66 % aussi) ; des semaines entières (7 %, mais 66 % pour une semaine sur deux, et un rythme présumé en dur).
 
 ### L'expérience
 
@@ -81,6 +87,11 @@ Aujourd'hui, un événement émis là où un outil prévient (`EventPoints`) por
 - L'outil : « Statistiques ».
 - Les questions : « Résumé » (Décrire), « Lien », « Ce qui va avec » (Découvrir, qui promettrait une trouvaille), « Expérience ».
 - L'unité de ligne : « Une ligne par : Jour, Semaine, Mois, Courses, Chaussures », un outil lu ou visé par une Référence portant son propre nom, sans mot général. Sous un outil visé : « Chaque entrée de « Chaussures » compte une fois, quel que soit le nombre d'entrées qui la désignent. »
+
+## Ouvert
+
+- Le hasard quand A est lui-même le calendrier : pour le jour de la semaine (le profil), un décalage de 7 jours redonne le même écart, une fois sur sept, et le Lien ne serait jamais net ; pour la date (la tendance), non simulé.
+- Découvrir : la correction pour le nombre de liens essayés, avec des décalages dont le nombre est celui des jours.
 
 ## Hors de portée
 
