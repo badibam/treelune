@@ -72,7 +72,7 @@ data class ReadingGroup(val field: String, val unit: PeriodType?, val keep: JSON
         val UNITS = listOf(PeriodType.DAY, PeriodType.WEEK, PeriodType.MONTH)
 
         /** The types a grouping is by: a value that repeats across entries. */
-        val GROUPED = setOf(FieldType.TEXT, FieldType.CHOICE, FieldType.REFERENCE, FieldType.BOOLEAN, FieldType.NUMERIC, FieldType.SCALE, FieldType.DATE, FieldType.DATETIME)
+        val GROUPED = setOf(FieldType.TEXT, FieldType.CHOICE, FieldType.IMAGE_ZONE, FieldType.REFERENCE, FieldType.BOOLEAN, FieldType.NUMERIC, FieldType.SCALE, FieldType.DATE, FieldType.DATETIME)
 
         /** The types rounded to a unit; an instant is always, no two being equal otherwise. */
         private val DATES = setOf(FieldType.DATE, FieldType.DATETIME)
@@ -200,7 +200,7 @@ object GroupedReading {
      */
     fun listed(group: ReadingGroup, by: FieldDefinition, start: Long?, end: Long, calendar: TimeResolver): List<Any> = when {
         group.field == TIMESTAMP && group.unit != null -> units(start!!, end, group.unit, calendar)
-        by.type == FieldType.CHOICE -> ChoiceSettings.fromConfig(by.config).options
+        by.type.hasOptions -> ChoiceSettings.fromConfig(by.config).options
         else -> emptyList()
     }
 

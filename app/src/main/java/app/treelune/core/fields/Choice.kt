@@ -58,6 +58,8 @@ data class ChoiceSettings(
          * kept together ({"value": "work", "color": "BLUE"}).
          */
         fun fromConfig(config: Map<String, Any>?): ChoiceSettings {
+            // An image's zones are its options, each shown by its label (FieldType.IMAGE_ZONE)
+            if (config?.containsKey(ImageZoneField.ZONES) == true) return ImageZoneField.options(config)
             val multiple = config?.get("multiple") as? Boolean ?: false
             val ordered = config?.get("ordered") as? Boolean ?: false
             val stored = (config?.get("options") as? List<*>)?.map { it as Map<*, *> } ?: emptyList()

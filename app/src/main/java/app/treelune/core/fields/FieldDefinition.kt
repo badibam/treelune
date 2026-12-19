@@ -171,7 +171,7 @@ fun FieldDefinition.formatValue(value: Any?, context: Context, names: Map<app.tr
 
         FieldType.NUMERIC -> formatNumericValue(value, config, s)
         FieldType.SCALE -> formatScaleValue(value, config, s)
-        FieldType.CHOICE -> formatChoiceValue(value, config, s)
+        FieldType.CHOICE, FieldType.IMAGE_ZONE -> formatChoiceValue(value, config, s)
         FieldType.BOOLEAN -> formatBooleanValue(value, config, s)
         FieldType.RANGE -> formatRangeValue(value, config, s)
         FieldType.DATE -> formatDateValue(value, s)
@@ -213,7 +213,7 @@ fun FieldDefinition.describeValue(value: Any?, context: Context): String {
         // Its marks kept: the text as it was written
         FieldType.TEXT -> value.toString().ifEmpty { s.shared("label_no_value") }
         FieldType.SCALE -> describeScale(value, config, s) ?: formatValue(value, context)
-        FieldType.CHOICE -> describeChoice(value, config, s) ?: formatValue(value, context)
+        FieldType.CHOICE, FieldType.IMAGE_ZONE -> describeChoice(value, config, s) ?: formatValue(value, context)
         else -> formatValue(value, context)
     }
 }
@@ -319,7 +319,12 @@ private fun formatChoiceValue(value: Any?, config: Map<String, Any>?, s: Strings
         }
     } else {
         val str = value as? String
-        if (str.isNullOrEmpty()) s.shared("label_no_value") else settings.labelOf(str)
+        when {
+            str.isNullOrEmpty() -> s.shared("label_no_value")
+            // A touch beside every zone of an image
+            str == ImageZoneField.OUTSIDE && config?.containsKey(ImageZoneField.ZONES) == true -> s.shared("image_zone_outside")
+            else -> settings.labelOf(str)
+        }
     }
 }
 

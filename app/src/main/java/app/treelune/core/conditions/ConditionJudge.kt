@@ -46,7 +46,7 @@ object ConditionJudge {
             FilterOperator.CONTAINS -> left.toString().lowercase().contains(values.single().toString().lowercase())
             FilterOperator.EQUAL -> when (type) {
                 FieldType.REFERENCE -> ReferenceTarget.referenceOf(left)?.id == ReferenceTarget.referenceOf(values.single())?.id
-                FieldType.CHOICE -> list(left) == list(values.single())
+                FieldType.CHOICE, FieldType.IMAGE_ZONE -> list(left) == list(values.single())
                 FieldType.BOOLEAN, FieldType.TEXT -> left == values.single()
                 else -> compare(type, left!!, values.single(), resolver) == 0
             }

@@ -840,6 +840,9 @@ private fun NodeForm(
             (config.optJSONArray(node.name)?.length() ?: 0) > 0) {
             val editor = editors[node.name]
             if (editor != null) editor.Edit(config.optJSONArray(node.name)) { set(node.name, it) }
+            else if (node.drawnOn != null) Titled(node.label) {
+                Into(node.name) { DrawnZones(node, config, context) { set(node.name, it.takeIf { a -> a.length() > 0 }) } }
+            }
             // Every element while absent, the switch on; off, the list stored, empty included
             else if (node.allWhenAbsent != null) Titled(node.label) {
                 val all = !config.has(node.name) || config.isNull(node.name)
@@ -1060,6 +1063,30 @@ private fun RowFieldChoice(label: String, stored: String?, required: Boolean, on
         onSelect = { pick -> onChange((pick as app.treelune.core.ui.selectors.FieldPick.Path).path) },
         required = required
     )
+}
+
+/**
+ * A list of zones drawn on the image beside it (SettingNode.ListOf.drawnOn): the image and its
+ * zones, then what each zone holds besides its place, under its number on the image.
+ */
+@Composable
+private fun DrawnZones(list: SettingNode.ListOf, config: JSONObject, context: Context, onChange: (JSONArray) -> Unit) {
+    val s = Strings.`for`(context = context)
+    val image = app.treelune.core.fields.FileField.ids(config.opt(list.drawnOn!!)).firstOrNull()
+        ?: return UI.Text(s.shared("image_zone_no_image_yet"), TextType.CAPTION)
+    val zones = ElementKeys.objects(config.optJSONArray(list.name))
+    app.treelune.core.files.ZonesEditor(image, zones) { onChange(JSONArray(it)) }
+    val nodes = (list.item as SettingNode.Item.Of).onScreen
+    zones.forEachIndexed { index, zone ->
+        UI.Card(type = CardType.DEFAULT) {
+            Column(modifier = Modifier.padding(UI.Space.S)) {
+                UI.Text(s.shared("image_zone_number").format(index + 1), TextType.CAPTION)
+                Into(index) {
+                    NodesForm(nodes, nodes, zone, { changed -> onChange(JSONArray(zones.toMutableList().also { it[index] = changed })) }, context, emptyMap())
+                }
+            }
+        }
+    }
 }
 
 @Composable

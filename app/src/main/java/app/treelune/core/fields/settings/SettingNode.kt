@@ -111,6 +111,8 @@ sealed class SettingNode {
      * @property allWhenAbsent The label of a switch the form draws over the list, on while the
      *   list is absent, which then means every element there could be; off, the list is stored,
      *   empty included
+     * @property drawnOn For a list of zones (ImageZone), the FILE setting beside it that holds the
+     *   image they are on: the form has them drawn on it with a finger, an element removed there too
      */
     data class ListOf(
         val name: String,
@@ -124,7 +126,8 @@ sealed class SettingNode {
         val shownWith: ShownWith? = null,
         val description: String? = null,
         val hides: String? = null,
-        val allWhenAbsent: String? = null
+        val allWhenAbsent: String? = null,
+        val drawnOn: String? = null
     ) : SettingNode() {
         init {
             if (item is Item.Of) {

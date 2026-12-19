@@ -24,7 +24,7 @@ object ChartValues {
     fun measureOf(field: FieldDefinition): Measure = when (field.type) {
         FieldType.NUMERIC, FieldType.SCALE, FieldType.DURATION, FieldType.TIME, FieldType.RANGE -> Measure.QUANTITATIVE
         FieldType.DATETIME, FieldType.DATE -> Measure.TEMPORAL
-        FieldType.TEXT, FieldType.CHOICE, FieldType.BOOLEAN, FieldType.REFERENCE -> Measure.NOMINAL
+        FieldType.TEXT, FieldType.CHOICE, FieldType.IMAGE_ZONE, FieldType.BOOLEAN, FieldType.REFERENCE -> Measure.NOMINAL
         // An image is not drawn: no column is ever one (ChartSources.drawable)
         FieldType.FILE -> throw IllegalStateException("a file field is no column of a chart")
     }
@@ -68,7 +68,7 @@ object ChartValues {
      */
     fun categories(values: List<String>, field: FieldDefinition?, domain: List<Any>?, ordered: Boolean): List<String> {
         val given = domain?.map { category(it) ?: "" } ?: emptyList()
-        val options = if (field?.type == FieldType.CHOICE) ChoiceSettings.fromConfig(field.config).options else emptyList()
+        val options = if (field?.type?.hasOptions == true) ChoiceSettings.fromConfig(field.config).options else emptyList()
         val booleans = if (field?.type == FieldType.BOOLEAN) listOf("false", "true") else emptyList()
         val rest = values.distinct().filter { it !in given && it !in options && it !in booleans }
         val restOrdered = if (ordered) rest.sortedWith(compareBy<String> { it.toDoubleOrNull() ?: Double.MAX_VALUE }.thenBy { it }) else rest

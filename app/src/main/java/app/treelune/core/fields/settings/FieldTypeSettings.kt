@@ -7,6 +7,8 @@ import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.FieldType
 import app.treelune.core.files.FileKind
 import app.treelune.core.fields.FileField
+import app.treelune.core.fields.ImageZone
+import app.treelune.core.fields.ImageZoneField
 import app.treelune.core.fields.ReferenceTarget
 import app.treelune.core.fields.TextLength
 import app.treelune.core.selection.ReferenceKind
@@ -90,7 +92,7 @@ object FieldTypeSettings {
         // A fixed day or instant is hardly a suggestion for every new entry: dates have none, nor
         // files, each owned by one entry. A reference has one: the thing most entries name (the
         // sheet a session plays), which the form proposes and the user changes
-        val default = if (type in setOf(FieldType.DATE, FieldType.DATETIME, FieldType.FILE)) null
+        val default = if (type in setOf(FieldType.DATE, FieldType.DATETIME, FieldType.FILE, FieldType.IMAGE_ZONE)) null
             else field("default_value", "field_default_value", type, text)
                 .copy(valueOfDefined = true)
         return listOfNotNull(config, default)
@@ -115,7 +117,7 @@ object FieldTypeSettings {
         // or a range needs its decimals, a scale its bounds and a choice its options: their
         // config is required
         return if (settings.isEmpty()) null else SettingNode.Group("config", text("field_config_section_title").format(text("field_type_${type.name.lowercase()}_display_name")), settings,
-            required = type in setOf(FieldType.NUMERIC, FieldType.RANGE, FieldType.SCALE, FieldType.CHOICE, FieldType.REFERENCE, FieldType.FILE),
+            required = type in setOf(FieldType.NUMERIC, FieldType.RANGE, FieldType.SCALE, FieldType.CHOICE, FieldType.REFERENCE, FieldType.FILE, FieldType.IMAGE_ZONE),
             // Under « if type = X » in the schema, which already says whose settings they are
             labelForModel = false)
     }
@@ -230,6 +232,38 @@ object FieldTypeSettings {
                     mapOf(FileField.SMALL to text("field_config_file_list_size_small"), FileField.LARGE to text("field_config_file_list_size_large"))))
                 .copy(shownWith = SettingNode.ShownWith(FileField.KINDS, FileField.LARGE_KINDS.map { it.name }.toSet()))
         )
+        FieldType.IMAGE_ZONE -> listOf(
+            field(ImageZoneField.IMAGE, "field_config_zone_image", FieldType.FILE, text, required = true,
+                description = "field_type_zone_image_description", config = FileField.config(listOf(FileKind.IMAGE), max = 1)),
+            SettingNode.ListOf(
+                name = ImageZoneField.ZONES, label = text("field_config_zones"),
+                item = SettingNode.Item.Of(zoneNodes(text, listOf(
+                    label(ImageZoneField.LABEL, "field_config_zone_label", text, labels, "field_type_zone_label_description").copy(required = true)
+                ), idRequired = true), description = text("field_type_zone_description")),
+                required = true, minItems = 1, summary = listOf(ImageZoneField.LABEL),
+                description = text("field_type_zones_description"), drawnOn = ImageZoneField.IMAGE
+            ),
+            field(ImageZoneField.SHOW_ZONES, "field_config_show_zones", FieldType.BOOLEAN, text, default = true,
+                description = "field_type_show_zones_description")
+        )
+    }
+
+    /**
+     * The settings of one zone of an image (ImageZone): its id and its place, drawn on the image and
+     * never typed, then [own], what it holds besides.
+     *
+     * @param idRequired Whether who writes a zone gives its id; otherwise the owner completes it
+     */
+    fun zoneNodes(text: (String) -> String, own: List<SettingNode>, idRequired: Boolean): List<SettingNode> {
+        fun part(name: String) = field(name, "image_zone_$name", FieldType.NUMERIC, text, required = true,
+            description = "image_zone_schema_$name", config = mapOf("min" to 0, "max" to 1, "decimals" to 4)).copy(systemWritten = true)
+        return listOf(
+            field(ImageZone.ID, "image_zone_id", FieldType.TEXT, text, required = idRequired, description = "image_zone_schema_id",
+                config = mapOf("length" to TextLength.SHORT.name)).copy(systemWritten = true),
+            field(ImageZone.SHAPE, "image_zone_shape", FieldType.CHOICE, text, required = true, description = "image_zone_schema_shape",
+                config = choice(ImageZone.Shape.entries.map { it.key }, ImageZone.Shape.entries.associate { it.key to text("image_zone_shape_${it.key}") })).copy(systemWritten = true),
+            part(ImageZone.X), part(ImageZone.Y), part(ImageZone.WIDTH), part(ImageZone.HEIGHT)
+        ) + own
     }
 
     private fun field(

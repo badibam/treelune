@@ -115,7 +115,7 @@ object EntriesCsv {
             FieldType.DURATION -> duration((value as Number).toLong())
             FieldType.BOOLEAN -> (value as Boolean).toString()
             // By the label the screen shows, as the first line names the fields
-            FieldType.CHOICE -> app.treelune.core.fields.ChoiceSettings.fromConfig(column.field.config).let { choice ->
+            FieldType.CHOICE, FieldType.IMAGE_ZONE -> app.treelune.core.fields.ChoiceSettings.fromConfig(column.field.config).let { choice ->
                 listOfValues(value).joinToString(";") { choice.labelOf(it.toString()) }
             }
             FieldType.REFERENCE -> listOfValues(value).joinToString(";") { reference ->

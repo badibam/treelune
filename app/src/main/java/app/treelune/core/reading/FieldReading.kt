@@ -31,7 +31,7 @@ enum class Reduction {
             null -> setOf(COUNT)
             FieldType.NUMERIC, FieldType.DURATION -> setOf(FIRST, SUM, AVERAGE, MIN, MAX)
             FieldType.SCALE -> setOf(FIRST, AVERAGE, MIN, MAX)
-            FieldType.BOOLEAN, FieldType.CHOICE, FieldType.TEXT -> setOf(FIRST)
+            FieldType.BOOLEAN, FieldType.CHOICE, FieldType.IMAGE_ZONE, FieldType.TEXT -> setOf(FIRST)
             FieldType.DATE, FieldType.DATETIME, FieldType.TIME -> setOf(FIRST, MIN, MAX)
             FieldType.RANGE, FieldType.REFERENCE -> emptySet()
             // A file field's value read as it is, its file followed; only one of a single file

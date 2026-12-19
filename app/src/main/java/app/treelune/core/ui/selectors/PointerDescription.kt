@@ -34,13 +34,15 @@ object PointerDescription {
     private fun isDate(field: FieldDefinition) = field.type == FieldType.DATE || field.type == FieldType.DATETIME
 
     /** A stored value of [field] as text. */
-    fun value(field: FieldDefinition, value: Any?, s: StringsContext): String = when {
+    fun value(asked: FieldDefinition, value: Any?, s: StringsContext): String = valueOf(app.treelune.core.fields.ImageZoneField.asChoice(asked) { s.shared(it) }, value, s)
+
+    private fun valueOf(field: FieldDefinition, value: Any?, s: StringsContext): String = when {
         value == null -> s.shared("label_no_value")
-        value is List<*> && field.type == FieldType.CHOICE -> {
+        value is List<*> && field.type.hasOptions -> {
             val choice = ChoiceSettings.fromConfig(field.config)
             value.joinToString(", ") { choice.labelOf(it.toString()) }
         }
-        field.type == FieldType.CHOICE -> ChoiceSettings.fromConfig(field.config).labelOf(value.toString())
+        field.type.hasOptions -> ChoiceSettings.fromConfig(field.config).labelOf(value.toString())
         // A date resolved at each send: now, or a side of a period relative to it
         isDate(field) && TimePoint.isRelative(value) -> relative(TimePoint.read(value) { s.shared(it) }, s)
         field.type == FieldType.DURATION && value is Number -> Durations.format(value.toLong(), field.config, s)

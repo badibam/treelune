@@ -49,7 +49,7 @@ val IMAGE_LARGE_HEIGHT: Dp = 280.dp
 val IMAGE_SMALL_HEIGHT: Dp = 40.dp
 
 /** What reading an image's file gave: its picture, or that its file is missing. */
-private sealed class ImageLoad {
+internal sealed class ImageLoad {
     object Loading : ImageLoad()
     object Missing : ImageLoad()
     class Loaded(val bitmap: Bitmap) : ImageLoad()
@@ -61,7 +61,7 @@ private sealed class ImageLoad {
  * error, never hidden.
  */
 @Composable
-private fun rememberImage(imageId: String, heightPx: Int?): ImageLoad {
+internal fun rememberImage(imageId: String, heightPx: Int?): ImageLoad {
     val context = LocalContext.current
     val load by produceState<ImageLoad>(initialValue = ImageLoad.Loading, imageId, heightPx) {
         value = withContext(Dispatchers.IO) {

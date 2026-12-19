@@ -41,7 +41,7 @@ object FieldValueValidator {
             FieldType.SCALE -> ValidationResult(isValid = true)
 
             // CHOICE: fully handled by JSON Schema (enum, uniqueItems for multiple)
-            FieldType.CHOICE -> ValidationResult(isValid = true)
+            FieldType.CHOICE, FieldType.IMAGE_ZONE -> ValidationResult(isValid = true)
 
             // BOOLEAN: fully handled by JSON Schema (type: boolean)
             FieldType.BOOLEAN -> ValidationResult(isValid = true)

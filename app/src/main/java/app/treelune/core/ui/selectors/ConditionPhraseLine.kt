@@ -65,7 +65,7 @@ private fun ConstantDialog(constant: PhrasePart.Constant, onCancel: () -> Unit, 
     UI.Dialog(type = DialogType.EDIT, onConfirm = { onDone(value) }, onCancel = onCancel) {
         val field = constant.field
         if (field != null) {
-            val shown = if (constant.op == FilterOperator.IN && field.type == FieldType.CHOICE)
+            val shown = if (constant.op == FilterOperator.IN && field.type.hasOptions)
                 field.copy(displayName = s.shared("phrase_constant_title"), config = field.config.orEmpty() + ("multiple" to true))
                 else field.copy(displayName = s.shared("phrase_constant_title"))
             FieldInput(shown, value, { value = it }, context, required = false)

@@ -155,6 +155,7 @@ object FieldConfigValidator {
             FieldType.DURATION -> validateDurationConfig(config, s)
             FieldType.REFERENCE -> validateReferenceConfig(config, s)
             FieldType.FILE -> validateFileConfig(config, s)
+            FieldType.IMAGE_ZONE -> ValidationResult(true).let { valid -> ImageZoneField.problem(config, s)?.let { ValidationResult(false, it) } ?: valid }
         }
     }
 
