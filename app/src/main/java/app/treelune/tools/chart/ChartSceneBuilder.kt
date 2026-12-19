@@ -262,13 +262,8 @@ class ChartSceneBuilder(
         private fun pos(def: ChannelDef?, field: FieldDefinition?, measure: Measure?, row: Row): Pos? {
             val name = def?.field ?: return null
             val value = row.value(name) ?: return null
-            // A grid's row at its place in its step (bandPosition), its step's start otherwise
-            val span = row.span
-            if (def.bandPosition != null && measure == Measure.TEMPORAL && span != null && (value as? Number)?.toLong() == span.first) {
-                return Pos.Num(span.first + def.bandPosition * (span.second + 1 - span.first).toDouble())
-            }
             return if (isBand(measure)) ChartValues.category(value)?.let { Pos.Cat(it) }
-            else ChartValues.number(field ?: return null, value, calendar)?.let { Pos.Num(it) }
+            else ChartValues.place(row, name, field ?: return null, def.bandPosition, calendar)?.let { Pos.Num(it) }
         }
 
         private fun place(): List<Placed> {
@@ -691,6 +686,8 @@ class ChartSceneBuilder(
                 val x = xAxis.position(r.x)
                 val value = r.to ?: (r.y as? Pos.Num)?.value
                 if (r.failure != null || x == null || value == null) { cut(); return@forEach }
+                // A fitted line leaves the fixed bounds without a mark: it has no value past them
+                if (r.row.fitted != null && !((r.x as? Pos.Num)?.let { xAxis.inside(it.value) } ?: true && yAxis.inside(value))) { cut(); return@forEach }
                 if (!yAxis.inside(value)) {
                     cut()
                     yAxis.edge(value)?.let { (edge, up) -> mark(p, r, DrawPoint(x, edge), up) }
@@ -717,7 +714,7 @@ class ChartSceneBuilder(
                         p.layer.mark.strokeWidth?.let { metrics.dp(it) } ?: metrics.strokeWidth, dashOf(p, first), filled = false))
                 }
                 run.forEach { (point, r) ->
-                    if (p.layer.mark.point) {
+                    if (p.layer.mark.point && r.row.fitted == null) {
                         shapes.add(DrawShape.Symbol(point, metrics.dp(6f), SymbolShape.CIRCLE, colorOf(p, r.row), opacityOf(p, r.row), filled = true))
                     }
                     hits.add(Hit(r.row, p.table.columns, point = point))

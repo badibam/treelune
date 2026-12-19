@@ -5,10 +5,10 @@
     <!-- What the tool is for, what it already does and what it is not for: the AI's prompt, always in English, and the Guide -->
     <string name="usage">For seeing other tools\' entries and variables as lines, bars, pies or calendars.\n## What it does\n- It keeps no data itself\n- It reads its sources again at each display, over the period chosen\n## Not made for\n- Computing or keeping a total (a variable)</string>
     <!-- The Guide's chapter, beside the usage: every setting of the config, every button of the screen (Markup) -->
-    <string name="guide_config">## What it shows\n- Period shown: the span of time shown, counted from the moment of display\n- Views: one or several charts, each with its Title, and Views per row to lay them out\n- Composition: a single view, or several, one under the other, side by side, in rows, one per category or one per column\n\n## The layers\nEach view stacks layers.\n- Source: a tool\'s entries, or a grid that reads variables and values at each step\n- Step: the grid\'s interval (a day, a week…)\n- Columns read: each with a Name and what is Read\n- Transforms: group or reshape the rows before drawing them\n- Mark: line, point, bar, area, text, arc…\n\n## The channels\nThe part each column plays in the drawing: position, colour, size, shape…\n- Scale: Bounds, From zero, Reversed\n- Axis and Legend: what shows around the chart\n\nThis is the richest part of the app. The AI knows how to fill it: describe the chart you want.</string>
-    <string name="guide_screen">## The chart\nThe chart, with its legend under it.\nTouch a point or a bar to see its value under the chart, with every column of its row. When a value is missing, the reason shows, with the entries to correct.\nThe chart updates as soon as an entry it reads changes.</string>
+    <string name="guide_config">## What it shows\n- Period shown: the span of time shown, counted from the moment of display\n- Views: one or several charts, each with its Title, and Views per row to lay them out\n- Composition: a single view, or several, one under the other, side by side, in rows, one per category or one per column\n\n## The layers\nEach view stacks layers.\n- Source: a tool\'s entries, or a grid that reads variables and values at each step\n- Step: the grid\'s interval (a day, a week…)\n- Columns read: each with a Name and what is Read\n- Transforms: group or reshape the rows before drawing them\n- Fitted line: a straight line or a curve drawn through the points, to see where they are heading. “Add a line”, on a layer of points, creates it already filled in. Choose its Method, one line per category if you like, and how far to prolong it\n- Mark: line, point, bar, area, text, arc…\n\n## The channels\nThe part each column plays in the drawing: position, colour, size, shape…\n- Scale: Bounds, From zero, Reversed\n- Axis and Legend: what shows around the chart\n\nThis is the richest part of the app. The AI knows how to fill it: describe the chart you want.</string>
+    <string name="guide_screen">## The chart\nThe chart, with its legend under it.\nTouch a point or a bar to see its value under the chart, with every column of its row. Touch a straight fitted line to see its pace too, for example “−0.3 kg per week”. When a value is missing, the reason shows, with the entries to correct.\nThe chart updates as soon as an entry it reads changes.</string>
     <!-- What only the AI needs besides its usage: the chart's spec -->
-    <string name="ai_detail">A chart of other tools\' entries and of variables, drawn and never computed: a subset of Vega-Lite (layer, vconcat, hconcat, concat, facet, repeat; marks line, point, bar, area, text, arc, tick, rect; encoding channels) whose data come from a source per layer, never written in the config: a tool\'s entries, or a grid reading variables and field readings at each step of the displayed period. A total per day is a grid column, never an aggregate. Colors are palette names. Keeps no entries of its own.</string>
+    <string name="ai_detail">A chart of other tools\' entries and of variables, drawn and never computed, but for the line fitted to points (a layer with a regression or loess transform): a subset of Vega-Lite (layer, vconcat, hconcat, concat, facet, repeat; marks line, point, bar, area, text, arc, tick, rect; encoding channels) whose data come from a source per layer, never written in the config: a tool\'s entries, or a grid reading variables and field readings at each step of the displayed period. A total per day is a grid column, never an aggregate. Colors are palette names. Keeps no entries of its own.</string>
     <!-- What the tool is for, said to the user: the README and the Guide -->
     <string name="tagline">Your entries and figures drawn as lines, bars, pies or calendars</string>
     <string name="section_chart">Chart</string>
@@ -193,7 +193,7 @@
     <string name="error_fold_as">A fold names its two columns in as, a key then a value: [\"key\", \"value\"].</string>
     <string name="error_missing">A chart needs %1$s.</string>
     <string name="error_option">%1$s: “%2$s” is not an option. Accepted: %3$s.</string>
-    <string name="error_transform">A transform is a fold or a flatten, one of the two.</string>
+    <string name="error_transform">A transform is a fold, a flatten, a regression or a loess, one of the four.</string>
     <string name="error_value">%1$s: %2$s is not a value this channel takes.</string>
     <string name="format_day">MMM d</string>
     <string name="format_hour">HH:mm</string>
@@ -259,7 +259,7 @@
     <string name="schema_views">The views, each with its own layers</string>
     <string name="schema_view">One view: its title and its layers</string>
     <string name="schema_transform">Transformations of the rows, in order, before they are drawn</string>
-    <string name="schema_transform_element">One transformation: a fold or a flatten</string>
+    <string name="schema_transform_element">One transformation: a fold, a flatten, or a fitted line (regression or loess)</string>
     <string name="schema_fold_list">The columns turned into rows</string>
     <string name="schema_as_list">The names of the fold\'s two new columns</string>
     <string name="schema_flatten_list">The multiple-choice or multiple-reference columns spread into a row per option or per thing</string>
@@ -268,4 +268,66 @@
     <string name="schema_color_domain_list">The categories, in the order they take the colors</string>
     <string name="schema_range_list">The colors the categories take in turn</string>
     <string name="schema_repeat_list">The columns, each taking a small view</string>
+
+    <!-- The line fitted to a layer's points -->
+    <string name="section_fit">Fitted line</string>
+    <string name="field_fit_method">Method</string>
+    <string name="field_fit_values">Values the line follows</string>
+    <string name="field_fit_on">Along</string>
+    <string name="field_fit_groupby">One line per</string>
+    <string name="field_fit_order">Degree</string>
+    <string name="field_fit_bandwidth">Smoothness</string>
+    <string name="field_fit_extent">Prolong to</string>
+    <string name="fit_method_linear">Straight line</string>
+    <string name="fit_method_loess">Smooth curve</string>
+    <string name="fit_method_quad">Parabola</string>
+    <string name="fit_method_poly">Polynomial</string>
+    <string name="fit_method_log">Logarithm</string>
+    <string name="fit_method_exp">Exponential</string>
+    <string name="fit_method_pow">Power</string>
+    <string name="fit_shape_linear">It rises or falls at a steady pace. Touch it on the chart to read that pace.</string>
+    <string name="fit_shape_loess">It follows the points closely, with no set shape. A smaller smoothness follows each point, a larger one comes near a straight line.</string>
+    <string name="fit_shape_quad">A single dip or a single bump: it falls then rises, or the other way round.</string>
+    <string name="fit_shape_poly">Several dips and bumps. The higher the degree, the more there can be.</string>
+    <string name="fit_shape_log">It rises fast at first, then less and less.</string>
+    <string name="fit_shape_exp">It rises faster and faster, or falls more and more slowly towards zero.</string>
+    <string name="fit_shape_pow">It starts from zero and rises faster and faster, or less and less.</string>
+    <string name="fit_add">Add a line</string>
+    <string name="fit_add_hint">A straight line or a curve drawn through these points, to see where they are heading.</string>
+    <string name="fit_configure">Set the line</string>
+    <string name="fit_apart">This line does not go through the same entries as the chart\'s points: their filters or settings differ.</string>
+    <string name="fit_layer_description">Fitted line</string>
+    <string name="fit_line">Line</string>
+    <string name="fit_line_of">Line of %1$s</string>
+    <string name="fit_too_few">%1$s: drawn once there are at least %2$d points.</string>
+    <string name="fit_too_few_places">%1$s: not drawn, too many points have the same value of %2$s.</string>
+    <string name="fit_not_positive">%1$s: not drawn, this method does not read a value at zero or below, and %2$s has some. Leave them out with a filter on the line\'s layer.</string>
+    <string name="fit_slope">Pace</string>
+    <string name="fit_slope_per_minute">%1$s per minute</string>
+    <string name="fit_slope_per_hour">%1$s per hour</string>
+    <string name="fit_slope_per_day">%1$s per day</string>
+    <string name="fit_slope_per_week">%1$s per week</string>
+    <string name="fit_slope_per_month">%1$s per month</string>
+    <string name="fit_slope_per_year">%1$s per year</string>
+    <string name="fit_slope_per_unit">%1$s per %2$s</string>
+    <string name="fit_slope_per_one">%1$s for 1 more (%2$s)</string>
+    <string name="error_fit_last">The fitted line is the last transform of its layer.</string>
+    <string name="error_fit_quantity">A fitted line follows a number, a scale, a duration or a time of day: %1$s is none of these.</string>
+    <string name="error_fit_along">A fitted line runs along a date or a number: %1$s is neither.</string>
+    <string name="error_fit_mark">A fitted line is drawn with the mark line, not %1$s.</string>
+    <string name="error_fit_channels">A fitted line puts %1$s on x and %2$s on y, as quantities or dates.</string>
+    <string name="error_fit_date">The method %1$s does not go with a date: its result would change with the day taken as the start. Take another method.</string>
+    <string name="error_fit_extent_loess">A smooth curve cannot be prolonged: it has no formula past the last point.</string>
+    <string name="error_fit_extent">%1$s is neither a number nor a scale: the line is prolonged to a date by extent_date, or not at all.</string>
+    <string name="error_fit_extent_date">%1$s is not a date: the line is prolonged to a number, by extent.</string>
+    <string name="schema_regression">The column a fitted line follows, its y: the rows are replaced by the line, which has only the columns on, regression and groupby left. The last transform of a layer of its own, its mark line, with the source and the filters of the points. Vega-Lite\'s regression</string>
+    <string name="schema_loess">As regression, for a smooth curve with no set shape, with bandwidth. Vega-Lite\'s loess</string>
+    <string name="schema_fit_on">The column a fitted line runs along, its x: a date or a quantity. Required with regression or loess</string>
+    <string name="schema_fit_groupby">A column whose values each get their own fitted line</string>
+    <string name="schema_fit_groupby_list">The columns that part the fitted lines, usually the one of color; a single line over all the points when absent</string>
+    <string name="schema_fit_method">The shape of a regression: linear by default, quad, poly (its degree in order), log, exp, pow; log and pow never along a date</string>
+    <string name="schema_fit_order">The degree of a poly, 3 by default</string>
+    <string name="schema_fit_bandwidth">For loess, the share of the points taken as neighbours at each place, 0.3 by default; smaller, the curve follows each point</string>
+    <string name="schema_fit_extent">The number a regression along a number is prolonged to; absent, it goes from the first point to the last</string>
+    <string name="schema_fit_extent_date">The date a regression along a date is prolonged to; absent, it goes from the first point to the last.</string>
 </resources>

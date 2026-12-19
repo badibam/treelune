@@ -8,6 +8,8 @@ import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.FieldType
 import app.treelune.core.fields.ReferenceTarget
 import app.treelune.core.fields.ToolFields
+import app.treelune.core.fields.formatValue
+import app.treelune.core.fitting.FitResult
 import app.treelune.core.reading.FailureReason
 import app.treelune.core.reading.FieldReading
 import app.treelune.core.reading.Reduction
@@ -108,13 +110,38 @@ class ChartSources(private val context: Context) {
         val (start, end) = spec.period.instants(resolver)
         prefetchVariables(spec, start, end ?: now, now, resolver)
         return spec.layers.map { layer ->
-            val table = when (val source = layer.source) {
+            val read = when (val source = layer.source) {
                 is Source.Entries -> entries(source, spec.period, now)
                 is Source.Grid -> grid(source, start ?: throw IllegalStateException(s.tool("error_grid_start")), end ?: now, now, resolver)
             }
-            layer.transforms.fold(table) { t, transform -> t.transformed(transform) }
+            val table = layer.transforms.filter { it !is Transform.Fit }.fold(read) { t, transform -> t.transformed(transform) }
+            layer.fit?.let { fit ->
+                val facet = (spec.composition as? Composition.Facet)?.field
+                ChartFits.fitted(table, fit, layer.channel(Channel.X)?.bandPosition, facet, resolver)
+            } ?: table
         }
     }
+
+    /** Why lines of [tables] are not drawn, a sentence each, for under the chart. */
+    fun missingLines(tables: List<ChartTable>): List<String> = tables.flatMap { table ->
+        table.missing.groupBy { it.why }.map { (why, lines) ->
+            val names = lines.filter { it.category.isNotEmpty() }.joinToString(", ") { line ->
+                line.category.entries.filter { it.value != null }.joinToString(" · ") { (name, value) ->
+                    val field = table.columns.getValue(name)
+                    if (field.type == FieldType.REFERENCE) referenceText(value!!) else field.formatValue(value, context)
+                }.ifEmpty { s.shared("label_no_value") }
+            }
+            val line = if (names.isEmpty()) s.tool("fit_line") else s.tool("fit_line_of").format(names)
+            val x = table.columns.getValue(lines.first().on).displayName
+            val y = table.columns.getValue(lines.first().field).displayName
+            when (why) {
+                is FitResult.TooFew -> s.tool("fit_too_few").format(line, why.needed)
+                FitResult.TooFewPlaces -> s.tool("fit_too_few_places").format(line, x)
+                is FitResult.NotPositive -> s.tool("fit_not_positive").format(line, listOfNotNull(x.takeIf { why.x }, y.takeIf { why.y }).joinToString(", "))
+                is FitResult.Line -> error("a line drawn is not missing")
+            }
+        }
+    }.distinct()
 
     private suspend fun entries(source: Source.Entries, period: EntryPeriod, now: Long): ChartTable {
         val toolId = source.selection.target.id ?: error("a selection's tool")

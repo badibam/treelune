@@ -5,6 +5,8 @@ import app.treelune.core.selection.EntrySelection
 import app.treelune.core.terms.Term
 import app.treelune.core.themes.TagColor
 import app.treelune.core.selection.PeriodType
+import app.treelune.core.selection.TimePoint
+import app.treelune.core.fitting.FitMethod
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -15,7 +17,8 @@ import org.json.JSONObject
  *
  * A chart is one drawing, which may compose: layers over one another, views one above or beside
  * the other, a small view per category (facet) or per column (repeat). Every layer reads one
- * source into a table, and draws only its columns: nothing is computed in the drawing.
+ * source into a table, and draws only its columns: nothing is computed in the drawing but a line
+ * fitted to points (Transform.Fit), which is drawing and no figure others could read.
  *
  * @property period The displayed period, relative to the moment the chart is shown
  */
@@ -72,6 +75,9 @@ data class View(val layers: List<Layer>, val title: String? = null)
 /** One source read into a table, transformed, drawn with one mark. */
 data class Layer(val source: Source, val transforms: List<Transform>, val mark: Mark, val encoding: Map<Channel, ChannelDef>) {
     fun channel(channel: Channel): ChannelDef? = encoding[channel]
+
+    /** The line it draws through its rows rather than the rows themselves; null for any other layer. */
+    val fit: Transform.Fit? get() = transforms.lastOrNull() as? Transform.Fit
 }
 
 /** Where a layer's rows come from. */
@@ -89,13 +95,35 @@ sealed interface Source {
 /** A column of a grid: its name, which the drawing names it by, and the term read at each step. */
 data class GridColumn(val name: String, val term: Term)
 
-/** What turns a layer's table into another without computing anything. */
+/** What turns a layer's table into another. */
 sealed interface Transform {
     /** The [fields] turned into rows: a row per row and field, its name under [key], its value under [value]. */
     data class Fold(val fields: List<String>, val key: String, val value: String) : Transform
 
     /** A multiple choice of [fields] spread into a row per option. */
     data class Flatten(val fields: List<String>) : Transform
+
+    /**
+     * The rows replaced by the line fitted to them, [field] along [on], one per category of
+     * [groupby]: Vega-Lite's `regression`, or its `loess` (FitMethod.LOESS). A layer's last.
+     *
+     * @property order The degree of a POLY
+     * @property bandwidth The share of the rows a LOESS takes as neighbours at each place
+     * @property extent The x the line goes on to, a number; null for the last row's
+     * @property extentDate The same where x is a date, an instant against the moment the chart is
+     *   shown: a departure from Vega-Lite, whose extent is made of fixed values, and a key of its
+     *   own since an instant is written otherwise to the AI than a number
+     */
+    data class Fit(
+        val field: String,
+        val on: String,
+        val groupby: List<String> = emptyList(),
+        val method: FitMethod = FitMethod.LINEAR,
+        val order: Int = app.treelune.core.fitting.Fit.DEFAULT_ORDER,
+        val bandwidth: Double = app.treelune.core.fitting.Fit.DEFAULT_BANDWIDTH,
+        val extent: Double? = null,
+        val extentDate: TimePoint? = null
+    ) : Transform
 }
 
 enum class MarkType(val key: String) {
@@ -202,6 +230,15 @@ object ChartKeys {
     const val FOLD = "fold"
     const val AS = "as"
     const val FLATTEN = "flatten"
+    const val REGRESSION = "regression"
+    const val LOESS = "loess"
+    const val ON = "on"
+    const val GROUPBY = "groupby"
+    const val METHOD = "method"
+    const val ORDER = "order"
+    const val BANDWIDTH = "bandwidth"
+    const val EXTENT = "extent"
+    const val EXTENT_DATE = "extent_date"
     const val MARK = "mark"
     const val TYPE = "type"
     const val INTERPOLATE = "interpolate"
@@ -241,6 +278,9 @@ object ChartKeys {
     /** The steps a grid takes, the options of [STEP]. */
     val STEPS = mapOf("hour" to PeriodType.HOUR, "day" to PeriodType.DAY, "week" to PeriodType.WEEK, "month" to PeriodType.MONTH, "year" to PeriodType.YEAR)
 }
+
+/** The degrees a polynomial fitted to points takes: 1 is the straight line, more than 6 only follows the points. */
+val FIT_ORDERS = 2..6
 
 /** Reads a chart's config into its model, naming what does not read. */
 private class ChartReader(private val text: (String) -> String, private val own: (String) -> String) {
@@ -306,15 +346,35 @@ private class ChartReader(private val text: (String) -> String, private val own:
     private fun transform(json: JSONObject): Transform {
         val fold = strings(json.optJSONArray(ChartKeys.FOLD))
         val flatten = strings(json.optJSONArray(ChartKeys.FLATTEN))
+        val regression = json.optString(ChartKeys.REGRESSION)
+        val loess = json.optString(ChartKeys.LOESS)
+        if (listOf(fold.isNotEmpty(), flatten.isNotEmpty(), regression.isNotEmpty(), loess.isNotEmpty()).count { it } != 1) refuse("error_transform")
         return when {
-            fold.isNotEmpty() && flatten.isEmpty() -> {
+            fold.isNotEmpty() -> {
                 val names = strings(json.optJSONArray(ChartKeys.AS))
                 if (names.isNotEmpty() && names.size != 2) refuse("error_fold_as")
                 Transform.Fold(fold, names.getOrElse(0) { ChartKeys.FOLD_KEY }, names.getOrElse(1) { ChartKeys.FOLD_VALUE })
             }
-            flatten.isNotEmpty() && fold.isEmpty() -> Transform.Flatten(flatten)
-            else -> refuse("error_transform")
+            flatten.isNotEmpty() -> Transform.Flatten(flatten)
+            else -> fit(json, regression, loess)
         }
+    }
+
+    private fun fit(json: JSONObject, regression: String, loess: String): Transform.Fit {
+        fun number(key: String) = json.opt(key)?.takeIf { it != JSONObject.NULL }?.let { it as? Number ?: refuse("error_value", key, it) }
+        val methods = FitMethod.entries - FitMethod.LOESS
+        return Transform.Fit(
+            field = regression.ifEmpty { loess },
+            on = json.optString(ChartKeys.ON).ifEmpty { refuse("error_missing", "${ChartKeys.TRANSFORM}.${ChartKeys.ON}") },
+            groupby = strings(json.optJSONArray(ChartKeys.GROUPBY)),
+            method = if (loess.isNotEmpty()) FitMethod.LOESS else json.optString(ChartKeys.METHOD).ifEmpty { FitMethod.LINEAR.key }.let { key ->
+                methods.firstOrNull { it.key == key } ?: refuse("error_option", ChartKeys.METHOD, key, methods.joinToString(", ") { it.key })
+            },
+            order = number(ChartKeys.ORDER)?.toInt()?.also { if (it !in FIT_ORDERS) refuse("error_value", ChartKeys.ORDER, it) } ?: app.treelune.core.fitting.Fit.DEFAULT_ORDER,
+            bandwidth = number(ChartKeys.BANDWIDTH)?.toDouble()?.also { if (it <= 0 || it > 1) refuse("error_value", ChartKeys.BANDWIDTH, it) } ?: app.treelune.core.fitting.Fit.DEFAULT_BANDWIDTH,
+            extent = number(ChartKeys.EXTENT)?.toDouble(),
+            extentDate = json.opt(ChartKeys.EXTENT_DATE)?.takeIf { it != JSONObject.NULL }?.let { TimePoint.read(it, text) }
+        )
     }
 
     private fun mark(json: JSONObject): Mark {

@@ -44,6 +44,20 @@ object ChartValues {
         else -> (value as? Number)?.toDouble()
     }
 
+    /**
+     * Where [row] stands by its column [name] on a continuous axis: the exact place of a fitted
+     * line; a grid's row at its place in its step, [band] of it (bandPosition), or at its start.
+     */
+    fun place(row: Row, name: String, field: FieldDefinition, band: Float?, calendar: TimeResolver): Double? {
+        row.fitted?.at(name)?.let { return it }
+        val value = row.value(name) ?: return null
+        val span = row.span
+        if (band != null && span != null && measureOf(field) == Measure.TEMPORAL && (value as? Number)?.toLong() == span.first) {
+            return span.first + band * (span.second + 1 - span.first).toDouble()
+        }
+        return number(field, value, calendar)
+    }
+
     /** The end of a RANGE value; null for any other. */
     fun end(field: FieldDefinition, value: Any?): Double? = if (field.type == FieldType.RANGE) rangeEnd(value, "end") else null
 

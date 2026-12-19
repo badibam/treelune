@@ -29,8 +29,9 @@ sealed interface Cell {
  *
  * @property span The instants a grid's step covers, which a bar or a rect spans on a time axis
  * @property entryId The entry the row stands for, from an Entries source
+ * @property fitted The place on a fitted line the row stands for, not a thing read (ChartFits)
  */
-data class Row(val cells: Map<String, Cell>, val span: Pair<Long, Long>? = null, val entryId: String? = null) {
+data class Row(val cells: Map<String, Cell>, val span: Pair<Long, Long>? = null, val entryId: String? = null, val fitted: FittedPlace? = null) {
     fun value(column: String): Any? = (cells[column] as? Cell.Value)?.value
     fun failure(column: String): Cell.Failed? = cells[column] as? Cell.Failed
 }
@@ -38,13 +39,20 @@ data class Row(val cells: Map<String, Cell>, val span: Pair<Long, Long>? = null,
 /**
  * What a layer draws: named columns, each with the field it holds values of (its type, unit,
  * labels, options), and its rows. The drawing sees nothing else.
+ *
+ * @property missing The fitted lines its rows do not give, and why
  */
-data class ChartTable(val columns: Map<String, FieldDefinition>, val rows: List<Row>) {
+data class ChartTable(val columns: Map<String, FieldDefinition>, val rows: List<Row>, val missing: List<MissingLine> = emptyList()) {
 
     /** The table once [transform] has turned it. */
     fun transformed(transform: Transform): ChartTable = when (transform) {
         is Transform.Fold -> fold(transform)
         is Transform.Flatten -> flatten(transform)
+        // Its line needs the calendar and the channels of its layer, which ChartFits.fitted takes
+        is Transform.Fit -> {
+            check(rows.isEmpty()) { "a fitted line is computed by ChartFits" }
+            copy(columns = ChartFits.columns(columns, transform))
+        }
     }
 
     /**

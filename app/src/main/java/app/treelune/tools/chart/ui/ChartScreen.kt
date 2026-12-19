@@ -77,6 +77,7 @@ fun ChartScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureC
             is ChartReading.Problem -> UI.Text(s.tool("screen_problem").format(chart.message), TextType.ERROR)
             is ChartReading.Drawn -> if (chart.empty) UI.Text(s.tool("screen_empty"), TextType.CAPTION) else {
                 ChartView(chart.spec, chart.tables, chart.period, chart.now, onTap = { touched = it })
+                chart.missingLines.forEach { UI.Text(it, TextType.CAPTION) }
                 touched?.let { ChartDetails(it) } ?: UI.Text(s.tool("screen_touch"), TextType.CAPTION)
             }
         }

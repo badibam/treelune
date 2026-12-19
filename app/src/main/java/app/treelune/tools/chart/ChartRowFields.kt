@@ -102,7 +102,11 @@ object ChartRowFields : RowFields {
                 val fold = strings(json.optJSONArray(ChartKeys.FOLD))
                 val flatten = strings(json.optJSONArray(ChartKeys.FLATTEN))
                 val names = strings(json.optJSONArray(ChartKeys.AS))
+                val fitted = json.optString(ChartKeys.REGRESSION).ifEmpty { json.optString(ChartKeys.LOESS) }
+                val on = json.optString(ChartKeys.ON)
+                val groupby = strings(json.optJSONArray(ChartKeys.GROUPBY))
                 val transform = when {
+                    fold.isEmpty() && flatten.isEmpty() && (groupby + fitted + on).all { it in table.columns } -> Transform.Fit(fitted, on, groupby)
                     fold.isNotEmpty() && flatten.isEmpty() && fold.all { it in table.columns } ->
                         Transform.Fold(fold, names.getOrElse(0) { ChartKeys.FOLD_KEY }, names.getOrElse(1) { ChartKeys.FOLD_VALUE })
                     flatten.isNotEmpty() && fold.isEmpty() && flatten.all { it in table.columns } -> Transform.Flatten(flatten)

@@ -5,10 +5,10 @@
     <!-- What the tool is for, what it already does and what it is not for: the AI's prompt, always in English, and the Guide -->
     <string name="usage">Pour voir en courbes, barres, camemberts ou calendriers les entrées des autres outils et les variables.\n## Ce qu\'il fait\n- Il ne garde aucune donnée lui-même\n- Il relit ses sources à chaque affichage, sur la période choisie\n## Pas fait pour\n- Calculer ou garder un total (une variable)</string>
     <!-- The Guide's chapter, beside the usage: every setting of the config, every button of the screen (Markup) -->
-    <string name="guide_config">## Ce qu\'il montre\n- Période affichée : la plage de temps montrée, comptée à partir du moment de l\'affichage\n- Vues : un ou plusieurs graphiques, chacun avec son Titre, et Vues par rangée pour les disposer\n- Composition : une seule vue, ou plusieurs, l\'une sous l\'autre, côte à côte, en rangées, une par catégorie ou une par colonne\n\n## Les couches\nChaque vue superpose des couches.\n- Source : les entrées d\'un outil, ou une grille qui lit des variables et des valeurs à chaque pas\n- Pas : l\'intervalle de la grille (un jour, une semaine…)\n- Colonnes lues : chacune avec un Nom et ce qui est Lu\n- Transformations : regrouper ou réorganiser les lignes avant de les dessiner\n- Marque : ligne, point, barre, aire, texte, arc…\n\n## Les canaux\nLe rôle de chaque colonne dans le dessin : position, couleur, taille, forme…\n- Échelle : Bornes, Depuis zéro, Inversée\n- Axe et Légende : ce qui s\'affiche autour du graphique\n\nC\'est la partie la plus riche de l\'app. L\'IA sait la remplir : décris-lui le graphique que tu veux.</string>
-    <string name="guide_screen">## Le graphique\nLe graphique, avec sa légende en dessous.\nTouche un point ou une barre pour voir sa valeur en dessous, avec chaque colonne de sa ligne. Quand une valeur manque, la raison s\'affiche, avec les entrées à corriger.\nLe graphique se met à jour dès qu\'une entrée qu\'il lit change.</string>
+    <string name="guide_config">## Ce qu\'il montre\n- Période affichée : la plage de temps montrée, comptée à partir du moment de l\'affichage\n- Vues : un ou plusieurs graphiques, chacun avec son Titre, et Vues par rangée pour les disposer\n- Composition : une seule vue, ou plusieurs, l\'une sous l\'autre, côte à côte, en rangées, une par catégorie ou une par colonne\n\n## Les couches\nChaque vue superpose des couches.\n- Source : les entrées d\'un outil, ou une grille qui lit des variables et des valeurs à chaque pas\n- Pas : l\'intervalle de la grille (un jour, une semaine…)\n- Colonnes lues : chacune avec un Nom et ce qui est Lu\n- Transformations : regrouper ou réorganiser les lignes avant de les dessiner\n- Ligne d\'ajustement : une droite ou une courbe tracée à travers les points, pour voir où ils vont. « Ajouter une ligne », sur une couche de points, la crée déjà remplie. Choisis sa Méthode, une ligne par catégorie si tu veux, et jusqu\'où la prolonger\n- Marque : ligne, point, barre, aire, texte, arc…\n\n## Les canaux\nLe rôle de chaque colonne dans le dessin : position, couleur, taille, forme…\n- Échelle : Bornes, Depuis zéro, Inversée\n- Axe et Légende : ce qui s\'affiche autour du graphique\n\nC\'est la partie la plus riche de l\'app. L\'IA sait la remplir : décris-lui le graphique que tu veux.</string>
+    <string name="guide_screen">## Le graphique\nLe graphique, avec sa légende en dessous.\nTouche un point ou une barre pour voir sa valeur en dessous, avec chaque colonne de sa ligne. Touche une droite d\'ajustement pour voir aussi son rythme, par exemple « −0,3 kg par semaine ». Quand une valeur manque, la raison s\'affiche, avec les entrées à corriger.\nLe graphique se met à jour dès qu\'une entrée qu\'il lit change.</string>
     <!-- What only the AI needs besides its usage: the chart's spec -->
-    <string name="ai_detail">Un graphique des entrées d\'autres outils et des variables, dessiné et jamais calculé : un sous-ensemble de Vega-Lite (layer, vconcat, hconcat, concat, facet, repeat ; marques line, point, bar, area, text, arc, tick, rect ; canaux d\'encoding) dont les données viennent d\'une source par couche, jamais écrites dans la config : les entrées d\'un outil, ou une grille qui lit des variables et des lectures de champ à chaque pas de la période affichée. Un total par jour est une colonne de grille, jamais une agrégation. Les couleurs sont des noms de la palette. Ne garde pas d\'entrées à lui.</string>
+    <string name="ai_detail">Un graphique des entrées d\'autres outils et des variables, dessiné et jamais calculé, sauf la ligne d\'ajustement tracée à travers des points (une couche avec une transformation regression ou loess) : un sous-ensemble de Vega-Lite (layer, vconcat, hconcat, concat, facet, repeat ; marques line, point, bar, area, text, arc, tick, rect ; canaux d\'encoding) dont les données viennent d\'une source par couche, jamais écrites dans la config : les entrées d\'un outil, ou une grille qui lit des variables et des lectures de champ à chaque pas de la période affichée. Un total par jour est une colonne de grille, jamais une agrégation. Les couleurs sont des noms de la palette. Ne garde pas d\'entrées à lui.</string>
     <!-- What the tool is for, said to the user: the README and the Guide -->
     <string name="tagline">Tes entrées et tes chiffres dessinés en courbes, barres, camemberts ou calendriers</string>
     <string name="section_chart">Graphique</string>
@@ -193,7 +193,7 @@
     <string name="error_fold_as">Un fold nomme ses deux colonnes dans as, une clé puis une valeur : [\"key\", \"value\"].</string>
     <string name="error_missing">Un graphique demande %1$s.</string>
     <string name="error_option">%1$s : « %2$s » n\'est pas une option. Acceptées : %3$s.</string>
-    <string name="error_transform">Une transformation est un fold ou un flatten, l\'un des deux.</string>
+    <string name="error_transform">Une transformation est un fold, un flatten, une regression ou un loess, un seul des quatre.</string>
     <string name="error_value">%1$s : %2$s n\'est pas une valeur que ce canal prend.</string>
     <string name="format_day">d MMM</string>
     <string name="format_hour">HH:mm</string>
@@ -259,7 +259,7 @@
     <string name="schema_views">Les vues, chacune avec ses couches</string>
     <string name="schema_view">Une vue : son titre et ses couches</string>
     <string name="schema_transform">Des transformations des lignes, dans l\'ordre, avant qu\'elles soient dessinées</string>
-    <string name="schema_transform_element">Une transformation : un fold ou un flatten</string>
+    <string name="schema_transform_element">Une transformation : un fold, un flatten, ou une ligne d\'ajustement (regression ou loess)</string>
     <string name="schema_fold_list">Les colonnes changées en lignes</string>
     <string name="schema_as_list">Les noms des deux nouvelles colonnes du fold</string>
     <string name="schema_flatten_list">Les colonnes à choix ou à référence multiple étalées en une ligne par option ou par chose</string>
@@ -268,4 +268,66 @@
     <string name="schema_color_domain_list">Les catégories, dans l\'ordre où elles prennent les couleurs</string>
     <string name="schema_range_list">Les couleurs que prennent les catégories tour à tour</string>
     <string name="schema_repeat_list">Les colonnes, chacune prenant une petite vue</string>
+
+    <!-- The line fitted to a layer's points -->
+    <string name="section_fit">Ligne d\'ajustement</string>
+    <string name="field_fit_method">Méthode</string>
+    <string name="field_fit_values">Valeurs que la ligne suit</string>
+    <string name="field_fit_on">Le long de</string>
+    <string name="field_fit_groupby">Une ligne par</string>
+    <string name="field_fit_order">Degré</string>
+    <string name="field_fit_bandwidth">Souplesse</string>
+    <string name="field_fit_extent">Prolonger jusqu\'à</string>
+    <string name="fit_method_linear">Droite</string>
+    <string name="fit_method_loess">Courbe souple</string>
+    <string name="fit_method_quad">Parabole</string>
+    <string name="fit_method_poly">Polynôme</string>
+    <string name="fit_method_log">Logarithme</string>
+    <string name="fit_method_exp">Exponentielle</string>
+    <string name="fit_method_pow">Puissance</string>
+    <string name="fit_shape_linear">Elle monte ou descend toujours au même rythme. Touche-la sur le graphique pour lire ce rythme.</string>
+    <string name="fit_shape_loess">Elle suit les points de près, sans forme imposée. Une souplesse plus petite suit chaque point, une plus grande se rapproche d\'une droite.</string>
+    <string name="fit_shape_quad">Un seul creux ou une seule bosse : elle descend puis remonte, ou l\'inverse.</string>
+    <string name="fit_shape_poly">Plusieurs creux et bosses. Plus le degré est grand, plus il peut y en avoir.</string>
+    <string name="fit_shape_log">Elle monte vite au début, puis de moins en moins.</string>
+    <string name="fit_shape_exp">Elle monte de plus en plus vite, ou descend de plus en plus lentement vers zéro.</string>
+    <string name="fit_shape_pow">Elle part de zéro et monte de plus en plus vite, ou de moins en moins.</string>
+    <string name="fit_add">Ajouter une ligne</string>
+    <string name="fit_add_hint">Une droite ou une courbe tracée à travers ces points, pour voir où ils vont.</string>
+    <string name="fit_configure">Régler la ligne</string>
+    <string name="fit_apart">Cette ligne ne passe pas par les mêmes entrées que les points du graphique : leurs filtres ou leurs réglages sont différents.</string>
+    <string name="fit_layer_description">Ligne d\'ajustement</string>
+    <string name="fit_line">Ligne</string>
+    <string name="fit_line_of">Ligne de %1$s</string>
+    <string name="fit_too_few">%1$s : tracée quand il y aura au moins %2$d points.</string>
+    <string name="fit_too_few_places">%1$s : pas tracée, trop de points ont la même valeur de %2$s.</string>
+    <string name="fit_not_positive">%1$s : pas tracée, cette méthode ne lit pas une valeur nulle ou négative, et il y en a dans %2$s. Écarte-les par un filtre sur la couche de la ligne.</string>
+    <string name="fit_slope">Rythme</string>
+    <string name="fit_slope_per_minute">%1$s par minute</string>
+    <string name="fit_slope_per_hour">%1$s par heure</string>
+    <string name="fit_slope_per_day">%1$s par jour</string>
+    <string name="fit_slope_per_week">%1$s par semaine</string>
+    <string name="fit_slope_per_month">%1$s par mois</string>
+    <string name="fit_slope_per_year">%1$s par an</string>
+    <string name="fit_slope_per_unit">%1$s par %2$s</string>
+    <string name="fit_slope_per_one">%1$s pour 1 de plus (%2$s)</string>
+    <string name="error_fit_last">La ligne d\'ajustement est la dernière transformation de sa couche.</string>
+    <string name="error_fit_quantity">Une ligne d\'ajustement suit un nombre, une échelle, une durée ou une heure : %1$s n\'en est pas.</string>
+    <string name="error_fit_along">Une ligne d\'ajustement avance le long d\'une date ou d\'un nombre : %1$s n\'en est pas.</string>
+    <string name="error_fit_mark">Une ligne d\'ajustement se dessine avec la marque line, pas %1$s.</string>
+    <string name="error_fit_channels">Une ligne d\'ajustement met %1$s sur x et %2$s sur y, en quantités ou en dates.</string>
+    <string name="error_fit_date">La méthode %1$s ne va pas avec une date : son résultat changerait selon le jour pris comme départ. Prends une autre méthode.</string>
+    <string name="error_fit_extent_loess">Une courbe souple ne se prolonge pas : elle n\'a pas de formule après le dernier point.</string>
+    <string name="error_fit_extent">%1$s n\'est pas un nombre ni une échelle : la ligne se prolonge jusqu\'à une date par extent_date, ou pas du tout.</string>
+    <string name="error_fit_extent_date">%1$s n\'est pas une date : la ligne se prolonge jusqu\'à un nombre, par extent.</string>
+    <string name="schema_regression">La colonne que suit une ligne d\'ajustement, son y : les lignes du tableau sont remplacées par la ligne, qui n\'a plus que les colonnes on, regression et groupby. La dernière transformation d\'une couche à part, de marque line, avec la source et les filtres des points. La régression de Vega-Lite</string>
+    <string name="schema_loess">Comme regression, pour une courbe souple sans forme imposée, avec bandwidth. Le loess de Vega-Lite</string>
+    <string name="schema_fit_on">La colonne le long de laquelle avance une ligne d\'ajustement, son x : une date ou une quantité. Obligatoire avec regression ou loess</string>
+    <string name="schema_fit_groupby">Une colonne dont chaque valeur a sa ligne d\'ajustement</string>
+    <string name="schema_fit_groupby_list">Les colonnes qui séparent les lignes d\'ajustement, d\'habitude celle de color ; une seule ligne sur tous les points si elle est absente</string>
+    <string name="schema_fit_method">La forme d\'une regression : linear par défaut, quad, poly (son degré dans order), log, exp, pow ; log et pow jamais le long d\'une date</string>
+    <string name="schema_fit_order">Le degré d\'un poly, 3 par défaut</string>
+    <string name="schema_fit_bandwidth">Pour loess, la part des points pris comme voisins à chaque endroit, 0.3 par défaut ; plus petite, la courbe suit chaque point</string>
+    <string name="schema_fit_extent">Le nombre jusqu\'où se prolonge une regression le long d\'un nombre ; absent, elle va du premier au dernier point</string>
+    <string name="schema_fit_extent_date">La date jusqu\'où se prolonge une regression le long d\'une date ; absente, elle va du premier au dernier point.</string>
 </resources>

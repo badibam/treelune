@@ -25,6 +25,8 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.tools.chart.Cell
+import app.treelune.tools.chart.ChartFits
+import app.treelune.tools.chart.FittedSlope
 import app.treelune.tools.chart.ChartDetail
 import app.treelune.tools.chart.ChartMetrics
 import app.treelune.tools.chart.ChartSceneBuilder
@@ -142,12 +144,36 @@ fun ChartDetails(hit: Hit) {
                     }
                 }
             }
+            hit.row.fitted?.slope?.let { slope ->
+                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+                    androidx.compose.foundation.layout.Box(modifier = Modifier.weight(0.4f)) { UI.Text(s.tool("fit_slope"), TextType.LABEL) }
+                    androidx.compose.foundation.layout.Box(modifier = Modifier.weight(0.6f)) { UI.Text(slopeText(slope, s), TextType.BODY) }
+                }
+            }
             if (hit.row.entryId != null) {
                 UI.Button(type = ButtonType.DEFAULT, onClick = { scope.launch { openAt(context, hit.row.entryId) } }) {
                     UI.Text(s.tool("open_entry"), TextType.LABEL)
                 }
             }
         }
+    }
+}
+
+/** A slope in words: « −0,3 kg par semaine », « +12 kcal par km ». */
+private fun slopeText(slope: FittedSlope, s: app.treelune.core.strings.StringsContext): String {
+    val size = kotlin.math.abs(slope.amount)
+    val amount = when (slope.y.type) {
+        FieldType.DURATION -> app.treelune.core.fields.Durations.format(Math.round(size), app.treelune.core.fields.DurationUnit.entries.toList(), s)
+        // A time of day moves by minutes
+        FieldType.TIME -> app.treelune.core.fields.Durations.format(Math.round(size * 60_000), app.treelune.core.fields.DurationUnit.entries.toList(), s)
+        else -> listOfNotNull(NumericPrecision.format(size, ChartFits.slopeDecimals(size)), (slope.y.config?.get("unit") as? String)?.takeIf { it.isNotBlank() }).joinToString(" ")
+    }
+    val signed = (if (slope.amount < 0) "−" else "+") + amount
+    val unit = (slope.x.config?.get("unit") as? String)?.takeIf { it.isNotBlank() }
+    return when {
+        slope.per != null -> s.tool("fit_slope_per_${slope.per.name.lowercase()}").format(signed)
+        unit != null -> s.tool("fit_slope_per_unit").format(signed, unit)
+        else -> s.tool("fit_slope_per_one").format(signed, slope.x.displayName)
     }
 }
 

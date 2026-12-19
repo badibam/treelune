@@ -11,12 +11,15 @@ import app.treelune.core.fields.TextLength
 import app.treelune.core.fields.settings.RowFields
 import app.treelune.core.fields.settings.SettingNode
 import app.treelune.core.fields.settings.labelOf
+import app.treelune.core.fitting.FitMethod
 import app.treelune.core.services.ExecutableService
 import app.treelune.core.strings.Strings
 import app.treelune.core.terms.Term
 import app.treelune.core.themes.TagColor
 import app.treelune.core.tools.ToolTypeContract
 import app.treelune.tools.chart.ui.ChartScreen
+import app.treelune.tools.chart.ui.FitSettings
+import app.treelune.tools.chart.ui.LayerLine
 import app.treelune.tools.chart.ui.rememberChartTile
 import app.treelune.core.database.entities.ToolInstance
 import app.treelune.core.tools.OpenAt
@@ -25,7 +28,7 @@ import org.json.JSONObject
 
 /**
  * A chart (docs/TOOLS.md, « Chart »): a view of other tools' entries and of
- * variables, which draws and computes nothing. Its config is a subset of Vega-Lite, the AI's
+ * variables, which draws and computes nothing but the line fitted to points. Its config is a subset of Vega-Lite, the AI's
  * own grammar, declared setting by setting so that its form and schema are generated like any
  * other: a displayed period, layers each reading one source — a tool's entries, or a grid of
  * readings and variables at each step of the period — into a table of named columns, and marks
@@ -133,6 +136,8 @@ object ChartToolType : ToolTypeContract {
         val s = s(context)
         return listOf(
             SettingNode.Field(field(ChartKeys.DESCRIPTION, s.tool("field_layer_description"), FieldType.TEXT, s.tool("schema_layer_description"), short())),
+            // The line added over the layer's points, or what the layer's own line is
+            SettingNode.Section(s.tool("section_fit"), emptyList(), drawn = LayerLine),
             SettingNode.Variant(
                 selector = SettingNode.Field(field(ChartKeys.SOURCE, s.tool("field_source"), FieldType.CHOICE, s.tool("schema_source"),
                     choice(listOf(ChartKeys.GRID, ChartKeys.ENTRIES)) { s.tool("source_$it") }), required = true, default = ChartKeys.GRID),
@@ -158,8 +163,9 @@ object ChartToolType : ToolTypeContract {
                 SettingNode.ListOf(ChartKeys.AS, s.tool("field_as"), SettingNode.Item.Value(field(ChartKeys.AS, s.tool("field_column_name"), FieldType.TEXT, s.tool("schema_as"), short())),
                     description = s.tool("schema_as_list")),
                 SettingNode.ListOf(ChartKeys.FLATTEN, s.tool("field_flatten"), SettingNode.Item.Value(field(ChartKeys.FLATTEN, s.tool("field_column"), FieldType.TEXT, s.tool("schema_flatten"), short()), rowField = true),
-                    description = s.tool("schema_flatten_list"))
-            ), description = s.tool("schema_transform_element")), summary = listOf(ChartKeys.FOLD, ChartKeys.FLATTEN), description = s.tool("schema_transform")),
+                    description = s.tool("schema_flatten_list")),
+                SettingNode.Section(s.tool("section_fit"), fitNodes(context), drawn = FitSettings)
+            ), description = s.tool("schema_transform_element")), summary = listOf(ChartKeys.FOLD, ChartKeys.FLATTEN, ChartKeys.REGRESSION, ChartKeys.LOESS), description = s.tool("schema_transform")),
             SettingNode.Group(ChartKeys.MARK, s.tool("field_mark"), listOf(markVariant(context)), required = true, description = s.tool("schema_mark")),
             SettingNode.Group(ChartKeys.ENCODING, s.tool("field_encoding"), description = s.tool("schema_encoding"), nodes = listOf(
                 channel(Channel.X, context), channel(Channel.Y, context), channel(Channel.COLOR, context),
@@ -168,6 +174,26 @@ object ChartToolType : ToolTypeContract {
                     Channel.DETAIL, Channel.ORDER, Channel.TEXT, Channel.THETA, Channel.RADIUS
                 ).map { channel(it, context) })
             ))
+        )
+    }
+
+    /** A line fitted to the rows, in Vega-Lite's keys; on screen one choice of a method, with what it takes (FitSettings). */
+    internal fun fitNodes(context: Context): List<SettingNode> {
+        val s = s(context)
+        val methods = (FitMethod.entries - FitMethod.LOESS).map { it.key }
+        return listOf(
+            SettingNode.Field(field(ChartKeys.REGRESSION, s.tool("field_fit_values"), FieldType.TEXT, s.tool("schema_regression"), short()), rowField = true),
+            SettingNode.Field(field(ChartKeys.LOESS, s.tool("field_fit_values"), FieldType.TEXT, s.tool("schema_loess"), short()), rowField = true),
+            SettingNode.Field(field(ChartKeys.ON, s.tool("field_fit_on"), FieldType.TEXT, s.tool("schema_fit_on"), short()), rowField = true),
+            SettingNode.ListOf(ChartKeys.GROUPBY, s.tool("field_fit_groupby"), SettingNode.Item.Value(field(ChartKeys.GROUPBY, s.tool("field_column"), FieldType.TEXT, s.tool("schema_fit_groupby"), short()), rowField = true),
+                description = s.tool("schema_fit_groupby_list")),
+            SettingNode.Field(field(ChartKeys.METHOD, s.tool("field_fit_method"), FieldType.CHOICE, s.tool("schema_fit_method"), choice(methods) { s.tool("fit_method_$it") })),
+            SettingNode.Field(field(ChartKeys.ORDER, s.tool("field_fit_order"), FieldType.NUMERIC, s.tool("schema_fit_order"),
+                mapOf("min" to FIT_ORDERS.first, "max" to FIT_ORDERS.last, "decimals" to 0))),
+            SettingNode.Field(field(ChartKeys.BANDWIDTH, s.tool("field_fit_bandwidth"), FieldType.NUMERIC, s.tool("schema_fit_bandwidth"),
+                mapOf("min" to 0.05, "max" to 1, "decimals" to 2))),
+            SettingNode.Field(field(ChartKeys.EXTENT, s.tool("field_fit_extent"), FieldType.NUMERIC, s.tool("schema_fit_extent"), mapOf("decimals" to 2))),
+            SettingNode.Instant(ChartKeys.EXTENT_DATE, s.tool("field_fit_extent"), s.tool("reference_display"), s.tool("schema_fit_extent_date"))
         )
     }
 

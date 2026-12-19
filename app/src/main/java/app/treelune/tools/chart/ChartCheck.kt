@@ -5,6 +5,7 @@ import app.treelune.core.fields.ChoiceSettings
 import app.treelune.core.fields.ChoiceShape
 import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.FieldType
+import app.treelune.core.fitting.FitMethod
 import app.treelune.core.services.VariableService
 import app.treelune.core.strings.Strings
 import org.json.JSONObject
@@ -33,8 +34,10 @@ class ChartCheck(private val context: Context) {
             layer.transforms.forEachIndexed { k, transform ->
                 val before = try { sources.columns(layer, k) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: IllegalStateException) { return "$name : ${e.message}" }
                 transform(transform, before)?.let { return "$name : $it" }
+                if (transform is Transform.Fit && k < layer.transforms.size - 1) return "$name : ${s.tool("error_fit_last")}"
             }
             val columns = try { sources.columns(layer) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: IllegalStateException) { return "$name : ${e.message}" }
+            layer.fit?.let { fit -> fitted(layer, fit, sources.columns(layer, layer.transforms.size - 1))?.let { return "$name : $it" } }
             channels(layer, columns, repeat)?.let { return "$name : $it" }
             columns
         }
@@ -85,6 +88,34 @@ class ChartCheck(private val context: Context) {
                 !(field.type == FieldType.CHOICE && ChoiceSettings.fromConfig(field.config).shape.isList) &&
                     !(field.type == FieldType.REFERENCE && app.treelune.core.fields.ReferenceTarget.isMultiple(field.config))
             }?.let { s.tool("error_flatten_choice").format(it) }
+        is Transform.Fit -> {
+            val key = if (transform.method == FitMethod.LOESS) ChartKeys.LOESS else ChartKeys.REGRESSION
+            val named = listOf(key to transform.field, ChartKeys.ON to transform.on) + transform.groupby.map { ChartKeys.GROUPBY to it }
+            named.firstOrNull { it.second !in columns }?.let { (what, field) -> unknown(what, field, columns) }
+        }
+    }
+
+    /**
+     * A fitted line goes through quantities, along a quantity or a date; drawn as a line, on the
+     * axes of what it follows; its method reads its x, and it is prolonged as its x is written.
+     */
+    internal fun fitted(layer: Layer, fit: Transform.Fit, columns: Map<String, FieldDefinition>): String? {
+        val x = columns.getValue(fit.on)
+        val y = columns.getValue(fit.field)
+        val dated = ChartFits.isDated(x)
+        return when {
+            !ChartFits.follows(y) -> s.tool("error_fit_quantity").format(y.displayName)
+            !ChartFits.runsAlong(x) -> s.tool("error_fit_along").format(x.displayName)
+            layer.mark.type != MarkType.LINE -> s.tool("error_fit_mark").format(layer.mark.type.key)
+            layer.channel(Channel.X)?.field != fit.on || layer.channel(Channel.Y)?.field != fit.field ||
+                listOf(Channel.X, Channel.Y).any { c -> layer.channel(c)?.type.let { it == Measure.NOMINAL || it == Measure.ORDINAL } } ->
+                s.tool("error_fit_channels").format(fit.on, fit.field)
+            dated && fit.method.positiveX -> s.tool("error_fit_date").format(fit.method.key)
+            fit.method == FitMethod.LOESS && (fit.extent != null || fit.extentDate != null) -> s.tool("error_fit_extent_loess")
+            fit.extent != null && x.type != FieldType.NUMERIC && x.type != FieldType.SCALE -> s.tool("error_fit_extent").format(x.displayName)
+            fit.extentDate != null && !dated -> s.tool("error_fit_extent_date").format(x.displayName)
+            else -> null
+        }
     }
 
     /** Every channel names a column there is, and the mark gets what it needs. */

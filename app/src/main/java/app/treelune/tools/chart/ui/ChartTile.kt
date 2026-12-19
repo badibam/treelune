@@ -113,6 +113,8 @@ private fun periodText(period: EntryPeriod, s: StringsContext): String {
  */
 private fun lastValue(read: ChartReading.Drawn, s: StringsContext, context: Context): String? {
     read.spec.layers.forEachIndexed { i, layer ->
+        // A fitted line has no value of its own, and its end may lie in the future
+        if (layer.fit != null) return@forEachIndexed
         val table = read.tables[i]
         val channel = listOf(Channel.Y, Channel.THETA, Channel.X).firstOrNull { c ->
             val field = layer.channel(c)?.field?.let { table.columns[it] } ?: return@firstOrNull false

@@ -30,7 +30,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Décidé, à coder
 
-- La ligne d'ajustement du Graphique (`docs/design/chart-fit.md`) : droite, courbe souple et cinq autres méthodes, son calcul dans le cœur, partagé avec l'outil Statistiques.
 - La partie colorable de la version sombre d'une icône en couleurs, `X.dark.tint.png`, facultative, `X.dark.png` prenant sinon `X.tint.png` (règle commune à toutes les images, posée avec le fond de tuile, `docs/design/tile-background.md`) : `PictureFiles` et `docs/ICON_PACK.md`.
 - Un Parcours qui a des effets, ou une règle d'état qui lit l'état de sa propre brique, est encore rejugé en entier à chaque mouvement (`PathGrammar.followsHistory`) ; les autres ne le sont plus qu'une fois. À voir avec le délai de figeage d'un Parcours (« En provenance du tel »), et seulement si un vrai Parcours à effets est lent.
 - Élaguer `docs/design/tile-background.md` et `docs/design/coloured-icons.md`, codés et vus sur le téléphone (2026-12-17) : leurs garanties en tests, ce qui dure dans `docs/BACKGROUNDS.md` et `docs/ICONS.md`.
@@ -61,6 +60,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Dette de code
 
+- La ligne d'ajustement du Graphique (`docs/TOOLS.md`, « Chart »), codée le 2026-12-19, jamais vue sur le téléphone : « Ajouter une ligne » sur une couche de points et la page qui s'ouvre, le choix de la méthode, « Prolonger jusqu'à » une date, le toucher d'une droite et son rythme, la raison sous le graphique quand la ligne manque ; le temps de calcul d'une courbe souple sur le plus gros outil.
 - Une étape de Tâche répétée sur les entrées d'un outil, et un champ d'une entrée portée par un événement : choisis à l'écran, jamais vus sur le téléphone.
 - `LogPurgeTest` échoue parfois dans la suite entière (une fois sur deux le 2026-12-14) : il compte les lignes du journal dans la base que les tests partagent. Cause supposée, pas vérifiée : le journal y écrit en différé (`GlobalScope.launch` de `LogManager`), une ligne d'un autre test arrivant entre ses deux comptages.
 - La démo n'a pas de Parcours : `DemoContentTest` échoue tant qu'elle n'en a pas, le seul échec de la suite au 2026-12-14.
