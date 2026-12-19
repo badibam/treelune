@@ -45,7 +45,8 @@ Chaque question, trou ou zone revient seul en révision, avec son contexte, sans
 - Un énoncé, des médias (image, son, vidéo) joints à tout texte, une explication générale, une explication par proposition, facultative.
 - **Ce qu'on remplit est un champ de l'app** : sa définition (un Choix et ses options, un Nombre et sa précision) et la bonne réponse, une valeur de ce champ. Les formes : rien (on répond dans sa tête), texte libre, texte court, nombre, un choix, plusieurs choix, échelle, ordre, associations, zone d'image. Les noms d'examens n'en sont que des réglages : QRM et son barème (tout ou rien, ou selon le nombre d'erreurs : 1 ; 0,5 ; 0,2 ; 0), KFP (exactement N à cocher), menu long (une recherche au-delà de 15 propositions).
 - **Ordre** est le Choix ordonné qui existe (`ordered`), pas un nouveau type : la bonne réponse est la liste des options dans le bon ordre. Révision donne au composant de saisie une copie des options mélangée, jamais déjà dans le bon ordre (le champ n'enregistre une valeur qu'au premier déplacement) ; le composant affiche la liste qu'il reçoit, son code ne change pas.
-- **Associations et Zone d'image** sont des types de champs de toute l'app (Questionnaire, modules de la conversation, entrées). Associations : des paires, la colonne de droite mélangée, des éléments en trop à droite pour ne pas trouver le dernier par élimination.
+- **Associations** est une forme de question de Révision, pas un type de champ : l'entrée écrit les paires (`pairs`) et les éléments en trop à droite (`extra_right`, pour ne pas trouver le dernier par élimination) ; l'écran montre un Choix ordinaire par élément de gauche, tous avec les mêmes options mélangées. Hors de Révision, plusieurs champs Choix font la même chose.
+- **Zone d'image** est le seul nouveau type de champ de toute l'app (Questionnaire, modules de la conversation, entrées) : voir « Des zones sur une image ».
 
 ### Des zones sur une image
 
@@ -68,13 +69,9 @@ Chaque question, trou ou zone revient seul en révision, avec son contexte, sans
 - Les notes deviennent Difficile, Moyen, Facile (« Bien » renommé), pour les Recto-verso aussi.
 - **Les statistiques** passent par les vues, que lisent les lectures et les Graphiques. Pas d'écran de statistiques dans l'outil.
 
-## Ouvert
-
-- Les Associations : leur config, leur valeur, leur saisie hors de Révision.
-
 ## Écarté
 
-- **Construire en deux temps**, l'image à trous et les trois types de champs après le reste (2026-12-19) : tout se fait dès le départ.
+- **Construire en deux temps**, l'image à trous, l'ordre, les associations et la zone d'image après le reste (2026-12-19) : tout se fait dès le départ.
 - **Garder les points et la séance de chaque réponse**, avec une vue `sessions` (2026-12-19) : trop compliqué pour la seule liste des examens passés et de leurs scores. Ajoutable ensuite, sans les examens d'avant.
 - **Un type de champ `Questions` dans une Fiche**, que le Flashcards lirait (2026-12-19) : deux outils à créer et à relier pour des questions qui n'existent que pour être révisées, et un type de champ de toute l'app pour un seul usage.
 - **Un outil Quiz à côté du Flashcards** : deux séances et deux révisions espacées à maintenir.
