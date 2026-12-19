@@ -10,7 +10,7 @@ import app.treelune.tools.questionnaire.QuestionnaireToolType
 import app.treelune.tools.agenda.AgendaToolType
 import app.treelune.tools.chart.ChartToolType
 import app.treelune.tools.sequence.SequenceToolType
-import app.treelune.tools.flashcards.FlashcardsToolType
+import app.treelune.tools.study.StudyToolType
 import app.treelune.tools.schema.SchemaToolType
 import app.treelune.tools.path.PathToolType
 
@@ -32,7 +32,7 @@ object ToolTypeScanner {
             "chart" to ChartToolType,
             "sequence" to SequenceToolType,
             "agenda" to AgendaToolType,
-            "flashcards" to FlashcardsToolType,
+            "study" to StudyToolType,
             "schema" to SchemaToolType,
             "path" to PathToolType
         )

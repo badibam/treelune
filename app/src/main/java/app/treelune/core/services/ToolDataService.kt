@@ -121,7 +121,13 @@ class ToolDataService(private val context: Context) : ExecutableService {
         // itself, dropped from a screen or the AI.
         // A key set to null is a field not given: taken out, so what is checked is what is stored
         val sent = params.optJSONObject("data")?.let { JsonNulls.withoutNullKeys(it) } ?: JSONObject()
-        val dataJson = (if (app.treelune.core.coordinator.calledByTheApp()) sent else SystemManagedFields.dropFromData(sent, target.schema.content)).toString()
+        val byTheApp = app.treelune.core.coordinator.calledByTheApp()
+        val given = if (byTheApp) sent else SystemManagedFields.dropFromData(sent, target.schema.content)
+        if (stateRefused(target, params.optJSONObject("state"), byTheApp)) return OperationResult.error(s.shared("service_error_state_by_app"))
+        // What its tool type writes itself, the ids of its parts
+        val dataJson = (ToolTypeManager.getToolType(tooltype)?.completeEntry(ToolDataEntity(
+            id = entryId, toolInstanceId = toolInstanceId, tooltype = tooltype, timestamp = null, name = name,
+            data = given.toString(), createdAt = 0, updatedAt = 0, extra = null, state = null), before = null)?.data ?: given.toString())
         val extraJson = params.optJSONObject("extra")?.let { JsonNulls.withoutNullKeys(it) }?.takeIf { it.length() > 0 }?.toString()
         userFieldsRefusal(target, JSONObject(dataJson), null, extraJson?.let { JSONObject(it) })?.let { return OperationResult.error(it) }
         // Milliseconds are the contract. An absent timestamp means now, which is a default
@@ -208,6 +214,10 @@ class ToolDataService(private val context: Context) : ExecutableService {
             )
         )
     }
+
+    /** Whether [sent] holds a state no one but the app writes ([byTheApp]), where the tool type says so (EntryFields.stateByApp). */
+    private fun stateRefused(target: WriteTarget.Ready, sent: JSONObject?, byTheApp: Boolean): Boolean =
+        !byTheApp && sent != null && sent.length() > 0 && target.entryFields?.stateByApp == true
 
     /** The state a new entry is written with, or why it is refused. */
     private sealed interface Started {
@@ -372,9 +382,6 @@ class ToolDataService(private val context: Context) : ExecutableService {
         val dao = getToolDataDao()
         val existingEntity = dao.getById(entryId)
             ?: return OperationResult.error(s.shared("service_error_entry_not_found").format(entryId))
-        ToolTypeManager.getToolType(existingEntity.tooltype)?.let { type ->
-            type.refuseUpdate(existingEntity, context)?.let { return OperationResult.error(it) }
-        }
 
         val target = when (val loaded = batch?.targetOf(existingEntity.toolInstanceId) ?: loadWriteTarget(existingEntity.toolInstanceId)) {
             is WriteTarget.Refused -> return OperationResult.error(loaded.error)
@@ -409,6 +416,7 @@ class ToolDataService(private val context: Context) : ExecutableService {
         if (EntryStart.changesStatus(target.entryFields?.start, existingEntity.state, stateJson, byTheApp)) {
             return OperationResult.error(s.shared("service_error_status_changed"))
         }
+        if (stateRefused(target, stateJson, byTheApp)) return OperationResult.error(s.shared("service_error_state_by_app"))
 
         // Milliseconds are the contract. An absent timestamp leaves the recorded one alone;
         // any number is taken as milliseconds. Anything else is refused, and any date on a tool
@@ -438,7 +446,7 @@ class ToolDataService(private val context: Context) : ExecutableService {
             timestamp = timestamp ?: existingEntity.timestamp,
             name = if (clearName) null else name ?: existingEntity.name,
             updatedAt = System.currentTimeMillis()
-        )
+        ).let { ToolTypeManager.getToolType(it.tooltype)?.completeEntry(it, existingEntity) ?: it }
 
         // An open choice's new values join its options, in the same transaction as the entry
         val grownConfig = configWithNewOptions(target, updatedEntity.data, updatedEntity.extra)
@@ -1148,11 +1156,6 @@ class ToolDataService(private val context: Context) : ExecutableService {
         updated: ToolDataEntity,
         result: Map<String, Any>
     ): OperationResult {
-        getToolDataDao().getById(updated.id)?.let { before ->
-            ToolTypeManager.getToolType(before.tooltype)?.let { type ->
-                type.refuseUpdate(before, context)?.let { return OperationResult.error(it) }
-            }
-        }
         validateEntry(target, updated.name, updated.timestamp, updated.data, updated.extra, updated.state)
             ?.let { return OperationResult.error(it) }
 
@@ -1359,7 +1362,8 @@ class ToolDataService(private val context: Context) : ExecutableService {
 
     /** What writing entry [entryId] of [target] with [values] does to its files (OwnedFiles). */
     private suspend fun imagesOf(target: WriteTarget.Ready, entryId: String, values: PlannedValues): OwnedFiles.Plan =
-        OwnedFiles.plan(context, OwnedFiles.Owner.Entry(entryId), OwnedFiles.entrySlots(values.data, declaredFields(target), values.extra, userFields(target)), s::shared)
+        OwnedFiles.plan(context, OwnedFiles.Owner.Entry(entryId), OwnedFiles.entrySlots(values.data, declaredFields(target), values.extra, userFields(target)) +
+            OwnedFiles.configSlots(target.entryFields?.structure.orEmpty(), values.data), s::shared)
 
     /** The fields the tool type declares in the entries' data, for [target]'s config. */
     private fun declaredFields(target: WriteTarget.Ready): List<FieldDefinition> = target.declaredFields

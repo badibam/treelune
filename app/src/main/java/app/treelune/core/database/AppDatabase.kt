@@ -121,7 +121,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 138
+        const val VERSION = 139
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2377,6 +2377,64 @@ abstract class AppDatabase : RoomDatabase() {
          * The backgrounds of the tiles (docs/design/tile-background.md): what each holds, under
          * its owner, covered by the history; their base values and programs launched apart. Both empty.
          */
+        internal val MIGRATION_138_139 = object : ConnectionMigration(138, 139) {
+            override fun migrate(database: MigrationDatabase) {
+                val v = app.treelune.core.versioning.StudyAtV139
+                val decks = mutableMapOf<String, String>()
+                database.query("SELECT id, config_json FROM tool_instances WHERE tooltype = ?", arrayOf<Any?>(v.FORMER)).use { cursor ->
+                    while (cursor.moveToNext()) decks[cursor.getString(0)] = cursor.getString(1)
+                }
+                // The steps that touched a review go: their copies, taken row by row, cannot be put together
+                database.execSQL("CREATE TEMP TABLE study_steps AS SELECT DISTINCT step_id FROM history_rows WHERE table_name = 'tool_data' AND (before LIKE '%\"tooltype\":\"flashcards\"%' OR after LIKE '%\"tooltype\":\"flashcards\"%')")
+                database.execSQL("DELETE FROM history_rows WHERE step_id IN (SELECT step_id FROM study_steps)")
+                database.execSQL("DELETE FROM history_steps WHERE id IN (SELECT step_id FROM study_steps)")
+                database.execSQL("DROP TABLE study_steps")
+
+                val readers = app.treelune.core.versioning.StudyAtV139.Readers(decks.keys)
+                var rewritten = 0
+                fun rewrite(table: String, column: String, where: String, transform: (String) -> String?) {
+                    database.query("SELECT id, $column FROM $table WHERE $column IS NOT NULL AND $where").use { cursor ->
+                        while (cursor.moveToNext()) {
+                            val id = cursor.getString(0)
+                            try {
+                                cursor.getString(1).takeIf { it.isNotEmpty() }?.let(transform)?.let { database.execSQL("UPDATE $table SET $column = ? WHERE id = ?", arrayOf<Any?>(it, id)); rewritten++ }
+                            } catch (e: Exception) {
+                                LogManager.database("MIGRATION 138->139: $table $id $column left as it was: ${e.message}", "ERROR", e)
+                            }
+                        }
+                    }
+                }
+                if (decks.isNotEmpty()) {
+                    v.COLUMNS.forEach { (table, columns) -> columns.forEach { rewrite(table, it, "1 = 1", readers::json) } }
+                    rewrite(v.MESSAGES, v.RICH_CONTENT, "1 = 1", readers::richContent)
+                    rewrite("tool_instances", "config_json", "tooltype != 'flashcards'", readers::json)
+                    rewrite("tool_data", "state", "tooltype IN ('sequence', 'path')", readers::state)
+                }
+                var cards = 0
+                for ((id, config) in decks) {
+                    database.execSQL("UPDATE tool_instances SET tooltype = ?, config_json = ? WHERE id = ?", arrayOf<Any?>(v.TYPE, v.config(config, readers.asked.filter { it.toolId == id }), id))
+                    val rows = mutableListOf<org.json.JSONObject>()
+                    database.query("SELECT id, timestamp, data, state, created_at, updated_at FROM tool_data WHERE tool_instance_id = ?", arrayOf<Any?>(id)).use { cursor ->
+                        while (cursor.moveToNext()) rows += org.json.JSONObject().put("id", cursor.getString(0)).put("timestamp", if (cursor.isNull(1)) org.json.JSONObject.NULL else cursor.getLong(1))
+                            .put("data", cursor.getString(2)).put("state", if (cursor.isNull(3)) org.json.JSONObject.NULL else cursor.getString(3)).put("created_at", cursor.getLong(4)).put("updated_at", cursor.getLong(5))
+                    }
+                    // A review that does not read throws here, and the whole migration is given up
+                    val entries = v.entries(rows)
+                    val kept = entries.map { it.getString("id") }.toSet()
+                    rows.map { it.getString("id") }.filter { it !in kept }.forEach { database.execSQL("DELETE FROM tool_data WHERE id = ?", arrayOf<Any?>(it)) }
+                    entries.forEach { entry ->
+                        database.execSQL("UPDATE tool_data SET tooltype = ?, timestamp = NULL, data = ?, state = ?, updated_at = ? WHERE id = ?",
+                            arrayOf<Any?>(v.TYPE, entry.getString("data"), entry.getString("state"), entry.getLong("updated_at"), entry.getString("id")))
+                    }
+                    cards += entries.size
+                }
+                (v.COLUMNS.keys + "tool_data").forEach { table -> app.treelune.core.versioning.HistoryCopies.rewrite(database, table) { readers.row(table, it) } }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "tool_instances") { v.toolRow(it, readers) }
+                LogManager.database("MIGRATION 138->139: ${decks.size} Flashcards tool(s) become Study, $cards card(s), $rewritten column(s) that read them", "INFO")
+            }
+        }
+
+        /** The tiles' backgrounds, and what their programs keep. */
         private val MIGRATION_137_138 = object : ConnectionMigration(137, 138) {
             override fun migrate(database: MigrationDatabase) {
                 database.execSQL("CREATE TABLE IF NOT EXISTS `backgrounds` (`owner` TEXT NOT NULL, `background` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`owner`))")
@@ -4198,7 +4256,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_134_135,
                     MIGRATION_135_136,
                     MIGRATION_136_137,
-                    MIGRATION_137_138
+                    MIGRATION_137_138,
+                    MIGRATION_138_139
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the

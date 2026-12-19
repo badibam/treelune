@@ -73,7 +73,7 @@ object ToolConfigSettings {
             SettingNode.ListOf(EXTRA_FIELDS, ownLabel ?: text("custom_fields_list"),
                 SettingNode.Item.Of(FieldTypeSettings.definitionNodes(text) + toolType.userFieldNodes(context)), fieldDefinitions = true,
                 summary = listOf("display_name", "type"), description = text("tools_base_schema_config_extra_fields"))
-        )))
+        ), shownWith = toolType.userFieldsShownWith()))
     }
 
     /** The fields computed on an entry's others (ComputedFields), after the fields they read. */

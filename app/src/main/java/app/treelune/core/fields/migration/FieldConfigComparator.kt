@@ -89,7 +89,7 @@ object FieldConfigComparator {
                     }
                 }
 
-                app.treelune.core.fields.FieldType.CHOICE -> {
+                app.treelune.core.fields.FieldType.CHOICE, app.treelune.core.fields.FieldType.IMAGE_ZONE -> {
                     // Check for a CHOICE shape change (single, multiple, ranking)
                     val shapeChange = detectChoiceShapeChange(oldField, newField)
                     if (shapeChange != null) {

@@ -46,6 +46,13 @@ internal class Kept(private val context: Context, private val database: AppDatab
     private fun apiSecrets(): List<Part> =
         SecretSettings.names(app.treelune.core.apis.ApiSettings.nodes(context)).map { Part("config_json", it) }
 
+    /**
+     * The journals of [row] (StateField.journal), among the parts an undo leaves as they are, but
+     * looked at before the row itself goes: they would go with it.
+     */
+    suspend fun journals(table: CoveredTable, row: JSONObject): List<Part> =
+        if (table == CoveredTable.TOOL_DATA) declared(row).state.filter { it.journal }.map { Part("state", it.definition.name) } else emptyList()
+
     /** [row] without [parts]. */
     fun without(row: JSONObject, parts: List<Part>): JSONObject {
         val out = JSONObject(row.toString())
@@ -101,15 +108,19 @@ internal class Kept(private val context: Context, private val database: AppDatab
     }
 
     /** An entry's fields its tool type marks as the app's to write, and the notes the app keeps on it. */
-    private suspend fun entryParts(row: JSONObject): List<Part> {
+    private suspend fun entryParts(row: JSONObject): List<Part> = declared(row).let { declared ->
+        declared.data.filter { it.systemWritten }.map { Part("data", it.definition.name) } +
+            declared.state.filter { it.bookkeeping || it.journal }.map { Part("state", it.definition.name) }
+    }
+
+    /** What the tool type of the entry [row] declares of its fields. */
+    private suspend fun declared(row: JSONObject): app.treelune.core.fields.EntryFields {
         val toolType = ToolTypeManager.getToolType(row.getString("tooltype"))
             ?: throw IllegalStateException("entry ${row.getString("id")}: tool type ${row.getString("tooltype")} unknown")
         // Its declaration depends on its tool's config; its tool gone, an entry's declaration reads an empty one
         val config = Rows.read(database, CoveredTable.TOOL_INSTANCES, row.getString("tool_instance_id"))
             ?.let { JSONObject(it.getString("config_json")) } ?: JSONObject()
-        val declared = toolType.getEntryFields(config, context)
-        return declared.data.filter { it.systemWritten }.map { Part("data", it.definition.name) } +
-            declared.state.filter { it.bookkeeping }.map { Part("state", it.definition.name) }
+        return toolType.getEntryFields(config, context)
     }
 
     /** A category's settings the app alone writes, or its secrets alone when [secrets]. */

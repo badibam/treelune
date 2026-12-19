@@ -90,7 +90,7 @@ object FieldValueSchema {
             FieldType.BOOLEAN ->
                 if (setting("true_label") == null && setting("false_label") == null) emptyList()
                 else listOf(text("field_reading_boolean").format(setting("true_label") ?: "true", setting("false_label") ?: "false"))
-            FieldType.CHOICE -> {
+            FieldType.CHOICE, FieldType.IMAGE_ZONE -> {
                 val choice = ChoiceSettings.fromConfig(config)
                 val options = choice.options.joinToString(", ") { option ->
                     choice.labelOf(option).takeIf { !it.equals(option, ignoreCase = true) }?.let { text("field_reading_bound").format(option, it) } ?: option
@@ -187,7 +187,7 @@ object FieldValueSchema {
                 }
             }
 
-            FieldType.CHOICE -> {
+            FieldType.CHOICE, FieldType.IMAGE_ZONE -> {
                 // An open choice is held to its options too: the write that brings a new value
                 // adds it to the options first, and the schema is built from that config.
                 if (ChoiceSettings.fromConfig(fieldDef.config).shape.isList) {

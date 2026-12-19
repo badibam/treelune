@@ -1,6 +1,6 @@
 # Des questions à réviser
 
-Conçu le 2026-12-18, le modèle revu le 2026-12-19, rien n'est codé. Des questions corrigées par l'app (QRM, réponse courte, image à trous…) et des recto-verso, révisés par un seul type d'outil, le Flashcards élargi. Le cas de départ : un étudiant en médecine, ses QRM, ses schémas d'anatomie, ses textes à trous ; l'outil sert à tout sujet (droit, langue, vin, échecs).
+Conçu le 2026-12-18, le modèle revu le 2026-12-19, codé le même jour (`docs/TOOLS.md`, « Study »), jamais vu sur un téléphone ; ce document s'élague une fois l'outil vu. Ce que le code fait autrement : le verso d'une question sans rien à remplir est sous `back`, pas sous `answer`, qui reste une valeur du champ ; l'état garde aussi `last_rating` et `reported`, tirés du journal à chaque écriture, un filtre ou un déclencheur ne sachant pas lire une liste ; une étape de Tâche donne le nom d'un raccourci (`shortcut`), pas une sélection de tuiles. Des questions corrigées par l'app (QRM, réponse courte, image à trous…) et des recto-verso, révisés par un seul type d'outil, le Flashcards élargi. Le cas de départ : un étudiant en médecine, ses QRM, ses schémas d'anatomie, ses textes à trous ; l'outil sert à tout sujet (droit, langue, vin, échecs).
 
 ## Ce qui existe
 

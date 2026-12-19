@@ -31,7 +31,7 @@ object EntryGrouping {
     /** The fields of [config], stored or being edited, the entries can be grouped by: its user's fields that take a single choice. */
     fun fields(config: JSONObject): List<FieldDefinition> =
         (config.optJSONArray(ToolConfigSettings.EXTRA_FIELDS)?.draftFieldDefinitions() ?: emptyList())
-            .filter { it.type == FieldType.CHOICE && !ChoiceSettings.fromConfig(it.config).shape.isList }
+            .filter { it.type.hasOptions && !ChoiceSettings.fromConfig(it.config).shape.isList }
 
     /** The field [config] groups its entries by; null for none. */
     fun field(config: JSONObject): FieldDefinition? =

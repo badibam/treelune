@@ -45,6 +45,8 @@ import app.treelune.core.ui.components.PeriodPicker
  * @param offerOrder Whether a tool's or a series' entries are read in order here, their sort and
  *   their count chosen below their conditions (not a trigger's entry, nor an export's); the sort
  *   is never empty, its default written as soon as the tool's fields are read (SelectionOrder)
+ * @param offerViews Whether a tool that has views offers them in place of its entries: where a
+ *   variable's series is, and where the context reads them besides
  */
 @Composable
 fun SelectionPicker(
@@ -57,7 +59,8 @@ fun SelectionPicker(
     emptyPeriod: String? = null,
     offerPeriod: Boolean = true,
     fixed: Boolean = false,
-    offerOrder: Boolean = false
+    offerOrder: Boolean = false,
+    offerViews: Boolean = ReferenceKind.VARIABLE in target.kinds
 ) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
@@ -96,7 +99,7 @@ fun SelectionPicker(
         if (!chosen || draft.level == ReferenceKind.ENTRY) return@Column
 
         // Where views are read (a reading), a tool that has some offers them beside its entries
-        if (ReferenceKind.VARIABLE in target.kinds && draft.tool != null && !draft.isSelf) ViewChoice(draft, onChange, s)
+        if (offerViews && draft.tool != null && !draft.isSelf) ViewChoice(draft, onChange, s)
 
         // A period is read on the entries' date: a tool whose entries have none (a Records tool, a
         // chart) offers none, a period already set shown to be taken away rather than dropped in silence
@@ -168,7 +171,7 @@ private fun OrderSetting(draft: SelectionDraft, onChange: (SelectionDraft) -> Un
 
 /**
  * What a tool's selection reads, when its type has views (core/views): its entries, or one of its
- * views (a deck's cards), each named by its type's strings (`view_<name>`). Nothing for a tool
+ * views (a Study tool's cards), each named by its type's strings (`view_<name>`). Nothing for a tool
  * without views.
  */
 @Composable

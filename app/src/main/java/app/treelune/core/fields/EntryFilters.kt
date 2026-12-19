@@ -101,7 +101,7 @@ object EntryFilters {
         // An instant is never met exactly: "between" says the moment meant
         FieldType.DATETIME -> ORDERED - FilterOperator.EQUAL + PRESENCE
         FieldType.TEXT -> setOf(FilterOperator.EQUAL, FilterOperator.CONTAINS) + PRESENCE
-        FieldType.CHOICE -> setOf(FilterOperator.IN) + PRESENCE
+        FieldType.CHOICE, FieldType.IMAGE_ZONE -> setOf(FilterOperator.IN) + PRESENCE
         FieldType.BOOLEAN -> setOf(FilterOperator.EQUAL) + PRESENCE
         // A pair of numbers: which of the two a comparison would be about is not said by the field
         FieldType.RANGE -> PRESENCE
@@ -227,7 +227,7 @@ object EntryFilters {
         FieldType.BOOLEAN -> value as? Boolean
         // A reference is compared by the id of what it designates, ids being unique across kinds
         FieldType.REFERENCE -> ReferenceTarget.referenceOf(value)?.id
-        FieldType.CHOICE, FieldType.RANGE, FieldType.FILE -> null
+        FieldType.CHOICE, FieldType.IMAGE_ZONE, FieldType.RANGE, FieldType.FILE -> null
     }
 
     /** The key of the string saying what value a condition on a field of [type] takes. */
@@ -272,7 +272,7 @@ object EntryFilters {
         val (expr, args) = valueExpr(key.field)
         val direction = if (key.ascending) "ASC" else "DESC"
         return when (field.type) {
-            FieldType.CHOICE -> {
+            FieldType.CHOICE, FieldType.IMAGE_ZONE -> {
                 val options = ChoiceSettings.fromConfig(field.config).options
                 val cases = options.indices.joinToString(" ") { "WHEN ? THEN $it" }
                 val ranked = if (options.isEmpty()) "${options.size}" else "CASE $expr $cases ELSE ${options.size} END"

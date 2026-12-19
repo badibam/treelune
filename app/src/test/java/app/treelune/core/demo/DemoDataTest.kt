@@ -151,7 +151,8 @@ class DemoDataTest {
             val time = TimeResolver(now, zone, 4, "monday")
             val reviews = data(now).entries().getValue("demo-italian-deck")
             assertTrue(reviews.isNotEmpty())
-            reviews.forEach { assertTrue("$moment: $it", it.getLong("timestamp") < time.startOf(time.dateOf(now))) }
+            reviews.map { it.getJSONObject("state").getJSONArray("reviews") }.flatMap { r -> (0 until r.length()).map { r.getJSONObject(it) } }
+                .forEach { assertTrue("$moment: $it", it.getLong("at") < time.startOf(time.dateOf(now))) }
         }
     }
 

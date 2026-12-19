@@ -37,10 +37,11 @@ private val DraftSaver: Saver<SelectionDraft?, String> = Saver(
  * [offerFields] (entries read whole). [selection] is its stored form,
  * null while none is set.
  *
+ * @param offerViews Whether a tool that has views offers them in place of its entries (a chart's layer)
  * @param reference The name of the instant the filters' relative dates resolve against
  */
 @Composable
-fun SelectionSetting(label: String, selection: JSONObject?, reference: String, onChange: (JSONObject?) -> Unit, offerPeriod: Boolean = false, ordered: Boolean = true, offerFields: Boolean = true) {
+fun SelectionSetting(label: String, selection: JSONObject?, reference: String, onChange: (JSONObject?) -> Unit, offerPeriod: Boolean = false, ordered: Boolean = true, offerFields: Boolean = true, offerViews: Boolean = false) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
 
@@ -60,6 +61,6 @@ fun SelectionSetting(label: String, selection: JSONObject?, reference: String, o
             draft = next
             // Only a tool's entries make a selection here; until one is reached, none is set
             onChange(if (next.level == ReferenceKind.TOOL_INSTANCE) (if (offerPeriod) next else next.copy(period = EntryPeriod())).let { if (ordered) it else it.copy(sort = emptyList(), limit = null) }.selection().toJson() else null)
-        }, ENTRIES, if (current.isSelf) own?.view(current.view)?.fields.orEmpty() else rememberToolFields(current.tool?.id), reference, offerFields = offerFields, offerPeriod = offerPeriod, offerOrder = ordered)
+        }, ENTRIES, if (current.isSelf) own?.view(current.view)?.fields.orEmpty() else if (current.view != null) rememberSourceFields(current.tool?.let { app.treelune.core.selection.Reference(ReferenceKind.TOOL_INSTANCE, it.id) }, current.view) else rememberToolFields(current.tool?.id), reference, offerFields = offerFields && current.view == null, offerViews = offerViews, offerPeriod = offerPeriod, offerOrder = ordered)
     }
 }

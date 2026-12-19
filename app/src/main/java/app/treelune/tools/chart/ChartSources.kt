@@ -24,6 +24,8 @@ import app.treelune.core.selection.RelativePeriod
 import app.treelune.core.selection.resolveRelativePeriod
 import app.treelune.core.utils.AppConfigManager
 import app.treelune.core.utils.JsonUtils
+import app.treelune.core.views.ViewRows
+import app.treelune.core.views.Views
 
 /**
  * Where a chart's tables come from: the app's own doors, read the same way wherever they serve.
@@ -53,7 +55,8 @@ class ChartSources(private val context: Context) {
     /** The columns a source gives, before any transform. */
     suspend fun sourceColumns(source: Source): Map<String, FieldDefinition> = when (source) {
         is Source.Entries -> {
-            val fields = drawable(ToolFields.readable(source.selection.target.id ?: error("a selection's tool"), context, s))
+            val selection = source.selection
+            val fields = drawable(if (selection.view != null) Views.of(selection.target, selection.view, context, s).fields else ToolFields.readable(selection.target.id ?: error("a selection's tool"), context, s))
             source.selection.fields?.let { kept -> fields.filterKeys { it in kept || it == TIMESTAMP } } ?: fields
         }
         is Source.Grid -> gridColumns() + source.columns.associate { it.name to columnField(it) }
@@ -145,18 +148,17 @@ class ChartSources(private val context: Context) {
 
     private suspend fun entries(source: Source.Entries, period: EntryPeriod, now: Long): ChartTable {
         val toolId = source.selection.target.id ?: error("a selection's tool")
-        val fields = ToolFields.readable(toolId, context, s)
+        // A view's rows in place of the entries (a Study tool's answers), read as they would be
+        val view = source.selection.view?.let { Views.of(source.selection.target, it, context, s) }
+        val fields = view?.fields ?: ToolFields.readable(toolId, context, s)
         val columns = drawable(source.selection.fields?.let { kept -> fields.filterKeys { it in kept || it == TIMESTAMP } } ?: fields)
         // Entries without a date are all shown: the period says when, and they are of no time
         val selection = source.selection.copy(period = if (TIMESTAMP in fields) period else EntryPeriod())
-        val result = coordinator.processUserAction("tool_data.get", mapOf(
-            "tool_instance_id" to toolId,
-            "filters" to JsonUtils.toList(selection.storedFilters(fields, TimeResolver.at(now)) { s.shared(it) }),
-            app.treelune.core.fields.ComputedFields.KEY to app.treelune.core.fields.ComputedFields.named(columns.keys).toList()
-        // Its order and its count: the first entries of that order, within the period shown
-        ) + selection.orderParams())
-        if (!result.isSuccess) throw IllegalStateException(result.error ?: s.shared("service_error_operation_failed"))
-        val read = (result.data?.get("entries") as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>()
+        val filters = selection.storedFilters(fields, TimeResolver.at(now)) { s.shared(it) }
+        val read = if (view != null) {
+            val (start, end) = selection.period.instants(TimeResolver.at(now))
+            ViewRows.read(context, view, toolId, selection, start, end, filters, now, s)
+        } else readEntries(toolId, selection, filters, columns.keys)
         // A reference shows the name of what it designates: the names read once for the whole
         // table, a failed read failing the chart rather than taken for a deletion
         val referencePaths = columns.filterValues { it.type == FieldType.REFERENCE }.keys
@@ -165,9 +167,23 @@ class ChartSources(private val context: Context) {
             Row(columns.keys.associateWith { path ->
                 val value = FieldReading.valueAt(entry, path)
                 Cell.Value(if (path in referencePaths) named(value, names) else value)
-            }, entryId = entry["id"] as? String)
+                // A view's row is no entry to open
+            }, entryId = (entry["id"] as? String).takeIf { view == null })
         }
         return ChartTable(columns, rows)
+    }
+
+    /** The entries of the tool [toolId] [selection] keeps, those of their computed fields among [columns] with them. */
+    private suspend fun readEntries(toolId: String, selection: app.treelune.core.selection.EntrySelection, filters: org.json.JSONArray, columns: Set<String>): List<Map<String, Any?>> {
+        val result = coordinator.processUserAction("tool_data.get", mapOf(
+            "tool_instance_id" to toolId,
+            "filters" to JsonUtils.toList(filters),
+            app.treelune.core.fields.ComputedFields.KEY to app.treelune.core.fields.ComputedFields.named(columns).toList()
+        // Its order and its count: the first entries of that order, within the period shown
+        ) + selection.orderParams())
+        if (!result.isSuccess) throw IllegalStateException(result.error ?: s.shared("service_error_operation_failed"))
+        @Suppress("UNCHECKED_CAST")
+        return (result.data?.get("entries") as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>()
     }
 
     /**

@@ -162,7 +162,7 @@ class OwnedFiles private constructor(
                 }.orEmpty()
                 // A file field takes no value there (ConfigFieldValues.fieldsOf)
                 is SettingNode.Condition, is SettingNode.Selection, is SettingNode.Sort, is SettingNode.Period, is SettingNode.Instant, is SettingNode.Instants,
-                is SettingNode.FieldValues -> emptyList()
+                is SettingNode.FieldValues, is SettingNode.RowValues -> emptyList()
             }
         }
 

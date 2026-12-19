@@ -359,7 +359,7 @@ private fun List<SettingNode>.isPage(): Boolean = any { node ->
         is SettingNode.Section -> node.nodes.isPage()
         is SettingNode.Variant -> node.cases.values.any { it.isPage() }
         is SettingNode.Field, is SettingNode.Sort, is SettingNode.Period, is SettingNode.Instant, is SettingNode.Instants,
-        is SettingNode.FieldValues -> false
+        is SettingNode.FieldValues, is SettingNode.RowValues -> false
     }
 }
 
@@ -891,6 +891,9 @@ private fun NodeForm(
             (config.optJSONArray(node.name)?.length() ?: 0) > 0) {
             val editor = editors[node.name]
             if (editor != null) editor.Edit(config.optJSONArray(node.name)) { set(node.name, it) }
+            else if (node.drawnOn != null) Titled(node.label) {
+                Into(node.name) { DrawnZones(node, config, context) { set(node.name, it.takeIf { a -> a.length() > 0 }) } }
+            }
             // Every element while absent, the switch on; off, the list stored, empty included
             else if (node.allWhenAbsent != null) Titled(node.label) {
                 val all = !config.has(node.name) || config.isNull(node.name)
@@ -1019,7 +1022,8 @@ private fun NodeForm(
                 selection = config.optJSONObject(node.name),
                 reference = node.reference,
                 onChange = { set(node.name, it) },
-                ordered = node.ordered
+                ordered = node.ordered,
+                offerViews = node.views
             )
         }
 
@@ -1047,6 +1051,17 @@ private fun NodeForm(
         }
 
         is SettingNode.Instants -> InstantsForm(node, config.optJSONArray(node.name) ?: JSONArray(), { set(node.name, it) }, context)
+
+        is SettingNode.RowValues -> {
+            val values = config.optJSONObject(node.name) ?: JSONObject()
+            val fields = rowFields()
+            if (fields != null) values.keys().forEach { path ->
+                val field = fields[path]
+                val chosen = JsonUtils.toList(values.optJSONArray(path) ?: JSONArray())
+                UI.Text(Strings.`for`(context = context).shared("settings_count").format(field?.displayName ?: path,
+                    chosen.joinToString(", ") { v -> field?.let { app.treelune.core.fields.OptionValues.label(it, v.toString(), context) } ?: v.toString() }), TextType.CAPTION)
+            }
+        }
 
         is SettingNode.FieldValues -> {
             val root = requireNotNull(LocalPlace.current) { "A setting's values of fields are drawn inside a SettingsForm" }.root
@@ -1136,6 +1151,30 @@ private fun RowFieldChoice(label: String, stored: String?, required: Boolean, on
         onSelect = { pick -> onChange((pick as app.treelune.core.ui.selectors.FieldPick.Path).path) },
         required = required
     )
+}
+
+/**
+ * A list of zones drawn on the image beside it (SettingNode.ListOf.drawnOn): the image and its
+ * zones, then what each zone holds besides its place, under its number on the image.
+ */
+@Composable
+private fun DrawnZones(list: SettingNode.ListOf, config: JSONObject, context: Context, onChange: (JSONArray) -> Unit) {
+    val s = Strings.`for`(context = context)
+    val image = app.treelune.core.fields.FileField.ids(config.opt(list.drawnOn!!)).firstOrNull()
+        ?: return UI.Text(s.shared("image_zone_no_image_yet"), TextType.CAPTION)
+    val zones = ElementKeys.objects(config.optJSONArray(list.name))
+    app.treelune.core.files.ZonesEditor(image, zones) { onChange(JSONArray(it)) }
+    val nodes = (list.item as SettingNode.Item.Of).onScreen
+    zones.forEachIndexed { index, zone ->
+        UI.Card(type = CardType.DEFAULT) {
+            Column(modifier = Modifier.padding(UI.Space.S)) {
+                UI.Text(s.shared("image_zone_number").format(index + 1), TextType.CAPTION)
+                Into(index) {
+                    NodesForm(nodes, nodes, zone, { changed -> onChange(JSONArray(zones.toMutableList().also { it[index] = changed })) }, context, emptyMap())
+                }
+            }
+        }
+    }
 }
 
 @Composable

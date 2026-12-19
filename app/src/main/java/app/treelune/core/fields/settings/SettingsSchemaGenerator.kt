@@ -96,6 +96,7 @@ object SettingsSchemaGenerator {
                     .put("title", node.label)
                     .put("description", node.description + " " + text("instant_schema_description").format(node.reference)))
                 is SettingNode.Instants -> Triple(node.name, node.required, instantsSchema(node, text))
+                is SettingNode.RowValues -> Triple(node.name, false, JSONObject().put("type", "object").put("title", node.label).put("description", node.description))
                 is SettingNode.FieldValues -> Triple(node.name, false, fieldValuesSchema(node, text))
                 is SettingNode.Variant, is SettingNode.Section -> error("flattened before")
             }
@@ -113,6 +114,8 @@ object SettingsSchemaGenerator {
 
     private fun fieldSchema(field: SettingNode.Field, text: (String) -> String): JSONObject =
         valueOfDefinedSchema(field)
+            ?: (if (field.anyValue) JSONObject().put("type", JSONArray().put("string").put("number").put("boolean").put("array"))
+                .put("title", field.definition.displayName).apply { field.definition.description?.let { put("description", it) } } else null)
             ?: FieldValueSchema.forReader(field.definition, text).also { schema ->
             field.default?.let { schema.put("default", it) }
             if (field.secret) schema.put(SECRET, true)
@@ -223,6 +226,7 @@ object SettingsSchemaGenerator {
         .put("description", text("selection_schema_description"))
         .put("properties", JSONObject()
             .put("target", JSONObject().put("type", "object"))
+            .apply { if (node.views) put("view", JSONObject().put("type", "string").put("description", text("selection_schema_view"))) }
             .put("filters", JSONObject().put("type", "array").put("items", JSONObject().put("type", "object")))
             .put("fields", JSONObject().put("type", "array").put("items", JSONObject().put("type", "string")))
             .apply { if (node.ordered) put("sort", sortSchema(text)).put("limit", limitSchema(text)) })

@@ -220,6 +220,10 @@ fun FieldInput(
         app.treelune.core.fields.FieldType.FILE -> {
             app.treelune.core.files.FileInput(fieldDef, value, onChange, context)
         }
+
+        app.treelune.core.fields.FieldType.IMAGE_ZONE -> {
+            app.treelune.core.files.ZoneInput(fieldDef, value as? String, onChange, required)
+        }
     }
 }
 

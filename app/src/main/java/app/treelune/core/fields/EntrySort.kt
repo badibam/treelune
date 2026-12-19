@@ -35,7 +35,7 @@ object EntrySort {
         FieldType.NUMERIC, FieldType.SCALE, FieldType.DURATION, FieldType.DATETIME,
         FieldType.DATE, FieldType.TIME, FieldType.TEXT, FieldType.BOOLEAN -> true
         // A set of options has no place among others; one option has its own
-        FieldType.CHOICE -> ChoiceSettings.fromConfig(field.config).shape == ChoiceShape.SINGLE
+        FieldType.CHOICE, FieldType.IMAGE_ZONE -> ChoiceSettings.fromConfig(field.config).shape == ChoiceShape.SINGLE
         FieldType.RANGE, FieldType.REFERENCE, FieldType.FILE -> false
     }
 
@@ -103,7 +103,7 @@ object EntrySort {
                 FieldType.BOOLEAN -> { v -> (v as Boolean) as Comparable<Any> }
                 FieldType.DATE -> { v -> (v as String) as Comparable<Any> }
                 FieldType.TIME -> { v -> (calendar.minuteOfDay(v as String) ?: throw IllegalArgumentException("not a time of day: $v")) as Comparable<Any> }
-                FieldType.CHOICE -> {
+                FieldType.CHOICE, FieldType.IMAGE_ZONE -> {
                     val options = ChoiceSettings.fromConfig(field.config).options
                     ({ v -> options.indexOf(v as String).let { if (it < 0) options.size else it } as Comparable<Any> })
                 }

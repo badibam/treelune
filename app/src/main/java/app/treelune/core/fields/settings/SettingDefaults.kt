@@ -30,7 +30,7 @@ object SettingDefaults {
                 }
                 is SettingNode.ListOf, is SettingNode.Section, is SettingNode.Condition,
                 is SettingNode.Term, is SettingNode.Selection, is SettingNode.Sort, is SettingNode.Period, is SettingNode.Instant, is SettingNode.Instants,
-                is SettingNode.FieldValues -> Unit
+                is SettingNode.FieldValues, is SettingNode.RowValues -> Unit
             }
         }
         return config

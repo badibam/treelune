@@ -98,8 +98,10 @@ object ChartLines {
 
     private fun columnsOf(layer: JSONObject) = listOf(Channel.X, Channel.Y).map { layer.optJSONObject(ChartKeys.ENCODING)?.optJSONObject(it.key)?.optString(ChartKeys.FIELD) }
 
-    private fun sourceOf(layer: JSONObject) = layer.optString(ChartKeys.SOURCE) to
-        layer.optJSONObject(ChartKeys.SELECTION)?.optJSONObject("target")?.optString("id")
+    /** What a layer reads: a tool's entries, one of its views, or a grid. */
+    private fun sourceOf(layer: JSONObject) = layer.optJSONObject(ChartKeys.SELECTION).let { selection ->
+        listOf(layer.optString(ChartKeys.SOURCE), selection?.optJSONObject("target")?.optString("id"), selection?.optString("view"))
+    }
 
     /** What decides a layer's rows: its selection, or its step and what its vertical column reads, and its transforms but the line. */
     private fun rowsOf(layer: JSONObject): List<Any?> {

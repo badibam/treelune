@@ -48,6 +48,7 @@ object SettingVariants {
                     is SettingNode.Period -> config.optJSONObject(node.name)?.let { kept.put(node.name, it) }
                     is SettingNode.Instant -> config.opt(node.name)?.let { kept.put(node.name, it) }
                     is SettingNode.Instants -> config.optJSONArray(node.name)?.let { kept.put(node.name, it) }
+                    is SettingNode.RowValues -> config.optJSONObject(node.name)?.let { kept.put(node.name, it) }
                     is SettingNode.FieldValues -> config.optJSONObject(node.name)?.let { kept.put(node.name, it) }
                     is SettingNode.Section -> Unit
                 }

@@ -9,8 +9,8 @@ import app.treelune.core.validation.SchemaCategory
 
 /**
  * An operation a tool type offers on its entries beside creating, changing and deleting them:
- * one that carries a rule the generic write ignores (sending a message now, rating a
- * flashcard). Its tool type's service runs it as "<tooltype>.<name>", for the screen and the
+ * one that carries a rule the generic write ignores (sending a message now, answering a
+ * question to review). Its tool type's service runs it as "<tooltype>.<name>", for the screen and the
  * AI alike; the AI calls it with TOOL_OPERATION and reads it with the tool's entries schema.
  *
  * @property name The operation, in snake_case, unique within its tool type

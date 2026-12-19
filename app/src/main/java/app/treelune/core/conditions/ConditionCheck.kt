@@ -195,7 +195,7 @@ class ConditionCheck(private val sources: ConfigConditions.Sources, private val 
         if (!reads) {
             return text("condition_error_value").format(label, shown(value), field.displayName, text(EntryFilters.expectedValueKey(field.type, op)))
         }
-        if (field.type == FieldType.CHOICE) {
+        if (field.type.hasOptions) {
             val options = ChoiceSettings.fromConfig(field.config).options
             values?.firstOrNull { it !in options }?.let { absent ->
                 return text("condition_error_option").format(label, absent, field.displayName, options.joinToString(", "))

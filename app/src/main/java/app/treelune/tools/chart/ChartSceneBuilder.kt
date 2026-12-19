@@ -867,7 +867,7 @@ class ChartSceneBuilder(
                     val seen = raw.getOrPut(name) { LinkedHashMap() }
                     b.table.rows.forEach { row -> row.value(name)?.let { v -> ChartValues.category(v)?.let { seen.putIfAbsent(it, v) } } }
                     val order = ChartValues.categories(seen.keys.toList(), field, def.scale.domain, measure == Measure.ORDINAL)
-                    val optionColors = app.treelune.core.fields.ChoiceSettings.fromConfig(field.config).colors.takeIf { field.type == FieldType.CHOICE } ?: emptyMap()
+                    val optionColors = app.treelune.core.fields.ChoiceSettings.fromConfig(field.config).colors.takeIf { field.type.hasOptions } ?: emptyMap()
                     orders[name] = order
                     categorical[name] = order.mapIndexed { i, key -> key to (def.scale.range?.getOrNull(i) ?: optionColors[key] ?: PALETTE[i % PALETTE.size]) }.toMap()
                 } else {

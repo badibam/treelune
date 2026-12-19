@@ -59,6 +59,7 @@ class SettingDescriptionsTest {
             }
             is SettingNode.Section -> missing(node.nodes, path)
             is SettingNode.FieldValues -> listOfNotNull("values $path.${node.name}".takeIf { node.description.isNullOrBlank() })
+            is SettingNode.RowValues -> listOfNotNull("row values $path.${node.name}".takeIf { node.description.isBlank() })
             is SettingNode.Sort -> listOfNotNull("sort $path.${node.name}".takeIf { node.description.isBlank() })
             is SettingNode.Condition, is SettingNode.Term, is SettingNode.Selection, is SettingNode.Period, is SettingNode.Instant, is SettingNode.Instants -> emptyList()
         }
@@ -69,7 +70,8 @@ class SettingDescriptionsTest {
         if (!type.keepsEntries()) return@flatMap emptyList<String>()
         val declared = type.getEntryFields(ToolConfigSettings.defaults(type, context), context)
         val fields = declared.data.map { "data" to it.definition } + declared.state.map { "state" to it.definition }
-        fields.filter { (_, field) -> field.description.isNullOrBlank() }.map { (container, field) -> "${id}_data.$container.${field.name}" }
+        fields.filter { (_, field) -> field.description.isNullOrBlank() }.map { (container, field) -> "${id}_data.$container.${field.name}" } +
+            missing(type.getEntryFields(ToolConfigSettings.defaults(type, context), context).structure, "${id}_data")
     }
 
     @Test

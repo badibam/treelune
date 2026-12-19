@@ -34,7 +34,7 @@ object FieldDraw {
 
     /** The options of [field] one is drawn among; none for a field that is no choice, or a ranking of several. */
     fun options(field: FieldDefinition): List<String> =
-        if (field.type != FieldType.CHOICE) emptyList() else ChoiceSettings.fromConfig(field.config).let { if (it.shape == ChoiceShape.ORDERED) emptyList() else it.options }
+        if (!field.type.hasOptions) emptyList() else ChoiceSettings.fromConfig(field.config).let { if (it.shape == ChoiceShape.ORDERED) emptyList() else it.options }
 
     /**
      * [term] read as a draw of a value of [field], its bounds on the axis its values are ordered on.
@@ -46,7 +46,7 @@ object FieldDraw {
     fun read(term: Term.Drawn, field: FieldDefinition, days: TimeResolver, words: (String) -> String): Draw {
         if (!takes(field)) throw Draw.Refused(words("draw_error_field").format(field.displayName))
         val json = term.toJson().getJSONObject(Term.DRAW)
-        if (field.type == FieldType.CHOICE) return Draw.oneOf(json, options(field), words)
+        if (field.type.hasOptions) return Draw.oneOf(json, options(field), words)
         val bounds = (term.stored[Draw.BETWEEN] as? List<*>)?.takeIf { it.size == 2 } ?: throw Draw.Refused(words("draw_error_two").format(json.toString()))
         val (min, max) = bounds.map { position(it, field, days) ?: throw Draw.Refused(words("draw_error_value").format(it.toString(), field.displayName)) }
         if (min > max) throw Draw.Refused(words("draw_error_order").format(bounds[0], bounds[1]))

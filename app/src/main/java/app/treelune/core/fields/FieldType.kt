@@ -118,7 +118,20 @@ enum class FieldType {
      * they are, LinkedFiles)}
      * Example: the photos of a plant's sheet, a diagram in a note
      */
-    FILE;
+    FILE,
+
+    /**
+     * One zone of an image, the one touched: its id, as an option of a choice is stored, or
+     * ImageZoneField.OUTSIDE where a touch beside every zone counts (ImageZoneField).
+     * Config: {image (required, one file id), zones (required: {id, label?, shape, x, y, width,
+     * height}, placed relative to the image), show_zones? (true: the zones are outlined and a
+     * touch beside them does nothing)}
+     * Example: where it hurts on a body, the ventricle to point at on a heart
+     */
+    IMAGE_ZONE;
+
+    /** Whether a value is one or several of the options its config lists (ChoiceSettings): a choice's, an image's zones. */
+    val hasOptions: Boolean get() = this == CHOICE || this == IMAGE_ZONE
 
     /**
      * Get the localized display name for this field type.
@@ -142,6 +155,7 @@ enum class FieldType {
             DURATION -> s.shared("field_type_duration_display_name")
             REFERENCE -> s.shared("field_type_reference_display_name")
             FILE -> s.shared("field_type_file_display_name")
+            IMAGE_ZONE -> s.shared("field_type_image_zone_display_name")
         }
     }
 

@@ -239,9 +239,10 @@ private fun RowFieldPicker(side: JSONObject, row: Map<String, FieldDefinition>, 
  * ticked. It is drawn at each run, which the line under it says.
  */
 @Composable
-private fun DrawPicker(draw: JSONObject, field: FieldDefinition, s: StringsContext, onChange: (JSONObject) -> Unit) {
+private fun DrawPicker(draw: JSONObject, asked: FieldDefinition, s: StringsContext, onChange: (JSONObject) -> Unit) {
+    val field = app.treelune.core.fields.ImageZoneField.asChoice(asked) { s.shared(it) }
     val context = LocalContext.current
-    if (field.type == FieldType.CHOICE) {
+    if (field.type.hasOptions) {
         val choice = app.treelune.core.fields.ChoiceSettings.fromConfig(field.config)
         val picked = draw.optJSONArray(Draw.ONE_OF)?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
         choice.options.forEach { option ->
@@ -281,7 +282,7 @@ private fun stepField(field: FieldDefinition, label: String): FieldDefinition {
 /** A term of [kind] with nothing chosen yet, for a value of [field]: a draw among every option of a choice, over a whole scale. */
 private fun fresh(kind: String, field: FieldDefinition): JSONObject = when (kind) {
     DRAW -> JSONObject().put(DRAW, when (field.type) {
-        FieldType.CHOICE -> JSONObject().put(Draw.ONE_OF, org.json.JSONArray(app.treelune.core.terms.FieldDraw.options(field)))
+        FieldType.CHOICE, FieldType.IMAGE_ZONE -> JSONObject().put(Draw.ONE_OF, org.json.JSONArray(app.treelune.core.terms.FieldDraw.options(field)))
         FieldType.SCALE -> JSONObject().put(Draw.BETWEEN, org.json.JSONArray().put(field.config?.get("min") ?: 0).put(field.config?.get("max") ?: 10))
         else -> JSONObject().put(Draw.BETWEEN, org.json.JSONArray().put(JSONObject.NULL).put(JSONObject.NULL))
     })

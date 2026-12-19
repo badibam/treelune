@@ -44,6 +44,10 @@ data class FixedField(
  * @property bookkeeping A note the app keeps so as not to do a thing twice (a reminder marked
  *   sent): out of the history of writes, which never copies it and leaves it as it is when it
  *   undoes a step (docs/DATA.md, « History of writes »)
+ * @property journal A journal the app's own operations add to (a Study entry's answers): a change
+ *   of it alone is no step of the history, and an undo leaves it as it is, so that a correction
+ *   can be undone whatever was answered since. An entry's deletion copies it, to give it back, and
+ *   an entry that has received one since it was made is not unmade by an undo
  * @property schema The JSON schema of a value no field type says (a Path's journal of moves, a
  *   list of objects), in place of the one [definition]'s type gives; such a value is written by
  *   the tool type's own operations alone, and is neither filtered nor sorted on
@@ -53,7 +57,8 @@ data class StateField(
     val filterable: Boolean,
     val bookkeeping: Boolean = false,
     val sortable: Boolean = filterable,
-    val schema: JSONObject? = null
+    val schema: JSONObject? = null,
+    val journal: Boolean = false
 ) {
     init {
         require(schema == null || (!filterable && !sortable)) { "a state field of its own schema is neither filtered nor sorted on: ${definition.name}" }
@@ -74,6 +79,11 @@ data class StateField(
  * @property nameLabel The shared key of the name's label: a name, or the title a journal entry and
  *   a note have, so that a form and a refusal call it what it is
  * @property start What an entry starts as, when the entries live by a status (EntryStart)
+ * @property structure What data holds when it is more than fields side by side (a question, its
+ *   options and their explanations): declared as a config is, in place of [data], its schema, its
+ *   files and what the AI reads of it drawn from the same nodes. What it holds is neither
+ *   filtered nor sorted on
+ * @property stateByApp Whether the state is the app's alone: one sent by anyone else is refused
  */
 data class EntryFields(
     val name: CoreFieldUsage = CoreFieldUsage.REQUIRED,
@@ -83,8 +93,14 @@ data class EntryFields(
     val timestamp: CoreFieldUsage = CoreFieldUsage.OPTIONAL,
     val data: List<FixedField> = emptyList(),
     val state: List<StateField> = emptyList(),
-    val start: EntryStart? = null
-)
+    val start: EntryStart? = null,
+    val structure: List<app.treelune.core.fields.settings.SettingNode> = emptyList(),
+    val stateByApp: Boolean = false
+) {
+    init {
+        require(structure.isEmpty() || data.isEmpty()) { "an entry's data is fields or a structure, not both" }
+    }
+}
 
 /**
  * What each part every entry has means in one tool type, beside the core's text that holds for
@@ -113,7 +129,7 @@ data class EntryMeanings(
  *
  * With no status at all, the tool type's entries are made by the tool alone (a sequence's
  * sessions) and every other creation is refused, [refusal] saying what to do instead.
- * Entries the tool alone makes may also have no status ([withStatus] false: a deck's reviews).
+ * Entries the tool alone makes may also have no status ([withStatus] false: a Study tool's lines).
  *
  * @property statuses The statuses an entry may be created with, from outside the app's own work
  * @property refusal Why a creation is refused when [statuses] is empty; null otherwise
@@ -297,7 +313,10 @@ object EntrySchemaGenerator {
 
         // The tool type's fields
         val dataRequired = declared.data.filter { it.required }.map { it.definition.name }
-        properties.put("data", objectOf(
+        if (declared.structure.isNotEmpty()) {
+            properties.put("data", app.treelune.core.fields.settings.SettingsSchemaGenerator.generate(declared.structure, text))
+            required.add("data")
+        } else properties.put("data", objectOf(
             fields = declared.data.associate { fixed ->
                 fixed.definition.name to FieldValueSchema.forReader(fixed.definition, text).also {
                     if (fixed.systemWritten) it.put("system_managed", true)

@@ -37,7 +37,7 @@ object ConfigTerms {
             is SettingNode.Variant -> node.cases.values.flatMap { all(it, config, path) }
             is SettingNode.Section -> all(node.nodes, config, path)
             is SettingNode.Field, is SettingNode.Condition, is SettingNode.Selection, is SettingNode.Sort, is SettingNode.Period, is SettingNode.Instant, is SettingNode.Instants,
-            is SettingNode.FieldValues -> emptyList()
+            is SettingNode.FieldValues, is SettingNode.RowValues -> emptyList()
         }
     }
 

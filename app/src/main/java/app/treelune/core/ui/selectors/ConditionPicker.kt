@@ -253,9 +253,11 @@ private fun PresentValues(toolInstanceId: String, path: String, onPick: (String)
  * gives it: a JSONArray of the two bounds for BETWEEN, of the options for IN.
  */
 @Composable
-private fun ValueInput(field: FieldDefinition, op: FilterOperator, value: Any?, onChange: (Any?) -> Unit) {
+private fun ValueInput(asked: FieldDefinition, op: FilterOperator, value: Any?, onChange: (Any?) -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
+    // A zone of an image is picked by its name, as an option
+    val field = app.treelune.core.fields.ImageZoneField.asChoice(asked) { s.shared(it) }
     when {
         op == FilterOperator.ABSENT || op == FilterOperator.PRESENT -> Unit
         // The references one of which an entry holds, chosen as the field's own are

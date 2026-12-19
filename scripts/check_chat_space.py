@@ -11,7 +11,7 @@ line hides under the button, or « back to top » never shows, and only a phone 
 The places marked in Place.kt are mapped to their screens' files below; a place marked and not
 mapped fails, so that a new place gets its screen named here. A tool place and a page inside a
 tool stand for every tool type's screen, found from the tool type's getUsageScreen and its
-PartScreen, and for the screens it opens in its place (the Journal's entry, a Flashcards
+PartScreen, and for the screens it opens in its place (the Journal's entry, a Study
 session): every composable of the tool's package it
 calls, and those they call, is read, and one that scrolls on its own needs the room too. A dialog
 (a function named …Dialog) floats above the button and is not followed; a function that hides

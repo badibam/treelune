@@ -34,7 +34,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Un Parcours qui a des effets, ou une règle d'état qui lit l'état de sa propre brique, est encore rejugé en entier à chaque mouvement (`PathGrammar.followsHistory`) ; les autres ne le sont plus qu'une fois. À voir avec le délai de figeage d'un Parcours (« En provenance du tel »), et seulement si un vrai Parcours à effets est lent.
 - Élaguer `docs/design/tile-background.md` et `docs/design/coloured-icons.md`, codés et vus sur le téléphone (2026-12-17) : leurs garanties en tests, ce qui dure dans `docs/BACKGROUNDS.md` et `docs/ICONS.md`.
 - L'outil Statistiques (`docs/design/statistics.md`), conçu le 2026-12-19 : le relire face au code (Lectures, vues d'un outil, `EventPoints`), puis le coder d'un bout à l'autre.
-- Des questions à réviser (`docs/design/questions.md`, conçu le 2026-12-19) : le Flashcards élargi et renommé Révision, une entrée par chose à réviser avec son journal de réponses, son contenu écrit dans l'outil ou lu dans un autre, au choix de l'instance ; toutes les formes de question d'un coup, un seul nouveau type de champ, la Zone d'image ; les tuiles de filtre et leurs raccourcis, l'ordre des nouvelles et la séance. La structure enregistrée et la migration y sont écrites.
 
 ## À concevoir
 
@@ -60,10 +59,11 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Dette de code
 
+- L'outil Révision (`docs/TOOLS.md`, « Study »), codé le 2026-12-19, jamais vu sur le téléphone : la page et ses tuiles, une séance de chaque forme de question, l'examen blanc, les trois éditeurs (dessiner des zones au doigt dans une page qui défile, d'abord), le champ « Zone d'image » dans un Questionnaire, le cache opaque dans chaque thème, un Graphique sur la vue `reviews`. La migration 139 passée sur une copie d'une vraie sauvegarde avant la version publiée, le temps de lecture mesuré sur 2 000 questions (journalisé, « Study: tool … read in »), puis `docs/design/questions.md` élagué.
 - La ligne d'ajustement du Graphique (`docs/TOOLS.md`, « Chart »), codée le 2026-12-19, jamais vue sur le téléphone : « Ajouter une ligne » sur une couche de points et la page qui s'ouvre, le choix de la méthode, « Prolonger jusqu'à » une date, le toucher d'une droite et son rythme, la raison sous le graphique quand la ligne manque ; le temps de calcul d'une courbe souple sur le plus gros outil.
 - Une étape de Tâche répétée sur les entrées d'un outil, et un champ d'une entrée portée par un événement : choisis à l'écran, jamais vus sur le téléphone.
 - `LogPurgeTest` échoue parfois dans la suite entière (une fois sur deux le 2026-12-14) : il compte les lignes du journal dans la base que les tests partagent. Cause supposée, pas vérifiée : le journal y écrit en différé (`GlobalScope.launch` de `LogManager`), une ligne d'un autre test arrivant entre ses deux comptages.
-- La démo n'a pas de Parcours : `DemoContentTest` échoue tant qu'elle n'en a pas, le seul échec de la suite au 2026-12-14.
+- La démo n'a ni Parcours ni champ « Zone d'image » : `DemoContentTest` échoue tant qu'elle ne les a pas, le seul échec connu de la suite au 2026-12-14. Elle ne montre pas non plus de questions écrites dans l'outil Révision.
 - Les documents de conception du Parcours et du Schéma (`docs/design/progression.md`, `path-flow.md`, `schema.md`, `docs/design/path-folding.md`, pas des liens à entretenir), codés et jamais élagués : écrire la doc durable du Parcours et du dessin partagé (états, règles, effets, passages, dessin, les décisions avec leur raison), vérifier que leurs garanties ont des tests, puis les supprimer.
 - Des écrans encore ouverts à l'intérieur d'un lieu, hors de la pile (`Place`, `docs/UI.md`) : la config d'un fournisseur d'IA, les pages d'un formulaire de config, les écrans internes d'un outil (fiche, historique), l'historique des conversations — à passer en lieux (une page d'outil par `Place.ToolPart`, comme la fiche d'une étape du Parcours), au plus tard quand un tutoriel, une notification ou un pointeur doit les viser.
 
@@ -111,7 +111,7 @@ Ce qui doit monter dans un module de sagesse (`/update push`).
 - L'occurrence d'un questionnaire ouvert par sa notification ou sa tuile, dite quand plusieurs attendent (deux en retard, on croit répondre à la dernière) : sur l'écran de saisie (« Prévu il y a 2 jours · 1 sur 2 à remplir »), ou un écran intermédiaire, la liste « À remplir », quand plusieurs attendent.
 - Le champ Image : la galerie comme affichage d'un outil (la grille des premières images de ses entrées).
 - Le relais de l'accès externe (le projet `relay`) servi à d'autres : il n'a pas de licence aujourd'hui.
-- Flashcards : les statistiques (cartes acquises, prévision des jours à venir), la liste des cartes et leur état, les révisions d'une ligne disparue de la source.
+- Révision : la prévision des jours à venir, la liste des cartes et leur état, les réponses d'une ligne disparue de la source.
 - Le texte d'une image d'un message (un ticket) transcrit par un modèle qui lit les images, réglé à part, pour un modèle qui ne les lit pas : modifiable dans son bloc, il part à la place de l'image.
 - Un champ obligatoire dans `extra` : une saisie rapide ouvrirait alors la fenêtre d'édition préremplie.
 - Les quasi-doublons d'un CHOICE ouvert (« Travail » / « travail » / « boulot ») : aujourd'hui chacun devient une option.

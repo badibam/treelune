@@ -314,7 +314,7 @@ object StepObject {
             FieldType.SCALE -> s.shared("task_object_scale").format(
                 config["min"]?.toString().orEmpty() + ((config["min_label"] as? String)?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""),
                 config["max"]?.toString().orEmpty() + ((config["max_label"] as? String)?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""))
-            FieldType.CHOICE -> ChoiceSettings.fromConfig(config).let { choice -> choice.options.joinToString(", ") { choice.labelOf(it) } }.takeIf { it.isNotEmpty() }
+            FieldType.CHOICE, FieldType.IMAGE_ZONE -> ChoiceSettings.fromConfig(config).let { choice -> choice.options.joinToString(", ") { choice.labelOf(it) } }.takeIf { it.isNotEmpty() }
             else -> null
         }
         return listOfNotNull(field.description?.takeIf { it.isNotBlank() }, values).joinToString(" ").takeIf { it.isNotEmpty() }
