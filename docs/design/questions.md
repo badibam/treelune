@@ -59,8 +59,13 @@ Chaque question, trou ou zone revient seul en révision, avec son contexte, sans
 - Les notes deviennent Difficile, Moyen, Facile (« Bien » renommé), pour les Recto-verso aussi.
 - **Les statistiques** passent par les vues, que lisent les lectures et les Graphiques. Pas d'écran de statistiques dans l'outil.
 
+## Ouvert
+
+- Les trois types de champs Ordre, Associations et Zone d'image : leur config, leur valeur, leur saisie hors de Révision.
+
 ## Écarté
 
+- **Construire en deux temps**, l'image à trous et les trois types de champs après le reste (2026-12-19) : tout se fait dès le départ.
 - **Garder les points et la séance de chaque réponse**, avec une vue `sessions` (2026-12-19) : trop compliqué pour la seule liste des examens passés et de leurs scores. Ajoutable ensuite, sans les examens d'avant.
 - **Un type de champ `Questions` dans une Fiche**, que le Flashcards lirait (2026-12-19) : deux outils à créer et à relier pour des questions qui n'existent que pour être révisées, et un type de champ de toute l'app pour un seul usage.
 - **Un outil Quiz à côté du Flashcards** : deux séances et deux révisions espacées à maintenir.
