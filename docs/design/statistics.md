@@ -52,11 +52,22 @@ La page de l'instance, de haut en bas : l'expérience en cours et son tirage du 
 
 Sur l'écran, une question se crée en partant d'une donnée : la toucher montre son résumé (Décrire) ; « avec… » et une autre donnée, le Lien ; « ce qui va avec », Découvrir ; depuis un Lien, « Vérifier par une expérience ». Chaque pas montre déjà un résultat. Le formulaire complet (sorte, données, unité de ligne, décalage) sert à modifier une question gardée, et c'est la forme que l'IA écrit.
 
-L'écran d'un Lien, de haut en bas : l'écart en grand (« Humeur : +0,8 les jours de sport ») et un mot, « net » ou « pas net », au seuil de 5 % comme le verdict d'une expérience ; la phrase qui décrit le calcul (« En décalant l'humeur d'un jour, de deux, et ainsi de suite, un écart aussi grand sort 2 fois sur 100. ») ; l'écart à contexte égal, quand un contexte est choisi (« À jour de semaine égal : 0,0 »), avec son propre mot ; le dessin, un point par ligne, en colonnes avec la moyenne et le nombre de lignes de chaque groupe, ou en nuage ; la preuve (« Observé : … rien ne dit qu'il la cause ») et « Vérifier par une expérience ». Les listes (la page de l'instance, Découvrir) ne montrent que l'écart et le mot. Écartés : « p = 0,02 », souvent lu de travers ; le mot seul, qui cache que 4,9 % et 5,1 % sont presque pareils.
+L'écran d'un Lien, le même pour tous, fait de textes fixes et des noms et valeurs des données, sans phrase construite pour un cas. De haut en bas :
+
+- le titre, « Humeur selon Sport » ;
+- pour des groupes, un tableau, une ligne par groupe sous le nom de sa valeur (Oui, Non), sa moyenne et son nombre de lignes ; pour deux nombres, la pente ;
+- « Écart : 0,8 » et un mot, « net » ou « pas net », au seuil de 5 % comme le verdict d'une expérience ; dessous, la part du hasard (« Un écart au moins aussi grand sort 2 fois sur 100 par hasard. ») ;
+- quand un contexte est choisi, son nom, l'écart à contexte égal et son propre mot ;
+- le dessin, un point par ligne, en colonnes ou en nuage ;
+- la preuve (observé, avant / après, tiré au sort), un texte fixe pour chacune, et « Vérifier par une expérience ».
+
+Les listes (la page de l'instance, Découvrir) montrent le titre, l'écart et le mot. Écartés : « p = 0,02 », souvent lu de travers ; le mot seul, qui cache que 4,9 % et 5,1 % sont presque pareils.
+
+**Face au calendrier, l'app montre sans juger** : quand A est le jour de la semaine, le mois ou la date, le tableau (ou la pente) et le dessin, ni écart ni mot. Le décalage n'y convient pas (après 7 jours, les lundis retombent sur les lundis) ; un calcul propre à chacun serait autant de cas particuliers, ajoutables plus tard.
 
 Le nuage d'un Lien porte sa droite, dont le calcul vit une seule fois dans le cœur, partagé avec la ligne d'ajustement du Graphique (`TODO.md`).
 
-La preuve d'un Lien : observé, avant / après, ou tiré au sort. 
+La preuve d'un Lien : observé, avant / après, ou tiré au sort.
 
 La part du hasard d'une observation, quand les lignes se suivent dans le temps : l'app décale une série contre l'autre, de tous les décalages possibles, et compte combien donnent un écart au moins aussi grand ; chaque série garde ainsi ses propres rythmes, sans longueur écrite en dur. Sans ordre dans le temps (une ligne par personne), elle mélange les lignes.
 
@@ -90,7 +101,7 @@ Aujourd'hui, un événement émis là où un outil prévient (`EventPoints`) por
 
 ## Ouvert
 
-- Le hasard quand A est lui-même le calendrier : pour le jour de la semaine (le profil), un décalage de 7 jours redonne le même écart, une fois sur sept, et le Lien ne serait jamais net ; pour la date (la tendance), non simulé.
+- L'écart quand A fait plus de deux groupes (un choix à cinq réponses) : entre quoi et quoi.
 - Découvrir : la correction pour le nombre de liens essayés, avec des décalages dont le nombre est celui des jours.
 
 ## Hors de portée
