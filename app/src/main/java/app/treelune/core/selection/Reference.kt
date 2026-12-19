@@ -11,7 +11,7 @@ enum class ReferenceKind {
     VARIABLE,
     /** An event of a zone (docs/CORE.md, « Events »), reached through its zone beside its tools */
     EVENT,
-    /** A row of a tool's or a variable's view (core/views) that is no entry: a deck's card, a program; not browsed */
+    /** A row of a tool's or a variable's view (core/views) that is no entry: a Study tool's card, a program; not browsed */
     ROW,
     /** A Task of a zone, beside its tools: a piece of a tile, reached by what declares it alone */
     TASK,
@@ -43,7 +43,7 @@ enum class ReferenceKind {
  *
  * Stored as `{"kind": "TOOL_INSTANCE", "id": "…"}`, the id absent for the app, and for an entry's
  * field `{"kind": "ENTRY", "id": "…", "field": "extra.induction"}`. A row of a view that is no entry
- * (a deck's card) is `{"kind": "ROW", "id": "<its tool or variable>", "view", "row", "field"?}`:
+ * (a Study tool's card) is `{"kind": "ROW", "id": "<its tool or variable>", "view", "row", "field"?}`:
  * deleted with its thing, or once its view no longer gives the row; a row that is an entry is
  * referenced as the entry.
  *

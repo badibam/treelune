@@ -129,7 +129,7 @@ data class EntryMeanings(
  *
  * With no status at all, the tool type's entries are made by the tool alone (a sequence's
  * sessions) and every other creation is refused, [refusal] saying what to do instead.
- * Entries the tool alone makes may also have no status ([withStatus] false: a deck's reviews).
+ * Entries the tool alone makes may also have no status ([withStatus] false: a Study tool's lines).
  *
  * @property statuses The statuses an entry may be created with, from outside the app's own work
  * @property refusal Why a creation is refused when [statuses] is empty; null otherwise

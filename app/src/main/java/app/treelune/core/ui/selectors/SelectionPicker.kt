@@ -171,7 +171,7 @@ private fun OrderSetting(draft: SelectionDraft, onChange: (SelectionDraft) -> Un
 
 /**
  * What a tool's selection reads, when its type has views (core/views): its entries, or one of its
- * views (a deck's cards), each named by its type's strings (`view_<name>`). Nothing for a tool
+ * views (a Study tool's cards), each named by its type's strings (`view_<name>`). Nothing for a tool
  * without views.
  */
 @Composable

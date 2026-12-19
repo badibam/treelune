@@ -312,7 +312,7 @@ interface ToolTypeContract {
 
     /**
      * How many things wait for the user in [tool], for a tool type that counts them itself rather
-     * than by conditions on its entries (getWaiting), what waits not being one entry: a deck's
+     * than by conditions on its entries (getWaiting), what waits not being one entry: a Study tool's
      * cards due today, each the last review of its card, due by the day. Null for a tool type that
      * does not count so; asked only when getWaiting gives no condition. Nothing it counts is an
      * entry to open: the tile and the notification open the tool alone.
@@ -320,13 +320,6 @@ interface ToolTypeContract {
      * @throws IllegalStateException when the count cannot be read, which the core logs and leaves out
      */
     suspend fun countWaiting(tool: app.treelune.core.database.entities.ToolInstance, context: Context): Int? = null
-
-    /**
-     * Why [entry] may not be changed by an ordinary write, though it may be deleted, or null when
-     * it may: a deck's review, written once, whose deletion undoes it. ToolDataService asks it
-     * before every update.
-     */
-    fun refuseUpdate(entry: ToolDataEntity, context: Context): String? = null
 
     /**
      * Why an entry holding [data] and [state] may not be stored, beyond what each field says on
@@ -353,7 +346,7 @@ interface ToolTypeContract {
     /**
      * Why [entry] may not be deleted by an ordinary write, though it may change, or null when it
      * may: a calendar's occurrence of a series is removed by its own operation, a deletion making
-     * the series give it again; a review of a deck goes only while it is its card's last. ToolDataService
+     * the series give it again. ToolDataService
      * asks it before every delete.
      *
      * @param entries Every entry of the tool instance, [entry] included, read only when called
@@ -376,7 +369,7 @@ interface ToolTypeContract {
     /**
      * Whether a tool of this type takes fields of the user's in its entries (extra_fields): any
      * tool that keeps entries, but one whose entries the app alone writes from what the user does
-     * elsewhere (a deck's reviews), where no one would ever enter them.
+     * elsewhere (a Path's stages), where no one would ever enter them.
      */
     fun takesUserFields(): Boolean = keepsEntries()
 
@@ -395,7 +388,7 @@ interface ToolTypeContract {
 
     /**
      * The views a tool of this type computes besides its entries (core/views): rows read as
-     * entries, which a selection names by its `view` (a deck's cards). None by default.
+     * entries, which a selection names by its `view` (a Study tool's cards). None by default.
      */
     fun views(): List<app.treelune.core.views.ToolView> = emptyList()
 

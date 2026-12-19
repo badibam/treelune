@@ -740,7 +740,7 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
     }
 
     /**
-     * The selections of [config] that read in order (a layer's, a Session's media, a deck's
+     * The selections of [config] that read in order (a layer's, a Session's media, a Study tool's
      * source, a reading's) given their default sort when written without one, in place
      * (SelectionOrder): the sort is then stored explicit, like one chosen.
      */

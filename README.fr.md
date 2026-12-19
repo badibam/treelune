@@ -42,7 +42,7 @@ Chaque pan de ta vie devient une **zone** : le sport, un projet, un potager, une
 - **Graphique** — Tes entrées et tes chiffres dessinés en courbes, barres, camemberts ou calendriers
 - **Séance** — Des étapes préparées à l'avance, suivies à l'écran avec un minuteur et un signal à chaque changement, comme un entraînement ou une recette
 - **Agenda** — Les rendez-vous et les événements à heure, qui passent d'eux-mêmes, avec leurs rappels
-- **Flashcards** — Des cartes à réviser tirées d'un autre outil, chacune revenant juste avant d'être oubliée
+- **Révision** — Des flashcards et des questions que l'app corrige, chacune revenant juste avant d'être oubliée
 - **Schéma** — Des boîtes et des flèches : une organisation, une boucle, ce qui nourrit quoi
 - **Parcours** — Où tu en es dans ce qui se fait morceau par morceau : un programme, des niveaux, un arbre de compétences, une habitude ou autre chose
 <!-- /tools -->

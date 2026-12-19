@@ -2377,7 +2377,7 @@ abstract class AppDatabase : RoomDatabase() {
          * The backgrounds of the tiles (docs/design/tile-background.md): what each holds, under
          * its owner, covered by the history; their base values and programs launched apart. Both empty.
          */
-        private val MIGRATION_138_139 = object : ConnectionMigration(138, 139) {
+        internal val MIGRATION_138_139 = object : ConnectionMigration(138, 139) {
             override fun migrate(database: MigrationDatabase) {
                 val v = app.treelune.core.versioning.StudyAtV139
                 val decks = mutableMapOf<String, String>()

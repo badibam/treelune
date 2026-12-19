@@ -17,7 +17,7 @@ import org.json.JSONObject
  * A variable, where its context takes one (a reading), stands for its series, its view
  * (Views.SERIES): a period and conditions, as a tool.
  *
- * @property view One of the tool's views read in place of its entries (core/views: a deck's
+ * @property view One of the tool's views read in place of its entries (core/views: a Study tool's
  *   cards), where its context reads views (a reading); null for its entries
  * @property filters Conditions put on each entry (Conditions), the period apart
  * @property fields The fields kept, all of them when null
