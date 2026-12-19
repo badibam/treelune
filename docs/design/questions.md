@@ -69,6 +69,133 @@ Chaque question, trou ou zone revient seul en révision, avec son contexte, sans
 - Les notes deviennent Difficile, Moyen, Facile (« Bien » renommé), pour les Recto-verso aussi.
 - **Les statistiques** passent par les vues, que lisent les lectures et les Graphiques. Pas d'écran de statistiques dans l'outil.
 
+## La structure enregistrée
+
+La config de l'instance porte `content` : `written` (questions écrites ici) ou `lines` (lignes d'un autre outil). Toutes les entrées ont le même `state`.
+
+### Les questions écrites
+
+`data.type` est le type de l'entrée ; chaque question, trou ou zone a un `id`.
+
+```json
+{
+  "type": "questions",
+  "context": { "text": "Homme de 68 ans, essoufflé à l'effort…", "media": ["<fichier>"] },
+  "questions": [
+    {
+      "id": "q1",
+      "text": "Quels signes évoquent une insuffisance cardiaque droite ?",
+      "media": [],
+      "field": { "type": "CHOICE", "config": { "multiple": true, "options": [
+        { "value": "a", "label": "Œdèmes des chevilles" }, { "value": "b", "label": "Orthopnée" },
+        { "value": "c", "label": "Crépitants" }, { "value": "d", "label": "Turgescence jugulaire" } ] } },
+      "answer": ["a", "d"],
+      "scoring": "by_errors",
+      "option_notes": [ { "option": "c", "explanation": "Un signe gauche.", "media": [] } ],
+      "explanation": { "text": "Le sang s'accumule en amont du cœur droit.", "media": [] }
+    }
+  ]
+}
+```
+
+La forme d'une question se lit dans ce qu'elle porte :
+
+| Forme | Ce qui est écrit |
+|---|---|
+| Rien (le recto-verso écrit ici) | pas de `field` ; `answer` : un texte et des médias, montrés au verso |
+| Texte libre | `field` TEXT sans limite ; `answer` : la réponse modèle, l'utilisateur juge |
+| Texte court | `field` TEXT SHORT ; `answer`, et `accepted`, les autres réponses acceptées |
+| Nombre | `field` NUMERIC ; `answer`, et `tolerance`, l'écart accepté |
+| Échelle | `field` SCALE ; `answer` |
+| Un ou plusieurs choix | `field` CHOICE ; `answer` ; `scoring` (`all_or_nothing` ou `by_errors`) ; `pick`, le nombre exact à cocher (KFP) |
+| Ordre | `field` CHOICE `ordered` ; `answer`, toutes les options dans le bon ordre |
+| Associations | pas de `field` ; `pairs` et `extra_right` |
+| Zone d'image | `field` IMAGE_ZONE ; `answer`, une zone |
+
+```json
+{
+  "type": "text_holes",
+  "segments": [ { "text": "Le " }, { "id": "h1", "answer": "ventricule gauche", "accepted": ["VG"] }, { "text": " pompe le sang vers l'" }, { "id": "h2", "answer": "aorte" } ],
+  "others": "shown"
+}
+```
+
+```json
+{
+  "type": "image_holes",
+  "image": ["<fichier>"],
+  "zones": [ { "id": "z1", "shape": "rectangle", "x": 0.12, "y": 0.30, "width": 0.20, "height": 0.05, "answer": "ventricule gauche", "accepted": ["VG"] } ],
+  "others": "hidden"
+}
+```
+
+### Les lignes d'un autre outil
+
+`data` garde les deux clés d'aujourd'hui, une entrée par ligne et par sens :
+
+```json
+{ "source_entry": { "kind": "ENTRY", "id": "<ligne>" }, "direction": "d_it" }
+```
+
+### Le journal
+
+```json
+{
+  "reviews": [
+    { "item": "q1", "at": 1797588720000, "answer": ["a", "c"], "rating": "AGAIN", "stability": 1.2, "difficulty": 6.4, "due": 1797675120000, "fsrs_version": "fsrs-6" }
+  ],
+  "reports": [ { "item": "q1", "at": 1797588800000, "note": "La proposition b est discutable." } ]
+}
+```
+
+- `item` nomme la question, le trou ou la zone ; absent pour une ligne d'un autre outil, dont l'entrée n'a qu'une carte. `answer` est absent quand il n'y avait rien à remplir.
+- **Le calendrier d'une carte est l'état FSRS de sa dernière réponse**, écrit avec elle, comme il l'est aujourd'hui sur chaque révision : aucun calendrier ni compte à part, qui pourrait s'écarter du journal. Annuler la dernière réponse la retire, et le calendrier d'avant revient.
+- Une question retirée d'une entrée emporte ses réponses ; un texte corrigé les garde, l'`id` ne changeant pas.
+- Vue `reviews` : une ligne par réponse, `timestamp` son instant, et sous `data` l'entrée, `source_entry`, `direction`, `item`, `answer`, `rating`, `stability`, `difficulty`, `due`.
+
+## La migration
+
+### La même carte, avant et après
+
+Le mot « cane », de l'italien vers le français, révisé deux fois. Avant, deux entrées :
+
+```json
+{ "id": "r1", "timestamp": 1797000000000, "data": { "source_entry": { "kind": "ENTRY", "id": "cane" }, "direction": "d_it", "rating": "AGAIN" }, "state": { "stability": 0.21, "difficulty": 6.41, "due": 1797086400000, "fsrs_version": "fsrs-6" } }
+{ "id": "r2", "timestamp": 1797090000000, "data": { "source_entry": { "kind": "ENTRY", "id": "cane" }, "direction": "d_it", "rating": "GOOD" }, "state": { "stability": 0.9, "difficulty": 6.4, "due": 1797176400000, "fsrs_version": "fsrs-6" } }
+```
+
+Après, une seule, qui garde l'identifiant de la première :
+
+```json
+{
+  "id": "r1",
+  "timestamp": null,
+  "data": { "source_entry": { "kind": "ENTRY", "id": "cane" }, "direction": "d_it" },
+  "state": { "reviews": [
+    { "at": 1797000000000, "rating": "AGAIN", "stability": 0.21, "difficulty": 6.41, "due": 1797086400000, "fsrs_version": "fsrs-6" },
+    { "at": 1797090000000, "rating": "GOOD", "stability": 0.9, "difficulty": 6.4, "due": 1797176400000, "fsrs_version": "fsrs-6" }
+  ] }
+}
+```
+
+Les valeurs sont recopiées, jamais recalculées par FSRS. Les nombres de l'exemple sont inventés.
+
+### Ce qu'elle fait
+
+1. **Les entrées** : regroupées par `source_entry` et `direction`, dans l'ordre de l'instant puis de la création, l'ordre d'aujourd'hui (`FlashcardsJournal.ends`). Les cartes dont la ligne a disparu de la source sont gardées.
+2. **Le type** : `flashcards` devient `study` dans `tool_instances` et `tool_data` ; la config reçoit `content: "lines"`.
+3. **`group_by` devient des paquets** : un par valeur présente dans la source, son nom la valeur telle que le champ la montre, son filtre selon le type du champ (`in` pour un Choix, `=` pour un Texte). Une valeur ajoutée plus tard dans la source ne crée pas son paquet, alors qu'elle faisait apparaître son groupe aujourd'hui.
+4. **Ce qui lit les révisions ailleurs** (graphiques, variables, conditions, repères) : une sélection des entrées du Flashcards reçoit `"view": "reviews"`, ses champs `state.*` devenant `data.*` ; dans la vue `cards`, `data.groups` devient `data.packs`.
+5. **Les déclencheurs** « une révision est créée » : une réponse modifie désormais une entrée existante, sauf la première. Le déclencheur écoute les créations et les modifications, `only_entering` faux ; ses filtres sur la note lisent la dernière réponse.
+6. **L'historique des écritures** : ses copies sont prises ligne par ligne, et ne peuvent pas être regroupées. Les étapes qui touchent une révision sont supprimées : elles ne s'annulent plus après la mise à jour. Les copies des configs sont réécrites.
+
+La même transformation sert à la base, à l'import d'une sauvegarde et à celui d'une partie (dont la source peut manquer : pas de paquets alors).
+
+### Ce qui la garde
+
+- Avant d'écrire, elle compare pour chaque outil : autant de réponses dans les journaux que d'entrées avant, et pour chaque carte la même première date, la même dernière note et la même échéance. Un écart arrête la migration, et la base reste comme elle était. Une révision illisible l'arrête aussi ; un Flashcards qui en contient une ne s'ouvre déjà pas aujourd'hui (`FlashcardsJournal` la refuse).
+- Un test sur la démo d'une ancienne sauvegarde (`demo_v82.json`), et un passage sur une copie d'une vraie sauvegarde avant la version publiée.
+
 ## Écarté
 
 - **Construire en deux temps**, l'image à trous, l'ordre, les associations et la zone d'image après le reste (2026-12-19) : tout se fait dès le départ.
@@ -94,3 +221,6 @@ Chaque question, trou ou zone revient seul en révision, avec son contexte, sans
 - Annuler la correction d'une question serait refusé si elle a reçu une réponse depuis, sa ligne ayant changé : le journal et le calendrier sont à tenir hors de cette vérification.
 - Le temps de lecture des vues, qui ouvrent le journal de chaque entrée, à mesurer sur 2 000 questions.
 - Un cache vraiment opaque dans chaque thème, et `UI.Drawing` posé par-dessus une image, qu'il ne sait pas dessiner lui-même.
+- Un champ fixe de `data` n'a aujourd'hui que les types de champs pour se décrire ; seul un champ de `state` peut porter un schéma à lui (`StateField.schema`). La question est à déclarer avec les nœuds de réglages des configs (`SettingNode`), qui donnent le formulaire, le schéma que lit l'IA et la vérification.
+- `takesUserFields()` ne reçoit pas la config : les champs de l'utilisateur dépendent ici de `content`.
+- Les étapes de Tâche qui appellent `due` avec un groupe, à passer au paquet.
