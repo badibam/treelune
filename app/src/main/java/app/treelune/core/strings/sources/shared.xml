@@ -3330,8 +3330,9 @@
     <string name="event_new">New event…</string>
     <string name="event_new_zone">Its zone</string>
     <string name="event_point">Also emit the event</string>
-    <string name="event_point_schema">An event emitted at that moment beside what the app tells, {"kind": "EVENT", "id"}: one that carries nothing, or a single value, an entry of this tool (the one concerned); for a routine or a Task, at the end of a run that went well, one that carries nothing</string>
+    <string name="event_point_schema">An event emitted at that moment beside what the app tells, {"kind": "EVENT", "id"}: one that carries nothing, or any of what this tool gives: an entry of this tool (the one concerned) and, for a Statistics tool, the side drawn (text) and the number of the draw (number); for a routine or a Task, at the end of a run that went well, one that carries nothing</string>
     <string name="event_point_error">“%1$s” cannot be emitted here: it must carry nothing, or a single value, an entry of this tool</string>
+    <string name="event_point_error_given">“%1$s” cannot be emitted here: it may carry an entry of this tool, or %2$s, each once</string>
     <string name="event_point_error_values">“%1$s” cannot be emitted here: it must carry nothing</string>
     <string name="event_values">What it carries</string>
     <string name="event_values_none">carries nothing</string>

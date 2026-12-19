@@ -149,7 +149,7 @@ object AgendaToolType : ToolTypeContract {
     }
 
     /** A whole day lasts days, an event at a time a duration, never both. */
-    override fun refuseEntry(data: Map<String, Any?>, state: Map<String, Any?>, context: Context): String? {
+    override suspend fun refuseEntry(config: JSONObject, data: Map<String, Any?>, state: Map<String, Any?>, context: Context): String? {
         val allDay = data[ALL_DAY] == true
         if (allDay && data[DURATION] != null) return s(context).tool("error_all_day_duration")
         if (!allDay && data[DAYS] != null) return s(context).tool("error_days_without_all_day")

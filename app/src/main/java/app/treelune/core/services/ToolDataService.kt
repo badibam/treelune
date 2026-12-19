@@ -448,6 +448,9 @@ class ToolDataService(private val context: Context) : ExecutableService {
             updatedAt = System.currentTimeMillis()
         ).let { ToolTypeManager.getToolType(it.tooltype)?.completeEntry(it, existingEntity) ?: it }
 
+        ToolTypeManager.getToolType(existingEntity.tooltype)?.refuseChange(existingEntity, updatedEntity, context)
+            ?.let { return OperationResult.error(it) }
+
         // An open choice's new values join its options, in the same transaction as the entry
         val grownConfig = configWithNewOptions(target, updatedEntity.data, updatedEntity.extra)
         val checked = grownConfig?.let { target.withConfig(it) } ?: target
@@ -1402,7 +1405,7 @@ class ToolDataService(private val context: Context) : ExecutableService {
      *
      * @return The error to hand back, or null when the entry is valid
      */
-    private fun validateEntry(
+    private suspend fun validateEntry(
         target: WriteTarget.Ready,
         name: String?,
         timestamp: Long?,
@@ -1436,7 +1439,7 @@ class ToolDataService(private val context: Context) : ExecutableService {
             }
         }
         // What only the tool type knows across its fields (a whole day has no duration)
-        return ToolTypeManager.getToolType(target.tool.tooltype)?.refuseEntry(data, state.orEmpty(), context)
+        return ToolTypeManager.getToolType(target.tool.tooltype)?.refuseEntry(target.config, data, state.orEmpty(), context)
     }
 
     /**

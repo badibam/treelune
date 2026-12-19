@@ -298,7 +298,7 @@ object StudyToolType : ToolTypeContract {
     }
 
     /** What a question needs beyond what its schema says (StudyQuestions.problem). */
-    override fun refuseEntry(data: Map<String, Any?>, state: Map<String, Any?>, context: Context): String? =
+    override suspend fun refuseEntry(config: JSONObject, data: Map<String, Any?>, state: Map<String, Any?>, context: Context): String? =
         if (data.containsKey(StudyQuestions.TYPE)) StudyQuestions.problem(JsonUtils.toJSONObject(data), context) else null
 
     /** Answering, and what goes with it, for the screen and the AI alike. */

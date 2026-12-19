@@ -303,6 +303,13 @@ interface ToolTypeContract {
     fun completeConfig(config: JSONObject, previous: JSONObject?): JSONObject = config
 
     /**
+     * The values a tool of this type gives, beside the entry concerned, to the event it emits where
+     * it tells the user something (EventPoints): an experiment's draw, its label and its number.
+     * The event chosen declares those it carries. None by default.
+     */
+    fun eventValues(context: Context): List<app.treelune.core.events.EventPoints.Given> = emptyList()
+
+    /**
      * What waits for the user among an instance's entries (the waiting, docs/BRICKS.md): the
      * conditions an entry passes when it does (Conditions.onField), a questionnaire to fill, an
      * attempt to validate. The core counts them on the instance's tile and its zone's; none,
@@ -322,11 +329,19 @@ interface ToolTypeContract {
     suspend fun countWaiting(tool: app.treelune.core.database.entities.ToolInstance, context: Context): Int? = null
 
     /**
-     * Why an entry holding [data] and [state] may not be stored, beyond what each field says on
-     * its own, or null when it may: a calendar's whole-day event has days, not a duration.
+     * Why an entry of a tool of [config] holding [data] and [state] may not be stored, beyond what
+     * each field says on its own, or null when it may: a calendar's whole-day event has days, not
+     * a duration; a statistics question names data its tool follows.
      * ToolDataService asks it on every create and update, the entry as it will be stored.
      */
-    fun refuseEntry(data: Map<String, Any?>, state: Map<String, Any?>, context: Context): String? = null
+    suspend fun refuseEntry(config: JSONObject, data: Map<String, Any?>, state: Map<String, Any?>, context: Context): String? = null
+
+    /**
+     * Why [before] may not become [after], though [after] could be stored on its own, or null when
+     * it may: an experiment whose draws have begun keeps what it compares. ToolDataService asks it
+     * on every update, whoever the caller.
+     */
+    fun refuseChange(before: ToolDataEntity, after: ToolDataEntity, context: Context): String? = null
 
     /**
      * [entry] completed with what only this tool type writes, before it is checked and stored,
