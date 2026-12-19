@@ -30,6 +30,7 @@ object SettingProblems {
             // An empty sort is the newest first
             is SettingNode.FieldValues -> false
             is SettingNode.Period -> node.required && config.optJSONObject(node.name) == null
+            is SettingNode.Instant -> node.required && (!config.has(node.name) || config.isNull(node.name))
             is SettingNode.Instants -> node.required && (config.optJSONArray(node.name)?.length() ?: 0) == 0
             is SettingNode.Section -> any(node.nodes, config)
         }

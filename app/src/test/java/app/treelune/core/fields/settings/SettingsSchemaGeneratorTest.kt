@@ -155,6 +155,22 @@ class SettingsSchemaGeneratorTest {
         assertEquals(JSONObject(stored).toString(), (ModelValues.toModel(JSONObject(stored), generated, zone) as JSONObject).toString())
     }
 
+    /** One instant: fixed, an ISO date to the model and back; relative, as it is; never a text. */
+    @Test
+    fun anInstantIsADateToTheModelOrARelativeOne() {
+        val generated = SettingsSchemaGenerator.generate(listOf(SettingNode.Instant("until", "until", "display", "why")), text)
+        val validator = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V7).getSchema(generated.toString())
+        fun valid(config: String) = validator.validate(mapper.readTree(config)).isEmpty()
+        val relative = """{"until": {"relative": {"unit": "MONTH", "offset": 3, "edge": "SAME"}}}"""
+        assertTrue(valid(relative) && valid("""{"until": 1790000000000}""") && valid("{}"))
+        assertFalse(valid("""{"until": "soon"}"""))
+        val zone = ZoneId.of("Europe/Paris")
+        assertEquals(JSONObject(relative).toString(), (ModelValues.toModel(JSONObject(relative), generated, zone) as JSONObject).toString())
+        val shown = ModelValues.toModel(JSONObject("""{"until": 1790000000000}"""), generated, zone) as JSONObject
+        assertTrue(shown.get("until") is String)
+        assertEquals(1790000000000, (ModelValues.fromModel(shown, generated, zone) as JSONObject).getLong("until"))
+    }
+
     @Test
     fun aPeriodsFixedBoundIsAnInstantToTheModelAndARelativeOneStaysAsItIs() {
         val generated = SettingsSchemaGenerator.generate(bricks, text)

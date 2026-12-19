@@ -92,6 +92,9 @@ object SettingsSchemaGenerator {
                 is SettingNode.Selection -> Triple(node.name, node.required, selectionSchema(node, text))
                 is SettingNode.Sort -> Triple(node.name, false, sortSchema(text).put("title", node.label).put("description", node.description))
                 is SettingNode.Period -> Triple(node.name, node.required, periodSchema(node, text))
+                is SettingNode.Instant -> Triple(node.name, node.required, instantSchema()
+                    .put("title", node.label)
+                    .put("description", node.description + " " + text("instant_schema_description").format(node.reference)))
                 is SettingNode.Instants -> Triple(node.name, node.required, instantsSchema(node, text))
                 is SettingNode.FieldValues -> Triple(node.name, false, fieldValuesSchema(node, text))
                 is SettingNode.Variant, is SettingNode.Section -> error("flattened before")
@@ -249,14 +252,17 @@ object SettingsSchemaGenerator {
      * in ISO 8601 like every instant (FieldValueSchema.EPOCH_MILLIS).
      */
     private fun periodSchema(node: SettingNode.Period, text: (String) -> String): JSONObject {
-        fun bound() = JSONObject().put("type", JSONArray().put("object").put("integer")).put("format", FieldValueSchema.EPOCH_MILLIS)
         return JSONObject()
             .put("type", "object")
             .put("title", node.label)
             .put("description", text("period_schema_description"))
-            .put("properties", JSONObject().put("start", bound()).put("end", bound()))
+            .put("properties", JSONObject().put("start", instantSchema()).put("end", instantSchema()))
             .put("additionalProperties", false)
     }
+
+    /** An instant: a relative date, an object, or a fixed one, which the model writes in ISO 8601. */
+    private fun instantSchema(): JSONObject = JSONObject()
+        .put("type", JSONArray().put("object").put("integer")).put("format", FieldValueSchema.EPOCH_MILLIS)
 
     /** A list of instants, each a relative date only: no fixed date to write in ISO 8601. */
     private fun instantsSchema(node: SettingNode.Instants, text: (String) -> String): JSONObject = JSONObject()

@@ -70,6 +70,47 @@ interface SettingPageEditor : SettingEditor {
 }
 
 /**
+ * A section drawn by its owner (SettingNode.Section.drawn), wherever it stands in the config: in a
+ * list's element too, where an editor (SettingEditor) does not reach.
+ */
+interface SectionDrawing {
+    @Composable
+    fun Draw(form: SectionForm)
+}
+
+/**
+ * What the form gives a section its owner draws.
+ *
+ * @property config The object the section's settings are stored in
+ * @property root The whole config, and [path] the keys and positions leading from it to [config]
+ */
+abstract class SectionForm(val config: JSONObject, val root: JSONObject, val path: List<Any>, val context: Context) {
+    /** Writes [config] anew. */
+    abstract fun change(config: JSONObject)
+
+    /** Writes the whole config anew, for what reaches beyond this object. */
+    abstract fun changeRoot(root: JSONObject)
+
+    /** Opens the page of the element [index] of the list [list] of this object. */
+    abstract fun open(list: String, index: Int)
+
+    /** Leaves this page, an element of a list, for the page of another element of that list. */
+    abstract fun openBeside(index: Int)
+
+    /** [nodes] drawn as the form draws them, over [config]. */
+    @Composable
+    abstract fun Nodes(nodes: List<SettingNode>)
+
+    /** [content] in a card titled [label], as a section's. */
+    @Composable
+    abstract fun Card(label: String, content: @Composable () -> Unit)
+
+    /** The fields of the rows where the section stands (RowFields), null until read. */
+    @Composable
+    abstract fun rowFields(): Map<String, app.treelune.core.fields.FieldDefinition>?
+}
+
+/**
  * The fields of the rows a config describes, by where a setting stands in it: what a setting
  * marked SettingNode.Field.rowField chooses among, and a condition put on each row
  * (SettingNode.Condition.onRow) compares. A chart's columns differ from one layer to another, so
@@ -103,6 +144,9 @@ private data class Place(
 ) {
     fun into(vararg steps: Any) = copy(path = path + steps)
 }
+
+/** How a section its owner draws writes the whole config (SectionForm.changeRoot). */
+private val LocalRootWrite = androidx.compose.runtime.compositionLocalOf<((JSONObject) -> Unit)?> { null }
 
 private val LocalPlace = androidx.compose.runtime.compositionLocalOf<Place?> { null }
 
@@ -289,6 +333,12 @@ fun rememberSettingsPages(): SettingsPages {
 /** The page being drawn, [trail] from the root, and how a line on it opens the page under it. */
 private class Pages(val trail: List<Step>, private val go: (List<Step>) -> Unit) {
     fun open(step: Step) = go(trail + step)
+
+    /** The page of another element of the list the page open is an element of. */
+    fun openBeside(index: Int) {
+        val here = trail.lastOrNull() as? Step.Element ?: error("The page open is no element of a list")
+        go(trail.dropLast(1) + here.copy(index = index))
+    }
 }
 
 private val LocalPages = androidx.compose.runtime.compositionLocalOf<Pages?> { null }
@@ -308,7 +358,7 @@ private fun List<SettingNode>.isPage(): Boolean = any { node ->
         is SettingNode.Selection, is SettingNode.Condition -> true
         is SettingNode.Section -> node.nodes.isPage()
         is SettingNode.Variant -> node.cases.values.any { it.isPage() }
-        is SettingNode.Field, is SettingNode.Sort, is SettingNode.Period, is SettingNode.Instants,
+        is SettingNode.Field, is SettingNode.Sort, is SettingNode.Period, is SettingNode.Instant, is SettingNode.Instants,
         is SettingNode.FieldValues -> false
     }
 }
@@ -467,7 +517,8 @@ fun SettingsForm(
     androidx.compose.runtime.CompositionLocalProvider(
         LocalPages provides Pages(shown) { trail = it },
         LocalPlace provides Place(config, keys, rows, conditions, tooltype),
-        LocalListOrigins provides origins
+        LocalListOrigins provides origins,
+        LocalRootWrite provides onChange
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
             if (page == null) {
@@ -868,6 +919,19 @@ private fun NodeForm(
             val pages = LocalPages.current
             val element = node.element
             when {
+                node.drawn != null -> {
+                    val place = requireNotNull(LocalPlace.current) { "A section its owner draws stands in a SettingsForm" }
+                    val writeRoot = requireNotNull(LocalRootWrite.current)
+                    node.drawn.Draw(object : SectionForm(config, place.root, place.path, context) {
+                        override fun change(config: JSONObject) = onChange(config)
+                        override fun changeRoot(root: JSONObject) = writeRoot(root)
+                        override fun open(list: String, index: Int) = requireNotNull(pages).open(Step.Element(list, index))
+                        override fun openBeside(index: Int) = requireNotNull(pages).openBeside(index)
+                        @Composable override fun Nodes(nodes: List<SettingNode>) = NodesForm(nodes, level, config, onChange, context, editors)
+                        @Composable override fun Card(label: String, content: @Composable () -> Unit) = Titled(label) { content() }
+                        @Composable override fun rowFields() = app.treelune.core.fields.settings.rowFields()
+                    })
+                }
                 element != null -> element.indexIn(config)?.let { index ->
                     requireNotNull(pages) { "An element's page is opened from a SettingsForm" }
                     val held = config.getJSONArray(element.list).getJSONObject(index)
@@ -967,6 +1031,18 @@ private fun NodeForm(
                 UI.FieldLabel(node.label, node.required)
                 app.treelune.core.ui.components.PeriodPicker(period, { set(node.name, it.toJson()) },
                     app.treelune.core.fields.FieldType.DATETIME, node.reference)
+            }
+        }
+
+        is SettingNode.Instant -> {
+            val s = Strings.`for`(context = context)
+            val point = config.opt(node.name)?.takeIf { it != JSONObject.NULL }?.let { raw ->
+                try { app.treelune.core.selection.TimePoint.read(raw) { key -> s.shared(key) } } catch (e: IllegalArgumentException) { null }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+                app.treelune.core.ui.components.InstantPicker(label = node.label, value = point, onChange = { set(node.name, it?.toJson()) },
+                    precision = app.treelune.core.fields.FieldType.DATETIME, hasReference = true, required = node.required, shifts = true)
+                UI.Text(text = s.shared("instant_reference").format(node.reference), type = TextType.CAPTION)
             }
         }
 

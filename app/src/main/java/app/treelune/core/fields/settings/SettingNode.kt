@@ -317,6 +317,21 @@ sealed class SettingNode {
     ) : SettingNode()
 
     /**
+     * One instant stored under [name] (the Instant brick, docs/BRICKS.md): a fixed one, in
+     * milliseconds, or a relative date, absent for none; drawn by InstantPicker.
+     *
+     * @property reference The name of the moment a relative date resolves against
+     * @property description What it is for, for the AI that reads its schema
+     */
+    data class Instant(
+        val name: String,
+        val label: String,
+        val reference: String,
+        val description: String,
+        val required: Boolean = false
+    ) : SettingNode()
+
+    /**
      * A list of instants stored under [name] (the Instant brick, docs/BRICKS.md), each relative
      * to the moment [reference] names and nothing else — no fixed date, no limit: `[{"relative":
      * {"unit": "HOUR", "offset": -1, "edge": "SAME"}}, …]`. A relative date may keep its place in
@@ -357,6 +372,9 @@ sealed class SettingNode {
      * @property page The name of the page it is, at the root of the form: one line there, which
      *   opens it; null for a card on its parent's page
      * @property folded Whether it starts closed, opened by a touch on its title: what is set seldom
+     * @property drawn Drawn by its owner in place of its [nodes], which still say what is stored:
+     *   a choice that is several settings at once, a button that writes more than one. The
+     *   screen's alone
      * @property element The element of a list it is, at the root of the form, its [nodes] then
      *   empty: one line, which opens that element's page
      */
@@ -366,7 +384,8 @@ sealed class SettingNode {
         val shownWith: ShownWith? = null,
         val page: String? = null,
         val folded: Boolean = false,
-        val element: Element? = null
+        val element: Element? = null,
+        val drawn: SectionDrawing? = null
     ) : SettingNode() {
         init {
             require(element == null || nodes.isEmpty()) { "The section '$label' is an element of a list, which stores its settings" }
@@ -397,7 +416,7 @@ fun List<SettingNode>.storedField(name: String): FieldDefinition? {
                 ?: node.cases.values.firstNotNullOfOrNull { it.storedField(name) }
             is SettingNode.Section -> node.nodes.storedField(name)
             is SettingNode.Group, is SettingNode.ListOf, is SettingNode.Condition,
-            is SettingNode.Term, is SettingNode.Selection, is SettingNode.Sort, is SettingNode.Period, is SettingNode.Instants,
+            is SettingNode.Term, is SettingNode.Selection, is SettingNode.Sort, is SettingNode.Period, is SettingNode.Instant, is SettingNode.Instants,
             is SettingNode.FieldValues -> null
         }
         if (found != null) return found
@@ -442,6 +461,7 @@ fun List<SettingNode>.labelOf(name: String): String? {
             is SettingNode.Sort -> node.label.takeIf { node.name == name }
             is SettingNode.Period -> node.label.takeIf { node.name == name }
             is SettingNode.Instants -> node.label.takeIf { node.name == name }
+            is SettingNode.Instant -> node.label.takeIf { node.name == name }
             is SettingNode.FieldValues -> node.label.takeIf { node.name == name }
         }
         if (found != null) return found
