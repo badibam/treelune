@@ -25,7 +25,7 @@ private fun volumeField(s: StringsContext) =
     FieldDefinition(SequenceToolType.BACKGROUND_VOLUME, s.tool("field_background_volume"), null, FieldType.SCALE, false, SequenceToolType.BACKGROUND_VOLUME_CONFIG)
 
 /**
- * The background of the session about to start (docs/design/sequence-background.md): its files,
+ * The background of the session about to start (docs/TOOLS.md, « Session »): its files,
  * the browser opening at the folder of the first one the phone has, and right under them
  * « Shuffle », « Loop » and the volume. [values] are for this session alone.
  */

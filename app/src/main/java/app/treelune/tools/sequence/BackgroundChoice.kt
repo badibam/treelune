@@ -5,7 +5,7 @@ import org.json.JSONObject
 import kotlin.random.Random
 
 /**
- * The background sound chosen for a session (docs/design/sequence-background.md): its linked
+ * The background sound chosen for a session (docs/TOOLS.md, « Session »): its linked
  * files, whether they play shuffled and in a loop, and its volume, a share of the phone's media
  * volume from 0 to 100.
  */

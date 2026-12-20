@@ -9,7 +9,7 @@ import org.json.JSONObject
 import org.junit.Test
 import kotlin.random.Random
 
-/** What docs/design/sequence-background.md promises of a background's order and of what is kept. */
+/** What docs/TOOLS.md (« Session ») promises of a background's order and of what is kept. */
 class BackgroundChoiceTest {
 
     @Test

@@ -67,7 +67,7 @@ object SequenceToolType : ToolTypeContract {
     const val COUNTDOWN = "countdown"
     const val VOICE = "voice"
     const val ENABLED = "enabled"
-    /** Whether a session offers a background sound (docs/design/sequence-background.md) */
+    /** Whether a session offers a background sound (docs/TOOLS.md, « Session ») */
     const val BACKGROUND_ENABLED = "background_enabled"
     /** The background proposed at launch */
     const val BACKGROUND_FILES = "background_files"
