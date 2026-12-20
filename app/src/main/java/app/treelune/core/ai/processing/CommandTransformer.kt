@@ -70,7 +70,7 @@ object CommandTransformer {
                         operation = "contents",
                         params = command.params.filterKeys { it == "zone_id" }.mapValues { it.value!! }
                     )
-                    // A page as the AI arranges it (docs/design/ai-page-layout.md)
+                    // A page as the AI arranges it (docs/AI.md, « Arranging a page »)
                     "PAGE_PLAN" -> ExecutableCommand(
                         resource = "zones",
                         operation = "page_plan",

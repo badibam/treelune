@@ -34,7 +34,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * A page read for the AI's plan and arranged as it asks (docs/design/ai-page-layout.md): every
+ * A page read for the AI's plan and arranged as it asks (docs/AI.md, « Arranging a page »): every
  * write checked first, then made in one transaction, through [Writes], so that the command is one
  * step of the history.
  */

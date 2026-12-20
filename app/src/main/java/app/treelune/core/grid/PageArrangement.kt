@@ -11,7 +11,7 @@ import org.json.JSONObject
 
 /**
  * What ARRANGE_PAGE asks of a [Page], read and checked without the database
- * (docs/design/ai-page-layout.md): each listed section given whole, its tiles in order, laid by
+ * (docs/AI.md, « Arranging a page »): each listed section given whole, its tiles in order, laid by
  * [Grid.pack]; what a tile's or a zone tile's owner accepts is checked where it is written (PageLayout).
  */
 object PageArrangement {

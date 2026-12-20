@@ -306,7 +306,7 @@ class ZoneService(private val context: Context) : ExecutableService {
         return if ((zoneId != null) == home) Result.failure(IllegalArgumentException(s.shared("page_error_target"))) else Result.success(zoneId)
     }
 
-    /** The plan of a page, as the AI reads it before arranging it (docs/design/ai-page-layout.md). */
+    /** The plan of a page, as the AI reads it before arranging it (docs/AI.md, « Arranging a page »). */
     private suspend fun handlePagePlan(params: JSONObject): OperationResult {
         val zoneId = pageTarget(params).getOrElse { return OperationResult.error(it.message ?: "") }
         val page = app.treelune.core.grid.PageLayout(context).read(zoneId)

@@ -47,7 +47,7 @@ data class PageZoneTile(
 )
 
 /**
- * A page the AI arranges (docs/design/ai-page-layout.md): a zone ([zoneId], with its own tile
+ * A page the AI arranges (docs/AI.md, « Arranging a page »): a zone ([zoneId], with its own tile
  * [zoneTile]) or the home screen ([zoneId] null), its sections in their order, the ungrouped last.
  */
 data class Page(val zoneId: String?, val sections: List<PageSection>, val zoneTile: PageZoneTile?, val oneColumn: Boolean) {

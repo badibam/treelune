@@ -15,7 +15,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * A page arranged by the AI (docs/design/ai-page-layout.md): the plan it reads, a whole page
+ * A page arranged by the AI (docs/AI.md, « Arranging a page »): the plan it reads, a whole page
  * written in one step, placed by the app, and every refusal leaving the page as it was.
  */
 @RunWith(RobolectricTestRunner::class)
