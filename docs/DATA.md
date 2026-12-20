@@ -74,6 +74,16 @@ The validation the screens do before calling the service serves to answer early 
 
 A write goes through the service, which writes to the database via its DAO then signals the change with `DataChangeNotifier` — the screens that depend on it reload. There is no event log: no table records the changes, and the state in the database is the only source. What the user and the AI read as a history are the entries themselves and the sessions, not a replayable sequence of events.
 
+### What depends on a thing deleted
+
+Before a tool, a field of a tool, a variable or an entry is deleted, the app says what reads it (`Dependents`, service `dependents.of`); it cleans nothing. A field taken out of a tool once put three daily variables in failure without a word.
+
+- **On screen**, the deletion's confirmation names what depends, grouped by kind, a long list cut by « and N others », and lets it go: nothing is refused to a person. Where: a tool's config, a variable's screen, a table's record (`StructuredScreen`), and the fields a config's save takes out (a window before the write). The other screens that delete an entry (a tracking's history, the journal, notes) say nothing: their button confirms by itself, a search per line shown would be heavy, and their entries are rarely designated.
+- **The AI and the connector** are refused while something depends, the refusal naming it, until `confirm_dependents: true` once the user is told (`DELETE_TOOL`, `DELETE_VARIABLE`, `DELETE_DATA`, `UPDATE_TOOL`), as `confirm_migration`.
+- **Nothing is cleaned after**: what depended stays as it was and fails visibly with the messages that exist (a variable in failure on its tile, a reference read « deleted », a chart naming its column, a shortcut refused at its touch, the reference's write being checked, `ReferenceCheck`). Undoing the deletion reconnects everything, each keeping the id it read.
+- **The search**: each saved config read as JSON text (tools, variables, routines with their triggers, access and starting message, Tasks, readouts, events), an id being a UUID no other value takes; a variable also by its name as a word in a formula; a field by its tool's id and its path (`"extra.f"`) or its name as a word in a per-entry formula, another tool naming the same field in the same config counted too: it leans towards saying too much. An entry also by the entries of other tools that designate it, counted per tool in SQL. It answers `dependents`, each `{"kind", "id", "name"}`, then `{"kind": "entries", "tool_instance_id", "name", "count"}`.
+- **Not covered**: a change of a variable's series step (a change, not a deletion), past conversations, the connector's clients' access. An event has its own refusal (`EventUses`), an opened folder its count of the links that will no longer read (`LinkedFiles`).
+
 ### Verbalisation
 
 A system of templates for actions, states and results:

@@ -16,7 +16,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * What depends on a thing about to be deleted (docs/design/dependents.md): a tool, a field of it,
+ * What depends on a thing about to be deleted (docs/DATA.md, « What depends on a thing deleted »): a tool, a field of it,
  * a variable named by its id or in a formula by its name, an entry other entries designate; the
  * AI refused while something depends, naming it, then going ahead with confirm_dependents; a
  * person's deletion going ahead, its confirmation having said it.

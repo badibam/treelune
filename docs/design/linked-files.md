@@ -59,7 +59,7 @@ L'IA dans l'app y a accès comme le connecteur, hors d'un masque d'accès : les 
 
 - Rangés dans les réglages de l'app : pour chacun, un id, l'URI de l'arbre (`OpenDocumentTree`) et son nom.
 - Un dossier s'ouvre par le sélecteur de dossiers, comme le dossier de l'app (`AppFolderPicker`), mais en lecture seule et à plusieurs.
-- Retirer un dossier rend son droit (`releasePersistableUriPermission`). Avant, la confirmation compte les liens qui ne liront plus (`docs/design/dependents.md` : on prévient, on ne nettoie rien).
+- Retirer un dossier rend son droit (`releasePersistableUriPermission`). Avant, la confirmation compte les liens qui ne liront plus (`docs/DATA.md, « What depends on a thing deleted »` : on prévient, on ne nettoie rien).
 - Le droit d'un dossier couvre tout ce qu'il contient, sous-dossiers compris. Le lien d'un fichier qu'on y trouve est l'URI du document dans cet arbre (`DocumentsContract.buildDocumentUriUsingTree`).
 
 ## La sauvegarde

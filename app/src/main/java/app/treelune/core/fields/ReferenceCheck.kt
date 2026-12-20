@@ -38,7 +38,7 @@ object ReferenceCheck {
                 e.message ?: ""
             }
             ReferenceKind.ENTRY -> when (val entry = database.toolDataDao().getById(reference.id!!)) {
-                // Gone: said as such, an id telling the user nothing (docs/design/dependents.md)
+                // Gone: said as such, an id telling the user nothing (docs/DATA.md, « What depends on a thing deleted »)
                 null -> s.shared("field_value_reference_entry_gone")
                 else -> s.shared("field_value_reference_wrong_tool").takeIf { !ReferenceTarget.fromConfig(field.config).acceptsEntryOf(entry.toolInstanceId) }
                     ?: reference.field?.let { path ->

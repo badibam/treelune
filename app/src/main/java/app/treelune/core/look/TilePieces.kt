@@ -10,7 +10,7 @@ import org.json.JSONObject
  * lays parts instead (TileParts).
  *
  * A piece named here and no longer there (deleted) is not drawn: the list is not cleaned, so that
- * undoing the deletion brings it back (docs/design/dependents.md, « Nothing is cleaned »).
+ * undoing the deletion brings it back (docs/DATA.md, « What depends on a thing deleted »).
  */
 object TilePieces {
 

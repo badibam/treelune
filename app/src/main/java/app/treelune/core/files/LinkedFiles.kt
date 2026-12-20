@@ -85,7 +85,7 @@ object LinkedFiles {
 
     /**
      * [folder] closed: out of the data settings, then its right given back. Its links stay, and
-     * read « not found » (docs/design/dependents.md: said before, nothing cleaned). The refusal's
+     * read « not found » (docs/DATA.md, « What depends on a thing deleted »: said before, nothing cleaned). The refusal's
      * message, null once saved.
      */
     suspend fun close(context: Context, folder: OpenedFolder): String? {

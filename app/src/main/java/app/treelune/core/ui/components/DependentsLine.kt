@@ -12,7 +12,7 @@ import app.treelune.core.coordinator.isSuccess
 
 /**
  * What reads a thing about to be deleted, in words, for its confirmation to say
- * (docs/design/dependents.md): read through `dependents.of` once [target] is given; null while it
+ * (docs/DATA.md, « What depends on a thing deleted »): read through `dependents.of` once [target] is given; null while it
  * reads, when nothing depends, or when it could not be read (the deletion's own answer then holds).
  *
  * @param target The thing, as `dependents.of` takes it; null for none yet

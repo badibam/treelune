@@ -81,7 +81,7 @@ fun ToolConfigScreen(
     // once the service refused it for that; and the values the user gives them
     var pendingFill by rememberSaveable { mutableStateOf<Map<String, Int>?>(null) }
     // What reads the user's fields the change takes out, in words, once found: the user decides
-    // (docs/design/dependents.md)
+    // (docs/DATA.md, « What depends on a thing deleted »)
     var pendingDependents by rememberSaveable { mutableStateOf<String?>(null) }
     var fill by rememberSaveable(stateSaver = JsonObjectSaver) { mutableStateOf(JSONObject()) }
     // The config as it was before any change, and whether leaving with changes is being asked
@@ -234,7 +234,7 @@ fun ToolConfigScreen(
             }
         }
 
-        // What reads the tool, said in its deletion's confirmation (docs/design/dependents.md)
+        // What reads the tool, said in its deletion's confirmation (docs/DATA.md, « What depends on a thing deleted »)
         val toolDependents = existingToolId?.let { app.treelune.core.ui.components.rememberDependents(mapOf("kind" to "TOOL_INSTANCE", "id" to it)) }
         // The actions on the root page alone: under it, the back arrow goes up (SettingsPages)
         if (pages.atRoot) UI.ToolConfigActions(

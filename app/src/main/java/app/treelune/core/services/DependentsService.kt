@@ -7,7 +7,7 @@ import org.json.JSONObject
 
 /**
  * What depends on a thing, for a screen to say it before deleting it (Dependents,
- * docs/design/dependents.md):
+ * docs/DATA.md, « What depends on a thing deleted »):
  * - of: `target`, `{"kind": "TOOL_INSTANCE" | "VARIABLE" | "ENTRY", "id"}` or
  *   `{"kind": "FIELD", "tool_instance_id", "path"}` — `dependents`, each `{"kind", "id", "name"}`,
  *   with `count` for the entries of a tool that designate an entry; `said`, the same in words

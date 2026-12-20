@@ -23,7 +23,7 @@ import org.json.JSONObject
  * `"show"`, its choices, TileShow).
  *
  * A piece naming a thing no longer in the zone (deleted, gone to another zone) is not drawn: the
- * list is not cleaned, so that undoing the deletion brings it back (docs/design/dependents.md,
+ * list is not cleaned, so that undoing the deletion brings it back (docs/DATA.md, « What depends on a thing deleted »,
  * « Nothing is cleaned »).
  */
 object TileParts {

@@ -5,7 +5,7 @@ import app.treelune.core.database.AppDatabase
 import app.treelune.core.strings.StringsContext
 
 /**
- * What depends on a thing about to be deleted (docs/design/dependents.md): the configs that name
+ * What depends on a thing about to be deleted (docs/DATA.md, « What depends on a thing deleted »): the configs that name
  * it — tools, variables, routines (their triggers, access and starting message), Tasks, readouts,
  * events — and, for an entry, the entries of other tools that designate it. Nothing is cleaned:
  * what is named here fails visibly once the thing is gone, and comes back if the deletion is
@@ -103,7 +103,7 @@ object Dependents {
 
     /**
      * The refusal of a deletion asked by someone else than a person while [dependents] depend on
-     * [what], unless [confirmed]; null when it goes ahead (docs/design/dependents.md). The search
+     * [what], unless [confirmed]; null when it goes ahead (docs/DATA.md, « What depends on a thing deleted »). The search
      * runs only when a refusal is possible: a person has seen its confirmation already.
      */
     suspend fun refusal(what: String, confirmed: Boolean, s: StringsContext, dependents: suspend () -> List<Dependent>): String? {
