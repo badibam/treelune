@@ -27,7 +27,7 @@ import app.treelune.core.variables.VariableDefinition
 import org.json.JSONObject
 
 /**
- * The fields of an entry nobody fills in (docs/design/computed-field.md): each a formula on the
+ * The fields of an entry nobody fills in (docs/DATA.md, « Computed fields »): each a formula on the
  * entry's other fields, through a reference too, computed at each read and never stored
  * (`years(birth, now())`, `quantity × food.kcal_100_g ÷ 100`). They stand in a list of the config
  * of their own, beside the user's fields, so that nothing that fills, checks, migrates or writes a
