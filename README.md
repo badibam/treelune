@@ -45,6 +45,7 @@ Each part of your life becomes a **zone**: training, a project, a vegetable patc
 - **Study** — Flashcards and questions the app corrects, each coming back just before it is forgotten
 - **Schema** — Boxes and arrows: an organisation, a loop, what feeds what
 - **Path** — Where you stand in what is done piece by piece: a programme, levels, a skill tree, a habit or anything else
+- **Statistics** — What goes with what in your data, and experiments to check it
 <!-- /tools -->
 
 Each tool can be set up: its fields, its units, its reminders, how it shows on the zone.

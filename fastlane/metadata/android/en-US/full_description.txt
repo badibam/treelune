@@ -34,3 +34,4 @@ The tools:
 - Study — Flashcards and questions the app corrects, each coming back just before it is forgotten
 - Schema — Boxes and arrows: an organisation, a loop, what feeds what
 - Path — Where you stand in what is done piece by piece: a programme, levels, a skill tree, a habit or anything else
+- Statistics — What goes with what in your data, and experiments to check it

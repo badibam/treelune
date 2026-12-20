@@ -13,6 +13,7 @@ import app.treelune.tools.sequence.SequenceToolType
 import app.treelune.tools.study.StudyToolType
 import app.treelune.tools.schema.SchemaToolType
 import app.treelune.tools.path.PathToolType
+import app.treelune.tools.statistics.StatisticsToolType
 
 /**
  * Simple registry that lists known tool types
@@ -34,7 +35,8 @@ object ToolTypeScanner {
             "agenda" to AgendaToolType,
             "study" to StudyToolType,
             "schema" to SchemaToolType,
-            "path" to PathToolType
+            "path" to PathToolType,
+            "statistics" to StatisticsToolType
         )
     }
 }

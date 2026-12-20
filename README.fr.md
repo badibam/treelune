@@ -45,6 +45,7 @@ Chaque pan de ta vie devient une **zone** : le sport, un projet, un potager, une
 - **Révision** — Des flashcards et des questions que l'app corrige, chacune revenant juste avant d'être oubliée
 - **Schéma** — Des boîtes et des flèches : une organisation, une boucle, ce qui nourrit quoi
 - **Parcours** — Où tu en es dans ce qui se fait morceau par morceau : un programme, des niveaux, un arbre de compétences, une habitude ou autre chose
+- **Statistiques** — Ce qui va avec quoi dans tes données, et des expériences pour le vérifier
 <!-- /tools -->
 
 Chaque outil se règle : ses champs, ses unités, ses rappels, son affichage sur la zone.
