@@ -120,7 +120,7 @@ object AppSettings {
 
     /**
      * The user's GitHub repository, `owner/name`, private, where the app writes its workflows and
-     * runs its jobs (docs/design/github-worker.md), and the token that opens it, limited to it.
+     * runs its jobs (docs/CORE.md, « A recipe on GitHub »), and the token that opens it, limited to it.
      */
     const val GITHUB_REPOSITORY = "repository"
     const val GITHUB_TOKEN = "token"

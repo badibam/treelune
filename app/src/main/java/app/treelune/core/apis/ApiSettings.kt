@@ -26,7 +26,7 @@ object ApiSettings {
 
     /**
      * What the API is: a web service the app calls at its address ([WEB]), or a recipe of the
-     * user's GitHub repository ([GITHUB_RECIPE], docs/design/github-worker.md), a job that GitHub
+     * user's GitHub repository ([GITHUB_RECIPE], docs/CORE.md, « A recipe on GitHub »), a job that GitHub
      * Actions runs, its inputs and values declared by the recipe itself.
      */
     const val KIND = "kind"

@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /**
  * Brings an API's config to its v114 form: an API says what it is (`kind`), a web service or a
- * recipe of the user's GitHub repository (docs/design/github-worker.md). Every API before v114 is
+ * recipe of the user's GitHub repository (docs/CORE.md, « A recipe on GitHub »). Every API before v114 is
  * a web service.
  *
  * Shared by the database migration, the backup import and the history's copies.

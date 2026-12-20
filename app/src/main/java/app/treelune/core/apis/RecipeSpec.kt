@@ -6,7 +6,7 @@ import org.json.JSONObject
 
 /**
  * What a recipe declares of itself to the app, read from its `recipe.json` in the user's GitHub
- * repository (docs/design/github-worker.md): the inputs a call is given, the values its
+ * repository (docs/CORE.md, « A recipe on GitHub »): the inputs a call is given, the values its
  * `result.json` holds, the longest it runs, the secrets of the repository it needs. The API keeps
  * this much of it (ApiSettings.RECIPE_SPEC), read again each time it is saved; the rest of the file
  * (its command, what the machine installs) is the workflow's.

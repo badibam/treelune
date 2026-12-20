@@ -11,7 +11,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 /**
- * A recipe of the user's GitHub repository as an API (docs/design/github-worker.md): what its
+ * A recipe of the user's GitHub repository as an API (docs/CORE.md, « A recipe on GitHub »): what its
  * `recipe.json` declares becomes the API's inputs, values and wait, a declaration the workflow
  * could not run is refused when the API is saved, and every API before v114 is a web service.
  */

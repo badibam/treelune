@@ -5,8 +5,8 @@ import app.treelune.core.github.GitHubRepo
 import org.json.JSONObject
 
 /**
- * One call to a recipe of the user's GitHub repository (docs/design/github-worker.md, « L'API
- * « Recette sur GitHub » »): the app writes the call's branch, `treelune/call-<call>`, holding
+ * One call to a recipe of the user's GitHub repository (docs/CORE.md, « A recipe on GitHub »):
+ * the app writes the call's branch, `treelune/call-<call>`, holding
  * `input.json`, and dispatches the recipe workflow, which pushes `result/` to that branch; the
  * app reads `result/result.json` there until it is written. A call's job id is its call and the
  * id of its run, `<call>:<run>`.

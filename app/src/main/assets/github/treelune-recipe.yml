@@ -1,5 +1,5 @@
 # Treelune's recipe workflow, written by the app into the user's worker repository
-# (docs/design/github-worker.md, « L'API « Recette sur GitHub » »). One call, one job:
+# (docs/CORE.md, « A recipe on GitHub »). One call, one job:
 # the app has made the branch treelune/call-<call> holding input.json, and dispatches this
 # workflow with the recipe's name and the call's id. The job runs the command of
 # recipes/<recipe>/recipe.json, then pushes result/ (result.json and its files) to that branch.

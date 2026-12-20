@@ -24,7 +24,7 @@ import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The « Recipe on GitHub » kind (docs/design/github-worker.md): a session's turns go to a program
+ * The « Recipe on GitHub » kind (docs/AI.md, « Recipe on GitHub »): a session's turns go to a program
  * of the user's, started by a session recipe of their repository, of which the app knows nothing.
  * The provider's « model » is that recipe's name, so the config screen lists the repository's
  * session recipes as it lists a server's models. Its calls cost nothing the app can count.

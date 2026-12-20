@@ -1,5 +1,5 @@
 # Treelune's session workflow, written by the app into the user's worker repository
-# (docs/design/github-worker.md, « Le fournisseur « Recette sur GitHub » »). One session, one job:
+# (docs/AI.md, « Recipe on GitHub »). One session, one job:
 # the app has made the branch treelune/session-<session> holding 0001-app.json. The job starts the
 # command of recipes/<recipe>/recipe.json once and keeps it alive, giving it one JSON object per
 # line on its input and pushing each line of its output as the next reply file.

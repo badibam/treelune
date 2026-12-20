@@ -23,8 +23,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * What a part promises of the session recipes (docs/design/github-worker.md, « Partager une
- * recette »): they are listed beside the zones, an API's recipe is not, one ticked goes alone; on
+ * What a part promises of the session recipes (docs/DATA.md, « A part of the app »):
+ * they are listed beside the zones, an API's recipe is not, one ticked goes alone; on
  * arrival, what it asks for is said before anything is taken, and a repository that cannot be
  * written leaves nothing of the part in the app, the AI provider made for the recipe included.
  */

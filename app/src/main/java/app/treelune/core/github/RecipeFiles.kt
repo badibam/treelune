@@ -7,8 +7,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * A recipe's files carried by a part of the app (docs/design/github-worker.md, « La partager,
- * c'est l'exporter »): the export reads them in the user's repository, under `recipes/<recipe>/`,
+ * A recipe's files carried by a part of the app (docs/DATA.md, « A part of the app »):
+ * the export reads them in the user's repository, under `recipes/<recipe>/`,
  * as they are at that moment; the import writes them into the repository of whoever imports,
  * before the API that names them is created. They go under the part's data key [KEY], one element
  * per recipe: `recipe`, and `files`, each its `path` inside the folder, `mode` and `content` in base64.

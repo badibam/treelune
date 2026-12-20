@@ -19,7 +19,7 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 /**
- * The user's GitHub repository (Settings › GitHub, docs/design/github-worker.md), through GitHub's
+ * The user's GitHub repository (Settings › GitHub, docs/CORE.md, « A recipe on GitHub »), through GitHub's
  * REST API and the token that opens it: the files the app writes and reads there, the branches of
  * its calls, the workflows it dispatches and their runs. Knows nothing of a recipe nor of a Task.
  *
