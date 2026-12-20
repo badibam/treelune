@@ -36,7 +36,7 @@ object SchemaKeys {
 }
 
 /**
- * A schema's config read as the diagram it draws (docs/design/schema.md), refusing what its
+ * A schema's config read as the diagram it draws (docs/TOOLS.md, « Schema »), refusing what its
  * placement could not draw, naming the id at fault.
  */
 object SchemaConfig {

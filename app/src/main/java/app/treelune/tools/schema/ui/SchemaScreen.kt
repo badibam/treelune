@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
- * A schema's page, for reading (docs/design/schema.md, « L'écran »): a linked box opens its thing,
+ * A schema's page, for reading (docs/TOOLS.md, « Schema »): a linked box opens its thing,
  * a box without a link shows its whole text if it was cut, a group folds and unfolds for the visit
  * without writing anything. What changes the schema goes through its config.
  *

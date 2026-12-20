@@ -92,7 +92,7 @@ private suspend fun window(context: android.content.Context, toolId: String, sta
 }
 
 /**
- * A stage's window (docs/design/path-flow.md, « Les écrans », E), opened by a touch on its box: its
+ * A stage's window (docs/TOOLS.md, « Path », E), opened by a touch on its box: its
  * name, its plan's fields and those already filled, read; its states; « Fill in », which turns its
  * fields to fill into inputs; « Details », its history and its links, both ways, each opening the
  * other stage's window; « Unfold » or « Fold » for a stage that holds others, for the visit.

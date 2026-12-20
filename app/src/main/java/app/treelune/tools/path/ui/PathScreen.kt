@@ -46,7 +46,7 @@ import app.treelune.tools.path.PathToolType
 import app.treelune.tools.path.RunStatus
 
 /**
- * A Path's page (docs/design/path-flow.md, « Les écrans »): the run shown, named in a box of its
+ * A Path's page (docs/TOOLS.md, « Path »): the run shown, named in a box of its
  * own above its diagram, with its status and its state, the list of the runs beside it; the
  * diagram, a touch on a box opening the stage's window; then what its status allows. In plan mode,
  * the plan in place of the diagram, « Done » coming back.
@@ -62,7 +62,7 @@ fun PathScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureCl
     var window by rememberSaveable { mutableStateOf<String?>(null) }
     var listing by rememberSaveable { mutableStateOf(false) }
     var preparing by rememberSaveable { mutableStateOf(false) }
-    // The bricks the visit unfolded or folded against what their states say, for the time the page stays (docs/design/path-folding.md)
+    // The bricks the visit unfolded or folded against what their states say, for the time the page stays (docs/TOOLS.md, « Path »)
     var unfoldedHere by rememberSaveable(runId) { mutableStateOf(listOf<String>()) }
     var foldedHere by rememberSaveable(runId) { mutableStateOf(listOf<String>()) }
     val read by rememberReading("page:$toolInstanceId:run:$runId") { shown(context, toolInstanceId, runId) }

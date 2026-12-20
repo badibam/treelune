@@ -1,7 +1,7 @@
 package app.treelune.core.drawing.diagram
 
 /**
- * A schema's content read in parts (docs/design/progression.md, « La linéarisation »): what a box
+ * A schema's content read in parts (docs/UI.md, « Diagrams »): what a box
  * in [DiagramNode.parts] holds, or the schema's top level in [DiagramSpec.parts], is stacked one part
  * under the other, each part one of the boxes it holds with all that is inside it.
  *

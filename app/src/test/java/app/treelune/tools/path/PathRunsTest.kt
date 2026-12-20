@@ -16,7 +16,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * A Path's runs (docs/design/path-flow.md): prepared then started, one running at a time, copied
+ * A Path's runs (docs/TOOLS.md, « Path »): prepared then started, one running at a time, copied
  * whatever their status, deleted once lived no more; a run done keeps its config; what a config
  * change refuses and asks to confirm.
  */

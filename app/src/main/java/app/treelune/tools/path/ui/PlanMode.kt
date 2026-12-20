@@ -30,8 +30,8 @@ import app.treelune.tools.path.PathRows
 import app.treelune.tools.path.Stage
 
 /**
- * The plan of the run shown, in place of its diagram (docs/design/path-flow.md, « Les écrans »,
- * D), indented like a table of contents: the edit of the whole, then one line per stage, a group
+ * The plan of the run shown, in place of its diagram (docs/TOOLS.md, « Path »),
+ * indented like a table of contents: the edit of the whole, then one line per stage, a group
  * folding its content. Each open group ends with a line « + Week » per kind it may hold, where the
  * stage will be born; a line is dragged within its group only, « Move to… » of its edit taking it
  * elsewhere. A touch on a line edits its stage.

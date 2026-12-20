@@ -11,8 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A run drawn as the shared diagram (PathDiagram, docs/design/progression.md, « L'apparence d'une
- * brique »): the root is the drawing, never a box; a box hangs in the stage that holds it, bears
+ * A run drawn as the shared diagram (PathDiagram, docs/TOOLS.md, « Path »): the root is the drawing, never a box; a box hangs in the stage that holds it, bears
  * its kind's icon and is painted by its state, a mark colouring it where the state does not and
  * fading it; a link is an arrow in its type's line and colour, from its source to the stage it arrives on,
  * those that cannot be drawn left out; a kind in parts reads its content in parts.

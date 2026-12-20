@@ -19,7 +19,7 @@ import app.treelune.core.utils.DataChangeNotifier
 import org.json.JSONObject
 
 /**
- * A schema's tile (docs/design/schema.md, « La tuile »), without a summary
+ * A schema's tile (docs/TOOLS.md, « Schema »), without a summary
  * (ToolTypeContract.tileSummary): the body is the schema, scaled down to a fixed room under the
  * header, whole at its reading size in a tile that follows its content; 4×1, it stands beside the
  * header as in a body of 2×1. A schema that cannot be drawn says so in its place. A touch opens the
@@ -54,7 +54,7 @@ fun rememberSchemaTile(tool: ToolInstance): ToolTile {
                 if (read.spec.nodes.isEmpty()) return
                 val folded = read.spec.foldedAtFirst
                 // Sideways when the body has more columns than rows, a square one staying upright
-                // (docs/design/progression.md): read on the cells, never by placing both ways, a top level in parts aside
+                // (docs/TOOLS.md, « Schema »): read on the cells, never by placing both ways, a top level in parts aside
                 if (room.rows == null) DiagramView(read, folded, onTouch = null)
                 else DiagramView(read, folded, onTouch = null, modifier = Modifier.fillMaxSize(), reduced = true,
                     // A top level in parts fills the tile as a grid of them, placed both ways (DiagramView)

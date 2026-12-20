@@ -1,7 +1,7 @@
 package app.treelune.tools.path
 
 /**
- * Whether the plan of a run holds in a grammar (docs/design/path-flow.md, « Changer la config »):
+ * Whether the plan of a run holds in a grammar (docs/TOOLS.md, « Path »):
  * every stage of a kind the grammar has, where that kind may stand, every link of a type it has.
  * What a config change must keep for an open run, and what makes a run done copyable: computed,
  * never stored.

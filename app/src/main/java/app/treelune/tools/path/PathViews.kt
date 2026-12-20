@@ -11,7 +11,7 @@ import app.treelune.core.views.ViewPeriod
 import org.json.JSONObject
 
 /**
- * A Path's two views (« Les vues »), computed by its replay at the instant read, never stored:
+ * A Path's two views (docs/TOOLS.md, « Path »), computed by its replay at the instant read, never stored:
  * [Stages], a row per stage of every run, its state and `since` (PathRows); [Moves], a row per move, those
  * effects gave included. Read at an instant past, only the moves before it are replayed.
  */

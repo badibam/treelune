@@ -31,7 +31,7 @@ data class MermaidImport(
 }
 
 /**
- * Mermaid's flowchart text, in and out (docs/design/schema.md, « La saisie »). Never stored: the
+ * Mermaid's flowchart text, in and out (docs/TOOLS.md, « Schema »). Never stored: the
  * config stays JSON. Reading takes what a schema can hold and says what it changes: a sideways
  * direction, a shape it does not have, a link end, the styling it ignores. A subgraph is a box
  * that holds others, which an arrow may reach. A box whose id stays keeps what Mermaid cannot say:

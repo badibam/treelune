@@ -15,8 +15,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * A Path's operations, for the screen and the AI alike (docs/design/progression.md, « Ce que
- * l'IA fait sur un Parcours »). Its stages are written by these alone, an ordinary creation being
+ * A Path's operations, for the screen and the AI alike (docs/TOOLS.md, « Path »). Its stages are written by these alone, an ordinary creation being
  * refused; each operation is one step of the history of writes, however many stages it writes.
  *
  * - write_plan: `stages`, a tree of stages, each `{key, kind, name, icon, fields, links, content}`, its
@@ -488,7 +487,7 @@ class PathService(private val context: Context) : ExecutableService {
     }
 
     /**
-     * The judge (« Les états », who writes a `record`): the records the replay at now finds,
+     * The judge (docs/TOOLS.md, « Path », who writes a `record`): the records the replay at now finds,
      * written; then each open run that reached its end — its root in a state that closes it, or
      * its planned end passed — closed, or offered for validation when the Path asks for it.
      */

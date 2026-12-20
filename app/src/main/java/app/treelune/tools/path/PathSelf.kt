@@ -7,7 +7,7 @@ import app.treelune.core.terms.Term
 import org.json.JSONObject
 
 /**
- * What `self` reaches on the stage a rule judges (« Les règles »): its facts (its id, name, kind,
+ * What `self` reaches on the stage a rule judges (docs/TOOLS.md, « Path »): its facts (its id, name, kind,
  * parent, position, the stage before it, its siblings and content, its links of a type, its last
  * move and its date, its run's dates), its fields, and the state computed for it so far with its
  * `since`, the date of the move that gave it: none for a state its rule computes. A side `{"self": "…"}` of a comparison is read here with the type of what it is; met

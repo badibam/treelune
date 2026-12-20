@@ -40,7 +40,7 @@ private fun Small(run: PathShown.Run) {
 }
 
 /**
- * A Path's tile (docs/design/path-flow.md, « Les écrans », H): the run it shows drawn, scaled down,
+ * A Path's tile (docs/TOOLS.md, « Path », H): the run it shows drawn, scaled down,
  * beside the header 4×1; 4 wide and taller, the run's name and status beside the header, its
  * drawing under them; 2 wide, its drawing alone under the header.
  */
@@ -66,14 +66,14 @@ fun rememberPathTile(tool: ToolInstance): ToolTile {
 
                     /**
              * The run's drawing in [room], sideways on one wider than tall; always a graph, its
-             * settings in parts left to the page, where one scrolls (docs/design/path-folding.md).
+             * settings in parts left to the page, where one scrolls (docs/TOOLS.md, « Path »).
              */
             @Composable
             private fun Drawn(room: TileSize.Room) {
                 val run = read as? PathShown.Run ?: return Summary()
                 if (run.diagram.spec.nodes.isEmpty()) return
                 val graph = remember(run.diagram) { run.diagram.copy(spec = run.diagram.spec.inGraph()) }
-                // Folded as their states say (docs/design/path-folding.md)
+                // Folded as their states say (docs/TOOLS.md, « Path »)
                 val folded = graph.spec.foldedAtFirst
                 if (room.rows == null) DiagramView(graph, folded, onTouch = null)
                 else DiagramView(graph, folded, onTouch = null, modifier = Modifier.fillMaxSize(), reduced = true,

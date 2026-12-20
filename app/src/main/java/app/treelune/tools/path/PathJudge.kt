@@ -21,7 +21,7 @@ import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
 /**
- * When the Path's judge passes (« Les états », who writes a `record`): after a step that wrote
+ * When the Path's judge passes (docs/TOOLS.md, « Path », who writes a `record`): after a step that wrote
  * another tool's entries, a rule reading it may have become true; at each tick of the scheduler,
  * a date may have come. It writes as the app, out of any step of the history, outside the
  * writer's context; after the Path's own operations, PathService judges itself.

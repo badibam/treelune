@@ -41,7 +41,7 @@ import app.treelune.tools.path.Stage
 import kotlinx.coroutines.launch
 
 /**
- * The edit of a stage's plan (docs/design/path-flow.md, « Les écrans », F): its name, its own
+ * The edit of a stage's plan (docs/TOOLS.md, « Path », F): its name, its own
  * icon in place of its kind's, its plan fields and its links, read both ways, saved together; then « Move to… », the run's plan to
  * choose its new group, and its deletion, confirmed with what goes with it. Opened from the plan
  * mode alone, so that using the Path never touches the plan by mistake. The stage of a run done

@@ -4,7 +4,7 @@ import org.json.JSONObject
 
 /**
  * Brings a Schema's config to its v133 form: a box's `fold` is `folded` or `open`, the app never
- * folding a box for the schema to fit (docs/design/path-folding.md). A box's `fit`, folded by the
+ * folding a box for the schema to fit (docs/TOOLS.md, « Path »). A box's `fit`, folded by the
  * app only for the schema to fit, is taken out: the box is then open, the default.
  *
  * Shared by the database migration, the backup import and the history's copies.

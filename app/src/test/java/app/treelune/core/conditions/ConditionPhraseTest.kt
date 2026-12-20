@@ -11,7 +11,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * A condition in words (ConditionPhrase, docs/design/progression.md, « Les écrans »): each nested
+ * A condition in words (ConditionPhrase, docs/TOOLS.md, « Path »): each nested
  * piece between brackets, the thing judged named, a constant written as its field shows it and
  * found again where it stands, to be written over alone.
  */

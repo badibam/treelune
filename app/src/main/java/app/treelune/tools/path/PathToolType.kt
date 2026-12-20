@@ -26,7 +26,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * A Path (docs/design/progression.md): where one stands in something that unfolds in pieces.
+ * A Path (docs/TOOLS.md, « Path »): where one stands in something that unfolds in pieces.
  * Its config is a grammar — kinds of stage, their fields, states, marks and effects, link types —;
  * its entries are its stages, each of a run, which its own operations alone write (PathService);
  * their states are computed by replaying their moves (PathReplay), never stored, and read by
@@ -177,7 +177,7 @@ object PathToolType : ToolTypeContract {
     }
 
     /**
-     * On screen, pages (docs/design/path-flow.md, « Les écrans », G): the whole, the kinds of
+     * On screen, pages (docs/TOOLS.md, « Path », G): the whole, the kinds of
      * stage, the link types, the runs. The whole is stored as a kind, named by `root_kind`.
      */
     override fun getConfigSettings(context: Context): List<SettingNode> {

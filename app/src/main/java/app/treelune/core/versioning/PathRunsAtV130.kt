@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Brings the Paths to their v130 form (docs/design/path-flow.md):
+ * Brings the Paths to their v130 form (docs/TOOLS.md, « Path »):
  * - a Path's config without `back_label` on its states, a button that is no more;
  * - a run closed keeps the config it was judged with: its root's state takes the Path's current
  *   one (`grammar`: its kinds, its root's kind, its link types), and each of its stages is marked

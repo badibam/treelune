@@ -32,7 +32,7 @@ import app.treelune.tools.path.RunStatus
 import app.treelune.tools.path.Stage
 
 /**
- * The runs (docs/design/path-flow.md, « Les écrans », B): the one running, those that await their
+ * The runs (docs/TOOLS.md, « Path », B): the one running, those that await their
  * validation, those in preparation, ordered by dragging, those done, each with its root's state;
  * one touched is shown. One in preparation or done may be deleted, confirmed.
  */
@@ -89,7 +89,7 @@ internal fun RunsDialog(toolId: String, shown: PathShown.Run, onShow: (String) -
 }
 
 /**
- * A new run (docs/design/path-flow.md, « Les écrans », C): its name, and its plan to start from,
+ * A new run (docs/TOOLS.md, « Path », C): its name, and its plan to start from,
  * empty or a copy of another run's, whatever its status; one that no longer holds in the config
  * greyed, with the reason.
  */

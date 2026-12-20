@@ -10,8 +10,7 @@ import app.treelune.core.drawing.diagram.DiagramSpec
 import app.treelune.core.themes.TagColor
 
 /**
- * A run drawn as the shared diagram (docs/design/progression.md, « Les écrans », « L'apparence
- * d'une brique »): one box per stage, inside the stage that holds it, the root being the drawing
+ * A run drawn as the shared diagram (docs/TOOLS.md, « Path »): one box per stage, inside the stage that holds it, the root being the drawing
  * itself and never a box; an arrow per link, from the stage it comes from to the one it arrives
  * on, in its type's line and colour. The icon says what a stage is (its kind's), the paint how it
  * stands (its own icon in place of its kind's): its state's colour, fill and fading, a mark's colour where the state has none, and faded
@@ -44,7 +43,7 @@ object PathDiagram {
                 icon = stage.icon ?: kind?.icon,
                 parent = stage.parent?.takeIf { it != root.id },
                 // Folded by its state or a mark, never by the app to fit: a brick folded hides where
-                // one stands (docs/design/path-folding.md)
+                // one stands (docs/TOOLS.md, « Path »)
                 fold = if (state?.paint?.folded == true || marks.any { it.paint?.folded == true }) DiagramFold.FOLDED else DiagramFold.OPEN,
                 parts = kind?.inParts == true,
                 fill = if (state?.paint?.fill == true) DiagramFill.FULL else DiagramFill.OUTLINE,

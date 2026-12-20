@@ -383,7 +383,7 @@ class SchemaSceneTest {
     }
 
     /**
-     * The house (docs/design/progression.md): the top level in parts, written out of order; the
+     * The house (docs/TOOLS.md, « Schema »): the top level in parts, written out of order; the
      * phases told by the order, Walls to Joinery starting inside a part, Pause to Finishing skipping one.
      */
     private val house = """{

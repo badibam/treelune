@@ -15,7 +15,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * A Path through the dispatcher, as a screen or the AI calls it (docs/design/progression.md): its
+ * A Path through the dispatcher, as a screen or the AI calls it (docs/TOOLS.md, « Path »): its
  * grammar's rules checked when written, `self` typed by their kind and the Path's own views read
  * through "self"; its stages written by its operations alone, an ordinary write refused; a level
  * passed by the judge once another tool's entries reach its threshold, after their write; a

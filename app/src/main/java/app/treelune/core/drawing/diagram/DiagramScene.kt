@@ -32,7 +32,7 @@ interface DiagramText {
 
 /**
  * How much a box says, from the richest to the poorest, for a tile short of room
- * (docs/design/progression.md): its text; compact, its icon and one short line, an arrow's text
+ * (docs/UI.md, « Diagrams »): its text; compact, its icon and one short line, an arrow's text
  * left out and a group's title cut short; its icon alone, its shape alone, a dot, where nothing
  * is written any more.
  */
@@ -702,7 +702,7 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
         // Compact, one short line: nothing on a tile opens the whole text
         val (lines, cut) = if (mode.detail == DiagramDetail.COMPACT) listOf(ellipsize(whole.trim(), dp(COMPACT_LINE))) to false else wrap(whole, limit)
         // At the size its kind or schema chooses, whatever the way the drawing runs and the level
-        // of detail (docs/design/path-folding.md): beside the text when small, above it otherwise
+        // of detail (docs/UI.md, « Diagrams »): beside the text when small, above it otherwise
         val beside = icon != null && node.iconSize == DiagramIconSize.SMALL
         val above = icon != null && !beside
         val size = iconSize() * node.iconSize.lines

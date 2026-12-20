@@ -19,7 +19,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * A Path's config as its screen writes it (docs/design/path-flow.md, « Les clés »): no key is
+ * A Path's config as its screen writes it (docs/TOOLS.md, « Path »): no key is
  * ever typed; what is designated keeps the key it was designated by; a new Path can be saved as
  * it comes.
  */

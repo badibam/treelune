@@ -8,7 +8,7 @@ import app.treelune.core.views.RowsReading
 import org.json.JSONArray
 
 /**
- * The replay of a Path (« Les `marks` et les `effects` », the replay): the state of each stage
+ * The replay of a Path (docs/TOOLS.md, « Path », the replay): the state of each stage
  * computed from its moves, never stored.
  *
  * An open run whose grammar neither has effects nor reads a stage's state of before

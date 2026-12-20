@@ -5,7 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * The order states are computed in (« Les règles », the order of computation): each stage once,
+ * The order states are computed in (docs/TOOLS.md, « Path », the order of computation): each stage once,
  * after what its rules may read the state of — its content, at any depth, before it; the stages
  * its links of a type a rule reads come from, before it; the stage before it in its parent's
  * content, before it. The order comes from the structure alone, never from what a rule says: a

@@ -6,8 +6,7 @@ import app.treelune.core.strings.Strings
 import org.json.JSONObject
 
 /**
- * What changing a Path's config does to its runs (docs/design/path-flow.md, « Changer la
- * config »): refused when it takes away what an open run uses; otherwise what it does, for
+ * What changing a Path's config does to its runs (docs/TOOLS.md, « Path »): refused when it takes away what an open run uses; otherwise what it does, for
  * whoever makes it to agree to — the runs done that can no longer be copied, the states that
  * change in an open run, and its end come.
  */

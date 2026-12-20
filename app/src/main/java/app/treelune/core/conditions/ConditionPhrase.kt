@@ -32,7 +32,7 @@ sealed interface PhrasePart {
 }
 
 /**
- * A condition in words (docs/design/progression.md, « Les écrans »): generic, written for any
+ * A condition in words (docs/TOOLS.md, « Path »): generic, written for any
  * condition by walking its tree, each nested piece between brackets — the filters of a reading
  * inside a comparison, a combination inside another — so that where each piece ends is never
  * ambiguous: « nombre de [étapes dont id ∈ liens Requis de l'étape jugée, et état ∈ {Faite}] = … ».

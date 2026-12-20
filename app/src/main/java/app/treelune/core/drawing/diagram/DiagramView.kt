@@ -240,7 +240,7 @@ private fun Modifier.shownAt(scale: Float): Modifier = if (scale == 1f) this els
 internal data class Shown(val scene: DiagramScene?, val log: String = "", val detail: DiagramDetail? = null, val scale: Float = 0f)
 
 /**
- * A tile's drawing at the richest level of detail that holds (docs/design/progression.md): one
+ * A tile's drawing at the richest level of detail that holds (docs/UI.md, « Diagrams »): one
  * holds while the drawing, scaled down to the tile, keeps at least its bound of its size. The
  * level expected is read first from the room the boxes take, measured without placing them; the
  * drawing is placed there, and one level lower each time it does not hold. A level is judged at

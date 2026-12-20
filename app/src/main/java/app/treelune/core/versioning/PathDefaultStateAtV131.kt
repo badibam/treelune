@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Brings the Paths' configs to their v131 form (docs/design/path-flow.md): the state a kind's
+ * Brings the Paths' configs to their v131 form (docs/TOOLS.md, « Path »): the state a kind's
  * stages are in while no other is active is named by `default_state`. Until then it was the last
  * of its states, when neither noted, recorded nor ruled. The config a run done keeps stays as it
  * is: nothing is computed with it.

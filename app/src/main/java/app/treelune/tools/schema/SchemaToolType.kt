@@ -26,7 +26,7 @@ import app.treelune.tools.schema.ui.rememberSchemaTile
 import org.json.JSONObject
 
 /**
- * A schema (docs/design/schema.md): boxes, some inside others, and arrows, written by the person or by
+ * A schema (docs/TOOLS.md, « Schema »): boxes, some inside others, and arrows, written by the person or by
  * the AI, drawn by the app. Its config is in the vocabulary of Mermaid's flowcharts, declared
  * setting by setting so that its form and schema are generated like any other. It keeps no entries.
  */

@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A box's readout in the diagram (docs/design/progression.md, « L'apparence d'une brique »): its
+ * A box's readout in the diagram (docs/UI.md, « Diagrams »): its
  * short form under its text at the richest level, gone when compact; its gauge a bar at the
  * bottom of a box with text, its full part as long as its ratio; a fill rising from the bottom of
  * a box without text.

@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
- * The head of a schema's config (docs/design/schema.md, « La saisie »): a Mermaid text pasted or
+ * The head of a schema's config (docs/TOOLS.md, « Schema »): a Mermaid text pasted or
  * typed, converted once, what it gives shown before it replaces anything; and the schema copied as
  * Mermaid. Accepting changes the config being edited: nothing is stored before the form is saved.
  */

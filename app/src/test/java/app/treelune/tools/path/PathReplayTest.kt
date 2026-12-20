@@ -13,7 +13,7 @@ import org.junit.Test
 import java.time.ZoneId
 
 /**
- * The replay of a Path on the setups of its design (docs/design/progression.md, « Les montages »):
+ * The replay of a Path on the setups of its design (docs/TOOLS.md, « Path »):
  * each state computed from the moves, in the order of computation; the judge writing a `record`
  * once; effects going off on a move, their loop stopped by the ceiling; marks read top-down; a
  * closed run computing nothing. The setups stand for the checks on the phone the engine alone
@@ -424,7 +424,7 @@ class PathReplayTest {
             {"left": ${stages("$ESSENTIALS, $MET")}, "op": "=", "right": ${stages(ESSENTIALS)}}]}"""
 
         /**
-         * Goal (« Les montages »): a week's attempt, at least 2 of its 3 criteria, the runs essential;
+         * Goal (docs/TOOLS.md, « Path »): a week's attempt, at least 2 of its 3 criteria, the runs essential;
          * a criterion read is a kind of its own, its rule reading its tool over the run; one entered,
          * a field to fill compared with its threshold; a sub-goal, a kind whose content is its criteria.
          */

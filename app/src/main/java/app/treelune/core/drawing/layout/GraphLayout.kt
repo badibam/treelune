@@ -461,7 +461,7 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
 
     /**
      * Widens each part of a column made of one box or one group to the widest part's width
-     * (docs/design/path-folding.md): a group's content stays centered in it; a box that does not
+     * (docs/UI.md, « Diagrams »): a group's content stays centered in it; a box that does not
      * stretch, or a part of several nodes, keeps its width, centered.
      */
     private fun stretchToWidest(parts: List<Layered>) {

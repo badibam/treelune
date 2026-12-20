@@ -122,7 +122,7 @@ class PathRead private constructor(
     }
 
     /**
-     * The readout of each of [of] whose kind has one (« L'apparence d'une brique »), computed on
+     * The readout of each of [of] whose kind has one (docs/TOOLS.md, « Path »), computed on
      * it at [now] in the replay [outcome]: its values read with `self`, its short form and its gauge.
      */
     suspend fun readouts(of: List<Stage>, outcome: PathReplay.Outcome, now: Long): Map<String, app.treelune.core.readouts.ReadoutComputed> {

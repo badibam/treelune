@@ -6,7 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /*
- * The Path's model (docs/design/progression.md): its grammar, which the config holds — the kinds
+ * The Path's model (docs/TOOLS.md, « Path »): its grammar, which the config holds — the kinds
  * of stage, their states, marks and effects, the link types —, and its stages, which are entries,
  * each of its run, with its parent, its position, its links and its moves. Nothing computed is
  * stored: a stage's state comes from replaying its moves (PathReplay).
@@ -93,7 +93,7 @@ data class Stage(
 }
 
 /**
- * Where a run stands (docs/design/path-flow.md, « Les passages »): prepared, its plan written and
+ * Where a run stands (docs/TOOLS.md, « Path »): prepared, its plan written and
  * nothing lived; running, one at most; awaiting its validation; done, its states frozen.
  */
 enum class RunStatus(val key: String) { PREPARED("prepared"), RUNNING("running"), AWAITING("awaiting"), DONE("done") }
@@ -104,7 +104,7 @@ enum class NextPlan(val key: String) { COPY("copy"), EMPTY("empty"), PREPARED("p
 /**
  * How a state shows on a box: a colour of the icons' palette, filled or outlined, faded, and
  * [folded], a brick that holds others drawn as one box, on its tile and when its page opens, until
- * opened for the visit (`paint`, docs/design/path-folding.md).
+ * opened for the visit (`paint`, docs/TOOLS.md, « Path »).
  */
 data class Paint(val color: String?, val fill: Boolean, val faded: Boolean, val folded: Boolean = false) {
     companion object {
@@ -115,7 +115,7 @@ data class Paint(val color: String?, val fill: Boolean, val faded: Boolean, val 
 }
 
 /**
- * A state of a kind (« Les états »). The state of a stage is the first of its kind's list that is
+ * A state of a kind (docs/TOOLS.md, « Path »). The state of a stage is the first of its kind's list that is
  * active: a [manual] or [record] state when the stage's last move bears its key; a state with a
  * rule ([whenRule], not [record]) when it holds; none of them, its kind's default ([Kind.defaultState]).
  *
@@ -154,7 +154,7 @@ data class MarkRule(val key: String, val name: String, val whenRule: JSONObject,
 data class EffectRule(val on: JSONObject, val setFilters: JSONArray, val setState: String)
 
 /**
- * A kind of stage (« Les briques »): its fields in two lists, what it may contain, its states,
+ * A kind of stage (docs/TOOLS.md, « Path »): its fields in two lists, what it may contain, its states,
  * marks and effects.
  *
  * @property defaultState The key of the state a stage is in while no other is active; null for

@@ -13,8 +13,7 @@ enum class DiagramDirection(val key: String) {
 }
 
 /**
- * How a box is painted, as a Path brick's state paints it (docs/design/progression.md, « L'apparence
- * d'une brique »): [OUTLINE], its colour as a pale fill under its border, as a box always was;
+ * How a box is painted, as a Path brick's state paints it (docs/UI.md, « Diagrams »): [OUTLINE], its colour as a pale fill under its border, as a box always was;
  * [FULL], a strong fill, the text still in the theme's ink.
  */
 enum class DiagramFill(val key: String) {
@@ -28,7 +27,7 @@ enum class DiagramFill(val key: String) {
 /**
  * Whether a box holding others is folded when the drawing opens: [FOLDED], a touch opening it;
  * [OPEN], a touch folding it. The app never folds a box for the drawing to fit its room: too wide,
- * the drawing shrinks, then scrolls sideways (docs/design/path-folding.md).
+ * the drawing shrinks, then scrolls sideways (docs/UI.md, « Diagrams »).
  */
 enum class DiagramFold(val key: String) {
     FOLDED("folded"), OPEN("open");
@@ -82,7 +81,7 @@ enum class DiagramLine(val key: String) {
  * A box may stand inside another, its [parent]. One that holds others is drawn as a frame, its
  * text as its title; its [shape] then serves only when it is folded, drawn as a box again, as it
  * is at first when its [fold] says so, and the app folds it to make room only when its [fold] lets it. In [parts], what it holds is read as parts stacked one under the
- * other rather than as one graph (docs/design/progression.md, « La linéarisation »). Its [fill]
+ * other rather than as one graph (docs/UI.md, « Diagrams »). Its [fill]
  * and whether it is [faded] say how it is painted, set by hand (not this season, planned). A box
  * may carry a [state], the name of the state it is in, and a [readout], a short form, each on a
  * line under its text, and a [gauge] from 0 to 1, a bar at its bottom while it has text, its fill
@@ -111,9 +110,9 @@ data class DiagramNode(
 data class DiagramEdge(val from: String, val to: String, val label: String?, val line: DiagramLine, val head: Boolean, val color: TagColor? = null)
 
 /**
- * A diagram (docs/design/schema.md): boxes, some inside others, and arrows between any two of
+ * A diagram (docs/UI.md, « Diagrams »): boxes, some inside others, and arrows between any two of
  * them; its top level in [parts], as a box's content can be. The drawing the Schema tool shows
- * (its config read by SchemaConfig) and a Path's run (docs/design/progression.md).
+ * (its config read by SchemaConfig) and a Path's run (docs/UI.md, « Diagrams »).
  */
 data class DiagramSpec(
     val direction: DiagramDirection,

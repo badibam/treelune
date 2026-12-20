@@ -17,7 +17,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * A rule of a Path judged on one stage (« Les règles »): a Condition of the core, comparisons
+ * A rule of a Path judged on one stage (docs/TOOLS.md, « Path »): a Condition of the core, comparisons
  * combined by `all` and `any`, whose sides may read `self`. A reading of the Path's own views
  * reads the rows the replay is computing, in memory (RowsReading); anything else — another tool,
  * a variable, the Path's entries themselves — is read by the core through [external], `self` put
