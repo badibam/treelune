@@ -632,7 +632,7 @@ class BackupService(private val context: Context) : ExecutableService {
             // The files of messages, entries and tools: their rows in the JSON, their files beside it.
             // A row whose file is missing is an error the backup copies as it is, neither
             // hidden nor repaired: its row goes, named in missing_files, and the export says how many
-            // A linked file's row goes alone: the file is the phone's, not the app's (docs/design/linked-files.md)
+            // A linked file's row goes alone: the file is the phone's, not the app's (docs/DATA.md, « Linked files »)
             val allFiles = database.fileDao().getAll()
             val files = allFiles.filter { !it.isLinked }
             val missingFiles = files.filter { !Files.file(context, it).exists() }
@@ -1103,7 +1103,7 @@ class BackupService(private val context: Context) : ExecutableService {
             app.treelune.core.background.BackgroundBackup.restore(data.optJSONArray(app.treelune.core.background.BackgroundBackup.LIBRARY), app.treelune.core.background.Backgrounds.library(context), context.filesDir, { s.shared(it) }, only = true) { _, _ -> true }
             app.treelune.core.background.Backgrounds.libraryChanged()
 
-            // The links kept as they were: those this phone does not have, said (docs/design/linked-files.md)
+            // The links kept as they were: those this phone does not have, said (docs/DATA.md, « Linked files »)
             val unreachable = app.treelune.core.files.LinkedFiles.unreachable(context)
             LogManager.service("Backup import completed successfully, $unreachable linked files not found on this phone")
             OperationResult.success(mapOf("message" to s.shared("backup_import_success"), "links_unreachable" to unreachable,

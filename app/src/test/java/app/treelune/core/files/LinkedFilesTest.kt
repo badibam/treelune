@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * What docs/design/linked-files.md promises outside the phone: a path under an opened folder never
+ * What docs/DATA.md, « Linked files » promises outside the phone: a path under an opened folder never
  * climbs out of it, a field links only sounds and videos, and an audio is no longer held to a size.
  */
 class LinkedFilesTest {

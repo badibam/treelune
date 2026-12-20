@@ -27,7 +27,7 @@ import kotlinx.coroutines.withContext
 /**
  * The folders opened to the app (LinkedFiles), in Settings › Data: each by its name, closed by its
  * cross after a confirmation that counts the links it leaves unread; one more opened by Android's
- * folder picker, which gives the app the right to read it (docs/design/linked-files.md).
+ * folder picker, which gives the app the right to read it (docs/DATA.md, « Linked files »).
  */
 @Composable
 fun OpenedFoldersCard() {

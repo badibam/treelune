@@ -13,7 +13,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 /**
- * The files of the phone a FILE field links to rather than copies (docs/design/linked-files.md):
+ * The files of the phone a FILE field links to rather than copies (docs/DATA.md, « Linked files »):
  * a sound or a video in a folder opened to the app, read where it is through its address, never
  * written nor deleted by the app.
  *

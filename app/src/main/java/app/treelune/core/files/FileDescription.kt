@@ -56,7 +56,7 @@ data class FileDescription(
 
         /**
          * The description of the linked audio or video at [uri], written as [format], named
-         * [name], of [sizeBytes]: its length read where it is (docs/design/linked-files.md).
+         * [name], of [sizeBytes]: its length read where it is (docs/DATA.md, « Linked files »).
          *
          * @throws IllegalArgumentException as [read]
          */

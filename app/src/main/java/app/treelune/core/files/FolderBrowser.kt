@@ -26,7 +26,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * The folders opened to the app (LinkedFiles), browsed to choose a file a FILE field in linked
- * mode links (docs/design/linked-files.md): the folders first, then, once in one, its subfolders
+ * mode links (docs/DATA.md, « Linked files »): the folders first, then, once in one, its subfolders
  * and its files of [kinds], a trail to go back up. A file touched is [onPick] with its folder and
  * its path under it. Without any folder opened, it says so and leads to Settings › Data, where one
  * is opened.

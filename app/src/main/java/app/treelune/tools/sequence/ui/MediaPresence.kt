@@ -29,7 +29,7 @@ private const val LONGEST_WAIT_MS = 300L
 
 /**
  * Which entries of « What to play? » have their medium missing from the phone
- * (docs/design/linked-files.md, « Le lien attendu »).
+ * (docs/DATA.md, « Linked files »).
  *
  * @property absent The ids of the entries known to be missing theirs; an entry not tested yet is not in it
  * @property ready Whether the list can show: the links around its opening tested, or the wait over

@@ -18,7 +18,7 @@ object FileField {
     /**
      * The config key of where its files are: [COPIED], kept by the app (absent, the default), or
      * [LINKED], files of the phone in a folder opened to the app, read where they are (LinkedFiles,
-     * docs/design/linked-files.md), a sound or a video only.
+     * docs/DATA.md, « Linked files »), a sound or a video only.
      */
     const val STORAGE = "storage"
     const val COPIED = "copied"

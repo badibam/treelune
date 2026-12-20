@@ -3066,7 +3066,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        /** A file's link to a file of the phone, none: every file kept so far is a copy (docs/design/linked-files.md). */
+        /** A file's link to a file of the phone, none: every file kept so far is a copy (docs/DATA.md, « Linked files »). */
         private val MIGRATION_112_113 = object : ConnectionMigration(112, 113) {
             override fun migrate(database: MigrationDatabase) {
                 database.execSQL("ALTER TABLE files ADD COLUMN uri TEXT")

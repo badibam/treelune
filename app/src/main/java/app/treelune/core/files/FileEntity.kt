@@ -15,7 +15,7 @@ import app.treelune.core.database.entities.ToolInstance
  * Its kind and format are settled once, when the file is set aside; the path follows from the
  * owner's kind, the id and the format: none is stored. A linked file ([uri]) has no file of the
  * app: the row is its link to a file of the phone, in a folder opened to the app, which the app
- * reads where it is and never writes nor deletes (docs/design/linked-files.md). The file is written before the row and
+ * reads where it is and never writes nor deletes (docs/DATA.md, « Linked files »). The file is written before the row and
  * deleted after it, so an orphan can only be a file, which the startup sweep removes; a row
  * without its file is an error, never repaired.
  */

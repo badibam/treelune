@@ -11,8 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Finding again the files of the links that no longer read (docs/design/linked-files.md,
- * « Relier un lien introuvable »): a file is recognised by its name and its size to the byte, in
+ * Finding again the files of the links that no longer read (docs/DATA.md, « Linked files »):
+ * a file is recognised by its name and its size to the byte, in
  * every authorized folder, at any depth. Only the address of a link found changes: its description
  * stays, and a link not found keeps the address it had.
  */

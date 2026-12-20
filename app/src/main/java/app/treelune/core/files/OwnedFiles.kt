@@ -32,7 +32,7 @@ import java.util.UUID
  * - A link prepared (LinkedFiles) becomes the owner's row, its address in it, nothing moved; a
  *   linked file another owns is copied as a link, the phone's file untouched. A field in linked
  *   mode takes only links, any other place only files of the app, each refusal saying which
- *   (docs/design/linked-files.md).
+ *   (docs/DATA.md, « Linked files »).
  *
  * The files are placed before the transaction that writes the owner and the rows: an interruption
  * leaves a file no row names, which the startup sweep removes. A write that fails puts the files

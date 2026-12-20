@@ -3678,7 +3678,7 @@
     <string name="dependents_refused">%1$s est lu par ce qui suit, qui échouera une fois supprimé (%2$s). Préviens l\'utilisateur, et renvoie la suppression avec "confirm_dependents": true une fois qu\'il est d\'accord</string>
     <string name="dependents_will_fail">Ce qui le lit échouera tant que tu ne l\'auras pas changé : %1$s</string>
     <string name="dependents_confirm_fields">Ces champs sont lus ailleurs, qui échouera tant que tu ne l\'auras pas changé : %1$s</string>
-    <!-- Linked files (docs/design/linked-files.md) -->
+    <!-- Linked files (docs/DATA.md, « Linked files ») -->
     <string name="file_link_not_found">Rien ne s\'appelle %1$s dans le dossier %2$s.</string>
     <string name="file_link_folder_closed">L\'app n\'a plus accès au dossier %1$s : autorise-le à nouveau dans Réglages › Données.</string>
     <string name="file_link_is_folder">%1$s est un dossier : lie un fichier qu\'il contient.</string>

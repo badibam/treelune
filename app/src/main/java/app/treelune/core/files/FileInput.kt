@@ -46,7 +46,7 @@ import kotlinx.coroutines.withContext
  * A field in linked mode (FileField.linked) adds only a sound or a video of a folder opened to the
  * app, chosen in their browser (FolderBrowser) and prepared as a link (files.link), or the links
  * of another linked field: nothing taken by the camera, the recorder or Android's picker, which
- * would leave a file nowhere but in the app (docs/design/linked-files.md).
+ * would leave a file nowhere but in the app (docs/DATA.md, « Linked files »).
  *
  * The value is the list of ids, null once empty: no file is no answer.
  *

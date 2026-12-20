@@ -20,7 +20,7 @@ import java.io.File
  *   prepared waits there too, as `<id>.link` (LinkedFiles), the description of the phone's file.
  *
  * A linked file (FileEntity.uri) has no file here: it is read where it is, through its address
- * ([Source]), and never written nor deleted by the app (docs/design/linked-files.md).
+ * ([Source]), and never written nor deleted by the app (docs/DATA.md, « Linked files »).
  */
 object Files {
 

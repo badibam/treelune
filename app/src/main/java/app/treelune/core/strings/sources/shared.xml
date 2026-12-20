@@ -3678,7 +3678,7 @@
     <string name="dependents_refused">%1$s is read by what follows, which will fail once it is gone (%2$s). Tell the user, and send the deletion again with "confirm_dependents": true once they agree</string>
     <string name="dependents_will_fail">What reads it will fail until it is changed: %1$s</string>
     <string name="dependents_confirm_fields">These fields are read elsewhere, which will fail until it is changed: %1$s</string>
-    <!-- Linked files (docs/design/linked-files.md) -->
+    <!-- Linked files (docs/DATA.md, « Linked files ») -->
     <string name="file_link_not_found">Nothing named %1$s in the folder %2$s.</string>
     <string name="file_link_folder_closed">The app no longer has access to the folder %1$s: authorize it again in Settings › Data.</string>
     <string name="file_link_is_folder">%1$s is a folder: link a file in it.</string>

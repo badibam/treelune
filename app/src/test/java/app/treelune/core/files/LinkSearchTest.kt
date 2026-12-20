@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * What docs/design/linked-files.md promises of « Relier un lien introuvable »: a file is
+ * What docs/DATA.md, « Linked files » promises of « Relier un lien introuvable »: a file is
  * recognised by its name and its size to the byte, and the app never chooses between two.
  */
 class LinkSearchTest {

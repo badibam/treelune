@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** « What to play? » tests first the link nearest to what the list shows (docs/design/linked-files.md). */
+/** « What to play? » tests first the link nearest to what the list shows (docs/DATA.md, « Linked files »). */
 class MediaPresenceTest {
 
     @Test

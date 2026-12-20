@@ -55,7 +55,7 @@ import java.util.UUID
  *   `animated` for an image, `duration_ms` for an audio or a video, `name` and `line_count` for a
  *   text.
  *
- * The files of the phone a field links (LinkedFiles, docs/design/linked-files.md), from the
+ * The files of the phone a field links (LinkedFiles, docs/DATA.md, « Linked files »), from the
  * folders opened to the app:
  * - folders: without `folder_id`, the folders opened, each with its `id` and `name`; with it, and
  *   `path` under it (its root by default), what it holds, one level: `items`, each with its
