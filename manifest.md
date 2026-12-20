@@ -1,6 +1,6 @@
 # manifest — treelune
 
-## dev_base @ 69d6b0f
+## dev_base @ b4e31de
 ## universel @ 3d7d28b
 - f6a60f3  generated files stay versioned (icon drawables and index, from scripts/generate_icons.py over third_party/lucide): the build must never need the generator or its inputs
 ## android @ 3d7d28b
