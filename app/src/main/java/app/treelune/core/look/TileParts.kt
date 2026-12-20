@@ -41,7 +41,7 @@ object TileParts {
     /** How a zone's title lays its icon and its name, together, centred in its block. */
     enum class Layout(val key: String) {
         ICON("icon"), ICON_NAME_BESIDE("icon_name_beside"), ICON_NAME_UNDER("icon_name_under"), NAME("name"),
-        /** Nothing drawn: the block keeps its cells and opens the zone, its background showing there (docs/design/tile-background.md, « La lisibilité »). */
+        /** Nothing drawn: the block keeps its cells and opens the zone, its background showing there (docs/BACKGROUNDS.md, « Legibility »). */
         EMPTY("empty");
         companion object { fun of(key: String): Layout? = entries.firstOrNull { it.key == key } }
     }

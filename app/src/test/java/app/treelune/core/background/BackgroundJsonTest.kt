@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * Covers what a screen or a command gives a background, checked and brought to its stored form
- * (BackgroundJson.check), the promises of docs/design/tile-background.md: a piece placed named by
+ * (BackgroundJson.check), the promises of docs/BACKGROUNDS.md: a piece placed named by
  * the app after its lot, numbered when doubled, never renamed; a scene changed bringing its block
  * where the former stood, the pieces gathered after it; the scene's layers kept in its order; a
  * program naming a setting the background lacks refused, one starting again without a duration

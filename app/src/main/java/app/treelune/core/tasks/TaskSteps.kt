@@ -38,7 +38,7 @@ import org.json.JSONObject
  *   identity or more keys (StepObject); it writes nothing and gives the object made, `object`, of type object
  * - `background`: `owner` (a background's owner, `zone:<id>`…, or `all`), `action` (`launch` or
  *   `stop`), `name` (a program kept, to launch or stop) or `program` (one written on the moment, a
- *   passenger named by its `name` or else by the Task's): docs/design/tile-background.md
+ *   passenger named by its `name` or else by the Task's): docs/BACKGROUNDS.md
  *
  * Any of them may hold `when`, conditions on its inputs that all hold for it to run (StepConditions),
  * and `for_each`, an input giving a list an earlier API answered (`{"result": {"step", "value"}}`):

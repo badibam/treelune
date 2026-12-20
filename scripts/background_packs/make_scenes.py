@@ -3,7 +3,7 @@ import base64, io, json, math, os, random
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', '..', '..', 'tmp', 'tile-background')
+OUT = os.path.join(HERE, '..', '..', 'tmp', 'tile-background')
 W, H = 288, 640
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 

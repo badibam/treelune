@@ -240,7 +240,7 @@ sealed class Place {
     }
 
     /**
-     * The background of a tile and its page (docs/design/tile-background.md, « L'écran de réglage »),
+     * The background of a tile and its page (docs/BACKGROUNDS.md, « The settings screen »),
      * under its config: [owner] as the backgrounds name it (`zone:<id>`, `tool:<id>`, `home`…), in [zoneId] for a thing of a zone.
      */
     data class Background(val owner: String, override val zoneId: String?) : Place() {

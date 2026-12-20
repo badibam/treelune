@@ -34,9 +34,9 @@ import kotlin.math.roundToInt
 enum class GroundSurface(val key: String) { TILE(BackgroundSettings.TILE), PAGE(BackgroundSettings.PAGE) }
 
 /**
- * Draws a background at an instant (docs/design/tile-background.md, « Les couches », « Le cadrage »,
- * « Les décors »): its composition from the back to the front, the part behind the tile's content
- * or the part in front of it.
+ * Draws a background at an instant (docs/BACKGROUNDS.md, « Layers and dimensions », « The
+ * framing », « Pieces of decoration »): its composition from the back to the front, the part
+ * behind the tile's content or the part in front of it.
  *
  * - The scene: its grain the same on every tile (its pixels per cell of the grid, times the zoom,
  *   a whole number of screen pixels in pixels), never less than covers the surface, placed by x

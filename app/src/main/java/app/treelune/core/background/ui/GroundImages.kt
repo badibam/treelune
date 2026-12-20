@@ -19,7 +19,7 @@ import java.io.File
 
 /**
  * The images of the backgrounds, scenes and decorations, kept for the whole app apart from the
- * icons' (docs/design/tile-background.md, « Le poids des images »): an image held once, shared by
+ * icons' (docs/BACKGROUNDS.md, « The weight of images »): an image held once, shared by
  * every tile and page that shows it, the least recently seen let go first. Its size is a share of
  * what Android gives the app (ActivityManager.memoryClass), a mark of the phone's power rather than a limit:
  * it refuses nothing, it keeps more or less. Emptied when Android asks for memory ([trim]).

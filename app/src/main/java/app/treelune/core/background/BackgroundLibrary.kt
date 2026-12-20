@@ -5,8 +5,8 @@ import java.io.File
 import java.util.zip.ZipInputStream
 
 /**
- * The scenes and the lots of decorations the user imported (docs/design/tile-background.md, « La
- * bibliothèque »): each in its folder, `scenes/<id>/` or `lots/<id>/`, its `scene.json` or
+ * The scenes and the lots of decorations the user imported (docs/BACKGROUNDS.md): each in its
+ * folder, `scenes/<id>/` or `lots/<id>/`, its `scene.json` or
  * `lot.json` and the images it names with their companions, nothing else. A write is read and
  * checked whole before a file of it is written, then goes to a folder beside, swapped in whole: a
  * refused or interrupted import leaves the library as it was. Holds no Android type: [root] is given.

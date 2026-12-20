@@ -4,8 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Covers what a background reads (GroundNeeds), the promises of docs/design/tile-background.md,
- * « Le poids des images »: the images shown alone, both of a passage, those a running program may
+ * Covers what a background reads (GroundNeeds), the promises of docs/BACKGROUNDS.md, « The weight
+ * of images »: the images shown alone, both of a passage, those a running program may
  * reach before it does; a smooth scene read no smaller than its largest zoom, or the surface it
  * covers, needs.
  */

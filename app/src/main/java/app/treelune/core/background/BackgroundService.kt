@@ -15,7 +15,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * The backgrounds of the tiles and their pages (docs/design/tile-background.md), for their screen,
+ * The backgrounds of the tiles and their pages (docs/BACKGROUNDS.md), for their screen,
  * the AI and a Task. A background is under its owner (BackgroundOwner): `zone:<id>`, `tool:<id>`,
  * `variable:<id>`, `routine:<id>`, `task:<id>`, `readout:<id>`, `home`. Facing the caller, a piece
  * is named by its name, in a setting's key (`ghost.x`) as in the composition.

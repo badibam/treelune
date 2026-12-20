@@ -2374,7 +2374,7 @@ abstract class AppDatabase : RoomDatabase() {
          * its title (ZoneTitleAtV137). The history's copies follow.
          */
         /**
-         * The backgrounds of the tiles (docs/design/tile-background.md): what each holds, under
+         * The backgrounds of the tiles (docs/BACKGROUNDS.md): what each holds, under
          * its owner, covered by the history; their base values and programs launched apart. Both empty.
          */
         internal val MIGRATION_138_139 = object : ConnectionMigration(138, 139) {

@@ -5,8 +5,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * What changes in a background ten times a day (docs/design/tile-background.md, « Qui règle les
- * dimensions »), kept apart from its look and out of the history: the base values, its lasting
+ * What changes in a background ten times a day (docs/BACKGROUNDS.md, « Who sets the dimensions »),
+ * kept apart from its look and out of the history: the base values, its lasting
  * state, and the programs launched, running or waiting. The value of a setting at an instant is
  * computed from them ([Playback]), never stored.
  *

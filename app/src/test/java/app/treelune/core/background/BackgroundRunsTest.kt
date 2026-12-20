@@ -9,7 +9,7 @@ import org.junit.Test
 
 /**
  * Covers the programs over a background (BackgroundRuns, Playback), the promises of
- * docs/design/tile-background.md: a move at an even pace from where the setting showed; the last
+ * docs/BACKGROUNDS.md: a move at an even pace from where the setting showed; the last
  * launched takes the settings, the one that held them waits whole and resumes at its first step
  * once they are free, the last put waiting first; an end, a stop or a wait gives the base back at
  * once; a step that sets the base holds nothing; a draw read again gives the same value.

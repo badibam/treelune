@@ -1,7 +1,7 @@
 package app.treelune.core.background
 
 /**
- * The settings a background has (docs/design/tile-background.md, « Qui règle les dimensions »),
+ * The settings a background has (docs/BACKGROUNDS.md, « Who sets the dimensions »),
  * each named by a key: the numbers of the tile and of the page (`tile.zoom`, `page.strength`…),
  * those of each piece placed (`<piece>.x`, `.y`, `.zoom`, the piece by its id in the stored form,
  * by its name facing the AI and the screen), and the dimensions, by their bare name (`time`).

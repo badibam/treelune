@@ -1,8 +1,8 @@
 package app.treelune.core.background
 
 /**
- * The rules of the programs over a background's state (docs/design/tile-background.md, « Un
- * programme réserve les nombres qu'il déclare »), pure: each takes a state and gives the next.
+ * The rules of the programs over a background's state (docs/BACKGROUNDS.md, « Who sets the
+ * dimensions »), pure: each takes a state and gives the next.
  *
  * - The last launched takes the settings it holds; a run that held one of them waits, whole.
  * - Several waiting make a stack: the last put waiting resumes first, as soon as every setting it

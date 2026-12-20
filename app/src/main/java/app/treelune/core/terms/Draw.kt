@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * A value drawn at random (docs/design/tile-background.md, « Le hasard »): between two bounds,
+ * A value drawn at random (docs/BACKGROUNDS.md, « Who sets the dimensions »): between two bounds,
  * both included, at a step or at the precision of what receives it; or one option among several.
  * A draw is a fact, made once at the moment the place that holds it decides (a program's step
  * when it starts, so at each turn), never a setting: what reads it again to judge reads the draw

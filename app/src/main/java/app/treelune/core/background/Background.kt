@@ -1,7 +1,7 @@
 package app.treelune.core.background
 
 /**
- * The background of a tile and of its page (docs/design/tile-background.md), kept in its owner's
+ * The background of a tile and of its page (docs/BACKGROUNDS.md), kept in its owner's
  * look under `background`: what is there and in which order, which programs are kept. What
  * changes ten times a day, the base values and the programs running, is kept apart
  * (BackgroundState), out of the history.
@@ -108,7 +108,7 @@ sealed interface Setting {
 }
 
 /**
- * A place by its name along an axis (docs/design/tile-background.md, « La place d'une pièce »):
+ * A place by its name along an axis (docs/BACKGROUNDS.md, « Pieces of decoration »):
  * just out of the tile, against its edge, on each side. What it is worth in percent depends on the
  * piece's size and the tile's, so it stays a name while the piece rests there.
  */
@@ -142,7 +142,7 @@ enum class Shortcut(val x: String, val y: String) {
 }
 
 /**
- * A program (docs/design/tile-background.md, « Qui règle les dimensions »): its values to start
+ * A program (docs/BACKGROUNDS.md, « Who sets the dimensions »): its values to start
  * from, then its steps played one after the other, which start again or stop after the last.
  * [transient], one written on the moment by a Task or the AI, which disappears when it ends.
  */

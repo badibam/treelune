@@ -36,7 +36,7 @@ internal object ProgramEditing {
 }
 
 /**
- * A program's editor (docs/design/tile-background.md, « L'éditeur d'un programme »): its name; its
+ * A program's editor (docs/BACKGROUNDS.md, « The settings screen »): its name; its
  * start values, in a frame of their own, given once when it is launched; its steps in the order
  * they are played, each « go to », « wait » or « set the base to »; at the foot of the list, what
  * it does after the last: « Then starts again » or « Then stops », the app then putting each

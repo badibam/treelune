@@ -43,7 +43,7 @@ data class Rect(val x: Int, val y: Int, val width: Int, val height: Int)
 data class Layer(val name: String, val place: Rect?, val frames: Int, val fps: Float, val images: List<Shown>)
 
 /**
- * A scene (docs/design/tile-background.md, « Les couches »): its layers from the back to the front,
+ * A scene (docs/BACKGROUNDS.md, « Layers and dimensions »): its layers from the back to the front,
  * the dimensions they follow, its size in its own pixels, how many of them make a cell of the
  * tiles' grid ([cell]), how its pixels are drawn. [contentAbove] names the layer the tile's content
  * comes right above, the content in front of every layer without it. [description], what it shows

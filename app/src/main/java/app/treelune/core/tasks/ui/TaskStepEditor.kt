@@ -730,7 +730,7 @@ private fun StepCondition(condition: JSONObject, earlier: Earlier, s: StringsCon
 }
 
 /**
- * A step that launches or stops a program on a background (docs/design/tile-background.md): whose
+ * A step that launches or stops a program on a background (docs/BACKGROUNDS.md): whose
  * background, a thing's, the home screen's or every one; launch or stop; a program kept, by its
  * name, or one written here, a passenger. On every background, a program is written here and
  * sets only dimensions and the tile's and the page's numbers.

@@ -310,8 +310,8 @@ interface ThemeContract {
     fun Divider()
 
     /**
-     * A part of a tile laid over its background (docs/design/tile-background.md, « La
-     * lisibilité »): [icon] for an icon, a text or a body otherwise. The theme detaches it its own
+     * A part of a tile laid over its background (docs/BACKGROUNDS.md, « Legibility »): [icon] for
+     * an icon, a text or a body otherwise. The theme detaches it its own
      * way, from its surface colour where its icons and texts read already, never by looking at the
      * image: by default a plate under it in the surface's colour, tinted by [color] when the tile sets
      * one, its own ([decorPlateColor]). A theme whose icon already stands on a full pill draws nothing more there.

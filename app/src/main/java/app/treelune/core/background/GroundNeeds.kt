@@ -4,8 +4,8 @@ import app.treelune.core.terms.Draw
 import kotlin.math.max
 
 /**
- * What a background needs read to be drawn on a surface (docs/design/tile-background.md, « Le poids
- * des images »), pure: the images that show, and how reduced its scene may be read. What shows is
+ * What a background needs read to be drawn on a surface (docs/BACKGROUNDS.md, « The weight of
+ * images »), pure: the images that show, and how reduced its scene may be read. What shows is
  * what can show until its state changes: its base values, and every value the steps of a program
  * running may reach, so that an image is there when its step begins.
  */

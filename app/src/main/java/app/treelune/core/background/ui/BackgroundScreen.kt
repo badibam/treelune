@@ -69,7 +69,7 @@ import org.json.JSONObject
 import kotlin.math.roundToInt
 
 /**
- * The background of a tile and its page (docs/design/tile-background.md, « L'écran de réglage »):
+ * The background of a tile and its page (docs/BACKGROUNDS.md, « The settings screen »):
  * from the top, a preview of the tile or of the page, chosen by a switch, fixed while the settings
  * scroll under it; what belongs to the tile or to the page (shown or not, its framing, its
  * strength, brightness and saturation); the dimensions and their weights, common to both; the
