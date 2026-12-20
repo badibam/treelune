@@ -23,7 +23,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 ## En provenance du tel
 - Un clic sur une ligne de resumé de lecture ou autre d'un message susteme dans une conversation : ouvre le détail ? — UI — Idée
 - Pouvoir placer une marqie sir un outil (via commande/tâche) ? Cohérent avec système actuel ? — Outils — Idée
-- Parcours : Dans cette disposition : ça ne tiendrait pas horizontalement ? Pb de marge ou de choix de disposition ? — UI — Amélioration — images : `tmp/inbox/d1ac1124-88c0-4862-9c19-717c72e9b8fc.png`
 - Idée : délai de figeage des données dans un parcours ? Éviterait de tout rejouer depuis le début, garderait état passé figé jusqu'à une certaine durée (exemple : 30jours)... ?? — Core — Idée
 
 
@@ -32,6 +31,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 - La partie colorable de la version sombre d'une icône en couleurs, `X.dark.tint.png`, facultative, `X.dark.png` prenant sinon `X.tint.png` (règle commune à toutes les images, posée avec le fond de tuile, `docs/design/tile-background.md`) : `PictureFiles` et `docs/ICON_PACK.md`.
 - Un Parcours qui a des effets, ou une règle d'état qui lit l'état de sa propre brique, est encore rejugé en entier à chaque mouvement (`PathGrammar.followsHistory`) ; les autres ne le sont plus qu'une fois. À voir avec le délai de figeage d'un Parcours (« En provenance du tel »), et seulement si un vrai Parcours à effets est lent.
+- `UPDATE_TOOL` avec `element` sur un programme d'une Séance (`list: "programs"`) refuse les durées des étapes écrites en ISO 8601 (`"PT5M"` : « string a été trouvé, mais integer est attendu »), alors que la même config envoyée entière par `config` les accepte, et que le schéma `sequence_config` les annonce en ISO 8601 : la conversion des durées manque sur le chemin `element` (vu le 2026-12-20 par le connecteur).
 - Élaguer `docs/design/tile-background.md` et `docs/design/coloured-icons.md`, codés et vus sur le téléphone (2026-12-17) : leurs garanties en tests, ce qui dure dans `docs/BACKGROUNDS.md` et `docs/ICONS.md`.
 
 ## À concevoir
