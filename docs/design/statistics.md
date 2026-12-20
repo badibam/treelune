@@ -1,6 +1,6 @@
 # L'outil Statistiques
 
-Conception commencée le 2026-12-18, rien n'est codé. Un nouveau type d'outil, une instance par sujet (« Humeur », « Courses ») : il lit ce que les autres outils gardent, apprend ce qui va avec quoi, et le vérifie par des expériences.
+Conception commencée le 2026-12-18, codée le 2026-12-20 (`docs/TOOLS.md`, « Statistics ») ; à élaguer après un passage sur le téléphone. Un nouveau type d'outil, une instance par sujet (« Humeur », « Courses ») : il lit ce que les autres outils gardent, apprend ce qui va avec quoi, et le vérifie par des expériences.
 
 ## Ce qui existe déjà
 

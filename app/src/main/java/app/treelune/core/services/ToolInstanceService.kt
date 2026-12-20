@@ -161,7 +161,7 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
         refuseFieldValues(toolType, JSONObject(storedConfigJson), null)?.let { return OperationResult.error(it) }
         ToolTypeManager.getToolType(toolType)?.refuseConfig(JSONObject(storedConfigJson), null, context)?.let { return OperationResult.error(it) }
         refuseConditions(toolType, storedConfigJson)?.let { return OperationResult.error(it) }
-        app.treelune.core.events.EventPoints.refusal(JSONObject(storedConfigJson), null, context, s)?.let { return OperationResult.error(it) }
+        app.treelune.core.events.EventPoints.refusal(JSONObject(storedConfigJson), null, context, s, ToolTypeManager.getToolType(toolType)?.eventValues(context).orEmpty())?.let { return OperationResult.error(it) }
 
         val zone = zoneDao.getZoneById(zoneId)
             ?: return OperationResult.error(s.shared("service_error_zone_not_found"))
@@ -348,7 +348,7 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
             configJson = withTileSize(configJson, JSONObject(existingTool.config_json).getString("tile_size"))
             ToolTypeManager.getToolType(existingTool.tooltype)?.refuseConfig(JSONObject(configJson), existingTool.id, context)?.let { return OperationResult.error(it) }
             refuseConditions(existingTool.tooltype, configJson)?.let { return OperationResult.error(it) }
-            app.treelune.core.events.EventPoints.refusal(JSONObject(configJson), existingTool.id, context, s)?.let { return OperationResult.error(it) }
+            app.treelune.core.events.EventPoints.refusal(JSONObject(configJson), existingTool.id, context, s, ToolTypeManager.getToolType(existingTool.tooltype)?.eventValues(context).orEmpty())?.let { return OperationResult.error(it) }
         }
 
         // What the change does to the recorded entries: refused while it loses something the

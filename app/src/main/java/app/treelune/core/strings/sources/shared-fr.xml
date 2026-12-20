@@ -3330,8 +3330,9 @@
     <string name="event_new">Nouvel événement…</string>
     <string name="event_new_zone">Sa zone</string>
     <string name="event_point">Émettre aussi l\'événement</string>
-    <string name="event_point_schema">Un événement émis à ce moment à côté de ce que l\'app dit, {"kind": "EVENT", "id"} : un qui ne porte rien, ou une seule valeur, une entrée de cet outil (celle concernée) ; pour une routine ou une Tâche, à la fin d\'une exécution qui s\'est bien passée, un qui ne porte rien</string>
+    <string name="event_point_schema">Un événement émis à ce moment à côté de ce que l\'app dit, {"kind": "EVENT", "id"} : un qui ne porte rien, ou ce que cet outil donne : une entrée de cet outil (celle concernée) et, pour des Statistiques, le côté tiré (texte) et le numéro du tirage (nombre) ; pour une routine ou une Tâche, à la fin d\'une exécution qui s\'est bien passée, un qui ne porte rien</string>
     <string name="event_point_error">« %1$s » ne peut pas être émis ici : il doit ne rien porter, ou une seule valeur, une entrée de cet outil</string>
+    <string name="event_point_error_given">« %1$s » ne peut pas être émis ici : il peut porter une entrée de cet outil, ou %2$s, chacun une fois</string>
     <string name="event_point_error_values">« %1$s » ne peut pas être émis ici : il ne doit rien porter</string>
     <string name="event_values">Ce qu\'il porte</string>
     <string name="event_values_none">ne porte rien</string>
