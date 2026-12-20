@@ -15,7 +15,7 @@ import org.json.JSONObject
 import java.time.Instant
 
 /**
- * A variable's series (docs/design/variable-series.md): a value per step of its unit, the
+ * A variable's series (docs/DATA.md, « Variables »): a value per step of its unit, the
  * variable computed at the step's end — its last millisecond, as every end of a period in the
  * app — or at the instant read for the step holding it; read as a tool's entries are, one entry
  * per step. Nothing is stored: each reading computes the steps it needs again, so a correction of

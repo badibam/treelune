@@ -120,6 +120,7 @@ Ce qui doit monter dans un module de sagesse (`/update push`).
 - Des questions plus tard (`docs/design/questions.md`, « Plus tard ») : le calcul aux valeurs tirées au hasard, l'import d'un paquet Anki, un ordre des nouvelles par paquet, un échiquier dessiné depuis sa notation.
 - Un pointeur touché dans un message ouvre sa cible.
 - Un Repère qui ne se montre qu'à certains moments (le soir, le dimanche).
+- Changer le pas de la série d'une variable change le sens de ce qui la lit (un compte de jours devient un compte d'heures) : le dire au changement, comme la confirmation d'une suppression dit ce qui dépend de la chose.
 - Le moment où une brique d'un Parcours entre dans un état : un réglage « À l'entrée » par état, un son (aucun, réussite, alerte, neutre, chaque thème fournissant le sien) et un battement de la boîte dans sa couleur, le ton choisi par l'auteur, l'outil ignorant toujours le sens d'un état (`docs/design/progression.md`).
 - L'ordre des Notes et des Listes trié par des champs (la brique Tri, `SettingNode.Sort`, comme les Fiches), à la place de l'ordre manuel dans chaque section : écarté du regroupement du 2026-12-11 faute de besoin, ajoutable comme option de l'ordre sans rien casser.
 

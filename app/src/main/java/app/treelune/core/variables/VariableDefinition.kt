@@ -14,7 +14,7 @@ import org.json.JSONObject
  * written once, read once per instant for all of them (« Apports du jour » : calories, protéines,
  * glucides). Never two kinds of variables: one value is a list of one.
  *
- * It may declare a [series] (docs/design/variable-series.md): its values per step of that unit,
+ * It may declare a [series] (docs/DATA.md, « Variables »): its values per step of that unit,
  * computed at the step's end, which a Reading selects as it selects a tool's entries, each value
  * under `data.<key>` (VariableSeries). Without one, the variable has only its values at the
  * instant read.

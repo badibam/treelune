@@ -8,7 +8,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * The steps of a variable's series (docs/design/variable-series.md): each computed at its last
+ * The steps of a variable's series (docs/DATA.md, « Variables »): each computed at its last
  * millisecond, as every end of a period in the app, inside its step; the step holding the instant
  * read computed at that instant; no step after it; the steps cut by the user's calendar.
  */

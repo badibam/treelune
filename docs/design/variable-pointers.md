@@ -8,7 +8,7 @@ Au rituel du 2026-11-01, l'IA disait manquer les constantes du pied sain (`pied_
 
 ## Le modèle
 
-Une variable est une valeur que l'app sait calculer à n'importe quel instant, chacun de ses termes se plaçant par rapport à l'instant lu. Une série (`docs/design/variable-series.md`) n'en est qu'un cas : la même valeur calculée à la fin de chaque pas. D'où ce qu'un pointeur vers une variable peut joindre :
+Une variable est une valeur que l'app sait calculer à n'importe quel instant, chacun de ses termes se plaçant par rapport à l'instant lu. Une série (`docs/DATA.md, « Variables »`) n'en est qu'un cas : la même valeur calculée à la fin de chaque pas. D'où ce qu'un pointeur vers une variable peut joindre :
 
 - **Sa valeur à un instant**, toute variable : au départ de l'exécution par défaut, ou à un instant choisi par la brique Instant, fixe ou relatif au départ de l'exécution (comme la période d'un pointeur d'outil). « Pied sain : grand diamètre = 24,5 cm » ; « le solde calorique à la fin d'hier », lu par le bilan du matin.
 - **Ses valeurs sur une période**, une variable à série seulement : comme les entrées d'un outil, une valeur par pas, filtrables sur `data.value` et `timestamp` (« le jeûne des 7 derniers jours », « les nuits où le jeûne < 14 h »). La période doit avoir un début, comme dans une Lecture.

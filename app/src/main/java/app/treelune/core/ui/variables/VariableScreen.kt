@@ -315,7 +315,7 @@ fun VariableScreen(zoneId: String, variableId: String?, onDone: () -> Unit) {
 }
 
 /**
- * Whether the variable has a value per step of a unit (docs/design/variable-series.md), and what
+ * Whether the variable has a value per step of a unit (docs/DATA.md, « Variables »), and what
  * that means for its terms, said under the choice.
  */
 @Composable

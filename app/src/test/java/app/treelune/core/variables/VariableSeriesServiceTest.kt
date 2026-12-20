@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 import java.time.LocalDateTime
 
 /**
- * A variable's series read as a tool's entries (docs/design/variable-series.md): the night's
+ * A variable's series read as a tool's entries (docs/DATA.md, « Variables »): the night's
  * fast, the first meal of a day less the last of the day before, a value per day; the days it
  * reaches 16 hours counted by a filter, as a Path's rule counts them; a meal added afterwards
  * for a past day corrects its value, nothing being stored; a period without a start, a variable
