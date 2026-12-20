@@ -12,12 +12,13 @@ interface PictureCodec {
 /**
  * The files of an icon in its own colours (docs/ICON_PACK.md): `hut.png` the picture, and beside
  * it, each optional, `hut.dark.png` its version for the dark mode, `hut.tint.png` the part that
- * takes the colour set for the zone or the tool, `hut.mono.png` its silhouette.
+ * takes the colour set for the zone or the tool, `hut.dark.tint.png` that of the dark version
+ * (`hut.tint.png` otherwise, the rule of every image: docs/BACKGROUNDS.md), `hut.mono.png` its silhouette.
  */
 object PictureFiles {
 
     /** What a file of an icon is, by the suffix of its name; the picture itself has none. */
-    enum class Role(val suffix: String) { PICTURE(""), DARK(".dark"), TINT(".tint"), MONO(".mono") }
+    enum class Role(val suffix: String) { PICTURE(""), DARK(".dark"), TINT(".tint"), DARK_TINT(".dark.tint"), MONO(".mono") }
 
     const val PNG = ".png"
 
@@ -36,7 +37,8 @@ object PictureFiles {
         val name = file.substringAfterLast('/')
         if (!name.endsWith(PNG, ignoreCase = true)) return null
         val stem = name.dropLast(PNG.length)
-        val role = Role.entries.firstOrNull { it != Role.PICTURE && stem.endsWith(it.suffix, ignoreCase = true) } ?: Role.PICTURE
+        // The longest suffix first: `hut.dark.tint` is the dark tinted part, not a tinted part of `hut.dark`
+        val role = Role.entries.filter { it != Role.PICTURE && stem.endsWith(it.suffix, ignoreCase = true) }.maxByOrNull { it.suffix.length } ?: Role.PICTURE
         return stem.dropLast(role.suffix.length) to role
     }
 
@@ -45,7 +47,7 @@ object PictureFiles {
 
     /** Whether [file] is a name a pack stores a picture under: what a backup may hold, nothing that leaves the folder. */
     fun isStored(file: String): Boolean = STORED.matches(file)
-    private val STORED = Regex("[a-z0-9-]+(\\.(dark|tint|mono))?\\.png")
+    private val STORED = Regex("[a-z0-9-]+(\\.(dark|tint|dark\\.tint|mono))?\\.png")
 
     /** An icon's files as they are stored, and the side of its drawing when it is one in pixels. */
     class Ready(val files: Map<Role, ByteArray>, val pixel: Int?)

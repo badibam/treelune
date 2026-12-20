@@ -4,7 +4,7 @@
 A pack is a .zip holding its icons and a pack.json, described in docs/ICON_PACK.md: the pack's id,
 name and credit, whether every theme redraws it, the pixel grid it is drawn on, and for each icon
 its words and its categories. An icon is an SVG in one ink, or a PNG in its own colours with, beside
-it, its optional <name>.dark.png, <name>.tint.png and <name>.mono.png. The app reads each itself and
+it, its optional <name>.dark.png, <name>.tint.png, <name>.dark.tint.png and <name>.mono.png. The app reads each itself and
 refuses, saying why, what it does not draw: this script does not judge the drawings.
 
 Each icon's name comes from its file, cleaned as the app cleans it (lower case, every run of other
@@ -31,8 +31,8 @@ import zipfile
 from pathlib import Path
 
 
-# What a PNG beside an icon's picture is: its dark version, its tinted part, its silhouette
-PART = re.compile(r"\.(dark|tint|mono)\.png$", re.IGNORECASE)
+# What a PNG beside an icon's picture is: its dark version, its tinted part, that of the dark version, its silhouette
+PART = re.compile(r"\.(dark\.tint|dark|tint|mono)\.png$", re.IGNORECASE)
 
 
 def key_of(name):

@@ -47,7 +47,7 @@ class IconPicture(private val name: String, private val files: Map<PictureFiles.
      */
     fun of(mode: PaletteMode, colour: Int?): Pixels? {
         val picture = (if (mode == PaletteMode.DARK) read(PictureFiles.Role.DARK) else null) ?: read(PictureFiles.Role.PICTURE) ?: return null
-        val part = colour?.let { read(PictureFiles.Role.TINT) } ?: return picture
+        val part = colour?.let { (if (mode == PaletteMode.DARK) read(PictureFiles.Role.DARK_TINT) else null) ?: read(PictureFiles.Role.TINT) } ?: return picture
         return picture.tinted(part, colour)
     }
 

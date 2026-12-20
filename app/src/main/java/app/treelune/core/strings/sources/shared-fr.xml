@@ -3775,7 +3775,7 @@
     <string name="icon_refused_shape">Un &lt;%1$s&gt; de l\'icône n\'a pas son %2$s.</string>
     <string name="icon_refused_path">Un tracé de l\'icône ne se lit pas près de « %1$s ».</string>
     <string name="icon_refused_not_png">L\'app ne lit pas de PNG dans %1$s.</string>
-    <string name="icon_refused_no_picture">L\'image elle-même manque : le fichier simple de l\'icône, sans .dark, .tint ni .mono dans son nom.</string>
+    <string name="icon_refused_no_picture">L\'image elle-même manque : le fichier simple de l\'icône, sans .dark, .tint, .dark.tint ni .mono dans son nom.</string>
     <string name="icon_refused_sizes">Les fichiers d\'une icône ont tous la même taille : %1$s fait %2$d × %3$d, l\'image %4$d × %5$d.</string>
     <string name="icon_refused_too_large">L\'image fait %1$d pixels de côté, %2$d au plus.</string>
     <string name="icon_pack_error_twice">Un SVG porte déjà le nom « %1$s ».</string>

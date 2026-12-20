@@ -29,7 +29,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Décidé, à coder
 
-- La partie colorable de la version sombre d'une icône en couleurs, `X.dark.tint.png`, facultative, `X.dark.png` prenant sinon `X.tint.png` (règle commune à toutes les images, `docs/BACKGROUNDS.md`) : `PictureFiles` et `docs/ICON_PACK.md`.
 - Un Parcours qui a des effets, ou une règle d'état qui lit l'état de sa propre brique, est encore rejugé en entier à chaque mouvement (`PathGrammar.followsHistory`) ; les autres ne le sont plus qu'une fois. À voir avec le délai de figeage d'un Parcours (« En provenance du tel »), et seulement si un vrai Parcours à effets est lent.
 - `UPDATE_TOOL` avec `element` sur un programme d'une Séance (`list: "programs"`) refuse les durées des étapes écrites en ISO 8601 (`"PT5M"` : « string a été trouvé, mais integer est attendu »), alors que la même config envoyée entière par `config` les accepte, et que le schéma `sequence_config` les annonce en ISO 8601 : la conversion des durées manque sur le chemin `element` (vu le 2026-12-20 par le connecteur).
 

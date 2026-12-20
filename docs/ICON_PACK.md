@@ -8,13 +8,14 @@ An icon is named by its file, in lower case, every run of other characters a hyp
 
 **A drawing in one ink**, an SVG (`hut.svg`): shapes of a single colour, which each theme tints and may redraw in its own way. A second colour, a gradient, an image or a transform is refused, said in words.
 
-**A picture in its own colours**, a PNG, with up to three optional files beside it:
+**A picture in its own colours**, a PNG, with up to four optional files beside it:
 
 | File | What it is |
 |---|---|
 | `hut.png` | The picture. Transparent around the drawing. |
 | `hut.dark.png` | Its version for the dark mode. Without it, the picture serves both. |
 | `hut.tint.png` | The part that takes the colour the person set for the zone or the tool. |
+| `hut.dark.tint.png` | The tinted part of the dark version. Without it, `hut.tint.png` serves both. |
 | `hut.mono.png` | Its silhouette, for where one ink alone shows: the status bar, a texture, a chart. Only its transparency counts. Without it, the app makes one from the picture, light areas plain, dark ones faded. |
 
 The files of an icon all have the same size, or the icon is refused. It is a still image: nothing in it moves.
@@ -28,7 +29,7 @@ It holds that part alone (the roof, the sail), in greys, the rest transparent, a
 
 Both are standard operations: the grey laid on the colour by the blend mode `hard-light`, the result laid on the picture as usual (`normal`). So a web page or a drawing program shows the icon before it is imported.
 
-Without a colour set, the part is not laid: the picture must be whole without it. The same part serves the light and the dark version, whose shapes are therefore the same. The colour is the theme's own for that name, deep on a light page, light on a dark one.
+Without a colour set, the part is not laid: the picture must be whole without it. Without `hut.dark.tint.png`, the same part serves the light and the dark version, whose shapes are then the same; with it, the dark version may change shape. The colour is the theme's own for that name, deep on a light page, light on a dark one.
 
 ## Size
 

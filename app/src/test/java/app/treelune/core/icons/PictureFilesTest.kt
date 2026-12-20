@@ -60,10 +60,10 @@ class PictureFilesTest {
     @Test
     fun theFilesOfAnIcon_areOne_inTheVocabulary() {
         val store = store()
-        val done = import(store, "Hut.png" to drawn(44), "hut.dark.png" to drawn(44), "Hut.Tint.PNG" to drawn(44), "hut.mono.png" to drawn(44), "boat.png" to smooth(64))
+        val done = import(store, "Hut.png" to drawn(44), "hut.dark.png" to drawn(44), "Hut.Tint.PNG" to drawn(44), "Hut.Dark.Tint.png" to drawn(44), "hut.mono.png" to drawn(44), "boat.png" to smooth(64))
         assertTrue(done.refused.toString(), done.refused.isEmpty())
         assertEquals(2, done.pack.count)
-        assertEquals(setOf("pack.json", "hut.png", "hut.dark.png", "hut.tint.png", "hut.mono.png", "boat.png"), store.files(done.pack.id).keys)
+        assertEquals(setOf("pack.json", "hut.png", "hut.dark.png", "hut.tint.png", "hut.dark.tint.png", "hut.mono.png", "boat.png"), store.files(done.pack.id).keys)
         assertEquals(PictureFiles.Role.entries.toSet(), store.pictures(done.pack.id, "hut").keys)
     }
 
@@ -150,8 +150,15 @@ class PictureFilesTest {
     }
 
     @Test
+    fun theDarkTintedPart_isItsOwnFile_notATintedPartOfTheDarkVersion() {
+        assertEquals("hut" to PictureFiles.Role.DARK_TINT, PictureFiles.roleOf("icons/hut.dark.tint.png"))
+        assertEquals("hut" to PictureFiles.Role.TINT, PictureFiles.roleOf("hut.tint.png"))
+        assertEquals("hut" to PictureFiles.Role.DARK, PictureFiles.roleOf("hut.dark.png"))
+    }
+
+    @Test
     fun aStoredName_neverLeavesItsFolder() {
-        listOf("hut.png", "hut-2.dark.png", "a.mono.png").forEach { assertTrue(it, PictureFiles.isStored(it)) }
-        listOf("../hut.png", "a/b.png", "hut.svg", "hut.other.png", ".png").forEach { assertFalse(it, PictureFiles.isStored(it)) }
+        listOf("hut.png", "hut-2.dark.png", "a.mono.png", "hut.dark.tint.png").forEach { assertTrue(it, PictureFiles.isStored(it)) }
+        listOf("../hut.png", "a/b.png", "hut.svg", "hut.other.png", "hut.tint.dark.png", ".png").forEach { assertFalse(it, PictureFiles.isStored(it)) }
     }
 }
