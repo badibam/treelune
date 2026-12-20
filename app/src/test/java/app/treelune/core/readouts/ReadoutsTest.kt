@@ -15,7 +15,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * The readouts (docs/design/readouts.md): a sentence whose named values are read when it is shown,
+ * The readouts (docs/DATA.md, « Readouts »): a sentence whose named values are read when it is shown,
  * coloured by the first of its conditions that holds, which may signal; its values, its sentence,
  * its conditions and its target checked when written.
  */

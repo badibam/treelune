@@ -3103,7 +3103,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        /** The readouts of the zones (docs/design/readouts.md), none so far. */
+        /** The readouts of the zones (docs/DATA.md, « Readouts »), none so far. */
         private val MIGRATION_108_109 = object : ConnectionMigration(108, 109) {
             override fun migrate(database: MigrationDatabase) {
                 database.execSQL("CREATE TABLE IF NOT EXISTS `readouts` (`id` TEXT NOT NULL, `zone_id` TEXT NOT NULL, `name` TEXT NOT NULL, `description` TEXT, `icon_name` TEXT NOT NULL, `icon_color` TEXT, `texture` TEXT, `display_mode` TEXT NOT NULL, `group` TEXT, `grid_x` INTEGER NOT NULL, `grid_y` INTEGER NOT NULL, `settings_json` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`zone_id`) REFERENCES `zones`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")

@@ -119,6 +119,7 @@ Ce qui doit monter dans un module de sagesse (`/update push`).
 - Retenir un fichier sans le posséder (un historique qui le nomme, le fichier gardé tant qu'il le nomme) : une table `file_retentions` (`file_id`, `reason`, ce qui retient), le propriétaire d'un fichier qui ne l'emporte plus en partant (`ON DELETE SET NULL`), ce qui n'est plus que retenu listé par raison avec sa taille et libéré ; premier usage, une séance passée qui rejoue le média de chaque étape. Aujourd'hui un fichier n'a qu'un propriétaire, et une séance note d'où venait chaque média en texte.
 - Des questions plus tard (`docs/design/questions.md`, « Plus tard ») : le calcul aux valeurs tirées au hasard, l'import d'un paquet Anki, un ordre des nouvelles par paquet, un échiquier dessiné depuis sa notation.
 - Un pointeur touché dans un message ouvre sa cible.
+- Un Repère qui ne se montre qu'à certains moments (le soir, le dimanche).
 - Le moment où une brique d'un Parcours entre dans un état : un réglage « À l'entrée » par état, un son (aucun, réussite, alerte, neutre, chaque thème fournissant le sien) et un battement de la boîte dans sa couleur, le ton choisi par l'auteur, l'outil ignorant toujours le sens d'un état (`docs/design/progression.md`).
 - L'ordre des Notes et des Listes trié par des champs (la brique Tri, `SettingNode.Sort`, comme les Fiches), à la place de l'ordre manuel dans chaque section : écarté du regroupement du 2026-12-11 faute de besoin, ajoutable comme option de l'ordre sans rien casser.
 

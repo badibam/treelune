@@ -34,7 +34,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 /**
- * The readouts (docs/design/readouts.md), for the screen and the AI alike.
+ * The readouts (docs/DATA.md, « Readouts »), for the screen and the AI alike.
  *
  * Operations:
  * - readouts.list (zone_id): its readouts; .list_all: every one; .get (readout_id): one — each

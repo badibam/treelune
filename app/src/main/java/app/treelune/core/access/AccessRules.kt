@@ -20,7 +20,7 @@ sealed class Reach {
     data class Task(val id: String, val level: AccessLevel) : Reach()
     /** An event, held by its zone (docs/CORE.md, « Events ») */
     data class Event(val id: String, val level: AccessLevel) : Reach()
-    /** A readout, held by its zone (docs/design/readouts.md) */
+    /** A readout, held by its zone (docs/DATA.md, « Readouts ») */
     data class Readout(val id: String, val level: AccessLevel) : Reach()
     /** A routine's run, held by the zone of its routine */
     data class Run(val id: String, val level: AccessLevel) : Reach()

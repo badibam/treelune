@@ -12,7 +12,7 @@ import androidx.room.Update
 import app.treelune.core.database.entities.Zone
 
 /**
- * A readout (docs/design/readouts.md): a sentence whose named values are read each time it is
+ * A readout (docs/DATA.md, « Readouts »): a sentence whose named values are read each time it is
  * shown, coloured by the first of its conditions that holds, in a zone's group, as a tile of its
  * section among the tools. Its sentence, its values, its target, its colours and the places it
  * rises to are its settings (ReadoutSettings), stored together; its look is in its own columns,

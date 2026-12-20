@@ -1,9 +1,8 @@
 package app.treelune.core.readouts
 
 /**
- * How many columns the cards gathering readouts take (docs/design/readouts.md, « Où il
- * s'affiche »): one, a line each, or two side by side. The home screen sets it for its head and
- * its zone groups' heads (`readout_columns` of its settings, one when absent); a zone for its
+ * How many columns the cards gathering readouts take (docs/DATA.md, « Readouts »): one, a line
+ * each, or two side by side. The home screen sets it for its head and its zone groups' heads (`readout_columns` of its settings, one when absent); a zone for its
  * head and its tool groups' heads, or follows the home screen's (`readout_columns` of the zone,
  * `home`, stored as null). In one column (CurrentTheme.oneColumn) a card takes one whatever is set.
  */

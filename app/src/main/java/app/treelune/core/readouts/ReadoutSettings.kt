@@ -18,7 +18,7 @@ import app.treelune.core.validation.SchemaCategory
 import org.json.JSONObject
 
 /**
- * A readout's settings, declared with the fields (docs/design/readouts.md): its look and its
+ * A readout's settings, declared with the fields (docs/DATA.md, « Readouts »): its look and its
  * group, as any tile's; its core, the short form every place shows where room is short (a core, a
  * gauge or both, a sentence asking for a core), where
  * `{name}` stands for one of its values; its sentence, optional, placing its core with `{}` (without
