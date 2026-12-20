@@ -198,6 +198,8 @@ class StatisticsServiceTest {
         val mood = tracking("Mood")
         val sport = tracking("Sport")
         val tool = statistics(data("Mood", reads(mood, "data.value", "AVERAGE")), data("Sport", reads(sport, null, "COUNT"), "zero"))
+        // Sport noted before the experiment: a day drawn « rest » is then worth zero, whatever the first draws are
+        note(sport, at(30), 1)
         fun follows(op: String) = mapOf("left" to mapOf("field" to "d_sport"), "op" to op, "right" to mapOf("constant" to 0))
         val experiment = mapOf("type" to "experiment", "label_a" to "sport", "label_b" to "rest", "followed_a" to follows(">"), "followed_b" to follows("="), "measured" to "d_mood", "draw_by" to "day", "draws" to 10, "time" to "08:00")
         refused("tool_data.create", mapOf("tool_instance_id" to tool, "data" to experiment + ("draws" to 4)))

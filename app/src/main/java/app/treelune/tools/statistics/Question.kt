@@ -217,7 +217,8 @@ class Question(val json: JSONObject, text: (String) -> String) {
             fun whole(min: Int, max: Int) = mapOf("min" to min, "max" to max, "decimals" to 0)
             fun instant(name: String) = SettingNode.Instant(name, s.tool("field_window_$name"), s.tool("reference_moment"), s.tool("schema_window_$name"), required = true)
             val window = listOf(instant(FROM), instant(UNTIL))
-            fun lines(units: List<LineUnit>) = SettingNode.Group(LINES, s.tool("field_lines"), listOf(SettingNode.Variant(
+            // Every kind of line, in a summary, a link and what goes with one: written once for the AI, under a name
+            fun lines(units: List<LineUnit>, definition: String? = null) = SettingNode.Group(LINES, s.tool("field_lines"), listOf(SettingNode.Variant(
                 selector = field(UNIT, FieldType.CHOICE, choice(units.map { it.key }, "unit"), required = true, default = units.first().key),
                 cases = units.associate { unit ->
                     unit.key to when (unit) {
@@ -228,10 +229,10 @@ class Question(val json: JSONObject, text: (String) -> String) {
                     }
                 },
                 descriptions = units.associate { it.key to s.tool("schema_unit_${it.key}") }
-            )), required = true, description = s.tool("schema_lines"))
+            )), required = true, description = s.tool("schema_lines"), definition = definition)
             val measured = short(B, required = true)
             val onTile = field(ON_TILE, FieldType.BOOLEAN)
-            val every = lines(LineUnit.entries)
+            val every = lines(LineUnit.entries, "Lines")
             val lag = field(LAG, FieldType.NUMERIC, whole(0, 60))
             val cases = mapOf(
                 SUMMARY to listOf(short(B, required = true, label = "described"), every, onTile),
