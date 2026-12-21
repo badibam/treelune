@@ -96,7 +96,8 @@ internal class OpenAIProviderCore(
     /** Where to get a key, and what temperature does. */
     fun configHelp(context: Context): String {
         val s = Strings.`for`(context = context)
-        return s.shared("ai_provider_openai_help") + "\n\n" + s.shared("ai_provider_openai_temperature_help")
+        return s.shared("ai_provider_openai_help") + "\n\n" + s.shared("ai_provider_openai_temperature_help") +
+            " " + s.shared("ai_provider_openai_temperature_reasoning")
     }
 
     // ========================================================================================

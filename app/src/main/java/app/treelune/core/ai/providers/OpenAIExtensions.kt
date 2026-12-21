@@ -27,7 +27,9 @@ import app.treelune.core.utils.LogManager
  * - Current datetime appended at the end
  *
  * @param model The model asked for
- * @param temperature The sampling temperature
+ * @param temperature The sampling temperature, sent only when the model does not reason: an effort
+ *   other than "none" leaves it out, OpenAI refusing a temperature with reasoning on (the fact
+ *   gpt-5-4-sampling-rejected); no effort chosen sends it, as for a model without an effort setting
  * @param maxOutputTokens The longest answer asked for
  * @param effort The reasoning effort ("none" turns thinking off where a model has it); null leaves
  *   the model's default
@@ -46,7 +48,7 @@ internal fun PromptData.toOpenAIJson(
 ): JsonObject {
     return buildJsonObject {
         put("model", model)
-        put("temperature", temperature)
+        if (effort == null || effort == "none") put("temperature", temperature)
         put("max_output_tokens", maxOutputTokens)
         if (effort != null) {
             putJsonObject("reasoning") { put("effort", effort) }

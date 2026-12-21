@@ -2639,6 +2639,7 @@
     <!-- Clés que le code demandait et que personne n'avait écrites -->
     <string name="ai_provider_error">Erreur du fournisseur IA</string>
     <string name="ai_provider_openai_temperature_help">Température : entre 0 et 2 : plus bas, des réponses plus stables ; plus haut, plus variées</string>
+    <string name="ai_provider_openai_temperature_reasoning">La température n\'est envoyée qu\'avec l\'effort de raisonnement « none » ou le défaut du modèle : OpenAI peut la refuser quand le modèle réfléchit.</string>
     <string name="label_ai_provider">Fournisseur IA</string>
     <string name="label_yes">Oui</string>
     <string name="label_with_default">%1$s (par défaut : %2$s)</string>

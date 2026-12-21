@@ -5,6 +5,7 @@ import app.treelune.core.ai.data.PromptData
 import app.treelune.core.ai.data.SessionMessage
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -72,6 +73,15 @@ class OpenAIExtensionsTest {
     fun effort_isSentInReasoningOnlyWhenSet() {
         assertEquals("none", request(message(MessageSender.USER, text = "q"), effort = "none")["reasoning"]!!.jsonObject["effort"]!!.jsonPrimitive.content)
         assertNull(request(message(MessageSender.USER, text = "q"))["reasoning"])
+    }
+
+    /** OpenAI refuses a temperature with reasoning on: it goes only with no effort or "none". */
+    @Test
+    fun temperature_isLeftOutWhileTheModelReasons() {
+        val q = message(MessageSender.USER, text = "q")
+        assertNull(request(q, effort = "medium")["temperature"])
+        assertEquals(1.0, request(q, effort = "none")["temperature"]!!.jsonPrimitive.double, 0.0)
+        assertEquals(1.0, request(q)["temperature"]!!.jsonPrimitive.double, 0.0)
     }
 
     @Test
