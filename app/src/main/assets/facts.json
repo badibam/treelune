@@ -159,6 +159,28 @@
     "observed": "2026-10-29"
   },
   {
+    "id": "claude-code-autocompact-400k",
+    "provider": "anthropic",
+    "models": [
+      "claude-fable-5-2",
+      "claude-fable-5-1",
+      "claude-fable-5",
+      "claude-opus-5-5",
+      "claude-opus-5",
+      "claude-opus-4-8",
+      "claude-opus-4-7",
+      "claude-sonnet-5-5",
+      "claude-sonnet-5",
+      "claude-haiku-5-5"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": "claude-code",
+    "note": "From v2.1.334 the default auto-compact window (auto) on these native-1M models is 400K: sessions compact at about 367K tokens instead of near 1M (967K before). The window stays at 1M for a resumed conversation already past 400K, Desktop and cloud scheduled tasks, self-hosted sessions and earlier versions; more than about 180K of system prompt and tools raises it. /autocompact 1m, --autocompact or CLAUDE_CODE_AUTO_COMPACT_WINDOW restores the full window.",
+    "source": "https://code.claude.com/docs/en/model-config",
+    "observed": "2026-12-21"
+  },
+  {
     "id": "claude-code-fable-alias-5-2",
     "provider": "anthropic",
     "models": [
@@ -187,6 +209,49 @@
     "note": "By default, a Claude Code session started on the Anthropic API with a Claude Opus 4 or Opus 4.1 ID runs on the model the opus alias resolves to. The API retired both models (claude-opus-4-retired, claude-opus-4-1-retired). The page names claude-opus-4-1 as an example; the other ids are the same models.",
     "source": "https://code.claude.com/docs/en/model-config",
     "observed": "2026-11-22"
+  },
+  {
+    "id": "claude-code-sonnet-4-5-alias-old-versions",
+    "provider": "anthropic",
+    "models": [
+      "claude-sonnet-4-5",
+      "claude-sonnet-4-5-20250929"
+    ],
+    "kind": "trap",
+    "effective": "2026-11-30",
+    "client": "claude-code",
+    "note": "Sonnet 4.5 retired on 2026-11-30 on Google Cloud's Agent Platform, Microsoft Foundry, Claude Platform on AWS and Claude Models on Google Cloud (Anthropic managed). Before v2.1.332, on Agent Platform or Foundry, the sonnet alias (and the Foundry default model) still resolves to Sonnet 4.5, so its requests fail, background tasks included. Pin ANTHROPIC_DEFAULT_SONNET_MODEL and ANTHROPIC_DEFAULT_OPUS_MODEL, or update. On Amazon Bedrock the sonnet alias still resolves to Sonnet 4.5, served there as a deprecated model.",
+    "source": "https://code.claude.com/docs/en/model-config",
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "claude-code-sonnet-4-6-model-list",
+    "provider": "anthropic",
+    "models": [
+      "claude-sonnet-4-6"
+    ],
+    "kind": "trap",
+    "effective": "2026-12-17",
+    "client": "claude-code",
+    "note": "On Pro, Max and Ultra plans Sonnet 4.6 left the model list on 2026-12-17: /model no longer offers it, but claude --model claude-sonnet-4-6 (or 'claude-sonnet-4-6[1m]') still starts it. A Sonnet 4.6 saved in user settings may be rewritten to the sonnet alias, which runs Sonnet 5.5; a single startup notice says so.",
+    "source": "https://code.claude.com/docs/en/model-config",
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "claude-code-user-effort-level-ignored",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
+      "claude-haiku-5-5",
+      "claude-fable-5-2"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": "claude-code",
+    "note": "Claude Code ignores a top-level effortLevel in the user settings file on these models and newer ones. They start at their own default (medium) until a level is chosen with /effort or the /model picker, which saves it per model. A top-level effortLevel in project, local or managed settings, or passed with --settings, still applies to every model. On Opus 5, Fable 5.1 and earlier, the user-level key keeps applying. Sonnet 5.5, Haiku 5.5 and Fable 5.2 joined the list on 2026-12-03.",
+    "source": "https://code.claude.com/docs/en/model-config",
+    "observed": "2026-12-21"
   },
   {
     "id": "claude-fable-5-2-default-effort-medium",
@@ -228,9 +293,23 @@
     "kind": "trap",
     "effective": null,
     "client": null,
-    "note": "These models require 30-day data retention and are not available under zero data retention unless Anthropic authorizes it. On the Claude API, every request from an organization or workspace without 30-day retention returns 400 invalid_request_error. A ZDR organization that moves traffic from Opus 5.5 or Opus 5 therefore fails on every request.",
+    "note": "These models require 30-day data retention and are not available under legacy zero data retention (Legacy ZDR) unless Anthropic authorizes it. On the Claude API, every request from an organization or workspace without 30-day retention returns 400 invalid_request_error. A Legacy ZDR organization that moves traffic from Opus 5.5 or Opus 5 therefore fails on every request.",
     "source": "https://platform.claude.com/docs/en/models/fable-5-2/migration-guide",
-    "observed": "2026-11-22"
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "claude-fast-mode-unsupported",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-4-8",
+      "claude-opus-4-6"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "Fast mode (speed: \"fast\") is available on Fable 5.2, Mythos 5.2 and Opus 5.5, and in research preview on Opus 5. On Opus 4.8 a request with speed: \"fast\" returns an error. Opus 4.6 with the fast-mode-2026-02-01 beta header doesn't error: the request runs at standard speed and usage.speed reads \"standard\" (it returns 400 on Claude Models on Google Cloud, Anthropic managed). GET /v1/models doesn't declare fast mode.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/fast-mode",
+    "observed": "2026-12-21"
   },
   {
     "id": "claude-forced-tool-use-rejected",
@@ -270,6 +349,36 @@
     "observed": "2026-10-29"
   },
   {
+    "id": "claude-managed-agents-effort-default-unstated",
+    "provider": "anthropic",
+    "models": [
+      "claude-fable-5-2",
+      "claude-mythos-5-2",
+      "claude-fable-5-1",
+      "claude-mythos-5-1",
+      "claude-fable-5",
+      "claude-mythos-5",
+      "claude-mythos-preview",
+      "claude-opus-5-5",
+      "claude-opus-5",
+      "claude-opus-4-8",
+      "claude-opus-4-7",
+      "claude-opus-4-6",
+      "claude-opus-4-5",
+      "claude-opus-4-5-20251101",
+      "claude-sonnet-5-5",
+      "claude-sonnet-5",
+      "claude-sonnet-4-6",
+      "claude-haiku-5-5"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "In Managed Agents, an agent with no effort gets a default level that for some models differs from the Messages API default; the page doesn't say which models or which level. Set effort on the agent's model object.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/effort",
+    "observed": "2026-12-21"
+  },
+  {
     "id": "claude-opus-4-1-retired",
     "provider": "anthropic",
     "models": [
@@ -283,6 +392,22 @@
     "note": "Announced 2026-06-05. Requests fail after the retirement date. The page names only the dated id.",
     "source": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
     "observed": "2026-10-29"
+  },
+  {
+    "id": "claude-opus-4-5-retired",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-4-5-20251101",
+      "claude-opus-4-5"
+    ],
+    "kind": "retired",
+    "effective": "2027-01-22",
+    "replacement": "claude-opus-5-5",
+    "old_name_accepted": false,
+    "client": null,
+    "note": "Announced 2026-11-23. The page says the retirement includes claude-opus-4-5, the same model's id without a date. After the date the Messages API returns 404 not_found_error. GET /v1/models gives retires_at 2027-01-22T20:00:00Z. Partner-operated platforms set their own dates.",
+    "source": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+    "observed": "2026-12-21"
   },
   {
     "id": "claude-opus-4-7-default-effort-xhigh",
@@ -406,9 +531,9 @@
     "replacement": "claude-sonnet-5-5",
     "old_name_accepted": false,
     "client": null,
-    "note": "Announced 2026-09-30. Requests fail after the retirement date. The page names only the dated id; the alias claude-sonnet-4-5 points to it. GET /v1/models gives retires_at 2026-11-30T17:00:00Z. Partner platforms (Bedrock, Google Cloud) set their own dates.",
+    "note": "Announced 2026-09-30. Retired on Anthropic-operated platforms on 2026-11-30 (GET /v1/models gave retires_at 2026-11-30T17:00:00Z; the model left the list on 2026-12-06). The page names claude-sonnet-4-5, the id without a date, as included. Still served as a deprecated model on Amazon Bedrock (bedrock-runtime).",
     "source": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
-    "observed": "2026-11-01"
+    "observed": "2026-12-21"
   },
   {
     "id": "claude-sonnet-4-retired",
@@ -522,6 +647,29 @@
     "observed": "2026-11-22"
   },
   {
+    "id": "claude-thinking-good-standing",
+    "provider": "anthropic",
+    "models": [
+      "claude-fable-5-2",
+      "claude-mythos-5-2",
+      "claude-fable-5-1",
+      "claude-mythos-5-1",
+      "claude-fable-5",
+      "claude-mythos-5",
+      "claude-mythos-preview",
+      "claude-opus-5-5",
+      "claude-opus-5",
+      "claude-sonnet-5-5",
+      "claude-haiku-5-5"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "The API can drop a thinking block produced by another account if that account is no longer in good standing. The request succeeds and the model answers without that reasoning. This concerns histories replayed across accounts. The page says \"Claude Fable and Claude Mythos models\"; Mythos Preview is included here on that reading.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/preserved-thinking",
+    "observed": "2026-12-21"
+  },
+  {
     "id": "claude-thinking-history-bound",
     "provider": "anthropic",
     "models": [
@@ -536,9 +684,31 @@
     "kind": "trap",
     "effective": null,
     "client": null,
-    "note": "Each thinking block is signed over the conversation before it. With thinking.block_binding.prefix_mismatch_behavior unset, replaying a block after an edit to system, tools or earlier messages, or after leaving out or moving a block between others, returns 400 on Claude Fable 5.2, Mythos 5.2 and Mythos 5.1. On Fable 5.1, Opus 5.5, Sonnet 5.5 and Haiku 5.5 it may return 400 or no error; with no error, the stale blocks reach the model and are billed. The 2026-08-31 account-creation cutoff read on 2026-11-01 is no longer on any Anthropic page. Message Batches items with the field unset get no error and can lose the failing blocks. Keep requests append-only, and change instructions or tools with mid-conversation system messages and tool_addition/tool_removal blocks. drop_block is a stopgap that raises output tokens and needs adaptive thinking (it doesn't work with disabled or between_tools).",
+    "note": "Each thinking block is signed over the conversation before it. With thinking.block_binding.prefix_mismatch_behavior unset, replaying a block after an edit to system, tools or earlier messages, or after leaving out or moving a block between others, returns 400 on Claude Fable 5.2, Mythos 5.2 and Mythos 5.1. On Fable 5.1, Opus 5.5, Sonnet 5.5 and Haiku 5.5 it may return 400 or no error; with no error, the stale blocks reach the model and are billed. On Amazon Bedrock and Claude Models on Google Cloud (Google managed), the 400 on those four models applies to AWS accounts and Google Cloud projects that first used Claude there on or after 2026-08-31; earlier ones can get either case (on 2026-12-02 the page briefly applied the same cutoff to Claude API accounts, withdrawn the next day). With the MCP connector, pin each server's tool list. Message Batches items with the field unset get no error and can lose the failing blocks. Keep requests append-only, and change instructions or tools with mid-conversation system messages and tool_addition/tool_removal blocks. drop_block is a stopgap that raises output tokens and needs adaptive thinking (it doesn't work with disabled or between_tools).",
     "source": "https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks",
-    "observed": "2026-11-22"
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "claude-thinking-model-bound",
+    "provider": "anthropic",
+    "models": [
+      "claude-fable-5-2",
+      "claude-mythos-5-2",
+      "claude-fable-5-1",
+      "claude-mythos-5-1",
+      "claude-fable-5",
+      "claude-mythos-5",
+      "claude-opus-5-5",
+      "claude-opus-5",
+      "claude-sonnet-5-5",
+      "claude-haiku-5-5"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "Each model reads thinking blocks only from a fixed set of models. After a model switch the API drops the blocks the new model can't read, with no error and no billing, and the model answers without that reasoning; switching back reads them again if the history was kept. Fable 5.2 and Mythos 5.2 blocks are read by no other model. Fable/Mythos 5.1 and 5 blocks are read only by Fable and Mythos models. Opus 5.5 and Opus 5 blocks are not read by Sonnet 5.5 or Haiku 5.5. Sonnet 5.5 blocks are not read by Fable/Mythos 5.1 or Haiku 5.5. Every model reads blocks from Opus 4.8, Sonnet 5, Haiku 4.5 and earlier. A fallback model never reads the refusing model's thinking. Since 2026-12-21 the page says this holds on every platform.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/preserved-thinking",
+    "observed": "2026-12-21"
   },
   {
     "id": "claude-thinking-off-disabled",
@@ -628,6 +798,19 @@
     "observed": "2026-10-29"
   },
   {
+    "id": "deepseek-flash-v4-1-flash-1214",
+    "provider": "deepseek",
+    "models": [
+      "deepseek-flash"
+    ],
+    "kind": "trap",
+    "effective": "2026-12-14",
+    "client": null,
+    "note": "deepseek-flash now serves DeepSeek-V4.1-Flash-1214; name, request and price unchanged. DeepSeek reports large benchmark gains over 1017, more parallel tool calls and stronger computer use: a measurement taken before 2026-12-14 is of 1017. The page doesn't say whether deepseek-v4-flash, still served by V4.1-Flash, follows.",
+    "source": "https://api-docs.deepseek.com/updates/",
+    "observed": "2026-12-21"
+  },
+  {
     "id": "deepseek-sampling-ignored",
     "provider": "deepseek",
     "models": [
@@ -702,6 +885,160 @@
     "observed": "2026-11-22"
   },
   {
+    "id": "elevenlabs-agents-effort-default-low",
+    "provider": "elevenlabs",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra",
+      "gpt-6.1-sol",
+      "gpt-6.1-terra",
+      "gemini-4-neon"
+    ],
+    "kind": "default",
+    "effective": null,
+    "value": "low",
+    "client": null,
+    "note": "ElevenAgents runs these LLMs at low reasoning effort when the agent sets none; OpenAI's own API default for the GPT-6.1 models is medium, and gpt-6.1-sol and gpt-6.1-terra ran at medium in agents before 2026-11-23. gemini-4-hydrogen defaults to high.",
+    "source": "https://elevenlabs.io/docs/changelog/2026/11/23",
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "elevenlabs-agents-gemini-3-6-flash-retired",
+    "provider": "elevenlabs",
+    "models": [
+      "gemini-3.6-flash"
+    ],
+    "kind": "retired",
+    "effective": "2026-11-19",
+    "replacement": "gemini-3.8-flash",
+    "old_name_accepted": true,
+    "client": null,
+    "note": "ElevenAgents: stored agents that name gemini-3.6-flash resolve to gemini-3.8-flash, with a minimal reasoning effort read as low. The fallback reached all requests on 2026-11-17, ahead of the 2026-11-19 retirement.",
+    "source": "https://elevenlabs.io/docs/changelog/2026/11/30",
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "elevenlabs-agents-gpt-4-retired",
+    "provider": "elevenlabs",
+    "models": [
+      "gpt-4",
+      "gpt-4-0613",
+      "gpt-4-0314"
+    ],
+    "kind": "retired",
+    "effective": "2026-12-07",
+    "replacement": "gpt-5.6-sol",
+    "old_name_accepted": true,
+    "client": null,
+    "note": "ElevenAgents: deprecated because OpenAI shut them down (openai gpt-4-retired). Agents that use them run on gpt-5.6-sol, and creating or updating an agent with them sets gpt-5.6-sol.",
+    "source": "https://elevenlabs.io/docs/changelog/2026/12/7",
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "elevenlabs-agents-gpt-4o-4-1-fallback",
+    "provider": "elevenlabs",
+    "models": [
+      "gpt-4.1",
+      "gpt-4.1-mini",
+      "gpt-4o",
+      "gpt-4o-mini"
+    ],
+    "kind": "trap",
+    "effective": "2026-12-15",
+    "client": null,
+    "note": "ElevenAgents: deprecated ahead of OpenAI's 2027-01-14 shutdown (gpt-4o-gpt-4-1-retired). Requests that name these models are answered by gpt-6-luna, for 10% of requests from 2026-12-15 and for all of them from 2027-01-09, under the old name.",
+    "source": "https://elevenlabs.io/docs/changelog/2026/11/17",
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "elevenlabs-agents-gpt-4o-india",
+    "provider": "elevenlabs",
+    "models": [
+      "gpt-4o"
+    ],
+    "kind": "trap",
+    "effective": "2026-12-07",
+    "client": null,
+    "note": "ElevenAgents in India data residency: OpenAI models run on OpenAI's India endpoint, where gpt-4o is retired, so agents saved on it run on gpt-6-luna. Elsewhere gpt-4o keeps running until its OpenAI shutdown (gpt-4o-gpt-4-1-retired).",
+    "source": "https://elevenlabs.io/docs/changelog/2026/12/7",
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "elevenlabs-agents-gpt-5-fallback",
+    "provider": "elevenlabs",
+    "models": [
+      "gpt-5",
+      "gpt-5-mini",
+      "gpt-5-nano"
+    ],
+    "kind": "trap",
+    "effective": "2026-11-17",
+    "client": null,
+    "note": "ElevenAgents: these deprecated models fall back to gpt-6.1-sol, gpt-6.1-terra and gpt-6-luna respectively, instead of the GPT-5.6 models announced on 2026-11-02. OpenAI shut them down on 2026-12-11 (gpt-5-2025-snapshots-retired, gpt-5-mini-2025-snapshot-retired, gpt-5-nano-2025-snapshot-retired).",
+    "source": "https://elevenlabs.io/docs/changelog/2026/11/17",
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "elevenlabs-agents-grok-beta-retired",
+    "provider": "elevenlabs",
+    "models": [
+      "grok-beta"
+    ],
+    "kind": "retired",
+    "effective": "2026-11-23",
+    "replacement": "gemini-3.5-flash",
+    "old_name_accepted": true,
+    "client": null,
+    "note": "ElevenAgents: requests for grok-beta go straight to gemini-3.5-flash, and agents that name it switch to gemini-3.5-flash on their next save. It left the LLM enum (also used by conversation overrides) in the 2026-11-17 changelog.",
+    "source": "https://elevenlabs.io/docs/changelog/2026/11/23",
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "elevenlabs-gpt-image-1-5-retired",
+    "provider": "elevenlabs",
+    "models": [
+      "gpt-image-1.5"
+    ],
+    "kind": "retired",
+    "effective": "2026-12-01",
+    "replacement": "gpt-image-2.5-sunburst",
+    "old_name_accepted": false,
+    "client": null,
+    "note": "Retired when OpenAI discontinued it: model_id gpt-image-1.5 returns 410 model_retired. On the replacement, quality defaults to high (was medium) and aspect_ratio to 16:9 (was 1:1); transparent backgrounds need background: transparent. Saved Flows were moved to the replacement.",
+    "source": "https://elevenlabs.io/docs/changelog/2026/12/1",
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "elevenlabs-gpt-image-1-retired",
+    "provider": "elevenlabs",
+    "models": [
+      "gpt-image-1"
+    ],
+    "kind": "retired",
+    "effective": "2026-10-23",
+    "replacement": "gpt-image-2.5-sunburst",
+    "old_name_accepted": false,
+    "client": null,
+    "note": "Retired when OpenAI discontinued it; requests that name it are refused (stated in the 2026-12-01 changelog).",
+    "source": "https://elevenlabs.io/docs/changelog/2026/12/1",
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "elevenlabs-realtime-default-mini",
+    "provider": "elevenlabs",
+    "models": [
+      "eleven_realtime_v1_mini",
+      "eleven_realtime_v1_max"
+    ],
+    "kind": "default",
+    "effective": null,
+    "value": "eleven_realtime_v1_mini",
+    "client": null,
+    "note": "A Realtime API session minted without model runs on v1 Mini; v1 Max must be named. Agents choose through conversation_config.realtime_model.",
+    "source": "https://elevenlabs.io/docs/overview/models",
+    "observed": "2026-12-21"
+  },
+  {
     "id": "elevenlabs-v1-tts-retired",
     "provider": "elevenlabs",
     "models": [
@@ -716,6 +1053,24 @@
     "note": "Announced in the 2026-06-08 changelog. Absent from GET /v1/models; refusal of the old name not measured.",
     "source": "https://elevenlabs.io/docs/changelog/2026/6/8",
     "observed": "2026-10-08"
+  },
+  {
+    "id": "elevenlabs-voice-changer-default-v1",
+    "provider": "elevenlabs",
+    "models": [
+      "eleven_english_sts_v2",
+      "eleven_multilingual_sts_v2",
+      "eleven_voice_changer_v1_english",
+      "eleven_voice_changer_v1_multilingual",
+      "eleven_voice_changer_v2"
+    ],
+    "kind": "default",
+    "effective": null,
+    "value": "eleven_english_sts_v2",
+    "client": null,
+    "note": "A Voice Changer (speech-to-speech) request without model_id runs on Voice Changer v1 English. Both v1 models have been deprecated since 2026-12-11 with no removal date, replacement eleven_voice_changer_v2. Set model_id explicitly. The API also accepts eleven_voice_changer_v1_english and _multilingual for the v1 models.",
+    "source": "https://elevenlabs.io/docs/overview/models",
+    "observed": "2026-12-21"
   },
   {
     "id": "music-v1-retired",
@@ -736,16 +1091,19 @@
     "id": "scribe-v1-retired",
     "provider": "elevenlabs",
     "models": [
-      "scribe_v1"
+      "scribe_v1",
+      "scribe_v1_base",
+      "scribe_v1_turbo",
+      "scribe_v1_experimental"
     ],
     "kind": "retired",
     "effective": "2026-07-09",
     "replacement": "scribe_v2",
-    "old_name_accepted": false,
+    "old_name_accepted": true,
     "client": null,
-    "note": "Announced in the 2026-06-08 changelog, which also names scribe_v2_realtime. The models page still lists scribe_v1 among deprecated models, without a date. Speech-to-text: not in GET /v1/models, which lists TTS models only.",
+    "note": "Announced in the 2026-06-08 changelog. Since the 2026-11-30 changelog, requests that name scribe_v1, scribe_v1_base, scribe_v1_turbo or scribe_v1_experimental are transcribed by scribe_v3, at Scribe v3 prices, concurrency and burst limits; the models page still lists scribe_v2 as the replacement. Speech-to-text: not in GET /v1/models, which lists TTS models only.",
     "source": "https://elevenlabs.io/docs/changelog/2026/6/8",
-    "observed": "2026-10-08"
+    "observed": "2026-12-21"
   },
   {
     "id": "inworld-tts-1-retired",
@@ -1314,12 +1672,12 @@
     ],
     "kind": "retired",
     "effective": "2027-04-01",
-    "replacement": "gpt-6-sol",
+    "replacement": "gpt-6.2-sol",
     "old_name_accepted": false,
     "client": null,
-    "note": "Announced 2026-10-01 with six months' notice.",
+    "note": "Announced 2026-10-01 with six months' notice. The replacement was gpt-6-sol until 2026-12-02.",
     "source": "https://developers.openai.com/api/docs/deprecations",
-    "observed": "2026-10-29"
+    "observed": "2026-12-21"
   },
   {
     "id": "gpt-5-2-5-3-chat-latest-retired",
@@ -1472,12 +1830,12 @@
     ],
     "kind": "retired",
     "effective": "2026-12-11",
-    "replacement": "gpt-6.1-sol",
+    "replacement": "gpt-6.2-sol",
     "old_name_accepted": false,
     "client": null,
-    "note": "Announced 2026-06-11. For gpt-5-pro and its snapshot the replacement is gpt-6.1-sol with reasoning.mode: pro. The page names the aliases with their snapshots since 2026-10-25.",
+    "note": "Announced 2026-06-11. For gpt-5-pro and its snapshot the replacement is gpt-6.2-sol with reasoning.mode: pro (gpt-6.1-sol until 2026-12-02). The page names the aliases with their snapshots since 2026-10-25. Gone from GET /v1/models on 2026-12-13; the model pages read Shut down.",
     "source": "https://developers.openai.com/api/docs/deprecations",
-    "observed": "2026-11-22"
+    "observed": "2026-12-21"
   },
   {
     "id": "gpt-5-3-codex-effort-levels",
@@ -1522,12 +1880,12 @@
     ],
     "kind": "retired",
     "effective": "2027-04-01",
-    "replacement": "gpt-6-sol",
+    "replacement": "gpt-6.2-sol",
     "old_name_accepted": false,
     "client": null,
-    "note": "Announced 2026-10-01 with six months' notice.",
+    "note": "Announced 2026-10-01 with six months' notice. The replacement was gpt-6-sol until 2026-12-02.",
     "source": "https://developers.openai.com/api/docs/deprecations",
-    "observed": "2026-10-04"
+    "observed": "2026-12-21"
   },
   {
     "id": "gpt-5-4-cyber-retired",
@@ -1709,6 +2067,20 @@
     "note": "The model page lists its input modalities as text and image. GET /v1/models says nothing about inputs.",
     "source": "https://developers.openai.com/api/docs/models/gpt-5.4-pro",
     "observed": "2026-10-05"
+  },
+  {
+    "id": "gpt-5-4-sampling-rejected",
+    "provider": "openai",
+    "models": [
+      "gpt-5.4",
+      "gpt-5.4-2026-03-05"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "With reasoning on, temperature and top_p can each cause a 400. In the Responses API, top_p 1 can fail where the same request without it succeeds. On a text request without tools, both APIs reject reasoning effort minimal: send low. Omit temperature and top_p.",
+    "source": "https://developers.openai.com/api/docs/guides/reasoning",
+    "observed": "2026-12-21"
   },
   {
     "id": "gpt-5-5-cyber-preview-retired",
@@ -2156,14 +2528,15 @@
     "provider": "openai",
     "models": [
       "gpt-6.2-astra",
-      "gpt-6.2-sol"
+      "gpt-6.2-sol",
+      "gpt-6.3-astra"
     ],
     "kind": "trap",
     "effective": null,
     "client": null,
-    "note": "Starting with GPT-6.2, the Responses API drops reasoning items without an error after an edit to earlier history (developer messages, tool calls), after certain model changes including downgrades, or after a change of end user or organization. Answer quality can fall and token use rise as the model redoes earlier work. Keep the prefix unchanged between responses.",
-    "source": "https://developers.openai.com/api/docs/guides/latest-model",
-    "observed": "2026-11-22"
+    "note": "Starting with GPT-6.2, the Responses API drops reasoning items without an error after an edit to earlier history (developer messages, tool calls), after certain model changes including downgrades, or after a change of end user or organization. Answer quality can fall and token use rise as the model redoes earlier work. Keep the prefix unchanged between responses. Deleting a user message also counts as an edit. The reasoning guide applies its prefix_mismatch and end_user_mismatch reasons to GPT-6.2 and later, GPT-6.3 Astra included.",
+    "source": "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra",
+    "observed": "2026-12-21"
   },
   {
     "id": "gpt-6-2-request-changes",
@@ -2176,8 +2549,8 @@
     "effective": null,
     "client": null,
     "note": "Top-level instructions are now placed after input in the Responses API, which moves them out of the cached prefix. Put stable instructions in a developer message at the start of input. Omit temperature, top_p, logprobs and top_logprobs, and remove message.output_text.logprobs from include. service_tier flex is not supported. Tool calling requires the Responses API.",
-    "source": "https://developers.openai.com/api/docs/guides/latest-model",
-    "observed": "2026-11-22"
+    "source": "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra",
+    "observed": "2026-12-21"
   },
   {
     "id": "gpt-6-2-sol-input",
@@ -2194,6 +2567,55 @@
     "note": "The model page lists its input modalities as text and image. GET /v1/models says nothing about inputs.",
     "source": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
     "observed": "2026-11-22"
+  },
+  {
+    "id": "gpt-6-3-astra-effort-levels",
+    "provider": "openai",
+    "models": [
+      "gpt-6.3-astra"
+    ],
+    "kind": "effort_levels",
+    "effective": null,
+    "levels": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "client": null,
+    "note": "Default when no effort is sent: medium (reasoning guide). On a text request without tools, Chat Completions can reject max with 400 unsupported_value; the Responses API accepts it. Omit effort when using persistent reasoning.",
+    "source": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "gpt-6-3-astra-input",
+    "provider": "openai",
+    "models": [
+      "gpt-6.3-astra"
+    ],
+    "kind": "input",
+    "effective": null,
+    "images": true,
+    "audio": true,
+    "pdf": null,
+    "client": null,
+    "note": "The model page lists text, image and audio. Audio is sent through the Responses API; the audio-understanding guide says only GPT-6.3 Astra supports it so far. GET /v1/models says nothing about inputs.",
+    "source": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "gpt-6-3-astra-request-changes",
+    "provider": "openai",
+    "models": [
+      "gpt-6.3-astra"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "Pro reasoning mode is not supported: remove reasoning.mode \"pro\". service_tier ultrafast is not supported: send fast or omit it. In the Agents API, a saved agent or session on ultrafast must change the tier in the same request as the model, or the update fails. As on every model starting with GPT-6.2, top-level instructions are placed after input in the Responses API.",
+    "source": "https://developers.openai.com/api/docs/guides/latest-model",
+    "observed": "2026-12-21"
   },
   {
     "id": "gpt-6-astra-effort-levels",
@@ -2386,6 +2808,36 @@
     "observed": "2026-11-22"
   },
   {
+    "id": "gpt-live-1-retired",
+    "provider": "openai",
+    "models": [
+      "gpt-live-1"
+    ],
+    "kind": "retired",
+    "effective": "2027-06-01",
+    "replacement": "gpt-live-1.1",
+    "old_name_accepted": false,
+    "client": null,
+    "note": "Announced 2026-12-01. GET /v1/models gives shutdown_date 2027-06-01; the model page reads Deprecated.",
+    "source": "https://developers.openai.com/api/docs/deprecations",
+    "observed": "2026-12-21"
+  },
+  {
+    "id": "gpt-realtime-2-retired",
+    "provider": "openai",
+    "models": [
+      "gpt-realtime-2"
+    ],
+    "kind": "retired",
+    "effective": "2027-06-01",
+    "replacement": "gpt-realtime-2.1",
+    "old_name_accepted": false,
+    "client": null,
+    "note": "Announced 2026-12-01. GET /v1/models gives shutdown_date 2027-06-01; the model page reads Deprecated.",
+    "source": "https://developers.openai.com/api/docs/deprecations",
+    "observed": "2026-12-21"
+  },
+  {
     "id": "gpt-realtime-mini-2025-10-06-retired",
     "provider": "openai",
     "models": [
@@ -2493,12 +2945,12 @@
     ],
     "kind": "retired",
     "effective": "2026-12-11",
-    "replacement": "gpt-6.1-sol",
+    "replacement": "gpt-6.2-sol",
     "old_name_accepted": false,
     "client": null,
-    "note": "Announced 2026-06-11. For o3-pro and its snapshot the replacement is gpt-6.1-sol with reasoning.mode: pro. The page names the aliases with their snapshots since 2026-10-25.",
+    "note": "Announced 2026-06-11. For o3-pro and its snapshot the replacement is gpt-6.2-sol with reasoning.mode: pro (gpt-6.1-sol until 2026-12-02). The page names the aliases with their snapshots since 2026-10-25. o3 and its snapshot left GET /v1/models on 2026-12-13.",
     "source": "https://developers.openai.com/api/docs/deprecations",
-    "observed": "2026-11-22"
+    "observed": "2026-12-21"
   },
   {
     "id": "o3-mini-retired",
@@ -2604,6 +3056,21 @@
     "note": "Announced 2023-07-06, with the /v1/edits endpoint.",
     "source": "https://developers.openai.com/api/docs/deprecations",
     "observed": "2026-10-08"
+  },
+  {
+    "id": "openai-eu-residency-fast-priority-retired",
+    "provider": "openai",
+    "models": [
+      "gpt-5.2",
+      "gpt-5.4",
+      "gpt-5.4-mini"
+    ],
+    "kind": "trap",
+    "effective": "2027-01-11",
+    "client": null,
+    "note": "With EU data residency, service_tier fast or priority on these models is deprecated (announced 2026-11-18) and shuts down on 2027-01-11. The models stay; use service_tier default or the GPT-6.2 family.",
+    "source": "https://developers.openai.com/api/docs/deprecations",
+    "observed": "2026-12-21"
   },
   {
     "id": "openai-fine-tunes-gpt-4-1-nano-retired",
@@ -2739,7 +3206,8 @@
       "gpt-6.1-sol",
       "gpt-6.1-terra",
       "gpt-6.2-astra",
-      "gpt-6.2-sol"
+      "gpt-6.2-sol",
+      "gpt-6.3-astra"
     ],
     "kind": "input",
     "effective": null,
@@ -2749,7 +3217,7 @@
     "client": null,
     "note": "PDF files are read by models that accept image inputs: the API sends the model both the extracted text and an image of each page. Chat Completions takes a PDF as a file content part; models without Chat Completions (Pro, Codex) take it through the Responses API as input_file. The model pages do not list PDF among input modalities, and their file_uploads feature is present on some models and absent on others without saying what it means for PDF.",
     "source": "https://developers.openai.com/api/docs/guides/file-inputs",
-    "observed": "2026-11-22"
+    "observed": "2026-12-21"
   },
   {
     "id": "openai-realtime-legacy-retired",
