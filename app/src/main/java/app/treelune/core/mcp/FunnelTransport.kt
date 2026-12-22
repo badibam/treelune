@@ -46,9 +46,10 @@ object FunnelNative {
 
     /**
      * The upload address [token] expected for [seconds]: a PUT there is written into [path], at
-     * most [maxBytes], and handed over as that path (McpUploads).
+     * most [maxBytes], and handed over as that path (McpUploads). For [several] files, each PUT under
+     * `<token>/<name>` is written into a file of its own beside [path], until the time is up.
      */
-    @JvmStatic external fun expectUpload(token: String, path: String, maxBytes: Long, seconds: Int)
+    @JvmStatic external fun expectUpload(token: String, path: String, maxBytes: Long, seconds: Int, several: Boolean)
 
     /** The answer to the request [id], as the relay's JSON. */
     @JvmStatic external fun reply(id: String, response: String)

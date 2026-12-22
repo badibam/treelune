@@ -63,7 +63,7 @@ class RelayLoop(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                log("request ${request.method} ${request.path} failed: ${e.message}", e)
+                log("request ${request.method} ${request.loggedPath} failed: ${e.message}", e)
                 HttpResponse(500)
             }
             try {

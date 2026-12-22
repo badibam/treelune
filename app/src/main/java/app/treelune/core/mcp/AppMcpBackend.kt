@@ -60,17 +60,17 @@ class AppMcpBackend(private val context: Context) : McpBackend {
 
     /**
      * The connector's own tool, which the app's AI has no use for: an address to send a file to,
-     * once, beside the model (McpUploads), the bytes never written by the AI itself.
+     * once, or several under it, beside the model (McpUploads), the bytes never written by the AI itself.
      */
     private fun uploadTool() = McpTool(
         name = UPLOAD_TOOL,
-        description = s.shared("ai_mcp_upload_description").format(McpUploads.TTL_SECONDS / 60),
+        description = s.shared("ai_mcp_upload_description").format(McpUploads.TTL_SECONDS / 60, McpUploads.SEVERAL_TTL_SECONDS / 60),
         inputSchema = JSONObject()
             .put("type", "object")
             .put("properties", JSONObject()
                 .put("kind", JSONObject().put("type", "string").put("enum", org.json.JSONArray(app.treelune.core.files.FileKind.entries.map { it.name })))
                 .put("name", JSONObject().put("type", "string").put("minLength", 1).put("description", s.shared("ai_mcp_upload_name"))))
-            .put("required", org.json.JSONArray().put("kind").put("name"))
+            .put("required", org.json.JSONArray().put("kind"))
             .put("additionalProperties", false),
         readOnly = false
     )
@@ -78,11 +78,11 @@ class AppMcpBackend(private val context: Context) : McpBackend {
     private fun upload(arguments: JSONObject): McpToolResult {
         val kind = app.treelune.core.files.FileKind.entries.firstOrNull { it.name == arguments.optString("kind") }
             ?: return McpToolResult(s.shared("ai_error_param_type").format("kind", app.treelune.core.files.FileKind.entries.joinToString(", ") { it.name }), isError = true)
-        val name = arguments.optString("name").takeIf { it.isNotBlank() }
-            ?: return McpToolResult(s.shared("service_error_missing_required_params").format("name"), isError = true)
+        // No name: several files, each named as it is sent. An empty one is refused as naming no file
+        val name = if (arguments.isNull("name")) null else arguments.getString("name")
         return when (val address = McpUploads.address(context, kind, name, s::shared)) {
             is McpUploads.Address.Refused -> McpToolResult(address.message, isError = true)
-            is McpUploads.Address.Ready -> McpToolResult(JSONObject().put("upload_url", address.url).put("expires_in", McpUploads.TTL_SECONDS).toString(), isError = false)
+            is McpUploads.Address.Ready -> McpToolResult(JSONObject().put("upload_url", address.url).put("expires_in", address.expiresIn).toString(), isError = false)
         }
     }
 

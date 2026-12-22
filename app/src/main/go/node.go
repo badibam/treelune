@@ -313,10 +313,12 @@ func networkChanged(name string, servers []string) {
 }
 
 // upload is a file the app expects at /upload/<token>, once, until it expires: written to path,
-// at most max bytes (docs/EXTERNAL_ACCESS.md, « Sending a file »).
+// at most max bytes (docs/EXTERNAL_ACCESS.md, « Sending a file »). With several, any number of
+// files until it expires, each at /upload/<token>/<name>, written beside path under a random name.
 type upload struct {
 	path    string
 	max     int64
+	several bool
 	expires time.Time
 }
 
@@ -326,7 +328,7 @@ var (
 )
 
 // expectUpload is called by Kotlin when it hands out an upload address.
-func expectUpload(token, path string, max int64, seconds int) {
+func expectUpload(token, path string, max int64, seconds int, several bool) {
 	uploadsMu.Lock()
 	defer uploadsMu.Unlock()
 	now := time.Now()
@@ -336,16 +338,18 @@ func expectUpload(token, path string, max int64, seconds int) {
 			delete(uploads, t)
 		}
 	}
-	uploads[token] = upload{path: path, max: max, expires: now.Add(time.Duration(seconds) * time.Second)}
+	uploads[token] = upload{path: path, max: max, several: several, expires: now.Add(time.Duration(seconds) * time.Second)}
 }
 
 // receiveUpload writes the body of a PUT to an upload address into the file Kotlin named, through
-// a part renamed, without holding it in memory; the address is spent whatever comes of it. It
-// answers the client itself on a refusal, and returns false then.
+// a part renamed, without holding it in memory; the address is spent whatever comes of it,
+// unless it takes several files. It answers the client itself on a refusal, and returns false then.
 func receiveUpload(w http.ResponseWriter, r *http.Request, token string) (string, bool) {
 	uploadsMu.Lock()
 	u, ok := uploads[token]
-	delete(uploads, token)
+	if !u.several {
+		delete(uploads, token)
+	}
 	uploadsMu.Unlock()
 	if !ok || time.Now().After(u.expires) {
 		http.Error(w, "no such upload address, or it expired", http.StatusNotFound)
@@ -360,7 +364,11 @@ func receiveUpload(w http.ResponseWriter, r *http.Request, token string) (string
 		http.Error(w, "upload not written", http.StatusInternalServerError)
 		return "", false
 	}
-	part := u.path + ".part"
+	path := u.path
+	if u.several {
+		path += "-" + randomID()
+	}
+	part := path + ".part"
 	f, err := os.Create(part)
 	if err != nil {
 		http.Error(w, "upload not written", http.StatusInternalServerError)
@@ -377,12 +385,12 @@ func receiveUpload(w http.ResponseWriter, r *http.Request, token string) (string
 		}
 		return "", false
 	}
-	if err := os.Rename(part, u.path); err != nil {
+	if err := os.Rename(part, path); err != nil {
 		os.Remove(part)
 		http.Error(w, "upload not written", http.StatusInternalServerError)
 		return "", false
 	}
-	return u.path, true
+	return path, true
 }
 
 // serve hands a request received through the Funnel to Kotlin, and writes back its answer. A PUT
@@ -390,7 +398,11 @@ func receiveUpload(w http.ResponseWriter, r *http.Request, token string) (string
 func serve(w http.ResponseWriter, r *http.Request) {
 	var body []byte
 	file := ""
-	if token, ok := strings.CutPrefix(r.URL.Path, "/upload/"); ok {
+	// What the log keeps of the path: never an upload address's token, which may still take files
+	logged := r.URL.Path
+	if rest, ok := strings.CutPrefix(r.URL.Path, "/upload/"); ok {
+		logged = "/upload/…"
+		token, _, _ := strings.Cut(rest, "/")
 		path, received := receiveUpload(w, r, token)
 		if !received {
 			return
@@ -412,7 +424,7 @@ func serve(w http.ResponseWriter, r *http.Request) {
 	}
 	id := randomID()
 	js, _ := json.Marshal(map[string]any{
-		"id": id, "method": r.Method, "path": r.URL.Path, "query": r.URL.RawQuery,
+		"id": id, "method": r.Method, "path": r.URL.EscapedPath(), "query": r.URL.RawQuery,
 		"headers": headers, "body": base64.StdEncoding.EncodeToString(body), "file": file,
 	})
 	p := &pending{id: id, json: string(js), done: make(chan response, 1)}
@@ -429,13 +441,16 @@ func serve(w http.ResponseWriter, r *http.Request) {
 	// only the node knows whether it reached the connection — a client's error (a proxy's 502)
 	// is placed by these lines on this side of the Funnel or beyond it
 	began := time.Now()
-	request := r.Method + " " + r.URL.Path
+	request := r.Method + " " + logged
 	deadline := time.NewTimer(replyTimeout)
 	defer deadline.Stop()
 	select {
 	case queue <- p:
 	case <-deadline.C:
 		http.Error(w, "no answer from the app", http.StatusServiceUnavailable)
+		if file != "" {
+			os.Remove(file)
+		}
 		say("%s %s: not taken by the app within %s, 503", request, id, replyTimeout)
 		return
 	}

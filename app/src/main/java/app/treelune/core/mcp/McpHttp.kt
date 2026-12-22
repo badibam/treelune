@@ -19,6 +19,9 @@ data class HttpRequest(
     /** A header by its name, whatever its case. */
     fun header(name: String): String? = headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value
 
+    /** [path] as a log may keep it: an upload address, which may still take files, without its token. */
+    val loggedPath: String get() = if (path.startsWith(McpUploads.PATH)) "${McpUploads.PATH}…" else path
+
     /** The query string's parameters, decoded. */
     val queryParams: Map<String, String> get() = form(query)
 
@@ -65,7 +68,7 @@ data class HttpResponse(val status: Int, val headers: Map<String, String> = empt
  * Every address the server answers under the relay's public one ([base]): the two OAuth
  * descriptions, the client registration, the authorization page and its status, the token
  * endpoint, /mcp, which only an access token opens, the upload addresses, each handed out by a
- * call through /mcp and good for one file ([upload]), and the download addresses, the same the
+ * call through /mcp and good for one file or several ([upload]), and the download addresses, the same the
  * other way ([download]). Nothing else exists.
  *
  * @param text A text for the person, on the authorization page (the strings system)
@@ -97,7 +100,7 @@ class McpHttp(
     suspend fun handle(request: HttpRequest): HttpResponse {
         val response = route(request)
         val error = if (response.status >= 400) response.oauthError()?.let { " ($it)" } ?: "" else ""
-        log("${request.method} ${request.path} -> ${response.status}$error")
+        log("${request.method} ${request.loggedPath} -> ${response.status}$error")
         return response
     }
 
