@@ -136,6 +136,10 @@ object SequenceVariants {
     /** The program [id] of [config]; null when it has none of that id. */
     fun program(config: JSONObject, id: String): JSONObject? = programs(config).firstOrNull { it.optString(PROGRAM_ID) == id }
 
+    /** [program]'s value of the column [path] of its row (SequencePlayable, `data.` and a program field); null without one. */
+    fun programValue(program: JSONObject, path: String): Any? =
+        program.optJSONObject(PROGRAM_VALUES)?.opt(path.substringAfter('.'))?.takeIf { it != JSONObject.NULL }
+
     /**
      * The key of a program's fields to fill, the names of user's fields of the tool: absent, every
      * field, one added later included; a list, those alone, empty allowed. A field taken out of the

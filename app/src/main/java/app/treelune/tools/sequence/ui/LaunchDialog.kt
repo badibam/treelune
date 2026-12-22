@@ -24,6 +24,7 @@ import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import app.treelune.core.utils.DateTimeFormatter
 import app.treelune.core.utils.LogManager
+import app.treelune.tools.sequence.SequenceGroups
 import app.treelune.tools.sequence.SequenceToolType
 import app.treelune.tools.sequence.SequenceVariants
 import androidx.compose.foundation.layout.Row
@@ -96,12 +97,17 @@ private fun TimerDialog(config: JSONObject, s: StringsContext, background: @Comp
 private fun MediaDialog(config: JSONObject, history: List<SequenceEntry>, s: StringsContext, background: @Composable () -> Unit, opened: String?, onAnswer: (Map<String, Any?>) -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
     var offered by remember { mutableStateOf<List<Map<String, Any?>>?>(null) }
+    // The title of each one's group, null when they are not grouped
+    var titles by remember { mutableStateOf<List<String>?>(null) }
     // What the config shows under each, by the entry's id
     var details by remember { mutableStateOf(emptyMap<String, String>()) }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(config.toString()) {
         offered = try {
-            SequenceVariants.offered(context, config).also { details = SequenceVariants.mediaDetails(context, config, it, s) }
+            SequenceVariants.offered(context, config).also { entries ->
+                details = SequenceVariants.mediaDetails(context, config, entries, s)
+                titles = SequenceGroups.titles(SequenceGroups.of(context, config, s), entries, context, s, app.treelune.core.reading.FieldReading::valueAt)
+            }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: IllegalStateException) {
@@ -137,9 +143,9 @@ private fun MediaDialog(config: JSONObject, history: List<SequenceEntry>, s: Str
             val entries = offered ?: return@Column UI.LoadingIndicator()
             error?.let { UI.Text(it, TextType.ERROR) }
             if (entries.isEmpty() && error == null) UI.Text(s.tool("launch_media_none"), TextType.CAPTION)
-            val start = entries.indexOfFirst { it["id"] == lastPlayed }.coerceAtLeast(0)
-            val list = rememberLazyListState(initialFirstVisibleItemIndex = start)
-            val presence = rememberMediaPresence(entries, config.optString(SequenceVariants.MEDIA_FIELD), list)
+            val lines = remember(entries, titles) { launchLines(entries.size, titles) }
+            val list = rememberLazyListState(initialFirstVisibleItemIndex = lines.openedAt(entries.indexOfFirst { it["id"] == lastPlayed }))
+            val presence = rememberMediaPresence(entries, config.optString(SequenceVariants.MEDIA_FIELD), lines, list)
             if (!presence.ready) return@Column UI.LoadingIndicator()
             LaunchList(entries.map { entry ->
                 val id = entry["id"] as String
@@ -147,7 +153,7 @@ private fun MediaDialog(config: JSONObject, history: List<SequenceEntry>, s: Str
                 val name = (entry["name"] as? String)?.takeIf { it.isNotBlank() } ?: DateTimeFormatter.formatForDisplay((entry["timestamp"] as Number).toLong(), context)
                 val detail = listOfNotNull(presence.lengths[id]?.let { app.treelune.core.files.clock(it) }, details[id]).takeIf { it.isNotEmpty() }?.joinToString(" · ")
                 LaunchRow(id, name, detail, playedAt[id], missing = id in presence.absent)
-            }, lastPlayed, list, s) { id -> previewed = entries.first { it["id"] == id } }
+            }, lines, lastPlayed, list, s) { id -> previewed = entries.first { it["id"] == id } }
         }
     }
 
@@ -219,6 +225,9 @@ private fun MediaPreview(config: JSONObject, entry: Map<String, Any?>, lastAt: L
     }
 }
 
+/** The programs offered, in their order, the columns each shows, the title of each one's group, null when they are not grouped. */
+private data class OfferedPrograms(val programs: List<JSONObject>, val shown: List<FieldDefinition>, val titles: List<String>?)
+
 /**
  * Which program: the config's, in the order it offers them (SequenceVariants.offeredPrograms), each
  * with the program fields it shows and when this tool last played it; the list opened at the one
@@ -229,8 +238,10 @@ private fun MediaPreview(config: JSONObject, entry: Map<String, Any?>, lastAt: L
 private fun ProgramsDialog(config: JSONObject, history: List<SequenceEntry>, s: StringsContext, background: @Composable () -> Unit, opened: String?, onAnswer: (Map<String, Any?>) -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
     // Offered in the order the config sets by their rows' columns, each with the columns it shows
-    val offered by produceState<Pair<List<JSONObject>, List<app.treelune.core.fields.FieldDefinition>>?>(null, config.toString()) {
-        value = SequenceVariants.offeredPrograms(context, config, s) to SequenceVariants.shownFields(context, config, s)
+    val offered by produceState<OfferedPrograms?>(null, config.toString()) {
+        val programs = SequenceVariants.offeredPrograms(context, config, s)
+        value = OfferedPrograms(programs, SequenceVariants.shownFields(context, config, s),
+            SequenceGroups.titles(SequenceGroups.of(context, config, s), programs, context, s, SequenceVariants::programValue))
     }
     // When each program was played last, and how many times, by its id
     val played = remember(history) { history.filter { it.program != null && it.status != SequenceToolType.Status.PLANNED }.groupBy { it.program!! } }
@@ -247,19 +258,19 @@ private fun ProgramsDialog(config: JSONObject, history: List<SequenceEntry>, s: 
     UI.Dialog(type = DialogType.SELECTION, onConfirm = {}, onCancel = onCancel) {
         Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
             UI.Text(s.tool("launch_program"), TextType.SUBTITLE)
-            val (programs, shown) = offered ?: return@Column UI.LoadingIndicator()
-            val start = programs.indexOfFirst { it.optString(SequenceVariants.PROGRAM_ID) == lastPlayed }.coerceAtLeast(0)
-            val list = rememberLazyListState(initialFirstVisibleItemIndex = start)
+            val (programs, shown, titles) = offered ?: return@Column UI.LoadingIndicator()
+            val lines = remember(programs, titles) { launchLines(programs.size, titles) }
+            val list = rememberLazyListState(initialFirstVisibleItemIndex = lines.openedAt(programs.indexOfFirst { it.optString(SequenceVariants.PROGRAM_ID) == lastPlayed }))
             LaunchList(programs.map { program ->
                 val id = program.optString(SequenceVariants.PROGRAM_ID)
                 LaunchRow(id, program.optString(SequenceVariants.PROGRAM_NAME), shownLine(program, shown, s), played[id]?.maxOf { it.timestamp })
-            }, lastPlayed, list, s) { previewed = it }
+            }, lines, lastPlayed, list, s) { previewed = it }
         }
     }
 
     previewed?.let { id -> SequenceVariants.program(config, id) }?.let { program ->
         val sessions = played[program.optString(SequenceVariants.PROGRAM_ID)].orEmpty()
-        ProgramPreview(program, offered?.second.orEmpty(), sessions.maxOfOrNull { it.timestamp }, sessions.size, s, background,
+        ProgramPreview(program, offered?.shown.orEmpty(), sessions.maxOfOrNull { it.timestamp }, sessions.size, s, background,
             onStart = { onAnswer(mapOf(SequenceToolType.PROGRAM to program.optString(SequenceVariants.PROGRAM_ID))) }, onBack = { previewed = null })
     }
 }

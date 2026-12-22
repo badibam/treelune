@@ -187,6 +187,7 @@ object SequenceToolType : ToolTypeContract {
             ),
             SequenceVariants.MEDIA to listOf(
                 SettingNode.Selection(SequenceVariants.MEDIA_SOURCE, text("field_media_source"), text("reference_session_start"), required = true),
+                groupBySort(text),
                 SettingNode.Field(field(SequenceVariants.MEDIA_FIELD, text("field_media_field"), FieldType.TEXT, text("schema_media_field"), mapOf("length" to TextLength.SHORT.name)),
                     required = true, fieldOf = SequenceVariants.MEDIA_SOURCE, fieldOfKinds = setOf(FileKind.AUDIO, FileKind.VIDEO)),
                 SettingNode.ListOf(SequenceVariants.MEDIA_LIST_SHOWN, text("field_media_list_shown"),
@@ -220,6 +221,7 @@ object SequenceToolType : ToolTypeContract {
                 ), description = text("schema_program_element")), required = true, minItems = 1,
                     summary = listOf(SequenceVariants.PROGRAM_NAME), description = text("schema_programs")),
                 SettingNode.Sort(SequenceVariants.PROGRAM_SORT, text("field_program_sort"), text("schema_program_sort"), view = SequencePlayable.NAME),
+                groupBySort(text),
                 SettingNode.ListOf(SequenceVariants.PROGRAM_SHOWN, text("field_program_shown"),
                     SettingNode.Item.Value(field("program_shown_field", text("field_program_shown_field"), FieldType.TEXT, text("schema_program_shown_field"), mapOf("length" to TextLength.SHORT.name)),
                         rowField = true),
@@ -228,6 +230,12 @@ object SequenceToolType : ToolTypeContract {
         ),
         descriptions = SequenceVariants.ALL.associateWith { text("schema_variant_$it") }
     )
+
+    /** Whether the list to choose from is grouped by the first field of its sort (SequenceGroups), the box saying what the sort lacks for it. */
+    private fun groupBySort(text: (String) -> String): SettingNode.Section {
+        val box = SettingNode.Field(field(SequenceGroups.KEY, text("field_group_by_sort"), FieldType.BOOLEAN, text("schema_group_by_sort")), default = false)
+        return SettingNode.Section(text("field_group_by_sort"), listOf(box), drawn = app.treelune.tools.sequence.ui.GroupBySortSetting(box))
+    }
 
     /** The name a step in a block is written under once, for the AI that reads the schema (SchemaNotation). */
     private const val BLOCK_STEP = "BlockStep"

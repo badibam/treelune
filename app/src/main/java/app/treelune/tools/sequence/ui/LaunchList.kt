@@ -2,6 +2,7 @@ package app.treelune.tools.sequence.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,16 +30,43 @@ import app.treelune.core.utils.DateTimeFormatter
  */
 internal data class LaunchRow(val id: String, val name: String, val detail: String?, val playedAt: Long?, val missing: Boolean = false)
 
+/** A line of the list: a group's title, or the thing offered at [row]. */
+internal sealed interface LaunchLine {
+    data class Title(val text: String) : LaunchLine
+    data class Offered(val row: Int) : LaunchLine
+}
+
+/** The lines of [count] things offered, under a title each time [titles], one per thing, changes; without titles, the things alone. */
+internal fun launchLines(count: Int, titles: List<String>?): List<LaunchLine> = (0 until count).flatMap { row ->
+    val title = titles?.get(row)?.takeIf { row == 0 || it != titles[row - 1] }
+    listOfNotNull(title?.let { LaunchLine.Title(it) }, LaunchLine.Offered(row))
+}
+
+/** The line the list opens at to show [row] first, its group's title with it when it is the group's first; the top without it. */
+internal fun List<LaunchLine>.openedAt(row: Int): Int {
+    val line = indexOf(LaunchLine.Offered(row)).takeIf { it >= 0 } ?: return 0
+    return if (line > 0 && this[line - 1] is LaunchLine.Title) line - 1 else line
+}
+
+/** The thing offered at [line] or, for a title, right under it; the last one past the end. */
+internal fun List<LaunchLine>.rowAt(line: Int): Int =
+    drop(line.coerceIn(0, lastIndex)).firstNotNullOf { (it as? LaunchLine.Offered)?.row }
+
 /**
  * What « What to play? » and « Which program? » list: [rows] in their order, each with its detail
- * and when it was played last, [lastPlayed] marked as the one played last of all. A touch never
+ * and when it was played last, on [lines], under their groups' titles when they are grouped, [lastPlayed] marked as the one played last of all. A touch never
  * starts: [onTouch] opens the row's own window.
  */
 @Composable
-internal fun LaunchList(rows: List<LaunchRow>, lastPlayed: String?, list: LazyListState, s: StringsContext, onTouch: (String) -> Unit) {
+internal fun LaunchList(rows: List<LaunchRow>, lines: List<LaunchLine>, lastPlayed: String?, list: LazyListState, s: StringsContext, onTouch: (String) -> Unit) {
     val context = LocalContext.current
     LazyColumn(state = list) {
-        itemsIndexed(rows, key = { _, row -> row.id }) { _, row ->
+        itemsIndexed(lines, key = { index, line -> if (line is LaunchLine.Offered) "row " + rows[line.row].id else "title $index" }) { _, line ->
+            if (line is LaunchLine.Title) {
+                Box(modifier = Modifier.padding(top = UI.Space.M)) { UI.Text(line.text, TextType.SUBTITLE) }
+                return@itemsIndexed
+            }
+            val row = rows[(line as LaunchLine.Offered).row]
             Row(
                 modifier = Modifier.fillMaxWidth().clickable { onTouch(row.id) }.padding(vertical = UI.Space.S),
                 horizontalArrangement = Arrangement.spacedBy(UI.Space.S),

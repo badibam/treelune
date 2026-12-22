@@ -48,11 +48,12 @@ internal fun nearestTo(indexes: Collection<Int>, around: Int): Int? =
 
 /**
  * Tests the links of [entries], whose medium is in the field [field]: an expected link is missing
- * at once, a link with an address is opened, one at a time, the nearest to what [list] shows first.
+ * at once, a link with an address is opened, one at a time, the nearest to what [list], made of
+ * [lines], shows first.
  * Nothing is kept once the window closes, which stops the tests.
  */
 @Composable
-internal fun rememberMediaPresence(entries: List<Map<String, Any?>>, field: String, list: LazyListState): MediaPresence {
+internal fun rememberMediaPresence(entries: List<Map<String, Any?>>, field: String, lines: List<LaunchLine>, list: LazyListState): MediaPresence {
     val context = LocalContext.current
     val presence = remember(entries) { MediaPresence() }
     LaunchedEffect(entries) {
@@ -73,7 +74,7 @@ internal fun rememberMediaPresence(entries: List<Map<String, Any?>>, field: Stri
             while (untested.isNotEmpty()) {
                 coroutineContext.ensureActive()
                 // The middle of a screen of the list, from the first line it shows
-                val index = nearestTo(untested.keys, list.firstVisibleItemIndex + FIRST_TESTS / 2)!!
+                val index = nearestTo(untested.keys, lines.rowAt(list.firstVisibleItemIndex + FIRST_TESTS / 2))!!
                 val (_, entryId, fileId) = untested.remove(index)!!
                 if (!LinkedFiles.reads(context, rows.getValue(fileId))) presence.absent = presence.absent + entryId
                 if (++tested == FIRST_TESTS) presence.ready = true
