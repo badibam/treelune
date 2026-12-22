@@ -189,6 +189,10 @@ object SequenceToolType : ToolTypeContract {
                 SettingNode.Selection(SequenceVariants.MEDIA_SOURCE, text("field_media_source"), text("reference_session_start"), required = true),
                 SettingNode.Field(field(SequenceVariants.MEDIA_FIELD, text("field_media_field"), FieldType.TEXT, text("schema_media_field"), mapOf("length" to TextLength.SHORT.name)),
                     required = true, fieldOf = SequenceVariants.MEDIA_SOURCE, fieldOfKinds = setOf(FileKind.AUDIO, FileKind.VIDEO)),
+                SettingNode.ListOf(SequenceVariants.MEDIA_LIST_SHOWN, text("field_media_list_shown"),
+                    SettingNode.Item.Value(field("media_list_shown_field", text("field_media_shown_field"), FieldType.TEXT, text("schema_media_shown_field"), mapOf("length" to TextLength.SHORT.name)),
+                        fieldOf = SequenceVariants.MEDIA_SOURCE),
+                    distinct = true, description = text("schema_media_list_shown")),
                 SettingNode.ListOf(SequenceVariants.MEDIA_SHOWN, text("field_media_shown"),
                     SettingNode.Item.Value(field("media_shown_field", text("field_media_shown_field"), FieldType.TEXT, text("schema_media_shown_field"), mapOf("length" to TextLength.SHORT.name)),
                         fieldOf = SequenceVariants.MEDIA_SOURCE),
@@ -457,7 +461,8 @@ object SequenceToolType : ToolTypeContract {
         }
         val field = fields[path]
         val plays = field != null && field.type == FieldType.FILE && FileField.kinds(field.config).any { it == FileKind.AUDIO || it == FileKind.VIDEO }
-        return if (plays) null else s.tool("error_media_field").format(path)
+        if (!plays) return s.tool("error_media_field").format(path)
+        return SequenceVariants.paths(config, SequenceVariants.MEDIA_LIST_SHOWN).firstOrNull { it !in fields.keys }?.let { s.tool("error_media_list_shown").format(it) }
     }
     override fun getScheduler(): ToolScheduler = SequenceScheduler
 

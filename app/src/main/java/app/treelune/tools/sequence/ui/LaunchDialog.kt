@@ -89,17 +89,19 @@ private fun TimerDialog(config: JSONObject, s: StringsContext, background: @Comp
 
 /**
  * Which entry: those of the selection that hold a file in the field, in the sort's order, each
- * with when this tool last played it; the one it played last marked so, and the list opened at it.
+ * with its medium's length, the fields the config shows there (SequenceVariants.MEDIA_LIST_SHOWN) and when this tool last played it; the one it played last marked so, and the list opened at it.
  * A touch never starts: it opens the entry's window ([MediaPreview]), whose « Start » answers.
  */
 @Composable
 private fun MediaDialog(config: JSONObject, history: List<SequenceEntry>, s: StringsContext, background: @Composable () -> Unit, opened: String?, onAnswer: (Map<String, Any?>) -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
     var offered by remember { mutableStateOf<List<Map<String, Any?>>?>(null) }
+    // What the config shows under each, by the entry's id
+    var details by remember { mutableStateOf(emptyMap<String, String>()) }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(config.toString()) {
         offered = try {
-            SequenceVariants.offered(context, config)
+            SequenceVariants.offered(context, config).also { details = SequenceVariants.mediaDetails(context, config, it, s) }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: IllegalStateException) {
@@ -143,7 +145,8 @@ private fun MediaDialog(config: JSONObject, history: List<SequenceEntry>, s: Str
                 val id = entry["id"] as String
                 // An entry without a name says its date
                 val name = (entry["name"] as? String)?.takeIf { it.isNotBlank() } ?: DateTimeFormatter.formatForDisplay((entry["timestamp"] as Number).toLong(), context)
-                LaunchRow(id, name, detail = null, playedAt[id], missing = id in presence.absent)
+                val detail = listOfNotNull(presence.lengths[id]?.let { app.treelune.core.files.clock(it) }, details[id]).takeIf { it.isNotEmpty() }?.joinToString(" · ")
+                LaunchRow(id, name, detail, playedAt[id], missing = id in presence.absent)
             }, lastPlayed, list, s) { id -> previewed = entries.first { it["id"] == id } }
         }
     }

@@ -245,6 +245,9 @@
     <string name="launch_media_not_found">Not found</string>
     <string name="launch_media_last">Played last, on %1$s</string>
     <string name="launch_media_played">Played on %1$s</string>
+    <string name="field_media_list_shown">Shown in the list</string>
+    <string name="schema_media_list_shown">The fields of those entries shown under each in the list of “What to play?”, in their order, on one line: a cycle, a level. The length of the sound or video always shows there, without a field; an empty field shows nothing</string>
+    <string name="error_media_list_shown">“%1$s” is not a field of the entries to choose from</string>
     <string name="field_media_shown">Shown before it starts</string>
     <string name="field_media_shown_field">Field</string>
     <string name="schema_media_shown">The fields of those entries shown when one is touched in “What to play?”, before it starts, in their order: an introduction, a position, notes</string>

@@ -32,11 +32,14 @@ private const val LONGEST_WAIT_MS = 300L
  * (docs/DATA.md, « Linked files »).
  *
  * @property absent The ids of the entries known to be missing theirs; an entry not tested yet is not in it
+ * @property lengths How long each entry's medium lasts, in milliseconds, by the entry's id, as its
+ *   file's row keeps it; one whose length is not known is not in it
  * @property ready Whether the list can show: the links around its opening tested, or the wait over
  */
 internal class MediaPresence {
     var absent by mutableStateOf(emptySet<String>())
     var ready by mutableStateOf(false)
+    var lengths by mutableStateOf(emptyMap<String, Long>())
 }
 
 /** Of [indexes], the one nearest to [around], the lower of two as near; null when there is none. */
@@ -62,6 +65,7 @@ internal fun rememberMediaPresence(entries: List<Map<String, Any?>>, field: Stri
                 FileField.ids(FieldReading.valueAt(entry, field)).firstOrNull()?.let { Triple(index, entry["id"] as String, it) }
             }
             val rows = AppDatabase.getDatabase(context).fileDao().getByIds(media.map { it.third }).associateBy { it.id }
+            presence.lengths = media.mapNotNull { (_, entryId, fileId) -> rows[fileId]?.durationMs?.let { entryId to it } }.toMap()
             val links = media.filter { rows[it.third]?.isLinked == true }
             presence.absent = links.filter { rows.getValue(it.third).uri == null }.map { it.second }.toSet()
             val untested = links.filter { rows.getValue(it.third).uri != null }.associateBy { it.first }.toMutableMap()

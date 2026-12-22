@@ -245,6 +245,9 @@
     <string name="launch_media_not_found">Pas trouvé</string>
     <string name="launch_media_last">Jouée en dernier, le %1$s</string>
     <string name="launch_media_played">Jouée le %1$s</string>
+    <string name="field_media_list_shown">Montrés dans la liste</string>
+    <string name="schema_media_list_shown">Les champs de ces entrées montrés sous chacune dans la liste « Que jouer ? », dans leur ordre, sur une ligne : un cycle, un niveau. La durée du son ou de la vidéo s\'y montre toujours, sans champ ; un champ vide ne montre rien</string>
+    <string name="error_media_list_shown">« %1$s » n\'est pas un champ des entrées où choisir</string>
     <string name="field_media_shown">Montrés avant de lancer</string>
     <string name="field_media_shown_field">Champ</string>
     <string name="schema_media_shown">Les champs de ces entrées montrés quand on en touche une dans « Que jouer ? », avant de la lancer, dans leur ordre : une intro, une position, des notes</string>

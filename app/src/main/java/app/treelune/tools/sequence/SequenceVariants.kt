@@ -3,7 +3,9 @@ package app.treelune.tools.sequence
 import android.content.Context
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
+import app.treelune.core.fields.FieldType
 import app.treelune.core.fields.ReferenceName
+import app.treelune.core.fields.formatValue
 import app.treelune.core.fields.loadReferenceNames
 import app.treelune.core.selection.Reference
 import app.treelune.core.selection.ReferenceKind
@@ -65,6 +67,35 @@ object SequenceVariants {
         return (0 until shown.length()).mapNotNull { defined[shown.optString(it)] }
     }
 
+    /** The paths of the list [key] of [config], in its order. */
+    fun paths(config: JSONObject, key: String): List<String> =
+        config.optJSONArray(key)?.let { list -> (0 until list.length()).map { list.optString(it) }.filter { it.isNotEmpty() } }.orEmpty()
+
+    /**
+     * What each of [entries], offered to play, shows under its name in the list, by its id: its
+     * values of the fields MEDIA_LIST_SHOWN names, on one line; an entry with none of them is not
+     * in it, a field its source no longer has left out.
+     *
+     * @throws IllegalStateException when the source's fields or the names of its references cannot be read
+     */
+    suspend fun mediaDetails(context: Context, config: JSONObject, entries: List<Map<String, Any?>>, s: StringsContext): Map<String, String> {
+        val paths = paths(config, MEDIA_LIST_SHOWN).ifEmpty { return emptyMap() }
+        val toolId = config.optJSONObject(MEDIA_SOURCE)?.optJSONObject("target")?.optString("id")?.takeIf { it.isNotEmpty() } ?: return emptyMap()
+        val fields = app.treelune.core.fields.ToolFields.filterable(toolId, context, s)
+        val shown = paths.mapNotNull { path -> fields[path]?.let { path to it } }
+        fun value(entry: Map<String, Any?>, path: String) = app.treelune.core.reading.FieldReading.valueAt(entry, path)
+        val references = shown.filter { (_, field) -> field.type == FieldType.REFERENCE }
+        val names = app.treelune.core.fields.referenceValueTexts(entries.flatMap { entry -> references.map { (path, _) -> value(entry, path) } }, context)
+        return entries.mapNotNull { entry ->
+            val texts = shown.mapNotNull { (path, field) ->
+                val value = value(entry, path) ?: return@mapNotNull null
+                // A scale's number alone, without its bounds repeated on each line
+                if (field.type == FieldType.SCALE) app.treelune.core.ui.selectors.PointerDescription.value(field, value, s) else field.formatValue(value, context, names)
+            }.filter { it.isNotBlank() }
+            texts.takeIf { it.isNotEmpty() }?.let { entry["id"] as String to it.joinToString(" · ") }
+        }.toMap()
+    }
+
     /** The timer's length proposed at launch, and taken by `complete` without one. */
     const val TIMER_DURATION = "timer_duration"
     /** The entries a medium is chosen among, in their order and their count (SettingNode.Selection) */
@@ -73,6 +104,8 @@ object SequenceVariants {
     const val MEDIA_FIELD = "media_field"
     /** The fields of those entries an entry touched in « What to play? » shows before it starts, by their paths, in their order */
     const val MEDIA_SHOWN = "media_shown"
+    /** The fields of those entries shown under each in the list of « What to play? », by their paths, in their order */
+    const val MEDIA_LIST_SHOWN = "media_list_shown"
     /** The image field of those entries whose images the session shows while it plays, by its path; none, no image */
     const val MEDIA_IMAGES = "media_images"
 
