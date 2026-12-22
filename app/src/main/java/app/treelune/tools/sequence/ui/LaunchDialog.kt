@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,7 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.FieldInput
 import app.treelune.core.fields.FieldType
@@ -142,31 +139,12 @@ private fun MediaDialog(config: JSONObject, history: List<SequenceEntry>, s: Str
             val list = rememberLazyListState(initialFirstVisibleItemIndex = start)
             val presence = rememberMediaPresence(entries, config.optString(SequenceVariants.MEDIA_FIELD), list)
             if (!presence.ready) return@Column UI.LoadingIndicator()
-            LazyColumn(state = list) {
-                itemsIndexed(entries, key = { _, e -> e["id"] as String }) { _, entry ->
-                    val id = entry["id"] as String
-                    // A medium missing from the phone: the entry keeps its place, touchable, in the
-                    // secondary style every theme draws, its icon saying it without colour
-                    val missing = id in presence.absent
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clickable { previewed = entry }.padding(vertical = UI.Space.S),
-                        horizontalArrangement = Arrangement.spacedBy(UI.Space.S),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (missing) UI.Icon("unlink", size = 20.dp)
-                        Column(modifier = Modifier.weight(1f)) {
-                            // An entry without a name says its date
-                            UI.Text((entry["name"] as? String)?.takeIf { it.isNotBlank() }
-                                ?: DateTimeFormatter.formatForDisplay((entry["timestamp"] as Number).toLong(), context), if (missing) TextType.CAPTION else TextType.BODY)
-                            if (missing) UI.Text(s.tool("launch_media_not_found"), TextType.CAPTION)
-                            playedAt[id]?.let { at ->
-                                val played = DateTimeFormatter.formatForDisplay(at, context)
-                                UI.Text(s.tool(if (id == lastPlayed) "launch_media_last" else "launch_media_played").format(played), TextType.CAPTION)
-                            }
-                        }
-                    }
-                }
-            }
+            LaunchList(entries.map { entry ->
+                val id = entry["id"] as String
+                // An entry without a name says its date
+                val name = (entry["name"] as? String)?.takeIf { it.isNotBlank() } ?: DateTimeFormatter.formatForDisplay((entry["timestamp"] as Number).toLong(), context)
+                LaunchRow(id, name, detail = null, playedAt[id], missing = id in presence.absent)
+            }, lastPlayed, list, s) { id -> previewed = entries.first { it["id"] == id } }
         }
     }
 
@@ -269,18 +247,10 @@ private fun ProgramsDialog(config: JSONObject, history: List<SequenceEntry>, s: 
             val (programs, shown) = offered ?: return@Column UI.LoadingIndicator()
             val start = programs.indexOfFirst { it.optString(SequenceVariants.PROGRAM_ID) == lastPlayed }.coerceAtLeast(0)
             val list = rememberLazyListState(initialFirstVisibleItemIndex = start)
-            LazyColumn(state = list) {
-                itemsIndexed(programs, key = { _, p -> p.optString(SequenceVariants.PROGRAM_ID) }) { _, program ->
-                    val id = program.optString(SequenceVariants.PROGRAM_ID)
-                    Column(modifier = Modifier.fillMaxWidth().clickable { previewed = id }.padding(vertical = UI.Space.S)) {
-                        UI.Text(program.optString(SequenceVariants.PROGRAM_NAME), TextType.BODY)
-                        shownLine(program, shown, s)?.let { UI.Text(it, TextType.CAPTION) }
-                        played[id]?.maxOf { it.timestamp }?.let { at ->
-                            UI.Text(s.tool(if (id == lastPlayed) "launch_media_last" else "launch_media_played").format(DateTimeFormatter.formatForDisplay(at, context)), TextType.CAPTION)
-                        }
-                    }
-                }
-            }
+            LaunchList(programs.map { program ->
+                val id = program.optString(SequenceVariants.PROGRAM_ID)
+                LaunchRow(id, program.optString(SequenceVariants.PROGRAM_NAME), shownLine(program, shown, s), played[id]?.maxOf { it.timestamp })
+            }, lastPlayed, list, s) { previewed = it }
         }
     }
 
