@@ -127,6 +127,7 @@ Ce qui doit monter dans un module de sagesse (`/update push`).
 
 ## Écarté
 
+- Une date « traité jusqu'au » gardée par outil pour qu'une séance prévue par l'horaire, supprimée, ne soit pas recréée par le planificateur (2026-12-23) : d'après le code, non essayé, supprimer la dernière séance issue de l'horaire la fait revenir au passage suivant ; le Questionnaire a le même calcul (`SequenceScheduler`, `QuestionnaireScheduler`). Laissé tel quel.
 - Les dossiers à étapes et le TCS parmi les questions à réviser (2026-12-18) : propres à l'examen de médecine ; une ligne par étape les contourne (`docs/TOOLS.md`, « Study »).
 - Le noir parmi les couleurs nommées (`TagColor`), pour une case « au pire » au-delà du rouge (2026-12-14) : noir, il disparaît sur un fond sombre ; éclairci, il devient le gris, qui existe déjà.
 - Une pile en liste, chaque boîte d'une partie à la largeur de son cadre, le nom à gauche, la valeur à droite, la jauge sur toute la largeur (2026-12-05) : seule une partie d'une boîte pourrait le faire, des boîtes côte à côte restant des boîtes, et le même dessin parlerait deux langages ; les parties d'une pile, déjà à la même largeur, se lisent en bandes égales. Une liste voulue serait un autre affichage de tout le Parcours, comme le Plan.

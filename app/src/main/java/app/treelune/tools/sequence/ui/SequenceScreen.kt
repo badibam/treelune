@@ -47,6 +47,8 @@ import app.treelune.core.strings.Strings
 import app.treelune.core.strings.StringsContext
 import app.treelune.core.tools.ToolConfigSettings
 import app.treelune.core.ui.ButtonAction
+import app.treelune.core.ui.ButtonDisplay
+import app.treelune.core.ui.Size
 import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.CardType
 import app.treelune.core.ui.Duration
@@ -199,6 +201,14 @@ fun SequenceScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigu
         }
     }
 
+    // A session deleted from the history: its screen reads again by the change the deletion tells (DataChangeNotifier)
+    fun delete(id: String) {
+        scope.launch {
+            val result = coordinator.processUserAction("tool_data.delete", mapOf("id" to id))
+            if (!result.isSuccess) errorMessage = result.error ?: s.shared("message_error_simple")
+        }
+    }
+
     val loadedConfig = config
     val loaded = entries
     if (loadedConfig == null || loaded == null) { UI.LoadingIndicator(); return }
@@ -231,7 +241,7 @@ fun SequenceScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigu
                 onResume = { call(SequenceService.RESUME_INTERRUPTED, mapOf("id" to running.id)) },
                 onStop = { call(SequenceService.STOP, mapOf("id" to running.id)) })
             toFinish != null -> Closing(toFinish, app.treelune.tools.sequence.SequenceVariants.shownFields(loadedConfig, toFinish.program, fields, toFinish.extra), s) { extra -> call(SequenceService.FINISH, mapOf("id" to toFinish.id, "extra" to extra)) }
-            else -> Idle(loadedConfig, loaded, s, ::call, onOpen = { openId = it }, openRow = openRow, onRowOpened = { openRow = null })
+            else -> Idle(loadedConfig, loaded, s, ::call, onOpen = { openId = it }, onDelete = ::delete, openRow = openRow, onRowOpened = { openRow = null })
         }
     }
 }
@@ -384,10 +394,11 @@ private fun Interrupted(s: StringsContext, onResume: () -> Unit, onStop: () -> U
 
 /**
  * No session running: start one, the planned ones (done without the app, or ignored), the run,
- * the history, a session of which opens to be corrected.
+ * the history, a session of which opens to be corrected and is deleted from its line, one ignored
+ * or expired, which does not open, included.
  */
 @Composable
-private fun Idle(config: JSONObject, entries: List<SequenceEntry>, s: StringsContext, call: (String, Map<String, Any?>, () -> Unit) -> Unit, onOpen: (String) -> Unit,
+private fun Idle(config: JSONObject, entries: List<SequenceEntry>, s: StringsContext, call: (String, Map<String, Any?>, () -> Unit) -> Unit, onOpen: (String) -> Unit, onDelete: (String) -> Unit,
                  openRow: String? = null, onRowOpened: () -> Unit = {}) {
     val context = LocalContext.current
     val planned = entries.filter { it.status == SequenceToolType.Status.PLANNED }.sortedByDescending { it.timestamp }
@@ -451,8 +462,11 @@ private fun Idle(config: JSONObject, entries: List<SequenceEntry>, s: StringsCon
     if (history.isEmpty()) UI.Text(s.tool("history_empty"), TextType.CAPTION)
     history.forEach { entry ->
         val opens = entry.stepsTotal != null
-        Box(modifier = if (opens) Modifier.fillMaxWidth().clickable { onOpen(entry.id) }.padding(vertical = UI.Space.XS) else Modifier.padding(vertical = UI.Space.XS)) {
-            UI.Text(historyLine(entry, config, s, context), TextType.BODY)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.weight(1f).then(if (opens) Modifier.clickable { onOpen(entry.id) } else Modifier).padding(vertical = UI.Space.XS)) {
+                UI.Text(historyLine(entry, config, s, context), TextType.BODY)
+            }
+            UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, requireConfirmation = true, onClick = { onDelete(entry.id) })
         }
     }
 }
