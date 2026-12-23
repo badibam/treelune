@@ -333,7 +333,7 @@ private fun ValueEditor(question: JSONObject, form: Form, s: StringsContext, onC
         JsonUtils.toValue(question.opt(StudyQuestions.TOLERANCE)), { onChange(question.with(StudyQuestions.TOLERANCE, it)) }, context)
 }
 
-/** A list of short texts: those there, each with its bin, and a field whose button adds one. */
+/** A list of short texts: those there, each with its delete button, and a field whose button adds one. */
 @Composable
 internal fun Texts(label: String, add: String, values: List<String>, onChange: (List<String>) -> Unit) {
     var typed by rememberSaveable { mutableStateOf("") }

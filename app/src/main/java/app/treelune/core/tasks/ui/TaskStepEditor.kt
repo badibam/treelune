@@ -616,7 +616,7 @@ private const val ENTRIES = "entries"
  * a field of the entry or a value a trigger gives, a value an earlier step gave, a variable or a
  * reading —, the operators its type takes, then the side or two on the right, an input of that
  * type (StepInput). All holding, the step runs, or at least one, the list then kept as one
- * element `{"any": […]}` (Conditions); added by +, removed by its bin. A combination deeper than
+ * element `{"any": […]}` (Conditions); added by +, removed by its delete button. A combination deeper than
  * that, the AI's, is said, not drawn.
  */
 @Composable

@@ -1261,7 +1261,7 @@ private fun ListForm(
                 }
                 val isOpen = index in open
                 Column {
-                    // The summary line opens and closes the element; the handle and the bin keep
+                    // The summary line opens and closes the element; the handle and the delete button keep
                     // their own gestures
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Row(

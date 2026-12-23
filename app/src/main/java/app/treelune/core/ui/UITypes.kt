@@ -150,7 +150,7 @@ enum class ButtonType {
  * the theme draws. Which icon means an action is the app's vocabulary, shared by every theme.
  */
 enum class ButtonAction(val iconName: String) {
-    SAVE("check"), CREATE("plus"), UPDATE("pencil"), DELETE("trash"), CANCEL("x"), BACK("arrow-left"),
+    SAVE("check"), CREATE("plus"), UPDATE("pencil"), DELETE("circle-x"), CANCEL("x"), BACK("arrow-left"),
     CONFIGURE("settings"), ADD("plus"), EDIT("pencil"), REFRESH("refresh-cw"), SELECT("check"), CONFIRM("check"),
     LEFT("chevron-left"), RIGHT("chevron-right"),
     AI_CHAT("message-circle"), TO_TOP("arrow-up-to-line"), RESET("rotate-ccw"), INTERRUPT("pause"), STOP("square"), PAUSE("pause"),

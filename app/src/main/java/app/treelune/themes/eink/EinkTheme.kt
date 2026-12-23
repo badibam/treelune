@@ -1455,7 +1455,7 @@ object EinkTheme : ThemeContract {
             strong -> ButtonType.PRIMARY
             else -> ButtonType.DEFAULT
         }
-        Pressable(onClick = onClick, enabled = enabled) { pressed -> Block(type, enabled, pressed, if (danger) "trash" else null) { Word(text) } }
+        Pressable(onClick = onClick, enabled = enabled) { pressed -> Block(type, enabled, pressed, if (danger) "circle-x" else null) { Word(text) } }
     }
 
     /** An icon alone a finger's target square, inverting under the finger: a month's arrow. */

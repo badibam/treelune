@@ -284,6 +284,6 @@ private fun ImageHolesEditor(data: JSONObject, s: StringsContext, onChange: (JSO
     }
 }
 
-/** The other answers accepted, typed one after the other, each taken off by a touch on its bin. */
+/** The other answers accepted, typed one after the other, each taken off by a touch on its delete button. */
 @Composable
 internal fun Accepted(values: List<String>, s: StringsContext, onChange: (List<String>) -> Unit) = Texts(s.tool("field_accepted"), s.tool("accepted_add"), values, onChange)
