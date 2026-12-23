@@ -157,7 +157,8 @@ enum class ButtonAction(val iconName: String) {
     RESUME("play"), START("play"), VIEW("eye"), ATTACH("paperclip"), POINTER("crosshair"), TEXT("type"), PHOTO("camera"), VIDEO("video"), RECORD("mic"), DEVICE("folder-open"), REPEAT("repeat"), ARRANGE("layout-grid"), UP("chevron-up"), DOWN("chevron-down"),
     SETTINGS("sliders-horizontal"), HISTORY("rotate-ccw-clock"), GUIDE("book-open"), COPY("copy"), IDENTITY("user-round"), SEND("send"), STATS("chart-column"),
     BULLET_LIST("list"), NUMBERED_LIST("list-ordered"), FILL("clipboard-pen"),
-    HIDDEN_TILES("eye-off"), HIDE("eye-off"), SHOW("eye")
+    HIDDEN_TILES("eye-off"), HIDE("eye-off"), SHOW("eye"),
+    TURN("rotate-cw-square"), FULL_SCREEN("maximize"), LEAVE_FULL_SCREEN("minimize")
 }
 
 /**

@@ -48,7 +48,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Une Séance média lue piste par piste : dans la fenêtre d'avant le lancement, les réponses de fin des séances précédentes sur cette entrée (un récit, daté), choisies par un second sélecteur sur les champs de la Séance elle-même ; peut-être une vue de la Séance, la bibliothèque avec les écoutes et les retours de chaque entrée.
 - Des manuels en PDF dans l'app : un type de fichier document, en mode lié, lu à l'écran.
 - Un filtre « seulement ce qui est sur le téléphone » dans « Que jouer ? », pour une bibliothèque sans ordre de progression où les présents sont épars.
-- Voir en paysage ce qui s'y prête : un Graphique, un Schéma, une image, une vidéo. Aujourd'hui l'app est bloquée en portrait (`screenOrientation="portrait"` dans le manifeste).
+- Voir en paysage un Graphique et un Schéma, qui n'ont pas de plein écran : en leur en donnant un, ils prennent le bouton qui tourne l'écran, comme les vidéos et les images (`Turnable`, `docs/UI.md`).
 - La carte de l'installation, seconde source de l'outil Schéma (`docs/TOOLS.md`, « Schema ») : un dessin calculé de ce que lit, émet ou écoute chaque chose d'une zone, d'un groupe ou de l'app.
 - Les champs calculés, ce qu'ils ne savent pas encore : sur les tuiles, dans un filtre ou une condition, une formule qui lit un autre outil (le dernier contact d'une personne).
 - Les Repères de l'accueil plus rapides (3,1 s le 12/12, avant qu'ils ne partagent leurs lectures, `ReadTogether`) : garder les jours passés d'une série tant qu'aucune entrée lue ne change ; montrer au démarrage la dernière valeur affichée, gardée sur le téléphone.

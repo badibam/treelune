@@ -31,6 +31,8 @@ data class Left(val outcome: Outcome, val by: LeftBy, val stepStart: Long, val e
  *   waiting for « Done » or `restart`, instead of passing again at once
  * @property pausedAt When the session was paused, null while it runs
  * @property paused The pauses of the session before the current one
+ * @property jumped What moving within a step (`seek`) added to the session's clock, below zero when it
+ *   went back more than ahead: the clock jumps whole, so every step keeps its own time
  */
 data class SequenceRun(
     val steps: List<PlannedStep>,
@@ -40,7 +42,8 @@ data class SequenceRun(
     val extended: Long,
     val held: Boolean,
     val pausedAt: Long?,
-    val paused: Long
+    val paused: Long,
+    val jumped: Long = 0L
 ) {
     val position: Int get() = left.size
     val current: PlannedStep get() = steps[position]
@@ -48,7 +51,10 @@ data class SequenceRun(
     val isPaused: Boolean get() = pausedAt != null
 
     /** The session's clock at [now]: the instant less the pauses, stopped while paused. */
-    fun clock(now: Long): Long = (pausedAt ?: now) - paused
+    fun clock(now: Long): Long = (pausedAt ?: now) - shift
+
+    /** What separates the session's clock from the instants: the pauses, less the jumps. */
+    val shift: Long get() = paused - jumped
 
     /** The pauses at [now], the current one included. */
     fun pauses(now: Long): Long = paused + (pausedAt?.let { now - it } ?: 0L)
@@ -63,10 +69,10 @@ data class SequenceRun(
     fun remaining(now: Long): Long? = if (current.end.timed) timerLength() - elapsed(now) else null
 
     /** The instant the current step's timer runs out, null without one, held, or while paused. */
-    fun timerEnd(): Long? = if (current.end.timed && !held && pausedAt == null) stepStart + timerLength() + paused else null
+    fun timerEnd(): Long? = if (current.end.timed && !held && pausedAt == null) stepStart + timerLength() + shift else null
 
     /** The instant the current step starts, null once started or while paused. */
-    fun stepBegins(now: Long): Long? = if (pausedAt == null && stepStart > clock(now)) stepStart + paused else null
+    fun stepBegins(now: Long): Long? = if (pausedAt == null && stepStart > clock(now)) stepStart + shift else null
 
     fun count(outcome: Outcome): Int = left.count { it.outcome == outcome }
 
@@ -84,6 +90,7 @@ data class SequenceRun(
         .put("held", held)
         .put("paused_at", pausedAt ?: JSONObject.NULL)
         .put("paused", paused)
+        .put("jumped", jumped)
 
     companion object {
 
@@ -114,7 +121,9 @@ data class SequenceRun(
                 extended = o.getLong("extended"),
                 held = o.getBoolean("held"),
                 pausedAt = if (o.isNull("paused_at")) null else o.getLong("paused_at"),
-                paused = o.getLong("paused")
+                paused = o.getLong("paused"),
+                // None in a session started before a step could be moved within
+                jumped = o.optLong("jumped", 0L)
             )
         }
     }
@@ -204,6 +213,26 @@ object SequenceGestures {
     /** Whether [step]'s timer can be extended: one of its own, not its medium's, after which there is only silence. */
     fun canExtend(step: PlannedStep): Boolean = step.end.timed && !step.byMedium
 
+    /**
+     * How far a step may be moved within: its medium's length, or its timer's when that ends it
+     * sooner; null for a step that plays nothing, or not begun yet.
+     */
+    fun seekable(run: SequenceRun, now: Long): Long? {
+        val medium = run.current.media?.durationMs ?: return null
+        if (run.elapsed(now) < 0) return null
+        return if (run.current.end == StepEnd.TIMED) minOf(medium, run.timerLength()) else medium
+    }
+
+    /**
+     * The current step from [to], its timer, its sound and its video together: the session's clock
+     * jumps, what is passed over counting as done and what is played again not counting twice.
+     * Null for a step that cannot be moved within (seekable).
+     */
+    fun seek(run: SequenceRun, to: Long, now: Long): SequenceRun? {
+        val length = seekable(run, now) ?: return null
+        return run.copy(jumped = run.jumped + to.coerceIn(0L, length) - (run.clock(now) - run.stepStart), held = false)
+    }
+
     fun stop(run: SequenceRun, now: Long): Step.Finished = Step.Finished(run, now, completed = false)
 
     /**
@@ -236,7 +265,7 @@ object SequenceSignals {
     fun beeps(run: SequenceRun, now: Long): List<Long> {
         val leadIn = run.stepBegins(now)?.takeIf { run.position == 0 }
             ?.let { begins -> COUNTDOWN.map { begins - it }.filter { it >= run.startedAt } } ?: emptyList()
-        val countdown = run.timerEnd()?.let { end -> COUNTDOWN.map { end - it }.filter { it > run.stepStart + run.paused } } ?: emptyList()
+        val countdown = run.timerEnd()?.let { end -> COUNTDOWN.map { end - it }.filter { it > run.stepStart + run.shift } } ?: emptyList()
         return leadIn + countdown
     }
 }

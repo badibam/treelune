@@ -35,8 +35,8 @@ enum class UISignal {
  */
 fun ButtonAction.signal(): UISignal? = when (this) {
     ButtonAction.BACK, ButtonAction.CONFIGURE, ButtonAction.VIEW, ButtonAction.AI_CHAT, ButtonAction.GUIDE -> null
-    ButtonAction.CANCEL -> UISignal.CLOSE
-    ButtonAction.ATTACH, ButtonAction.PHOTO, ButtonAction.VIDEO, ButtonAction.RECORD, ButtonAction.DEVICE -> UISignal.OPEN
+    ButtonAction.CANCEL, ButtonAction.LEAVE_FULL_SCREEN -> UISignal.CLOSE
+    ButtonAction.ATTACH, ButtonAction.PHOTO, ButtonAction.VIDEO, ButtonAction.RECORD, ButtonAction.DEVICE, ButtonAction.FULL_SCREEN -> UISignal.OPEN
     ButtonAction.LEFT, ButtonAction.RIGHT, ButtonAction.UP, ButtonAction.DOWN -> UISignal.STEP
     else -> UISignal.CONFIRM
 }

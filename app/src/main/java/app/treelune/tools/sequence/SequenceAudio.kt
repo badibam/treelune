@@ -16,14 +16,14 @@ import app.treelune.core.utils.LogManager
 class SequenceAudio(private val context: Context) {
 
     private var player: MediaPlayer? = null
-    /** The step the player was made for: its place in the run and its start, which `back` and `restart` change */
-    private var playing: Pair<Int, Long>? = null
+    /** The step the player was made for: its place in the run, its start, which `back` and `restart` change, and the clock's jumps (`seek`) */
+    private var playing: Triple<Int, Long, Long>? = null
 
     /** The sound [run] calls for at [now], played or paused as it says. */
     suspend fun follow(run: SequenceRun, now: Long) {
         val media = run.current.media?.takeIf { !it.isVideo }
         val elapsed = run.elapsed(now)
-        val key = run.position to run.stepStart
+        val key = Triple(run.position, run.stepStart, run.jumped)
         if (media == null || elapsed < 0 || run.held || elapsed >= media.durationMs - END_MARGIN) {
             if (media == null || key != playing) stop()
             else player?.takeIf { it.isPlaying }?.pause()

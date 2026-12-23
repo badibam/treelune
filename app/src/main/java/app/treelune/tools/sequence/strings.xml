@@ -111,6 +111,8 @@
     <string name="error_back_first">No step before this one</string>
     <string name="error_extend_manual">This step has no timer</string>
     <string name="error_extend_medium">This step lasts its medium: after it, there is nothing left to play</string>
+    <string name="error_seek">This step plays nothing to move within, or has not begun yet</string>
+    <string name="error_seek_position">The moment to go to is missing</string>
     <string name="action_start">Start</string>
     <string name="action_ignore">Ignore</string>
     <string name="action_ignore_all">Ignore all</string>
@@ -119,6 +121,8 @@
     <string name="action_back">Back</string>
     <string name="action_restart">Start the step again</string>
     <string name="action_extend">+15 s</string>
+    <string name="action_seek_back">−10 s</string>
+    <string name="action_seek_ahead">+10 s</string>
     <string name="action_pause">Pause</string>
     <string name="action_resume">Resume</string>
     <string name="action_stop">Stop</string>
@@ -161,6 +165,7 @@
     <string name="verbalize_pause">Session paused</string>
     <string name="verbalize_resume">Session resumed</string>
     <string name="verbalize_extend">Session step extended</string>
+    <string name="verbalize_seek">Moved within the session\'s step</string>
     <string name="verbalize_stop">Session stopped</string>
     <string name="verbalize_advance">Session moved on to its next step</string>
     <string name="verbalize_resume_interrupted">Interrupted session resumed</string>

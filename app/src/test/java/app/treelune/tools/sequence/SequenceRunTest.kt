@@ -165,4 +165,47 @@ class SequenceRunTest {
         assertEquals(null, SequenceGestures.extend(SequenceRun.start(listOf(medium), 0), 10_000))
         assertEquals(120_000 + SequenceRun.EXTENSION, SequenceGestures.extend(SequenceRun.start(listOf(own), 0), 10_000)!!.timerLength())
     }
+
+    private fun playing(name: String, length: Long, end: StepEnd = StepEnd.TIMED) =
+        PlannedStep(name, null, end, length, emptyList(), media = StepMedia("m", "VIDEO", length), byMedium = true)
+
+    @Test
+    fun `moving within a step moves its timer with it, and no other step's time`() {
+        val second = SequenceGestures.done(running(manual("Warm-up"), playing("Video", 1_200_000)), 60_000).running()
+        val ahead = SequenceGestures.seek(second, 900_000, 360_000)!!
+        assertEquals(900_000L, ahead.elapsed(360_000))
+        assertEquals(300_000L, ahead.remaining(360_000))
+        assertEquals(660_000L, ahead.timerEnd())
+        val over = SequenceGestures.timerRanOut(ahead, 660_000) as Step.Finished
+        assertEquals(listOf(60_000L, 1_200_000L), SequenceSteps.of(over).map { it.time })
+        assertEquals(1_260_000L, over.duration)
+        assertEquals(0L, over.pauses)
+    }
+
+    @Test
+    fun `moving back plays again, a pause and what is stored left as they were`() {
+        val paused = SequenceGestures.pause(running(playing("Video", 1_200_000)), 480_000)
+        val back = SequenceGestures.seek(paused, 470_000, 500_000)!!
+        assertEquals(470_000L, back.elapsed(500_000))
+        assertTrue(back.isPaused)
+        assertEquals(back, SequenceRun.fromJson(JSONObject(back.toJson().toString())))
+        assertEquals(480_000L, SequenceGestures.resume(back, 510_000).elapsed(520_000))
+    }
+
+    @Test
+    fun `a move stops at the ends of the medium, and is refused before the step or without a medium`() {
+        val run = running(playing("Video", 60_000, StepEnd.TIMED_THEN_MANUAL))
+        assertEquals(60_000L, SequenceGestures.seek(run, 90_000, 10_000)!!.elapsed(10_000))
+        assertEquals(0L, SequenceGestures.seek(run, -5_000, 10_000)!!.elapsed(10_000))
+        assertNull(SequenceGestures.seek(running(timed("Plank", 30_000)), 5_000, 10_000))
+        assertNull(SequenceGestures.seek(SequenceRun.start(listOf(playing("Video", 60_000)), 0), 5_000, 1_000))
+    }
+
+    @Test
+    fun `a step held at zero after « back » goes on from where it is moved`() {
+        val held = SequenceGestures.back(SequenceGestures.timerRanOut(running(playing("Video", 60_000), manual("End")), 60_000)!!.running())!!
+        val moved = SequenceGestures.seek(held, 50_000, 70_000)!!
+        assertFalse(moved.held)
+        assertEquals(50_000L, moved.elapsed(70_000))
+    }
 }

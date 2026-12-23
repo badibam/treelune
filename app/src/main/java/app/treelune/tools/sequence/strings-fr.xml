@@ -111,6 +111,8 @@
     <string name="error_back_first">Aucune étape avant celle-ci</string>
     <string name="error_extend_manual">Cette étape n\'a pas de minuteur</string>
     <string name="error_extend_medium">Cette étape dure son média : après lui, il ne reste rien à jouer</string>
+    <string name="error_seek">Cette étape ne joue rien où se déplacer, ou n\'a pas encore commencé</string>
+    <string name="error_seek_position">Il manque le moment où aller</string>
     <string name="action_start">Commencer</string>
     <string name="action_ignore">Ignorer</string>
     <string name="action_ignore_all">Tout ignorer</string>
@@ -119,6 +121,8 @@
     <string name="action_back">Retour</string>
     <string name="action_restart">Recommencer l\'étape</string>
     <string name="action_extend">+15 s</string>
+    <string name="action_seek_back">−10 s</string>
+    <string name="action_seek_ahead">+10 s</string>
     <string name="action_pause">Pause</string>
     <string name="action_resume">Reprendre</string>
     <string name="action_stop">Arrêter</string>
@@ -161,6 +165,7 @@
     <string name="verbalize_pause">Séance en pause</string>
     <string name="verbalize_resume">Séance reprise</string>
     <string name="verbalize_extend">Étape de la séance prolongée</string>
+    <string name="verbalize_seek">Déplacement dans l\'étape de la séance</string>
     <string name="verbalize_stop">Séance arrêtée</string>
     <string name="verbalize_advance">Séance passée à son étape suivante</string>
     <string name="verbalize_resume_interrupted">Séance interrompue reprise</string>

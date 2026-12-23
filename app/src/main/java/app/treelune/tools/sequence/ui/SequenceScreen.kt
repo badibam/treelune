@@ -236,7 +236,7 @@ fun SequenceScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigu
         when {
             // The fields its program asks, and any holding a value already (SequenceVariants.ASKED_FIELDS)
             open != null -> SessionView(open, app.treelune.tools.sequence.SequenceVariants.shownFields(loadedConfig, open.program, fields, open.extra), s) { params -> call(SequenceService.CORRECT, mapOf("id" to open.id) + params) {} }
-            running != null && live == running.id -> Running(running, running.run!!, s) { op -> call(op, mapOf("id" to running.id)) }
+            running != null && live == running.id -> Running(running, running.run!!, s, onSeek = { to -> call(SequenceService.SEEK, mapOf("id" to running.id, "position" to to)) }) { op -> call(op, mapOf("id" to running.id)) }
             running != null -> Interrupted(s,
                 onResume = { call(SequenceService.RESUME_INTERRUPTED, mapOf("id" to running.id)) },
                 onStop = { call(SequenceService.STOP, mapOf("id" to running.id)) })
@@ -249,7 +249,7 @@ fun SequenceScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigu
 /** A session running: its step large, the next small, the gestures; the screen kept on while shown. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Running(entry: SequenceEntry, run: SequenceRun, s: StringsContext, gesture: (String) -> Unit) {
+private fun Running(entry: SequenceEntry, run: SequenceRun, s: StringsContext, onSeek: (Long) -> Unit, gesture: (String) -> Unit) {
     val id = entry.id
     val view = LocalView.current
     // Its controls are what the screen is for while it runs: the chat's button stays away
@@ -264,6 +264,13 @@ private fun Running(entry: SequenceEntry, run: SequenceRun, s: StringsContext, g
     }
     val step = run.current
     val leadIn = run.elapsed(now) < 0
+    val video = step.media?.takeIf { it.isVideo }
+    val withBackground = entry.background.isNotEmpty()
+    // The video over the whole screen, from step to step as long as each has one
+    var full by rememberSaveable(id) { mutableStateOf(false) }
+    // Whether the video is wider than tall, known once it is read: it then opens on its side
+    var wide by rememberSaveable(id) { mutableStateOf(false) }
+    LaunchedEffect(video == null) { if (video == null) full = false }
 
     // A session of one step has no course to place it in
     if (run.steps.size > 1) UI.Text(s.tool("running_position").format(run.position + 1, run.steps.size), TextType.CAPTION)
@@ -278,10 +285,17 @@ private fun Running(entry: SequenceEntry, run: SequenceRun, s: StringsContext, g
             step.instruction?.let { MarkupText(it, icons = false, selectable = false) }
             // Where its files were read from, or that what it followed is gone
             step.source?.let { UI.Text(it, TextType.CAPTION) }
-            step.media?.let { media -> if (media.isVideo) StepVideo(media, run, now, withBackground = entry.background.isNotEmpty()) else UI.Icon("audio-lines", contentDescription = s.tool("field_step_media")) }
+            if (video != null) {
+                // One player at a time: the page's gives way to the whole screen's
+                val height = Modifier.fillMaxWidth().height(IMAGE_LARGE_HEIGHT)
+                if (full) Box(height) else StepVideo(video, run, now, withBackground, height, onWide = { wide = it })
+                UI.ActionButton(action = ButtonAction.FULL_SCREEN, display = ButtonDisplay.ICON, size = Size.S) { full = true }
+            } else if (step.media != null) UI.Icon("audio-lines", contentDescription = s.tool("field_step_media"))
+            StepSeek(run, now, s, onSeek)
             if (step.images.isNotEmpty()) StepImages(step.images)
         }
     }
+    if (full && video != null) FullStepVideo(video, run, now, withBackground, wide, s, onSeek, gesture) { full = false }
     run.next?.let { UI.Text(s.tool("running_next").format(app.treelune.tools.sequence.SequenceSteps.lineOf(it)), TextType.CAPTION) }
     if (entry.background.isNotEmpty()) BackgroundVolume(entry, s)
 
@@ -348,38 +362,6 @@ private fun StepImages(ids: List<String>) {
         ids.drop(1).forEachIndexed { i, id -> ImageThumbnail(id, height = IMAGE_SMALL_HEIGHT, onClick = { open = i + 1 }) }
     }
     open?.let { start -> ImageViewer(ids, start) { open = null } }
-}
-
-/**
- * A step's video, played on the session's screen as the step's clock stands: from where it is
- * once the step has begun, paused with the session, from its place again after `back` or `restart`.
- * Under a background sound, it asks for no audio focus, which would cut it.
- */
-@Composable
-private fun StepVideo(media: app.treelune.tools.sequence.StepMedia, run: SequenceRun, now: Long, withBackground: Boolean) {
-    val context = LocalContext.current
-    // A file of the app or a linked one, played through its address
-    val source by androidx.compose.runtime.produceState<app.treelune.core.files.Files.Source?>(initialValue = null, media.id) {
-        value = app.treelune.core.files.Files.locate(context, media.id)
-    }
-    val uri = source?.uri ?: return
-    val key = run.position to run.stepStart
-    val elapsed = run.elapsed(now)
-    val playing = !run.isPaused && !run.held && elapsed >= 0 && elapsed < media.durationMs
-    val started = androidx.compose.runtime.remember(key) { androidx.compose.runtime.mutableStateOf(false) }
-    androidx.compose.ui.viewinterop.AndroidView(
-        factory = { android.widget.VideoView(it).apply {
-            if (withBackground) setAudioFocusRequest(android.media.AudioManager.AUDIOFOCUS_NONE)
-            setVideoURI(uri)
-        } },
-        update = { view ->
-            when {
-                playing && (!view.isPlaying || !started.value) -> { view.seekTo(elapsed.toInt()); view.start(); started.value = true }
-                !playing && view.isPlaying -> view.pause()
-            }
-        },
-        modifier = Modifier.fillMaxWidth().height(IMAGE_LARGE_HEIGHT)
-    )
 }
 
 /** A session the app stopped mid-way: resumed, its step starting again, or stopped. */

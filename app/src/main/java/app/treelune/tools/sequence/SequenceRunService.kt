@@ -173,7 +173,7 @@ class SequenceRunService : Service() {
                 }
                 // A timer then by hand rings once at its end, and goes on in overtime
                 val end = run.timerEnd()
-                val ringKey = Triple(run.position, run.stepStart, run.extended)
+                val ringKey = listOf(run.position, run.stepStart, run.extended, run.jumped)
                 if (run.current.end == StepEnd.TIMED_THEN_MANUAL && end != null && end <= now && rung != ringKey) {
                     rung = ringKey
                     if (now - end < STALE) stepSignal(null)

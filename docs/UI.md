@@ -216,7 +216,7 @@ UI.Card with type CardType.DEFAULT, content in a Column with internal padding `U
 
 ## Recreation of the activity
 
-The app is portrait only, but the activity is still recreated (dark theme toggled, language changed, activity not kept by the system): every `remember` starts from zero and every `LaunchedEffect` runs again. Three rules, each with the tool that applies it.
+The app is portrait, but for what is open over the whole screen (a video, an image, a Session's video), which a button turns on its side (`Turned`, `Turnable`, `core/ui/components/FullScreenDialog.kt`), never the way the phone is held: the activity is kept through that turn (`configChanges`). It is still recreated (dark theme toggled, language changed, activity not kept by the system): every `remember` starts from zero and every `LaunchedEffect` runs again. Three rules, each with the tool that applies it.
 
 ### 1. rememberSaveable for what the user produced
 

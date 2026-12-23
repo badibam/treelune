@@ -1672,6 +1672,9 @@
     <string name="action_hidden_tiles">Tuiles cachées</string>
     <string name="action_hide">Cacher</string>
     <string name="action_show">Montrer</string>
+    <string name="action_turn">Tourner</string>
+    <string name="action_full_screen">Plein écran</string>
+    <string name="action_leave_full_screen">Quitter le plein écran</string>
     <string name="grid_leave_title">Quitter la zone ?</string>
     <string name="grid_leave_message">Le déplacement en cours sera annulé.</string>
     <string name="action_repeat">Encore</string>

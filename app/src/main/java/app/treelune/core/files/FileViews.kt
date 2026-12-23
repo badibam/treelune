@@ -39,6 +39,7 @@ import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import app.treelune.core.ui.components.FullScreenDialog
+import app.treelune.core.ui.components.Turnable
 import app.treelune.core.utils.LogManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -184,20 +185,22 @@ fun AudioButton(uri: Uri) {
     }
 }
 
-/** The video at [uri] (a file of the app, or a linked one) over the whole screen, playing, with the phone's controls; back closes. */
+/** The video at [uri] (a file of the app, or a linked one) over the whole screen, playing, with the phone's controls, turned on its side by a button; back closes. */
 @Composable
 fun VideoViewer(uri: Uri, onDismiss: () -> Unit) {
     FullScreenDialog(onDismiss = onDismiss) {
-        AndroidView(
-            factory = { context ->
-                VideoView(context).apply {
-                    setVideoURI(uri)
-                    setMediaController(MediaController(context).also { it.setAnchorView(this) })
-                    setOnPreparedListener { start() }
-                }
-            },
-            modifier = Modifier.fillMaxSize()
-        )
+        Turnable {
+            AndroidView(
+                factory = { context ->
+                    VideoView(context).apply {
+                        setVideoURI(uri)
+                        setMediaController(MediaController(context).also { it.setAnchorView(this) })
+                        setOnPreparedListener { start() }
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 }
 

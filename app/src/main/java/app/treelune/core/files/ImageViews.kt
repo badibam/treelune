@@ -34,6 +34,7 @@ import app.treelune.core.strings.Strings
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import app.treelune.core.ui.components.FullScreenDialog
+import app.treelune.core.ui.components.Turnable
 import app.treelune.core.utils.LogManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -131,7 +132,7 @@ fun ImageWide(imageId: String, onClick: (() -> Unit)? = null) {
 
 /**
  * Images [ids] over the whole screen, from the one at [start]: a swipe goes from one to the
- * next, a touch or back closes.
+ * next, a touch or back closes, a button turns the screen on its side.
  */
 @Composable
 fun ImageViewer(ids: List<String>, start: Int, onDismiss: () -> Unit) {
@@ -139,17 +140,19 @@ fun ImageViewer(ids: List<String>, start: Int, onDismiss: () -> Unit) {
     val s = remember { Strings.`for`(context = context) }
     val pager = rememberPagerState(initialPage = start.coerceIn(0, (ids.size - 1).coerceAtLeast(0))) { ids.size }
     FullScreenDialog(onDismiss = onDismiss) {
-        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-            Box(modifier = Modifier.fillMaxSize().clickable(onClick = onDismiss).padding(UI.Space.M), contentAlignment = Alignment.Center) {
-                when (val whole = rememberImage(ids[page], null)) {
-                    ImageLoad.Loading -> {}
-                    ImageLoad.Missing -> UI.Text(s.shared("ai_image_missing"), TextType.ERROR)
-                    is ImageLoad.Loaded -> Image(
-                        bitmap = whole.bitmap.asImageBitmap(),
-                        contentDescription = s.shared("ai_image_block"),
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+        Turnable {
+            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+                Box(modifier = Modifier.fillMaxSize().clickable(onClick = onDismiss).padding(UI.Space.M), contentAlignment = Alignment.Center) {
+                    when (val whole = rememberImage(ids[page], null)) {
+                        ImageLoad.Loading -> {}
+                        ImageLoad.Missing -> UI.Text(s.shared("ai_image_missing"), TextType.ERROR)
+                        is ImageLoad.Loaded -> Image(
+                            bitmap = whole.bitmap.asImageBitmap(),
+                            contentDescription = s.shared("ai_image_block"),
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }

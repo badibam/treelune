@@ -39,6 +39,7 @@ import org.json.JSONObject
  *   session begins, on the planned entry waiting if there is one, a new one if not
  * - done, skip, back, restart, pause, resume, extend, stop: `id` — the gestures (SequenceGestures);
  *   the last step passed or the session stopped, it is written whole and waits « to finish »
+ * - seek: `id`, `position` — the current step from that moment of its sound or video, in milliseconds
  * - finish: `id`, `extra` — « Finish the session »: its user fields written, its state done or
  *   stopped as its steps say
  * - resume_interrupted: `id` — a session the app stopped mid-way goes on
@@ -66,7 +67,7 @@ class SequenceService(private val context: Context) : ExecutableService {
             IGNORE -> ignore(params.optString("id"))
             IGNORE_ALL -> ignoreAll(params.optString("tool_instance_id"))
             PLAN -> plan(params.optString("tool_instance_id"))
-            in GESTURES -> gesture(operation, params.optString("id"))
+            in GESTURES -> gesture(operation, params.optString("id"), (params.opt("position") as? Number)?.toLong())
             else -> OperationResult.error(s.shared("service_error_unknown_operation").format(operation))
         }
     }
@@ -139,7 +140,7 @@ class SequenceService(private val context: Context) : ExecutableService {
         return OperationResult.success(mapOf("id" to id, "status" to SequenceToolType.Status.RUNNING))
     }
 
-    private suspend fun gesture(operation: String, id: String): OperationResult {
+    private suspend fun gesture(operation: String, id: String, position: Long?): OperationResult {
         if (id.isEmpty()) return OperationResult.error(s.shared("service_error_missing_id"))
         val entry = entryOf(id) ?: return OperationResult.error(s.shared("service_error_entry_not_found").format(id))
         val run = runOf(entry) ?: return OperationResult.error(s.tool("error_not_running"))
@@ -154,6 +155,7 @@ class SequenceService(private val context: Context) : ExecutableService {
             PAUSE -> Step.Running(SequenceGestures.pause(run, now))
             RESUME -> Step.Running(SequenceGestures.resume(run, now))
             EXTEND -> Step.Running(SequenceGestures.extend(run, now) ?: return OperationResult.error(s.tool(if (run.current.byMedium) "error_extend_medium" else "error_extend_manual")))
+            SEEK -> Step.Running(SequenceGestures.seek(run, position ?: return OperationResult.error(s.tool("error_seek_position")), now) ?: return OperationResult.error(s.tool("error_seek")))
             RESUME_INTERRUPTED -> Step.Running(SequenceGestures.resumeInterrupted(run, entry.updatedAt, now))
             else -> return OperationResult.error(s.shared("service_error_unknown_operation").format(operation))
         }
@@ -397,6 +399,7 @@ class SequenceService(private val context: Context) : ExecutableService {
             PAUSE -> s.tool("verbalize_pause")
             RESUME -> s.tool("verbalize_resume")
             EXTEND -> s.tool("verbalize_extend")
+            SEEK -> s.tool("verbalize_seek")
             STOP -> s.tool("verbalize_stop")
             ADVANCE -> s.tool("verbalize_advance")
             RESUME_INTERRUPTED -> s.tool("verbalize_resume_interrupted")
@@ -419,11 +422,12 @@ class SequenceService(private val context: Context) : ExecutableService {
         const val PAUSE = "pause"
         const val RESUME = "resume"
         const val EXTEND = "extend"
+        const val SEEK = "seek"
         const val STOP = "stop"
         const val ADVANCE = "advance"
         const val RESUME_INTERRUPTED = "resume_interrupted"
 
-        val GESTURES = setOf(DONE, SKIP, BACK, RESTART, PAUSE, RESUME, EXTEND, STOP, ADVANCE, RESUME_INTERRUPTED)
+        val GESTURES = setOf(DONE, SKIP, BACK, RESTART, PAUSE, RESUME, EXTEND, SEEK, STOP, ADVANCE, RESUME_INTERRUPTED)
 
         fun statusOf(entry: ToolDataEntity): String? = entry.state?.let { JSONObject(it).optString(SequenceToolType.STATUS) }
 
