@@ -15,6 +15,7 @@ import app.treelune.core.fields.FieldType
 import app.treelune.core.selection.TimeResolver
 import app.treelune.core.themes.TagColor
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -82,9 +83,10 @@ data class ChartMetrics(val density: Float, val unit: Float = 1f) {
     val tickMark get() = dp(14f)
     val holeWidth get() = dp(10f)
     val slop get() = dp(24f)
+    val minCell get() = dp(160f)
 
     /** The height of a small view [width] pixels wide: wide enough to read, never taller than a phone holds. */
-    fun cellHeight(width: Float) = (width * 0.62f).coerceIn(dp(160f), dp(300f))
+    fun cellHeight(width: Float) = (width * 0.62f).coerceIn(minCell, dp(300f))
 }
 
 /**
@@ -114,19 +116,30 @@ class ChartSceneBuilder(
     /** How much is drawn, for the build under way. */
     private var detail = ChartDetail.WHOLE
 
+    /** The part of the horizontal axes that shows, for the build under way. */
+    private var window = ChartWindow()
+
+    /** The shapes laid so far, parted where some are cut at the sides of their plot; the last ones are in [shapes]. */
+    private val laid = mutableListOf<Pair<List<DrawShape>, Pair<Float, Float>?>>()
+    private val plots = mutableListOf<DrawRect>()
+
     /**
      * @param spec The chart
      * @param tables The table of each layer, in the order of ChartSpec.layers
      * @param period The displayed period's instants, a side absent without limit
      * @param detail How much of it is drawn
-     * @param height The height a reduced chart or a strip is drawn at; a whole chart takes the one it needs
+     * @param height The height a reduced chart or a strip is drawn at; the one a whole chart fills,
+     *        its views never lower than a small one's, or null for the one it needs
+     * @param window The part of the horizontal axes that shows: their scale is stretched, their
+     *        graduations finer; the vertical ones stay as they are for the whole
      */
     fun build(spec: ChartSpec, tables: List<ChartTable>, period: Pair<Long?, Long?>, width: Float,
-              detail: ChartDetail = ChartDetail.WHOLE, height: Float? = null): ChartLayout {
+              detail: ChartDetail = ChartDetail.WHOLE, height: Float? = null, window: ChartWindow = ChartWindow()): ChartLayout {
         require(tables.size == spec.layers.size) { "a table per layer" }
         require(detail == ChartDetail.WHOLE || height != null) { "a reduced chart is drawn at the height it is given" }
-        shapes.clear(); hits.clear(); legends.clear()
+        shapes.clear(); hits.clear(); legends.clear(); laid.clear(); plots.clear()
         this.detail = detail
+        this.window = window
         periodStart = period.first?.toDouble()
         periodEnd = period.second?.toDouble()
         val bound = spec.layers.zip(tables).mapIndexed { i, (layer, table) -> Bound(layer, table, i) }
@@ -145,8 +158,15 @@ class ChartSceneBuilder(
             is Composition.Repeat -> c.columns ?: 1
         }.coerceIn(1, cells.size.coerceAtLeast(1))
         val cellWidth = (width - metrics.cellGap * (columns - 1)) / columns
-        val cellHeight = height?.takeIf { detail != ChartDetail.WHOLE } ?: metrics.cellHeight(if (columns == 1) cellWidth else width)
         val titleHeight = if (cells.any { it.title != null }) text.height + metrics.gap * 2 else 0f
+        val cellHeight = when {
+            height == null -> metrics.cellHeight(if (columns == 1) cellWidth else width)
+            detail != ChartDetail.WHOLE -> height
+            else -> {
+                val rows = (cells.size + columns - 1) / columns
+                ((height - legendsHeight(width) - metrics.cellGap * (rows - 1)) / rows - titleHeight).coerceAtLeast(metrics.minCell)
+            }
+        }
         // A facet's views share their scales: its categories compare across them
         val shared = if (spec.composition is Composition.Facet) cells.flatMap { it.layers } else null
 
@@ -166,7 +186,47 @@ class ChartSceneBuilder(
             bottom = max(bottom, rect.bottom)
         }
         val total = if (detail == ChartDetail.WHOLE) drawLegends(bottom + metrics.cellGap, width) else bottom
-        return ChartLayout(Drawing(width, total, shapes.toList()), hits.toList())
+        laid.add(shapes.toList() to null)
+        val pieces = laid.map { (drawn, clip) -> ChartPiece(Drawing(width, total, drawn), clip) }
+        return ChartLayout(Drawing(width, total, laid.flatMap { it.first }), hits.toList(), pieces, plots.toList())
+    }
+
+    /**
+     * Lays the marks [draw] adds over [plot]. Once the chart is enlarged, they make a piece of their
+     * own, cut at the plot's sides, and what stands wholly beyond them is neither drawn nor touched.
+     */
+    private fun marksOver(plot: DrawRect, draw: () -> Unit) {
+        if (window.whole) return draw()
+        laid.add(shapes.toList() to null)
+        shapes.clear()
+        val before = hits.size
+        draw()
+        laid.add(shapes.filterNot { beside(it, plot) } to (plot.left to plot.right))
+        shapes.clear()
+        val found = hits.drop(before)
+        while (hits.size > before) hits.removeAt(hits.lastIndex)
+        found.forEach { hit ->
+            val area = hit.area
+            when {
+                area != null -> if (area.right > plot.left && area.left < plot.right) {
+                    hits.add(hit.copy(area = area.copy(left = max(area.left, plot.left), right = min(area.right, plot.right))))
+                }
+                hit.point != null && hit.point.x in plot.left..plot.right -> hits.add(hit)
+            }
+        }
+    }
+
+    /** Whether [shape] stands wholly beside [plot]; a path, which may cross it, never does. */
+    private fun beside(shape: DrawShape, plot: DrawRect): Boolean {
+        fun out(left: Float, right: Float) = right < plot.left || left > plot.right
+        return when (shape) {
+            is DrawShape.Box -> out(shape.rect.left, shape.rect.right)
+            is DrawShape.Symbol -> out(shape.center.x - shape.size, shape.center.x + shape.size)
+            is DrawShape.Segment -> out(min(shape.from.x, shape.to.x), max(shape.from.x, shape.to.x))
+            is DrawShape.Arrowhead -> out(shape.at.x - shape.size, shape.at.x + shape.size)
+            is DrawShape.Label -> text.width(shape.text).let { out(shape.at.x - it, shape.at.x + it) }
+            else -> false
+        }
     }
 
     // ---------------------------------------------------------------------------------------
@@ -381,8 +441,12 @@ class ChartSceneBuilder(
         }
         val left = rect.left + (margins[Orient.LEFT] ?: metrics.gap)
         val right = rect.right - (margins[Orient.RIGHT] ?: metrics.gap * 2)
-        val xAxis = axis(sharedPrepared, vertical = false, kind = xKind, start = left, end = right)
+        val xAxis = axis(sharedPrepared, vertical = false, kind = xKind, start = left, end = right).let { whole ->
+            // Enlarged over the values the whole axis covers, so that nothing jumps when it begins
+            if (window.whole) whole else axis(sharedPrepared, vertical = false, kind = xKind, start = left, end = right, enlarged = whole)
+        }
         val plot = DrawRect(left, top, right, bottom)
+        plots.add(plot)
 
         // Behind the marks: the grid
         if (axes) yAxes.forEach { (side, axis) ->
@@ -396,11 +460,13 @@ class ChartSceneBuilder(
         } }
 
         // The marks, layer over layer, then the holes over them
-        prepared.forEach { p ->
-            val yAxis = yAxes[p.side] ?: yAxes.values.first()
-            drawLayer(p, xAxis, yAxis, plot)
+        marksOver(plot) {
+            prepared.forEach { p ->
+                val yAxis = yAxes[p.side] ?: yAxes.values.first()
+                drawLayer(p, xAxis, yAxis, plot)
+            }
+            prepared.forEach { p -> drawHoles(p, xAxis, plot) }
         }
-        prepared.forEach { p -> drawHoles(p, xAxis, plot) }
 
         // The axes over everything
         if (!axes) return
@@ -464,12 +530,15 @@ class ChartSceneBuilder(
      * in a reduced chart. A horizontal axis's labels stand side by side, and grow with the size step
      * and Android's text size when the axis does not: as long as two neighbours would touch, the
      * axis is laid again with one graduation less, down to one.
+     *
+     * With [enlarged], the same axis whole, only the window's part of it stands between [start] and
+     * [end]: its values and its categories are kept, the scale stretched beyond both.
      */
-    private fun axis(layers: List<Prepared>, vertical: Boolean, kind: AxisKind, start: Float, end: Float): Axis {
+    private fun axis(layers: List<Prepared>, vertical: Boolean, kind: AxisKind, start: Float, end: Float, enlarged: Axis? = null): Axis {
         var count = ((abs(end - start)) / metrics.dp(if (vertical) 40f else 72f)).toInt().coerceAtLeast(2)
             .let { if (detail == ChartDetail.REDUCED) it.coerceAtMost(3) else it }
         while (true) {
-            val axis = axisWith(layers, vertical, kind, start, end, count)
+            val axis = axisWith(layers, vertical, kind, start, end, count, enlarged)
             if (vertical || count <= 1 || labelsApart(axis)) return axis
             count--
         }
@@ -485,7 +554,11 @@ class ChartSceneBuilder(
     }
 
     /** [axis] with [count] graduations at most. */
-    private fun axisWith(layers: List<Prepared>, vertical: Boolean, kind: AxisKind, start: Float, end: Float, count: Int): Axis {
+    private fun axisWith(layers: List<Prepared>, vertical: Boolean, kind: AxisKind, start: Float, end: Float, count: Int, enlarged: Axis?): Axis {
+        // The pixels the whole axis takes, past both ends of what shows once enlarged
+        val stretched = if (enlarged == null) end - start else (end - start) / window.span
+        val first = if (enlarged == null) start else start - window.from * stretched
+        val last = first + stretched
         fun defOf(p: Prepared) = if (vertical) p.yDef else p.xDef
         fun measureOf(p: Prepared) = if (vertical) p.yMeasure else p.xMeasure
         fun fieldOf(p: Prepared) = if (vertical) p.yField else p.xField
@@ -505,11 +578,15 @@ class ChartSceneBuilder(
                 val categories = ChartValues.categories(axis.rawCategories.keys.toList(), field, scale.domain, ordered).ifEmpty { listOf("") }
                 val shown = if (scale.reverse) categories.reversed() else categories
                 // Vertical bands read from the top down
-                axis.band = if (vertical) BandScale(shown, end, start) else BandScale(shown, start, end)
+                axis.band = if (vertical) BandScale(shown, end, start) else BandScale(shown, first, last)
                 // A band's graduation holds its category's place among the bands
                 axis.ticks = shown.mapIndexed { i, key ->
                     Tick(i.toDouble(), axis.rawCategories[key]?.let { raw -> field?.let { text.value(it, raw) } ?: key } ?: key)
-                }.let { ticks -> thin(ticks, if (vertical) count * 2 else count) }
+                }.let { ticks ->
+                    // Enlarged, thinned over what shows, by each category's own place: moved, the same ones keep their graduation
+                    if (enlarged == null) thin(ticks, if (vertical) count * 2 else count)
+                    else thin(ticks, ceil(count / window.span).toInt()).filter { axis.band!!.center(categoryOf(axis, it))!! in start..end }
+                }
             }
             AxisKind.TIME, AxisKind.LINEAR -> {
                 val values = onAxis.flatMap { p ->
@@ -529,6 +606,16 @@ class ChartSceneBuilder(
                 var hi = (values + periodBounds + (if (zero) listOf(0.0) else emptyList())).maxOrNull() ?: 1.0
                 if (normalized) { lo = min(lo, 0.0); hi = max(hi, 1.0) }
                 if (fixed != null) { lo = fixed[0]; hi = fixed[1]; axis.fixed = lo to hi }
+                val whole = enlarged?.linear
+                if (whole != null) {
+                    // The graduations of what shows alone, over the scale of the whole
+                    axis.linear = LinearScale(whole.min, whole.max, first, last, scale.reverse)
+                    val (from, to) = if (scale.reverse) 1 - window.to to 1 - window.from else window.from to window.to
+                    val low = whole.min + (whole.max - whole.min) * from
+                    val high = whole.min + (whole.max - whole.min) * to
+                    axis.ticks = if (kind == AxisKind.TIME) timeTicks(low, high, count) else numberTicks(low, high, count, field, normalized)
+                    return axis
+                }
                 if (lo == hi) { lo -= if (lo == 0.0) 0.0 else abs(lo) * 0.1; hi += if (hi == 0.0) 1.0 else abs(hi) * 0.1 }
                 axis.ticks = if (kind == AxisKind.TIME) timeTicks(lo, hi, count) else numberTicks(lo, hi, count, field, normalized)
                 if (kind == AxisKind.LINEAR && scale.nice && fixed == null && axis.ticks.size >= 2) {
@@ -955,6 +1042,14 @@ class ChartSceneBuilder(
 
     private fun ramp(def: ChannelDef): Pair<TagColor, TagColor> =
         (def.scale.range?.getOrNull(0) ?: TagColor.GREY) to (def.scale.range?.getOrNull(1) ?: TagColor.BLUE)
+
+    /** The height the legends take under the views, their gap included: laid once for their size alone. */
+    private fun legendsHeight(width: Float): Float {
+        val before = shapes.size
+        val height = drawLegends(metrics.cellGap, width)
+        while (shapes.size > before) shapes.removeAt(shapes.lastIndex)
+        return height
+    }
 
     /** The legends in rows at [top], wrapping at [width]; the height of the whole chart. */
     private fun drawLegends(top: Float, width: Float): Float {

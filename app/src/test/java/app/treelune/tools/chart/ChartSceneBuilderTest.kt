@@ -239,4 +239,64 @@ class ChartSceneBuilderTest {
             assertTrue("${a.text} at ${a.at.x} touches ${b.text} at ${b.at.x}", b.at.x - a.at.x >= (text.width(a.text) + text.width(b.text)) / 2)
         }
     }
+
+    /** Twenty-nine days, a bar each, their amounts growing. */
+    private val month = ChartTable(mapOf("timestamp" to timestamp, "kcal" to numeric("kcal")),
+        (1..29).map { d -> Row(mapOf("timestamp" to Cell.Value(day(d)), "kcal" to Cell.Value(100.0 * d)), day(d) to day(d + 1) - 1) })
+    private val monthBars = """{"source": "grid", "step": "day", "columns": [{"name": "a", "term": {"variable": "v", "value": "value"}}],
+        "mark": {"type": "bar"}, "encoding": {"x": {"field": "timestamp"}, "y": {"field": "kcal"}}}"""
+
+    private fun monthly(window: ChartWindow, height: Float? = null) =
+        builder().build(spec(monthBars), listOf(month), day(1) to day(30) - 1, 400f, height = height, window = window)
+
+    private fun left(layout: ChartLayout) = layout.drawing.shapes.filterIsInstance<DrawShape.Label>()
+        .filter { it.anchor == app.treelune.core.drawing.TextAnchor.END }.map { it.text to it.at.y }
+
+    @Test
+    fun `enlarged, only the days that show are drawn, wider, on the same vertical axis`() {
+        val whole = monthly(ChartWindow())
+        val close = monthly(ChartWindow(0.5f, 0.75f))
+        val bars = marks(close).filterIsInstance<DrawShape.Box>()
+        assertTrue("${bars.size} bars", bars.size in 7..9)
+        assertTrue(bars[1].rect.let { it.right - it.left } > 3 * marks(whole).filterIsInstance<DrawShape.Box>()[1].rect.let { it.right - it.left })
+        assertEquals("the vertical axis moved", left(whole), left(close))
+    }
+
+    @Test
+    fun `enlarged, the marks are cut at the plot's sides, in the drawing and under the finger`() {
+        val close = monthly(ChartWindow(0.51f, 0.74f))
+        val plot = close.plots.single()
+        val cut = close.pieces.single { it.clip != null }
+        assertEquals(plot.left to plot.right, cut.clip)
+        assertTrue("a mark outside the piece that is cut", close.pieces.filter { it.clip == null }.none { piece -> piece.drawing.shapes.any { it is DrawShape.Box } })
+        assertTrue(close.hits.isNotEmpty() && close.hits.all { it.area!!.left >= plot.left && it.area!!.right <= plot.right })
+        // Whole, one drawing as ever
+        assertEquals(1, monthly(ChartWindow()).pieces.size)
+    }
+
+    @Test
+    fun `enlarged, its dates are those of what shows`() {
+        val close = monthly(ChartWindow(0.5f, 0.75f))
+        val plot = close.plots.single()
+        val dates = close.drawing.shapes.filterIsInstance<DrawShape.Label>().filter { it.text.toLongOrNull()?.let { t -> t > day(1) } == true && it.anchor == app.treelune.core.drawing.TextAnchor.MIDDLE }
+        assertTrue(dates.isNotEmpty() && dates.all { it.at.x in plot.left - 0.5f..plot.right + 0.5f })
+    }
+
+    @Test
+    fun `categories enlarged keep to the plot too`() {
+        val table = ChartTable(mapOf("kind" to FieldDefinition("kind", "Kind", null, FieldType.TEXT, false, null), "kcal" to numeric("kcal")),
+            (1..20).map { Row(mapOf("kind" to Cell.Value("k$it"), "kcal" to Cell.Value(10.0 * it)), null) })
+        val layer = """{"source": "grid", "step": "day", "columns": [{"name": "a", "term": {"variable": "v", "value": "value"}}],
+            "mark": {"type": "bar"}, "encoding": {"x": {"field": "kind"}, "y": {"field": "kcal"}}}"""
+        val close = builder().build(spec(layer), listOf(table), day(1) to day(4) - 1, 400f, window = ChartWindow(0f, 0.25f))
+        assertEquals(5, marks(close).filterIsInstance<DrawShape.Box>().size)
+        assertTrue("k20" !in labels(close) && labels(close).any { it.startsWith("k") && it.drop(1).toIntOrNull() in 1..5 })
+    }
+
+    @Test
+    fun `a whole chart fills the height it is given, its legend included`() {
+        val filled = builder().build(spec(stackedBars), listOf(kcal()), day(1) to day(4) - 1, 400f, height = 700f)
+        assertEquals(700f, filled.drawing.height, 1f)
+        assertTrue("food" in labels(filled))
+    }
 }

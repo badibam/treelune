@@ -188,6 +188,8 @@
     <string name="screen_problem">L\'app ne peut pas dessiner ce graphique : %1$s</string>
     <string name="screen_empty">Tu n\'as rien noté pendant cette période.</string>
     <string name="screen_touch">Touche le graphique pour lire ses valeurs.</string>
+    <string name="full_enlarge">Écarte deux doigts pour agrandir.</string>
+    <string name="full_whole">Glisse pour te déplacer, touche deux fois pour tout revoir.</string>
     <string name="axis_share">Part de %1$s</string>
     <string name="entry_not_found">Cette entrée n\'existe plus.</string>
     <string name="error_fold_as">Un fold nomme ses deux colonnes dans as, une clé puis une valeur : [\"key\", \"value\"].</string>

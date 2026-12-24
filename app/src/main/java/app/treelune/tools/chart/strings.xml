@@ -188,6 +188,8 @@
     <string name="screen_problem">The app cannot draw this chart: %1$s</string>
     <string name="screen_empty">You recorded nothing during this period.</string>
     <string name="screen_touch">Touch the chart to read its values.</string>
+    <string name="full_enlarge">Spread two fingers to enlarge.</string>
+    <string name="full_whole">Slide to move, touch twice to see everything again.</string>
     <string name="axis_share">Share of %1$s</string>
     <string name="entry_not_found">This entry no longer exists.</string>
     <string name="error_fold_as">A fold names its two columns in as, a key then a value: [\"key\", \"value\"].</string>
