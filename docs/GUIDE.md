@@ -29,10 +29,10 @@ The AI that acts with the same gestures as the user, which sets the app apart, c
 
 ## The first launch
 
-After the demo's installation, one screen, once only: the icon and the name, the promise, a line about the demo ("the life of Camille over twelve weeks, to see what it looks like once built"), and two buttons:
+After the demo's installation, one screen, once only: the icon and the name, the promise, a line about the demo (Camille's life, where everything may be touched), and two buttons:
 
-- "Start: First steps" launches the band;
-- "Explore on my own" leads to the home screen, where the Guide's icon carries its dot, and a brief message says where the Guide is.
+- « Visit the app with Camille » launches the visit's first episode;
+- « Start with an empty app » removes the demo and no longer installs it at each update (Settings › Demo puts both back), then a brief message says where the Guide is.
 
 No slideshow, nothing about the AI.
 
@@ -54,8 +54,8 @@ A tutorial that starts at its first step (from the home screen, from a tutorial'
 
 Laid above all the screens, at the bottom, in the place `LongOperationBar` holds for a long operation.
 
-- Folded, two lines and an arrow: the tutorial's title; "2/6 · Add a run in the Tracking". The arrow says it unfolds; the whole band is touched.
-- Unfolded, in addition: the step's explanation; the path from the open screen ("From here: open the zone Running", or "You are in Kitchen: go back to the home screen"); "Hide the tutorial".
+- Folded, two lines and an arrow: the tutorial's title; "2/3 · Touch the + beside a food". The arrow says it unfolds; the whole band is touched.
+- Unfolded, in addition: the step's explanation; the path from the open screen ("From here: open the zone Running", or "You are in Kitchen: go back to the home screen"); "Stop for now".
 - No button that takes to the screen: the person does the gestures themselves. A button that cannot be found in use may blink, case by case.
 - A done step ticks itself, the next one takes its place.
 
@@ -71,85 +71,64 @@ Three kinds:
 - **do**: done when the expected operation passes through the dispatcher, with its origin (`currentOrigin()`) — `tool_data.create` on a tool, of user origin; "ask the AI to create a tool" waits for `tools.create` of AI origin, and does not tick if the user creates it themselves; or when the user sends the AI the expected message, which goes through `AIOrchestrator`, not the dispatcher (`SentMessages`): any message (`"await": {"message": "any"}`), or one carrying a pointer to a tool (`"pointer_tool"`);
 - **read**: an explanation and "Next".
 
-A step waits for an operation done while it is underway, not a state already there. It can:
-
-- target what a previous step created (the entry in the tool created two steps earlier);
-- ask that its target be outside the demo (a zone created in the Demo group disappears at the next update).
+A step waits for an operation done while it is underway, not a state already there. It can target what a previous step created.
 
 A step is written as data, not code. A check of `./run test` verifies that each expected operation exists in the service registry and each target screen in the stack.
 
 ## The Guide
 
-- A page, opened by a fixed icon at the top of the home screen (`book-open`). It reads in a single scroll, in parts (`GuidePart`): "Discovery", the tour of what the app does, whose chapters are numbered and form the journey; "Getting started", each feature to use it for real; "The tools", one chapter per tool type, all together; "Going further", the subtleties. A part without a chapter does not show: Going further waits for its first chapters.
-- Each chapter has the same line in all the parts: icon, title, duration, state ("To do", "3/6 · resume", "Done"). Open, it reads whole (all its steps, paths from the home screen), with "Do it on the app" if it has steps to do and "Start again" if it is finished. A chapter without steps (Going further, a tool's) is "To read" until "Mark as read" at its end makes it "Read"; "Mark as unread" takes the mark back.
+- A page, opened by a fixed icon at the top of the home screen (`book-open`). It reads in a single scroll, in parts (`GuidePart`): « The visit », seven episodes whose chapters are numbered and form the journey; « What you can do », the wishes; « The manual »; « The tools », one chapter per tool type.
+- Each chapter has the same line in all the parts: icon, title, duration, state ("To do", "Step 3 of 6", "Done"). Open, it reads whole (all its steps, paths from the home screen), with "Start" if it has steps to do and "Start again" if it is finished. A chapter without steps (a wish, a page of the manual, a tool's) is "To read" until "I have read this page" at its end makes it "Read"; "I want to read it again" takes the mark back.
 - Nothing is locked: every chapter opens at any time.
 - While a journey tutorial is proposed and not done, or a tutorial is hidden in progress, the Guide's icon carries `WaitingMark`'s dot.
 
-## Journey (Discovery)
+## The visit
 
-1. **First steps**, without an AI.
-2. **Connect an AI**: choose a provider, paste their key, ask for an overview without attaching anything, then point at their tool with a pointer in a simple mention, each gesture named (the target, the zone, the tool, Confirm).
-3. **Build with the AI**: have it create a tool, validate what it proposes, let it link two tools (a variable, a Path).
-4. **Routines**: its two uses, launch it (the AI alone) or discuss it (the bubble); create it, write its message (a step that waits for the editor's save, refused without a message), launch it, read its execution, then the bubble.
-5. **Tasks**, without an AI, on the demo's Tasks: what a Task is beside a routine; Heatwave (Balcony), its condition and its step; Morning weather run by hand (`tasks.run`, the run it starts kept), the text saying it sends the demo balcony's place to Open-Meteo; that run, the API's values then the entry of Weather; Ease off (Studio), which watches the hours of the last 7 days and records a light pace in Running.
+Seven episodes of about two minutes in the demo, none needing an AI. Each has one gesture to do and stands on its own; the texts say what the reader does, then what the app did with it.
 
-The content of tutorials 2 to 4 is written at their building: it names screens the stack does not have yet.
+1. **Record one of Camille's meals** (Kitchen): a shortcut touched, the day's calories go up.
+2. **Lighten Camille's training** (Studio, then Running): 3 hours of work recorded, the Task Ease off records a light pace, Running expects 15 km rather than 25 and turns green. The demo guarantees it whatever the day of the install (`DemoStoryTest`, `DemoDataTest`).
+3. **Find out what lightened it** (Studio): the hidden tiles, the Task and its last run.
+4. **Look after a forgotten plant** (Balcony): a pale brick of a Path noted, its colour back.
+5. **Look for what helps Camille sleep** (Me): two questions of the Statistics, one clear and one not.
+6. **Read one of Giulia's lessons** (Rome): the run the demo installs already made, an AI's work read without having one.
+7. **Choose what you want to do**: the Guide's wishes.
 
-### First steps
+## The wishes
 
-1. **Go**: open the Demo group, then the zone Running. The explanation presents Camille, their zone, their tools.
-2. **Do**: add a run in *Runs* (`tool_data.create` on `demo-course-runs`, of user origin).
-3. **Go, then read**: open *Km per week* — your run is there, and the readout *Last 7 days* counted it. The tools feed each other.
-4. **Do**: create your own zone, outside the demo: the explanation sends to the + at the top of the home screen, the zone left without a group (the "Ungrouped" section, shown beside the groups once it holds one), the Demo group being Camille's.
-5. **Do**: add a tool to it; the explanation guides to a List, where an entry is only a name to tick, and says that only the name is to fill in (the Tracking and its shortcuts are seen at step 2, in the demo; without a shortcut, its entry intimidates).
-6. **Do**: add a first entry to it, in step 5's tool: an item of the List.
+A wish is a page to read, without a band: what it brings, with Camille's example; a button that opens this example (`see` in `chapters.json`); five steps at most to do it oneself, the buttons by their exact names; a few other subjects. Without the demo, the page still reads, and its button offers to reinstall it.
 
-## Getting started
+## The manual
 
-One chapter per subject, read in any order one wants, tutorial optional:
+It says what no screen says alone. A setting explains itself on its screen, behind a « ? » (`docs/UI.md`, « Help »), and no chapter lists settings.
 
-- **Configure a tool**, at the head of Getting started, as a tutorial, without an AI: the configuration opened by a long press, the icon, its colour and the tile size, an extra field filled in an entry, what the validation and "Always send" change for the AI, then the export of its entries as CSV.
-
-- Organize: groups of zones on the home screen, groups of tools in a zone, the layout of the tiles — the same gesture at two levels, in a single chapter.
-- The tools, in their own part after Getting started, which is also the glance at the tools: each line gives the type's `tagline` under its name, and the part has for subtitle the advice to look at what the right tool provides before assembling several of them. One chapter per type, provided by the tool type in its folder (`tools/<type>/`), beside its texts, and discovered as the tool is; a new tool arrives with its chapter. Its text is the type's `usage` (what it is for, what it already does, not for), the same the AI reads.
-- Connect tools: variables, readings, pointers.
-- Talk to the AI: the pointer, the questions and validations, the cost.
-- Appearance: the User interface screen alone (theme, mode, hue, size, one column, sounds); an icon's colour is set in its zone's or its tool's configuration.
-- Your data: the Data management screen (automatic backup, export, restore, reset) and the History, where a change is undone; the import of a table belongs to the Records chapter.
-- External access: the connector.
-- When something goes wrong: logs, bug report.
-
-A Getting started chapter covers its screen and nothing else: what another screen shows goes in that screen's chapter.
-
-A Getting started chapter names everything the screens it covers show: a button, a mention. The Discovery, a journey, stays short and is not held to it.
-
-- A form's settings (a tool's config, the Settings, an AI provider) are declared (`SettingNode`), so checked: the chapter declares the forms it covers (`"covers"` in `chapters.json`), and `scripts/check_guide.py` refuses a setting of these forms whose label appears in none of its texts, in each language. An added setting breaks `./run test` until the Guide talks about it.
-- A screen's buttons are declared nowhere: when writing the chapter, one goes through the screen button by button.
-- A form a chapter can cover is named in `FORMS` (`scripts/check_guide.py`): its file, and the place where its declaration begins; a label is read there at its place, just after the setting's name. A new form is added there with the first chapter that covers it.
+- Tutorials: Using an AI (a provider, its cost, a first message, a pointer, what it may change, an identity), Keep your data safe, Link an AI on your computer, If something goes wrong.
+- Texts: dates that move by themselves, what the AI may do, more details (the field types), a calculation, a condition, an internet service.
+- A tool type's chapter answers three questions: what it is for, when to choose something else, where to see it at Camille's.
 
 ## The flow
 
-- While the journey is not finished, the end of every tutorial (a Getting started chapter done ahead included) opens a dialog that proposes the journey's next tutorial: "Continue: Connect an AI" / "Later".
-- The journey finished, the end of each tutorial proposes "Open the Guide", which opens the page at the Getting started title, or "Later".
-- "Later" says where the rest is: "in the Guide, with the book at the top of the home screen".
+- The end of an episode opens a window that says, in whole sentences, that it is over, what the reader has just done and seen, then the next episode's name and length: « Continue the visit », « Carry on later ». Starting or continuing an episode comes back to the home screen, where its first step begins.
+- After the last, « Open the Guide » opens the page at the wishes. A tutorial of the manual ends on its own, without a next one.
+- « Carry on later » says where the rest is: "in the Guide, with the book at the top of the home screen".
 
 ## The demo
 
 - At the launch of a tutorial that needs it, if it is absent: reinstall it in one button, or skip its steps. No version without the demo of these steps.
 - The dialog that removes it names the tutorials that use it, says that their steps in the demo will be skipped, and that it reinstalls from Settings › Demo.
 - In the Guide, while it is absent, a chapter that needs it carries "Requires the demo" and "Reinstall".
-- A chapter needs the demo if one of its steps targets a screen or a tool of the demo: deduced, never declared.
+- A chapter needs the demo if one of its steps, or the place it shows, is in the demo: deduced, never declared.
 - No demo tool is marked "Always send to the AI" (`always_send`): its data would go out in every prompt of whoever installs it, at their expense and without their having chosen it. The setting shows in a tutorial, on a user's tool. `DemoContentTest` checks it (decided 2026-10-17).
 
 ## The progress
 
-In the app's settings: for each chapter, the step underway or "Done"; the band hidden or not. It survives the updates and the demo's reinstallation, leaves with the backup, disappears at the reset (which restarts First steps). "Start again" per chapter, no global reset.
+In the app's settings: for each chapter, the step underway or "Done"; the band hidden or not. It survives the updates and the demo's reinstallation, leaves with the backup, disappears at the reset. A chapter an update took away is forgotten (`GuideProgress.only`). "Start again" per chapter, no global reset.
 
 ## Where it lives
 
-- The chapters: `assets/guide/chapters.json`, one step per object (kind, address of the place, expected operation with its origin and its parameters, what it keeps). "Outside the demo" has no form of its own: a step targets the zone created at the step before (`{zone}`), never a demo zone. One chapter per tool type is added in the The tools part, drawn from the tool's name, `tagline`, `usage` and Guide texts; "The tools at a glance" is added at the head of Getting started.
-- The texts: `core/strings/sources/guide.xml` and `guide-fr.xml`, named after the chapter and the step; a tool chapter's, `usage`, `guide_config` and `guide_screen`, in the tool's texts.
-- A Going further chapter is a text to read, without steps: `"text": true` in `chapters.json`, its body `guide_<chapitre>_body`, written in the same formatting. Its subjects: the relative dates, the protections, the field types, formulas and variables, conditions and filters, the APIs, changing a tool's fields. A new one comes with the feature it explains.
-- Their formatting (`Markup`, shown by `MarkupText`), a bit of Markdown: `## ` a subtitle, `- ` a list line, `{nom}` at the head of a list line the Lucide icon of the button it names, never elsewhere; short sentences under subtitles rather than blocks. `scripts/check_guide.py` checks it. A chapter's parts (steps, config, screen) are title tiles with their icon.
+- The chapters: `assets/guide/chapters.json`, one step per object (kind, address of the place, expected operation with its origin and its parameters, what it keeps). One chapter per tool type is added in the The tools part, drawn from the tool's name, `tagline` and `guide_text`.
+- The texts: `core/strings/sources/guide.xml` and `guide-fr.xml`, named after the chapter and the step; a tool chapter's, `guide_text`, in the tool's texts, beside `usage` and `guide_screen`, which the AI alone reads.
+- A page to read has no steps: `"text": true` in `chapters.json`, its body `guide_<chapter>_body`, written in the same formatting; `see`, the place its button opens. A new one comes with the feature it explains.
+- Their formatting (`Markup`, shown by `MarkupText`), a bit of Markdown: `## ` a subtitle, `- ` a list line, `{nom}` at the head of a list line the Lucide icon of the button it names, never elsewhere; short sentences under subtitles rather than blocks. `scripts/check_guide.py` checks it. A tutorial's steps come under a title tile with its icon.
 - The engine: `core/guide/Guide.kt`, which listens to the successful operations asked from outside (`PassedOperations`, emitted by the coordinator) and the stack; the progress in the settings category `guide`.
 - The check: `scripts/check_guide.py`, in `./run test`.
