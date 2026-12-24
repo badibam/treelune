@@ -46,7 +46,7 @@ Français et anglais, comme l'app, textes selon `docs/WRITING.md` : `/` en angla
 ## Rester d'accord avec la démo
 
 - Un script de construction extrait sous `site/` ce que les pages lisent : la liste des outils, les identifiants de la démo (`app/src/main/assets/demo/`), les noms des thèmes.
-- Il garde une empreinte des fichiers de la démo tels qu'ils étaient quand le site a été écrit ; `./run release-tag` signale qu'elle ne correspond plus, et le site se met à jour à la main.
+- La zone Italien que montre le site est figée dans `site/private/generated.json` depuis le 2026-12-24 : le script la garde telle quelle et ne lit plus la démo, qui change sans que le site suive. Elle se réécrit quand le site est refait.
 
 ## Où il vit
 

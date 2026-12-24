@@ -5,15 +5,13 @@ The site (docs/design/website.md) shows the app's tools, themes and demo, and sa
 app's own words. What can be read from the sources is read here, never copied by hand:
 
     site/private/generated.json   the tool types (name, tagline, icon), the themes' names, the
-                                  demo's Italian zone (its tools, its routine), the Lucide icons the
-                                  page draws, the lowest Android, and the fingerprint of the demo's
-                                  files
+                                  Lucide icons the page draws, and the lowest Android
     site/public_html/fonts/       the theme fonts the opening band writes the themes' names in,
                                   each with its licence
 
-The site's own texts (texts.php) also speak of the demo: the Italian zone's tools, the Sunday
-lesson. The fingerprint is the demo as it was when they were written: once the demo changes, the
-check says so, and the texts are read again by hand before the fingerprint is renewed by a write.
+The Italian zone the site walks through is frozen: generated.json holds it as the site's captures
+show it, and it is carried over as it is, never read from the demo. It is written anew when the
+site is redone.
 
 Usage:
     ./scripts/make_site_data.py           write the data and the fonts
@@ -21,7 +19,6 @@ Usage:
                                           release-tag runs it, and it never writes
 """
 
-import hashlib
 import json
 import os
 import re
@@ -33,7 +30,6 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "app" / "src" / "main" / "java" / "app" / "treelune"
 TOOL_REGISTRY = SOURCES / "core" / "tools" / "ToolTypeScanner.kt"
 THEME_REGISTRY = SOURCES / "core" / "themes" / "ThemeScanner.kt"
-DEMO = ROOT / "app" / "src" / "main" / "assets" / "demo"
 FONTS = ROOT / "app" / "src" / "main" / "res" / "font"
 FONT_LICENCES = ROOT / "app" / "src" / "main" / "assets" / "fonts"
 LUCIDE = ROOT / "third_party" / "lucide" / "icons"
@@ -43,9 +39,6 @@ SITE = ROOT / "site"
 LAYOUT = SITE / "private" / "layout.json"
 GENERATED = SITE / "private" / "generated.json"
 SITE_FONTS = SITE / "public_html" / "fonts"
-
-# The demo's zone the site walks through, tool by tool.
-ZONE = "demo-italian"
 
 # A language of the site and the suffix of the strings files it reads.
 LANGUAGES = {"en": "", "fr": "-fr"}
@@ -109,59 +102,12 @@ def lowest_android():
     return ANDROID_RELEASES[min_sdk]
 
 
-def demo_text(texts, value):
-    """A demo value as the app shows it: "@key" is read in the language's texts."""
-    if isinstance(value, str) and value.startswith("@"):
-        return texts[value[1:]]
-    return value
-
-
 def zone():
-    """The demo's Italian zone: its name, its identity (the routine that converses as it), its tools in the demo's order, and its routine."""
-    structure = json.loads((DEMO / "structure.json").read_text(encoding="utf-8"))
-    texts = {lang: json.loads((DEMO / f"texts-{lang}.json").read_text(encoding="utf-8")) for lang in LANGUAGES}
-    found = [z for z in structure["zones"] if z["id"] == ZONE]
-    if not found:
-        raise SystemExit(f"make_site_data: the demo has no zone {ZONE}")
-    named = lambda value: {lang: demo_text(t, value) for lang, t in texts.items()}
-    # One routine that converses as the zone's identity, its tile opening the conversation; one other, shown as the routine
-    routines = [a for a in structure["routines"] if a["zone_id"] == ZONE]
-    talking = [a for a in routines if a.get("usage") == "conversation" and a.get("identity_id")]
-    others = [a for a in routines if a not in talking]
-    if len(talking) != 1 or len(others) != 1:
-        raise SystemExit(f"make_site_data: the zone {ZONE} has {len(talking)} conversation routines with an identity and {len(others)} other routines, the site shows one of each")
-    routine = others[0]
-    identities = [i for i in structure["identities"] if i["id"] == talking[0]["identity_id"]]
-    if not identities:
-        raise SystemExit(f"make_site_data: the identity {talking[0]['identity_id']} of the zone {ZONE} is not in the demo")
-    identity = identities[0]
-    return {
-        "id": ZONE,
-        "name": named(found[0]["name"]),
-        "identity": {
-            # The tile is the routine's, which opens the conversation
-            "id": talking[0]["id"],
-            "icon": identity["icon_name"],
-            "color": (identity.get("icon_color") or "").lower() or None,
-            "name": named(identity["name"]),
-        },
-        "tools": [
-            {
-                "id": t["id"],
-                "type": t["tooltype"],
-                "icon": t["config"]["icon_name"],
-                "color": (t["config"].get("icon_color") or "").lower() or None,
-                "name": named(t["config"]["name"]),
-            }
-            for t in structure["tools"] if t["zone_id"] == ZONE
-        ],
-        "routine": {
-            "id": routine["id"],
-            "icon": routine["icon_name"],
-            "color": (routine.get("icon_color") or "").lower() or None,
-            "name": named(routine["name"]),
-        },
-    }
+    """The Italian zone as the site shows it, kept in generated.json."""
+    kept = json.loads(GENERATED.read_text(encoding="utf-8")).get("zone") if GENERATED.exists() else None
+    if not kept:
+        raise SystemExit("make_site_data: generated.json holds no zone, and it is frozen there: restore it from git")
+    return kept
 
 
 def icon_body(name):
@@ -183,14 +129,6 @@ def icons(layout, tool_types, demo_zone):
     return {name: icon_body(name) for name in sorted(names)}
 
 
-def fingerprint():
-    """The demo's files as they are, one digest each."""
-    return {
-        str(path.relative_to(DEMO)): hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in sorted(DEMO.rglob("*")) if path.is_file()
-    }
-
-
 def fonts(layout):
     """Each theme font the page loads, with its licence: published path → source."""
     out = {}
@@ -203,7 +141,7 @@ def fonts(layout):
 
 def layout_problems(layout, tool_types, demo_zone, theme_list):
     """What layout.json says that the app contradicts: a tool type or a theme it lacks or invents,
-    a tile of a tool the zone no longer has."""
+    a tile of a tool the zone does not have."""
     problems = []
     app_tools = {t["id"] for t in tool_types}
     site_tools = [t["id"] for t in layout["tools"]]
@@ -220,10 +158,10 @@ def layout_problems(layout, tool_types, demo_zone, theme_list):
     # A tile per tool of the zone, one for its routine and one for its identity's card
     zone_tiles = {t["id"] for t in demo_zone["tools"]} | {demo_zone["routine"]["id"], demo_zone["identity"]["id"]}
     for id_ in sorted(zone_tiles ^ set(layout["zone"]["tiles"])):
-        problems.append(f"layout.json: zone.tiles and the demo's zone disagree on {id_}")
+        problems.append(f"layout.json: zone.tiles and the zone of generated.json disagree on {id_}")
     for t in demo_zone["tools"]:
         if not t["color"] and t["id"] not in layout["zone"]["colors"]:
-            problems.append(f"layout.json: {t['id']} has no colour in the demo, nor in zone.colors")
+            problems.append(f"layout.json: {t['id']} has no colour of its own, nor in zone.colors")
     return problems
 
 
@@ -248,7 +186,6 @@ def main():
         "zone": demo_zone,
         "icons": icons(layout, tool_types, demo_zone),
         "android": lowest_android(),
-        "demo_fingerprint": fingerprint(),
     }
     text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     problems = layout_problems(layout, tool_types, demo_zone, theme_list)
@@ -256,10 +193,6 @@ def main():
 
     if check:
         current = json.loads(GENERATED.read_text(encoding="utf-8")) if GENERATED.exists() else {}
-        if current.get("demo_fingerprint") != data["demo_fingerprint"]:
-            problems.append("the demo changed since the site was written: read site/private/texts.php again, then ./scripts/make_site_data.py")
-        current.pop("demo_fingerprint", None)
-        data.pop("demo_fingerprint")
         if current != data:
             problems.append("site/private/generated.json is stale: ./scripts/make_site_data.py")
         for name, source in font_files.items():
