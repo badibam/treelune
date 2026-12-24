@@ -181,14 +181,28 @@ Sorties montre à elle seule ce que permettent plusieurs boutons : courir le mê
 
 Les 14 types d'outils, dans 34 outils au lieu de 42, 7 tuiles visibles au plus par page. Avec : variable, Repère, Tâche (par horaire, par condition, par écriture), API, routine, identité, fonds, partie cachée. Restent hors de la démo, et donc à montrer par le Guide seul : l'événement, la photo dans un message, le widget, le connecteur.
 
-## À vérifier avant de coder
+## Où en est le code
 
-- La Tâche « Lever le pied » ne part que si sa condition a déjà été jugée fausse une fois. Un visiteur qui note 3 h aussitôt après l'installation ne doit pas la manquer : l'installation la juge elle-même.
-- L'installeur n'écrit aujourd'hui ni Parcours (ses briques passent par les opérations de l'outil), ni Statistiques, ni fond.
+Fait le 2026-12-24 :
+
+- `make_site_data.py` ne lit plus la démo, qui peut changer sans le site.
+- L'installeur (`DemoService`) place toute tuile, quelle que soit sa nature (`grid_x`, `grid_y`), et la range dans la partie cachée avec `hidden` ; il juge une première fois les conditions des Tâches à l'installation ; une routine peut venir avec une exécution passée (`past_run`, `DemoRun`).
+
+Reste, dans l'ordre :
+
+1. Course et Atelier ensemble, le moment fort passant de l'une à l'autre. Sur une branche : les tests de la démo (`DemoContentTest`, `DemoDataTest`) et les chapitres du Guide qui la citent changent avec elle.
+2. Le moment fort essayé sur le téléphone.
+3. Cuisine, Balcon, Rome (avec le texte de la leçon passée), Moi.
+4. Les fonds : l'installeur importe les images livrées et les pose (`BackgroundLibrary.import`, `backgrounds.set`), et la suppression de la démo les retire si rien d'autre ne s'en sert. Attend la première image, le chat.
+
+Les identifiants que le Guide et le banc d'essai citent se gardent quand la pièce reste (`demo-course`, `demo-work`, `demo-course-runs`, `demo-course-chart-km`, `demo-t-busy-week`, `demo-t-heat`, `demo-t-weather`).
+
+## À vérifier en construisant
+
+- Un Parcours livré rempli : ses cases sont des entrées dont l'état tient les mouvements (`PathStages`), qui devraient passer par l'écriture ordinaire des entrées de la démo, dates passées comprises. Lu dans le code, pas essayé. De même les Statistiques.
 - La lumière du Balcon doit être juste dès l'installation, même faite la nuit.
 - Le lien entre l'écran et la nuit doit sortir net, et celui de la course ne pas l'être, quel que soit le jour d'installation.
 - `jours_avant_rome` affiché en jours, et les règles du plan qui lisent Rythme entre deux dates de la semaine.
 - Une tuile de zone qui porte à la fois un fond et le dessin d'un Parcours : lisible, et sans couvrir les toits ?
 - La rambarde devant le contenu : rien d'utile ne doit rester dessous au bas de la page.
 - Les objets en pixels dans les 9 thèmes : essayer le chat d'abord.
-- L'installation d'une exécution de routine passée, avec ses messages : l'installeur ne sait pas le faire. Elle ne doit compter ni dans les coûts ni dans le budget du jour.
