@@ -3522,8 +3522,9 @@
     <string name="task_error_object_empty">Étape %1$s : ajoute au moins une chose à envoyer</string>
     <string name="task_error_object_no_entry">L\'entrée que l\'objet désigne n\'est plus là</string>
     <string name="task_object_summary">%1$d chose(s) à envoyer ensemble</string>
+    <string name="task_object_left_out">rien de noté pour %1$s, laissé de côté</string>
     <string name="task_object_label">Objet</string>
-    <string name="task_object_help">Cette étape rassemble plusieurs choses pour les donner à une étape suivante. Donne un nom à chacune, puis choisis ce qu\'elle contient. Exemple : « notes » avec tes cinq dernières notes, et « consigne » avec un texte.</string>
+    <string name="task_object_help">Cette étape rassemble plusieurs choses pour les donner à une étape suivante. Donne un nom à chacune, puis choisis ce qu\'elle contient. Exemple : « notes » avec tes cinq dernières notes, et « consigne » avec un texte. Si une valeur est lue là où tu n\'as rien noté, l\'app la laisse de côté et envoie les autres.</string>
     <string name="task_object_key">Clé</string>
     <string name="task_object_new_text">texte</string>
     <string name="task_object_new_pointer">entrees</string>

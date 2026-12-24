@@ -29,7 +29,8 @@ import org.json.JSONObject
  *   (its order and its count included) or one entry, rendered Readable or Technical;
  * - `{"entry": <input>}`, an entry the run gives (the one a trigger gave, the one a step created),
  *   rendered as a pointer to it;
- * - `{"value": <input>}`, a value the run reads or was given, as it is;
+ * - `{"value": <input>}`, a value the run reads or was given, as it is; read where there is no
+ *   entry (an average over an empty period), its key is left out, the others sent;
  * - `{"identity": {"identity_id", "pieces"}}`, an identity of the app, in the language it speaks:
  *   its `name` and its `language` (a code, `fr`, `pt-BR`) always, then the [PIECES] chosen, each under its own key, `resources` a list of
  *   `{title, description, content}`; a piece it has not written left out;
@@ -68,6 +69,9 @@ object StepObject {
      * each key of its first level goes under its own name beside it, which makes `object` a name no key takes.
      */
     const val OUTPUT = "object"
+
+    /** What a value gives when what it reads has no entry: its key is left out. */
+    object NoEntry
 
     sealed interface Part {
         data class Text(val text: String) : Part
@@ -216,22 +220,26 @@ object StepObject {
 
     /**
      * The object [parts] make at this run: [resolve] reads a value's input, [entryOf] gives the id
-     * of the entry an entry's input designates.
+     * of the entry an entry's input designates. A key whose value is [NoEntry] is left out, its
+     * path told to [leftOut].
      *
      * @throws IllegalStateException said in words, a source that cannot be read
      */
     suspend fun render(parts: Map<String, Part>, at: Long, context: Context, s: StringsContext,
-                       resolve: suspend (JSONObject) -> Any?, entryOf: suspend (JSONObject) -> String): Map<String, Any?> =
-        parts.mapValues { (_, part) ->
-            when (part) {
+                       resolve: suspend (JSONObject) -> Any?, entryOf: suspend (JSONObject) -> String, leftOut: (String) -> Unit, path: String = ""): Map<String, Any?> = buildMap {
+        parts.forEach { (key, part) ->
+            val keyPath = if (path.isEmpty()) key else "$path › $key"
+            val value = when (part) {
                 is Part.Text -> part.text
                 is Part.Pointer -> pointer(part.pointer, part.readable, at, context, s)
                 is Part.Entry -> pointer(PointerConfig(EntrySelection(Reference(ReferenceKind.ENTRY, entryOf(part.input))), entries = true), readable = true, at, context, s)
                 is Part.Value -> resolve(part.input)
                 is Part.Identity -> identity(part, context, s)
-                is Part.Obj -> render(part.parts, at, context, s, resolve, entryOf)
+                is Part.Obj -> render(part.parts, at, context, s, resolve, entryOf, leftOut, keyPath)
             }
+            if (value === NoEntry) leftOut(keyPath) else put(key, value)
         }
+    }
 
     /**
      * An identity as it is now, in the language it speaks: its name and that language's code, then

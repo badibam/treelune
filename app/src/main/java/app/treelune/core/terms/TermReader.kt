@@ -5,6 +5,7 @@ import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.toFieldDefinition
+import app.treelune.core.reading.FailureReason
 import app.treelune.core.utils.JsonUtils
 import org.json.JSONObject
 
@@ -21,9 +22,10 @@ class TermReader(private val context: Context) {
         /**
          * No value, and why in words: a reading without entries, a variable that failed.
          * [broken] when a cause is not the data's — what it reads gone (a tool, a variable), a
-         * loop, a name unknown —, which the data filling in will not mend.
+         * loop, a name unknown —, which the data filling in will not mend. [noEntry] when nothing but
+         * the absence of entries caused it: nothing is wrong, there is nothing to say.
          */
-        data class Failed(val message: String, val broken: Boolean = false) : Read
+        data class Failed(val message: String, val broken: Boolean = false, val noEntry: Boolean = false) : Read
     }
 
     /**
@@ -46,14 +48,17 @@ class TermReader(private val context: Context) {
             val field = (asked?.get("field") as? Map<*, *>)?.let { fieldOf(it, result.data?.get("name") as? String ?: term.id) }
             (row?.get("failure") as? Map<*, *>)?.let { failure ->
                 val reasons = (failure["causes"] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.get("reason")?.toString() }
-                Read.Failed(failure["message"] as? String ?: "", reasons.any { it !in DATA_REASONS })
+                Read.Failed(failure["message"] as? String ?: "", reasons.any { it !in DATA_REASONS }, reasons.isNotEmpty() && reasons.all { it == FailureReason.NO_ENTRY.name })
             } ?: Read.Value(row?.get("value"), field)
         }
         is Term.Reading -> {
             if (term.perEntry != null) throw IllegalStateException("a formula per entry is read in a variable")
             val result = Coordinator(context).processUserAction("readings.read", term.params() + ("reference" to at))
             if (!result.isSuccess) throw IllegalStateException(result.error ?: "")
-            (result.data?.get("failure") as? Map<*, *>)?.let { Read.Failed(it["message"] as? String ?: "", it["reason"]?.toString().let { reason -> reason != null && reason !in DATA_REASONS }) }
+            (result.data?.get("failure") as? Map<*, *>)?.let {
+                val reason = it["reason"]?.toString()
+                Read.Failed(it["message"] as? String ?: "", reason != null && reason !in DATA_REASONS, reason == FailureReason.NO_ENTRY.name)
+            }
                 // A count has no field: it is a number
                 ?: Read.Value(result.data?.get("value"), (result.data?.get("field") as? Map<*, *>)?.let { fieldOf(it, term.field ?: "") }
                     ?: app.treelune.core.reading.FieldReading.COUNT_FIELD)

@@ -58,7 +58,10 @@ object TaskRunner {
     fun isActive(runId: String) = runId in active
 
     /** A step's failure, said in words. */
-    private class StepFailed(message: String, val raw: String? = null) : Exception(message)
+    private open class StepFailed(message: String, val raw: String? = null) : Exception(message)
+
+    /** A reading that found no entry, nothing being wrong with it: a failure like another, but for an object, which leaves its key out ([assembled]). */
+    private class NothingRead(message: String) : StepFailed(message)
 
     /**
      * A run of [task] started by [trigger], reading at [at], continuing the chain [chainId] or
@@ -744,7 +747,8 @@ object TaskRunner {
 
     /**
      * The object an `assemble` [step] makes at this run (StepObject.render), given under
-     * StepObject.OUTPUT; what it reads that is gone or cannot be read fails it, said.
+     * StepObject.OUTPUT; a value read where there is no entry leaves its key out, which the step's
+     * summary names; what it reads that is gone or cannot be read fails it, said.
      */
     private suspend fun assembled(context: Context, step: JSONObject, results: List<TaskRun.StepResult>, at: Long, received: TaskRun.Received?, item: Map<String, Any?>?): TaskRun.StepResult {
         val s = Strings.`for`(context = context)
@@ -753,15 +757,23 @@ object TaskRunner {
         } catch (e: IllegalArgumentException) {
             throw StepFailed(e.message ?: s.shared("error_unknown"))
         }
+        val leftOut = mutableListOf<String>()
         val made = try {
             StepObject.render(parts, at, context, s,
-                resolve = { input -> resolve(context, TaskSteps.input(input, TaskSteps.VALUE) { s.shared(it) }, results, at, received, item) },
+                resolve = { input ->
+                    try {
+                        resolve(context, TaskSteps.input(input, TaskSteps.VALUE) { s.shared(it) }, results, at, received, item)
+                    } catch (e: NothingRead) {
+                        StepObject.NoEntry
+                    }
+                },
                 entryOf = { input ->
                     val id = idOf(resolve(context, TaskSteps.input(input, TaskSteps.ENTRY) { s.shared(it) }, results, at, received, item)) as? String
                         ?: throw StepFailed(s.shared("task_error_object_no_entry"))
                     AppDatabase.getDatabase(context).toolDataDao().getById(id) ?: throw StepFailed(s.shared("task_error_object_no_entry"))
                     id
-                })
+                },
+                leftOut = { leftOut += it })
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: IllegalStateException) {
@@ -777,7 +789,9 @@ object TaskRunner {
                 else -> ApiSettings.TEXT
             }
         }
-        return TaskRun.StepResult(s.shared("task_object_summary").format(parts.size), values = mapOf(StepObject.OUTPUT to made),
+        val summary = s.shared("task_object_summary").format(made.size) +
+            if (leftOut.isEmpty()) "" else " · " + s.shared("task_object_left_out").format(leftOut.joinToString(", "))
+        return TaskRun.StepResult(summary, values = mapOf(StepObject.OUTPUT to made),
             types = mapOf(StepObject.OUTPUT to ApiSettings.OBJECT) + keyTypes, at = System.currentTimeMillis())
     }
 
@@ -853,7 +867,7 @@ object TaskRunner {
                 else -> try {
                     when (val read = TermReader(context).read(term, at)) {
                         is TermReader.Read.Value -> read.value
-                        is TermReader.Read.Failed -> throw StepFailed(read.message)
+                        is TermReader.Read.Failed -> throw if (read.noEntry) NothingRead(read.message) else StepFailed(read.message)
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e

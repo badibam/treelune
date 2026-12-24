@@ -3522,8 +3522,9 @@
     <string name="task_error_object_empty">Step %1$s: add at least one thing to send</string>
     <string name="task_error_object_no_entry">The entry the object names is not there</string>
     <string name="task_object_summary">%1$d thing(s) to send together</string>
+    <string name="task_object_left_out">no entry for %1$s, left out</string>
     <string name="task_object_label">Object</string>
-    <string name="task_object_help">This step gathers several things to give them to a later step. Give each a name, then choose what it holds. Example: “notes” with your last five notes, and “instruction” with a text.</string>
+    <string name="task_object_help">This step gathers several things to give them to a later step. Give each a name, then choose what it holds. Example: “notes” with your last five notes, and “instruction” with a text. A value read where you recorded nothing is left out, and the others are sent.</string>
     <string name="task_object_key">Key</string>
     <string name="task_object_new_text">text</string>
     <string name="task_object_new_pointer">entries</string>
