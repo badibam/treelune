@@ -4,7 +4,7 @@
 
     <!-- Métadonnées -->
     <string name="display_name">Liste</string>
-    <string name="removed_checked">%1$d élément(s) coché(s) retiré(s)</string>
+    <string name="removed_checked">L\'app a retiré %1$d élément(s) coché(s)</string>
     <!-- What the tool is for, what it already does and what it is not for: the AI's prompt, always in English, and the Guide -->
     <string name="usage">Pour ce qui reste à faire, coché une fois fait : courses, choses à faire, check-list.\n## Ce qu\'il fait\n- Si on l\'active, une échéance par élément, avec une notification le moment venu, et l\'élément reste en attente tant qu\'il n\'est pas coché\n- Ou bien un élément qui disparaît dès qu\'il est coché, pratique pour les courses\n## Pas fait pour\n- Un rappel qui revient à rythme fixe (Messages)</string>
     <!-- The Guide's chapter, beside the usage: every setting of the config, every button of the screen (Markup) -->
@@ -30,15 +30,15 @@
     <string name="schema_data_due_notified">L\'échéance dont la notification est partie, écrite par l\'app ; effacée quand l\'échéance change. Jamais envoyé</string>
 
     <!-- Réglage -->
-    <string name="field_name_length">Longueur des éléments</string>
+    <string name="field_name_length">Longueur maximale d\'un élément</string>
     <string name="schema_config_name_length">La longueur que peut prendre un élément : SHORT (60 caractères, quelques mots), MEDIUM (250, une phrase) ou LONG (1 500, un paragraphe). Un élément, c\'est son nom</string>
-    <string name="field_remove_when_checked">Un élément coché est supprimé aussitôt</string>
+    <string name="field_remove_when_checked">Supprimer un élément dès que je le coche</string>
     <string name="schema_config_remove_when_checked">Si cocher un élément le supprime aussitôt, pour une liste dont les éléments faits n\'ont plus rien à dire (les courses). Dans une telle liste, l\'opération check supprime l\'élément. L\'activer supprime les éléments déjà cochés, une fois le changement confirmé (confirm_migration)</string>
     <string name="field_due_dates">Échéances</string>
     <string name="schema_config_due_dates">Si les éléments peuvent porter une échéance (due_at), notifiée à son heure ; un élément en retard attend qu\'on le coche. Pour une chose à faire une fois avant un moment ; un rythme fixe relève de l\'outil Messages</string>
 
     <!-- Écran -->
-    <string name="list_empty">La liste est vide</string>
+    <string name="list_empty">Cette liste est vide</string>
     <string name="add_item_title">Ajouter un élément</string>
     <string name="action_uncheck_all">Tout décocher</string>
     <string name="edit_item_title">Élément</string>
@@ -47,7 +47,7 @@
 
     <!-- Tuile sur une zone -->
     <string name="tile_empty">Liste vide</string>
-    <string name="tile_all_checked">Tout est coché</string>
+    <string name="tile_all_checked">Tout est fait</string>
     <string name="tile_left_one">1 restant</string>
     <string name="tile_left_many">%1$s restants</string>
     <string name="tile_late_one">1 en retard</string>

@@ -35,17 +35,17 @@ Chaque pan de ta vie devient une **zone** : le sport, un projet, un potager, une
 - **Suivi** — Des chiffres, des notes sur une échelle, des choix ou des durées chronométrées, notés au fil des jours, comme le poids, le sommeil, l'humeur ou les verres d'eau
 - **Notes** — Des notes, chacune avec son titre, rangées là où elles servent
 - **Journal** — Un carnet daté, pour raconter ses journées
-- **Messages** — Des rappels et des notifications qui reviennent selon un planning
+- **Messages** — Des rappels et des notifications qui arrivent aux heures que tu choisis
 - **Liste** — Ce qui reste à faire, coché au fur et à mesure, avec des échéances si tu veux
 - **Fiches** — Les champs que tu choisis, chaque fiche retrouvée par son nom, pour des aliments, des livres, des plantes ou autre chose
-- **Questionnaire** — Des questions posées une par écran, quand tu veux ou à heures prévues
-- **Graphique** — Tes entrées et tes chiffres dessinés en courbes, barres, camemberts ou calendriers
-- **Séance** — Des étapes préparées à l'avance, suivies à l'écran avec un minuteur et un signal à chaque changement, comme un entraînement ou une recette
-- **Agenda** — Les rendez-vous et les événements à heure, qui passent d'eux-mêmes, avec leurs rappels
-- **Révision** — Des flashcards et des questions que l'app corrige, chacune revenant juste avant d'être oubliée
-- **Schéma** — Des boîtes et des flèches : une organisation, une boucle, ce qui nourrit quoi
-- **Parcours** — Où tu en es dans ce qui se fait morceau par morceau : un programme, des niveaux, un arbre de compétences, une habitude ou autre chose
-- **Statistiques** — Ce qui va avec quoi dans tes données, et des expériences pour le vérifier
+- **Questionnaire** — Des questions que l'app te pose une par une, quand tu veux ou à une heure prévue
+- **Graphique** — Tes entrées dessinées en courbes, en barres, en camemberts ou en calendriers
+- **Séance** — Des étapes que tu suis à l'écran, avec un minuteur et un son à chaque changement, comme un entraînement ou une recette
+- **Agenda** — Tes rendez-vous et tes événements, avec des rappels
+- **Révision** — Des cartes et des questions que l'app corrige, et te repose juste avant que tu oublies la réponse
+- **Schéma** — Un dessin avec des boîtes et des flèches, pour montrer une organisation ou des étapes
+- **Parcours** — Où tu en es dans quelque chose qui avance étape par étape, comme un programme d'entraînement ou un objectif
+- **Statistiques** — L'app cherche ce qui va ensemble dans tes données, comme le sommeil et l'humeur, et t'aide à le vérifier
 <!-- /tools -->
 
 Chaque outil se règle : ses champs, ses unités, ses rappels, son affichage sur la zone.

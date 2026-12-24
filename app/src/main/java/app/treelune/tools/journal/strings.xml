@@ -20,7 +20,7 @@
 
     <!-- VALIDATION - Field names for display -->
     <string name="field_content">Content</string>
-    <string name="field_sort_order">Sort order</string>
+    <string name="field_sort_order">In which order to show the entries</string>
 
     <!-- CONFIG SCREEN - Instance configuration -->
     <string name="sort_order_ascending">Oldest first</string>
@@ -28,14 +28,14 @@
 
     <!-- JOURNAL SCREEN - Entry list -->
     <string name="tile_write">Write an entry</string>
-    <string name="no_entries">No journal entry</string>
-    <string name="no_entries_hint">Tap + to create your first entry</string>
-    <string name="loading_entries">Loading entries...</string>
+    <string name="no_entries">You have not written anything yet</string>
+    <string name="no_entries_hint">Touch + to write your first entry</string>
+    <string name="loading_entries">Reading the entries…</string>
 
     <!-- ENTRY SCREEN - Viewing/editing -->
     <string name="label_date_time">Date and time</string>
     <string name="label_content">Content</string>
-    <string name="loading_entry">Loading the entry...</string>
+    <string name="loading_entry">Reading the entry…</string>
     <string name="button_edit">Edit</string>
     <string name="placeholder_untitled">Untitled</string>
     <string name="placeholder_content">...</string>
@@ -45,16 +45,16 @@
     <string name="date_on_at">On %1$s at %2$s</string>
 
     <!-- CONFIRMATIONS - Confirmation messages -->
-    <string name="delete_confirm_template">Delete the entry “%1$s”?</string>
-    <string name="delete_confirm_untitled">Delete this untitled entry?</string>
-    <string name="confirm_delete_entry">Confirm deletion of this entry?</string>
+    <string name="delete_confirm_template">Do you want to delete the entry “%1$s”?</string>
+    <string name="delete_confirm_untitled">Do you want to delete this untitled entry?</string>
+    <string name="confirm_delete_entry">Do you want to delete this entry?</string>
 
     <!-- ERROR MESSAGES - Specific error messages -->
-    <string name="error_entry_load">Error while loading the entry</string>
-    <string name="error_entry_create">Error while creating the entry</string>
-    <string name="error_entry_save">Error while saving</string>
-    <string name="error_entry_delete">Error while deleting</string>
-    <string name="error_validation">Validation error</string>
+    <string name="error_entry_load">The app could not read this entry</string>
+    <string name="error_entry_create">The app could not add this entry</string>
+    <string name="error_entry_save">The app could not save this entry</string>
+    <string name="error_entry_delete">The app could not delete this entry</string>
+    <string name="error_validation">There is a mistake to correct</string>
 
     <!-- Configuration -->
 

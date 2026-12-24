@@ -38,8 +38,8 @@
     <string name="save_in_progress">Saving...</string>
 
     <!-- CONFIRMATIONS - Confirmation messages -->
-    <string name="delete_confirm_template">Delete “%1$s”?</string>
-    <string name="delete_confirm_empty_note">Delete this empty note?</string>
+    <string name="delete_confirm_template">Do you want to delete “%1$s”?</string>
+    <string name="delete_confirm_empty_note">Do you want to delete this empty note?</string>
 
     <!-- DIALOG - Note editing -->
     <string name="create_note_title">Create a note</string>
@@ -49,8 +49,8 @@
     <string name="schema_config_titles">Whether each note can have a title, above its text</string>
 
     <!-- ERROR MESSAGES - Specific error messages -->
-    <string name="error_validation">Validation error</string>
-    <string name="error_save">Error while saving</string>
+    <string name="error_validation">There is a mistake to correct</string>
+    <string name="error_save">The app could not save the note</string>
 
     <!-- What each part of an entry is in this type (EntryMeanings) -->
     <string name="entry_name">The note\'s title, above its text; there only while the tool\'s titles are on (titles)</string>

@@ -38,8 +38,8 @@
     <string name="save_in_progress">Sauvegarde...</string>
 
     <!-- CONFIRMATIONS - Messages de confirmation -->
-    <string name="delete_confirm_template">Supprimer « %1$s » ?</string>
-    <string name="delete_confirm_empty_note">Supprimer cette note vide ?</string>
+    <string name="delete_confirm_template">Veux-tu supprimer « %1$s » ?</string>
+    <string name="delete_confirm_empty_note">Veux-tu supprimer cette note vide ?</string>
 
     <!-- DIALOG - Édition des notes -->
     <string name="create_note_title">Créer une note</string>
@@ -49,8 +49,8 @@
     <string name="schema_config_titles">Si chaque note peut avoir un titre, au-dessus de son texte</string>
 
     <!-- ERROR MESSAGES - Messages d'erreur spécifiques -->
-    <string name="error_validation">Erreur de validation</string>
-    <string name="error_save">Erreur lors de la sauvegarde</string>
+    <string name="error_validation">Il y a une erreur à corriger</string>
+    <string name="error_save">L\'app n\'a pas pu enregistrer la note</string>
 
     <!-- Schéma -->
 

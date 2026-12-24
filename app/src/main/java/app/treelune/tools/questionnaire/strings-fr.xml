@@ -10,7 +10,7 @@
     <string name="guide_config">## Les questions\nTu ajoutes les questions une par une, et elles sont posées dans l\'ordre de la liste. Chacune a le type de sa réponse : un nombre, un choix, un texte, ou autre chose.\n- Seulement si : pour ne poser une question que dans certains cas, comme « Pourquoi ? » quand tu as répondu non à celle d\'avant. La condition peut lire les questions placées avant, le moment de l\'invitation, ou ce que contiennent les autres outils. Sans condition, la question est toujours posée\n- Une question qui vient d\'être ajoutée peut être lue par les autres une fois la configuration enregistrée\n\n## Les invitations\n- Invitations : les heures où le questionnaire est à remplir, avec une notification\n- Prévenir : décoché, les invitations arrivent sans notification\n- Actif : décoché, plus aucune invitation n\'est créée\n- Expire : quand une invitation restée à remplir expire — jamais, au déclenchement suivant (il n\'en reste alors qu\'une à remplir), ou au bout d\'un délai</string>
     <string name="guide_screen">## À remplir\nLes invitations en attente.\n- Remplir : les questions, une par écran, avec Précédente pour revenir en arrière. À la fin, tu relis tes réponses avant de toucher Terminer. Si tu changes une réponse et qu\'une question n\'est plus posée, sa réponse est effacée\n- Ignorer : passer cette fois, en le gardant dans l\'historique\n- Tout ignorer : passer toutes celles qui se sont accumulées\n\n## Sans invitation\n- Remplir maintenant\n\n## L\'historique\nChaque passage, rempli ou ignoré.\n- Modifier : corrige les réponses d\'un passage</string>
     <!-- What the tool is for, said to the user: the README and the Guide -->
-    <string name="tagline">Des questions posées une par écran, quand tu veux ou à heures prévues</string>
+    <string name="tagline">Des questions que l\'app te pose une par une, quand tu veux ou à une heure prévue</string>
     <string name="field_schedule">Invitations</string>
     <string name="field_enabled">Actif</string>
     <string name="schema_enabled">Arrêté, aucune invitation n\'est créée</string>
@@ -31,27 +31,27 @@
     <string name="verbalize_complete">Remplissage d\'un questionnaire</string>
     <string name="verbalize_ignore">Questionnaire ignoré</string>
     <string name="verbalize_ignore_all">Questionnaires à remplir ignorés</string>
-    <string name="notification_to_fill">Un questionnaire est à remplir</string>
+    <string name="notification_to_fill">L\'app a quelques questions à te poser</string>
     <string name="action_fill_now">Remplir maintenant</string>
     <string name="action_fill">Remplir</string>
     <string name="action_ignore">Ignorer</string>
     <string name="action_ignore_all">Tout ignorer</string>
     <string name="tab_to_fill">À remplir (%1$d)</string>
     <string name="tab_to_fill_none">À remplir</string>
-    <string name="to_fill_empty">Rien à remplir</string>
+    <string name="to_fill_empty">Tu n\'as rien à remplir</string>
     <string name="history">Historique</string>
-    <string name="history_empty">Pas encore rempli</string>
-    <string name="passing_nothing_asked">Aucune question à poser cette fois</string>
-    <string name="passing_no_answer">Aucune réponse donnée</string>
-    <string name="no_question">Ce questionnaire n\'a pas encore de question : ajoute des champs dans ses réglages</string>
+    <string name="history_empty">Tu ne l\'as encore jamais rempli</string>
+    <string name="passing_nothing_asked">L\'app n\'a aucune question à te poser cette fois</string>
+    <string name="passing_no_answer">Tu n\'as donné aucune réponse</string>
+    <string name="no_question">Ce questionnaire n\'a pas encore de question. Ajoutes-en dans sa configuration.</string>
     <string name="action_previous">Précédente</string>
     <string name="action_next">Suivante</string>
     <string name="action_finish">Terminer</string>
     <string name="action_edit">Modifier</string>
     <string name="tile_to_fill">%1$s à remplir</string>
     <string name="tile_up_to_date">À jour</string>
-    <string name="tile_next">Prochain : %1$s</string>
-    <string name="tile_last">Dernier : %1$s</string>
+    <string name="tile_next">Prochaine fois : %1$s</string>
+    <string name="tile_last">Rempli %1$s</string>
 
     <!-- What each part of an entry is in this type (EntryMeanings) -->
     <string name="entry_timestamp">Quand la passation a été remplie : l\'heure prévue d\'une invitation tant qu\'elle attend, le moment choisi quand elle est remplie sans invitation</string>
@@ -61,13 +61,13 @@
     <string name="schema_notify">Une notification à chaque invitation</string>
     <string name="questions">Questions</string>
     <string name="field_ask_if">Seulement si</string>
-    <string name="ask_if_reference">le moment où vient la question</string>
+    <string name="ask_if_reference">le moment où l\'app pose la question</string>
     <string name="operation_next">La prochaine question à poser dans un passage, après la question `after` (aucune : depuis le début, la première question posée sans réponse), la condition de chaque question (ask_if) jugée en arrivant à elle : répond `next`, absent une fois fini, et `done` ; les réponses des questions sautées en route sont effacées de l\'entrée, nommées sous `erased`. L\'appeler avant chaque question</string>
     <string name="field_after">Après la question</string>
     <string name="schema_after">Le nom de la question où en est le passage ; absent, depuis le début</string>
     <string name="error_next_question">Le questionnaire n\'a pas de question %1$s</string>
     <string name="verbalize_next">Question suivante d\'un passage</string>
     <string name="operation_invite">Invite à remplir le questionnaire maintenant, à côté de son planning : une entrée à remplir datée de maintenant, sa notification et son événement comme une invitation prévue</string>
-    <string name="error_invite">L\'invitation n\'a pas été créée</string>
+    <string name="error_invite">L\'app n\'a pas pu préparer le questionnaire</string>
     <string name="verbalize_invite">Invitation à remplir maintenant</string>
 </resources>

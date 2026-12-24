@@ -10,7 +10,7 @@
     <string name="guide_config">## La partie commune\n- Titre commun, Corps commun : ils apparaissent sur chaque notification, avant le texte propre à l\'envoi\n\n## Le canal\n- Priorité : normale, haute (la notification s\'affiche par-dessus l\'écran) ou basse (sans son)\n- Notifications externes : passer par les notifications d\'Android\n- Actif : décoché, plus aucun envoi ne part\n\n## La récurrence\n- Planning : les moments où partent les envois\n- Créées à l\'avance : combien de temps avant leur départ les envois sont préparés, pour avoir le temps de les écrire\n- Fenêtre de validité : passé ce délai, un envoi qui n\'a pas pu partir expire au lieu de partir en retard\nUn nouveau Planning peut laisser hors de ses moments des envois déjà préparés : avant de les supprimer avec ce que tu y as écrit, l\'app te demande, et dit combien elle en garde.</string>
     <string name="guide_screen">## À venir\nLes envois prévus, chacun à sa date.\n- {pencil} Prépare un envoi : le texte écrit s\'ajoute à la partie commune\n- {circle-x} Supprime un envoi à venir\n\n## Reçus\nLes envois partis, filtrés en non lus, lus, archivés ou non parvenus. Non lu, c\'est ce qui t\'attend encore : rien ne passe en lu parce qu\'il est montré.\n- OK prend un message en compte, Marquer comme non lu le remet\n- Archiver, et Désarchiver\n- Un message changé sort de son filtre, un bandeau en bas le dit, avec Annuler</string>
     <!-- What the tool is for, said to the user: the README and the Guide -->
-    <string name="tagline">Des rappels et des notifications qui reviennent selon un planning</string>
+    <string name="tagline">Des rappels et des notifications qui arrivent aux heures que tu choisis</string>
 
     <!-- SCHEMAS CONFIG - Le modèle du message (part invariante de chaque envoi) -->
     <string name="schema_config_enabled">Modèle actif : suspendu, plus rien de cette instance ne part</string>
@@ -42,8 +42,8 @@
     <string name="field_schedule">Planning</string>
     <string name="field_priority">Priorité</string>
     <string name="field_external_notifications">Notifications externes</string>
-    <string name="field_creation_horizon">Créées à l\'avance</string>
-    <string name="field_validity_window">Fenêtre de validité</string>
+    <string name="field_creation_horizon">Jusqu\'à quand voir les envois à venir</string>
+    <string name="field_validity_window">Jusqu\'à quand envoyer un message en retard</string>
     <string name="field_status">État</string>
     <string name="field_notification_sent">Notification envoyée</string>
     <string name="field_read">Lu</string>
@@ -70,7 +70,7 @@
     <string name="tile_unread_one">1 non lu</string>
     <string name="tile_unread">%1$s non lus</string>
     <string name="tile_all_read">Tous lus</string>
-    <string name="tile_next">Prochain : %1$s</string>
+    <string name="tile_next">Prochain envoi : %1$s</string>
     <string name="tile_no_send">Aucun envoi prévu</string>
     <string name="filter_unread">Non lus</string>
     <string name="filter_read">Lus</string>
@@ -85,20 +85,20 @@
     <string name="notification_sent_true">Notification partie</string>
     <string name="not_archived">Non archivé</string>
     <string name="triggered_by_schedule">Planning</string>
-    <string name="triggered_by_manual">À la main</string>
-    <string name="status_notification_failed">Notification non partie</string>
+    <string name="triggered_by_manual">Envoyé à la main</string>
+    <string name="status_notification_failed">La notification n\'est pas partie</string>
     <string name="badge_unread">Non lu</string>
 
     <!-- SCHEDULE - Résumés de planning -->
 
     <!-- DIALOG - Préparation d'un envoi à venir -->
     <string name="edit_occurrence_title">Préparer cet envoi</string>
-    <string name="edit_occurrence_hint">Ce qui est écrit ici s\'ajoute au titre et au corps communs du message.</string>
-    <string name="label_title">Titre du jour</string>
-    <string name="label_content">Contenu du jour</string>
+    <string name="edit_occurrence_hint">L\'app ajoute ce que tu écris ici au titre et au texte habituels, pour cet envoi seulement.</string>
+    <string name="label_title">Titre pour cette fois</string>
+    <string name="label_content">Texte pour cette fois</string>
     <string name="occurrence_due_at">Prévu le %1$s</string>
-    <string name="occurrence_nothing_written">Rien d\'écrit pour cet envoi : seule la part commune partira</string>
-    <string name="removed_prepared">%1$d envoi(s) préparé(s) supprimé(s) avec ce qui y était écrit (%2$s), hors des horaires de la récurrence ; %3$d préparé(s) gardé(s)</string>
+    <string name="occurrence_nothing_written">Tu n\'as rien ajouté : l\'app enverra le message habituel</string>
+    <string name="removed_prepared">L\'app a supprimé %1$d envoi(s) à venir, avec ce que tu y avais écrit (%2$s), car ils ne correspondent plus aux nouveaux horaires. Elle en a gardé %3$d.</string>
 
     <!-- OPERATIONS - What the AI reads of each operation -->
     <string name="operation_execute">Envoie le message maintenant, avec un titre et un contenu propres à cet envoi ; sans eux, seule la partie commune part.</string>
@@ -118,19 +118,19 @@
     <string name="toast_unarchived">Désarchivé</string>
 
     <!-- EMPTY STATES - États vides -->
-    <string name="empty_received_messages">Aucun message reçu</string>
-    <string name="empty_upcoming">Rien de prévu pour l\'instant</string>
+    <string name="empty_received_messages">Tu n\'as encore reçu aucun message</string>
+    <string name="empty_upcoming">Aucun envoi n\'est prévu</string>
 
     <!-- CONFIRMATIONS - Messages de confirmation -->
-    <string name="delete_occurrence_confirm">Supprimer cet envoi à venir ?</string>
+    <string name="delete_occurrence_confirm">Veux-tu supprimer cet envoi ?</string>
 
     <!-- ERROR MESSAGES - Messages d'erreur spécifiques -->
-    <string name="error_load_occurrences">Erreur lors du chargement des envois</string>
-    <string name="error_save">Erreur lors de la sauvegarde</string>
-    <string name="error_mark_read">Erreur lors du changement de statut</string>
-    <string name="error_delete">Erreur lors de la suppression</string>
+    <string name="error_load_occurrences">L\'app n\'a pas pu lire les envois</string>
+    <string name="error_save">L\'app n\'a pas pu enregistrer</string>
+    <string name="error_mark_read">L\'app n\'a pas pu enregistrer que tu l\'as lu</string>
+    <string name="error_delete">L\'app n\'a pas pu supprimer cet envoi</string>
 
-    <string name="schedule_unreadable_warning">La récurrence est illisible : aucun nouveau message n\'est planifié, ceux déjà prévus partent quand même (%1$s). Rouvre la configuration pour la refaire.</string>
+    <string name="schedule_unreadable_warning">L\'app n\'arrive plus à lire les horaires (%1$s). Elle enverra les messages déjà prévus, mais n\'en prévoira pas d\'autres. Ouvre la configuration et choisis-les de nouveau.</string>
 
     <!-- What each part of an entry is in this type (EntryMeanings) -->
     <string name="entry_name">Le nom du message, le même pour tous ses envois : celui de l\'outil</string>

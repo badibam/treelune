@@ -10,7 +10,7 @@
     <string name="guide_config">## The common part\n- Common title, Common body: they appear on each notification, before the sending\'s own text\n\n## The channel\n- Priority: normal, high (the notification shows on top of the screen) or low (silent)\n- External notifications: go through Android\'s notifications\n- Active: unchecked, no sending goes out any more\n\n## The recurrence\n- Schedule: when the sendings go out\n- Created ahead: how long before they go out the sendings are prepared, to leave time to write them\n- Validity window: past this delay, a sending that could not go out expires instead of going out late\nA new Schedule can leave sendings already prepared outside its times: before deleting them with what you wrote in them, the app asks, and says how many it keeps.</string>
     <string name="guide_screen">## Upcoming\nThe planned sendings, each on its date.\n- {pencil} Prepares a sending: the text written adds to the common part\n- {circle-x} Deletes an upcoming sending\n\n## Received\nThe sendings gone out, filtered as unread, read, archived or not delivered. Unread is what still waits for you: nothing becomes read by being shown.\n- OK takes a message into account, Mark as unread puts it back\n- Archive, and Unarchive\n- A message changed leaves its filter, a band at the bottom saying so, with Undo</string>
     <!-- What the tool is for, said to the user: the README and the Guide -->
-    <string name="tagline">Reminders and notifications that come back on a schedule</string>
+    <string name="tagline">Reminders and notifications that arrive at the times you choose</string>
 
     <!-- SCHEMAS CONFIG - The message template (the part every sending shares) -->
     <string name="schema_config_enabled">Template active: suspended, nothing from this instance goes out any more</string>
@@ -42,8 +42,8 @@
     <string name="field_schedule">Schedule</string>
     <string name="field_priority">Priority</string>
     <string name="field_external_notifications">External notifications</string>
-    <string name="field_creation_horizon">Created ahead</string>
-    <string name="field_validity_window">Validity window</string>
+    <string name="field_creation_horizon">How far ahead to see the messages to come</string>
+    <string name="field_validity_window">How late a message may still be sent</string>
     <string name="field_status">Status</string>
     <string name="field_notification_sent">Notification sent</string>
     <string name="field_read">Read</string>
@@ -70,7 +70,7 @@
     <string name="tile_unread_one">1 unread</string>
     <string name="tile_unread">%1$s unread</string>
     <string name="tile_all_read">All read</string>
-    <string name="tile_next">Next: %1$s</string>
+    <string name="tile_next">Next one: %1$s</string>
     <string name="tile_no_send">No send planned</string>
     <string name="filter_unread">Unread</string>
     <string name="filter_read">Read</string>
@@ -85,20 +85,20 @@
     <string name="notification_sent_true">Notification went out</string>
     <string name="not_archived">Not archived</string>
     <string name="triggered_by_schedule">Schedule</string>
-    <string name="triggered_by_manual">By hand</string>
-    <string name="status_notification_failed">Notification did not go out</string>
+    <string name="triggered_by_manual">Sent by hand</string>
+    <string name="status_notification_failed">The notification was not sent</string>
     <string name="badge_unread">Unread</string>
 
     <!-- SCHEDULE - Schedule summaries -->
 
     <!-- DIALOG - Preparing an upcoming sending -->
     <string name="edit_occurrence_title">Prepare this sending</string>
-    <string name="edit_occurrence_hint">What is written here is added to the common title and body of the message.</string>
-    <string name="label_title">Title of the day</string>
-    <string name="label_content">Content of the day</string>
+    <string name="edit_occurrence_hint">The app adds what you write here to the usual title and text, for this one only.</string>
+    <string name="label_title">Title for this time</string>
+    <string name="label_content">Text for this time</string>
     <string name="occurrence_due_at">Due on %1$s</string>
-    <string name="occurrence_nothing_written">Nothing written for this sending: only the common part will go out</string>
-    <string name="removed_prepared">%1$d prepared sending(s) deleted with what was written in them (%2$s), no longer at a time of the recurrence; %3$d prepared kept</string>
+    <string name="occurrence_nothing_written">You have added nothing: the app will send the usual message</string>
+    <string name="removed_prepared">The app deleted %1$d message(s) to come, with what you had written in them (%2$s), because they no longer match the new times. It kept %3$d.</string>
 
     <!-- OPERATIONS - What the AI reads of each operation -->
     <string name="operation_execute">Sends the message now, with a title and content for this sending alone; without them only the common part goes out.</string>
@@ -118,19 +118,19 @@
     <string name="toast_unarchived">Unarchived</string>
 
     <!-- EMPTY STATES - Empty states -->
-    <string name="empty_received_messages">No message received</string>
-    <string name="empty_upcoming">Nothing planned for now</string>
+    <string name="empty_received_messages">You have not received any message yet</string>
+    <string name="empty_upcoming">No message is planned</string>
 
     <!-- CONFIRMATIONS - Confirmation messages -->
-    <string name="delete_occurrence_confirm">Delete this upcoming sending?</string>
+    <string name="delete_occurrence_confirm">Do you want to delete this message?</string>
 
     <!-- ERROR MESSAGES - Specific error messages -->
-    <string name="error_load_occurrences">Error while loading the sendings</string>
-    <string name="error_save">Error while saving</string>
-    <string name="error_mark_read">Error while changing the status</string>
-    <string name="error_delete">Error while deleting</string>
+    <string name="error_load_occurrences">The app could not read the messages</string>
+    <string name="error_save">The app could not save</string>
+    <string name="error_mark_read">The app could not record that you read it</string>
+    <string name="error_delete">The app could not delete this message</string>
 
-    <string name="schedule_unreadable_warning">The recurrence cannot be read, so no new message is being scheduled; those already planned still go out (%1$s). Open the configuration to set it again.</string>
+    <string name="schedule_unreadable_warning">The app can no longer read the times (%1$s). It will send the messages already planned, but will plan no others. Open the configuration and choose them again.</string>
 
     <!-- What each part of an entry is in this type (EntryMeanings) -->
     <string name="entry_name">The message\'s name, the same for all its sendings: the tool\'s name</string>

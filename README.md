@@ -35,17 +35,17 @@ Each part of your life becomes a **zone**: training, a project, a vegetable patc
 - **Tracking** — Numbers, ratings, choices or timed durations, noted as they come, such as weight, sleep, mood or glasses of water
 - **Notes** — Notes, each with its title, kept where they belong
 - **Journal** — A dated diary, for writing about your days
-- **Messages** — Reminders and notifications that come back on a schedule
+- **Messages** — Reminders and notifications that arrive at the times you choose
 - **List** — What is left to do, checked off as it is done, with due dates if you want
 - **Records** — The fields you choose, each record found by its name, for foods, books, plants or anything else
-- **Questionnaire** — Questions asked one per screen, when you want or at planned times
-- **Chart** — Your entries and figures drawn as lines, bars, pies or calendars
-- **Session** — Steps prepared ahead, then followed on screen with a timer and a signal at each change, such as a workout or a recipe
-- **Calendar** — Appointments and events at a time, which pass by themselves, with reminders
-- **Study** — Flashcards and questions the app corrects, each coming back just before it is forgotten
-- **Schema** — Boxes and arrows: an organisation, a loop, what feeds what
-- **Path** — Where you stand in what is done piece by piece: a programme, levels, a skill tree, a habit or anything else
-- **Statistics** — What goes with what in your data, and experiments to check it
+- **Questionnaire** — Questions the app asks you one by one, when you want or at a planned time
+- **Chart** — Your entries drawn as lines, bars, pies or calendars
+- **Session** — Steps you follow on screen, with a timer and a sound at each change, such as a workout or a recipe
+- **Calendar** — Your appointments and events, with reminders
+- **Study** — Cards and questions the app corrects, and asks again just before you forget the answer
+- **Schema** — A drawing with boxes and arrows, to show an organisation or steps
+- **Path** — Where you stand in something that moves forward step by step, such as a training plan or a goal
+- **Statistics** — The app looks for what goes together in your data, such as sleep and mood, and helps you check it
 <!-- /tools -->
 
 Each tool can be set up: its fields, its units, its reminders, how it shows on the zone.

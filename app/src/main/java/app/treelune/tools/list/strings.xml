@@ -4,7 +4,7 @@
 
     <!-- Metadata -->
     <string name="display_name">List</string>
-    <string name="removed_checked">%1$d checked item(s) removed</string>
+    <string name="removed_checked">The app removed %1$d ticked item(s)</string>
     <!-- What the tool is for, what it already does and what it is not for: the AI's prompt, always in English, and the Guide -->
     <string name="usage">For what is left to do, checked off once done: shopping, to-dos, a checklist.\n## What it does\n- When turned on, a due date per item, with a notification when it comes, and the item waits until it is checked\n- Or an item that disappears as soon as it is checked, handy for shopping\n## Not made for\n- A reminder that comes back at a fixed rhythm (Messages)</string>
     <!-- The Guide's chapter, beside the usage: every setting of the config, every button of the screen (Markup) -->
@@ -30,15 +30,15 @@
     <string name="schema_data_due_notified">The due date whose notification went out, written by the app; cleared when the due date changes. Never sent</string>
 
     <!-- Setting -->
-    <string name="field_name_length">Length of the items</string>
+    <string name="field_name_length">Longest an item may be</string>
     <string name="schema_config_name_length">How long an item may be: SHORT (60 characters, a few words), MEDIUM (250, a sentence) or LONG (1,500, a paragraph). An item is its name</string>
-    <string name="field_remove_when_checked">A checked item is removed at once</string>
+    <string name="field_remove_when_checked">Delete an item as soon as I tick it</string>
     <string name="schema_config_remove_when_checked">Whether checking an item deletes it at once, for a list whose done items have nothing left to say (shopping). In such a list, the check operation deletes the item. Turning it on deletes the items already checked, once the change is confirmed (confirm_migration)</string>
     <string name="field_due_dates">Due dates</string>
     <string name="schema_config_due_dates">Whether items may carry a due date (due_at), notified when it comes; a late item waits to be checked. For something to do once before a moment; a fixed rhythm belongs to the Messages tool</string>
 
     <!-- Screen -->
-    <string name="list_empty">The list is empty</string>
+    <string name="list_empty">This list is empty</string>
     <string name="add_item_title">Add an item</string>
     <string name="action_uncheck_all">Uncheck all</string>
     <string name="edit_item_title">Item</string>
@@ -47,7 +47,7 @@
 
     <!-- Tile on a zone -->
     <string name="tile_empty">Empty list</string>
-    <string name="tile_all_checked">All checked</string>
+    <string name="tile_all_checked">Everything is done</string>
     <string name="tile_left_one">1 left</string>
     <string name="tile_left_many">%1$s left</string>
     <string name="tile_late_one">1 late</string>

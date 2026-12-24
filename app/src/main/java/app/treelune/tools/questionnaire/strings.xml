@@ -10,7 +10,7 @@
     <string name="guide_config">## The questions\nYou add the questions one by one, and they are asked in the order of the list. Each has the type of its answer: a number, a choice, a text, or anything else.\n- Only if: to ask a question only in some cases, such as “Why?” when you answered no to the one before. The condition can read the questions placed before, the moment of the invitation, or what your other tools hold. Without a condition, the question is always asked\n- A question just added can be read by the others once the configuration is saved\n\n## The invitations\n- Invitations: the times the questionnaire is to be filled in, with a notification\n- Notify: unchecked, the invitations come without a notification\n- Active: unchecked, no invitation is created any more\n- Expires: when an invitation left to fill expires — never, at the next one (one alone is then left to fill), or after a delay</string>
     <string name="guide_screen">## To fill\nThe invitations waiting.\n- Fill: the questions, one per screen, with Previous to go back. At the end, you read your answers again before touching Finish. If you change an answer and a question is no longer asked, its answer is erased\n- Ignore: skip this time, keeping it in the history\n- Ignore all: skip all those that piled up\n\n## Without an invitation\n- Fill in now\n\n## The history\nEach time, filled or ignored.\n- Change: corrects the answers of that time</string>
     <!-- What the tool is for, said to the user: the README and the Guide -->
-    <string name="tagline">Questions asked one per screen, when you want or at planned times</string>
+    <string name="tagline">Questions the app asks you one by one, when you want or at a planned time</string>
     <string name="field_schedule">Invitations</string>
     <string name="field_enabled">On</string>
     <string name="schema_enabled">Switched off, no invitation is created</string>
@@ -31,27 +31,27 @@
     <string name="verbalize_complete">Filling a questionnaire</string>
     <string name="verbalize_ignore">Ignoring a questionnaire</string>
     <string name="verbalize_ignore_all">Ignoring the questionnaires to fill</string>
-    <string name="notification_to_fill">A questionnaire is to fill</string>
+    <string name="notification_to_fill">The app has a few questions for you</string>
     <string name="action_fill_now">Fill in now</string>
     <string name="action_fill">Fill</string>
     <string name="action_ignore">Ignore</string>
     <string name="action_ignore_all">Ignore all</string>
     <string name="tab_to_fill">To fill (%1$d)</string>
     <string name="tab_to_fill_none">To fill</string>
-    <string name="to_fill_empty">Nothing to fill</string>
+    <string name="to_fill_empty">You have nothing to fill in</string>
     <string name="history">History</string>
-    <string name="history_empty">Not answered yet</string>
-    <string name="passing_nothing_asked">No question to ask this time</string>
-    <string name="passing_no_answer">No answer given</string>
-    <string name="no_question">This questionnaire has no question yet: add fields in its settings</string>
+    <string name="history_empty">You have never filled it in yet</string>
+    <string name="passing_nothing_asked">The app has no question for you this time</string>
+    <string name="passing_no_answer">You gave no answer</string>
+    <string name="no_question">This questionnaire has no question yet. Add some in its configuration.</string>
     <string name="action_previous">Previous</string>
     <string name="action_next">Next</string>
     <string name="action_finish">Finish</string>
     <string name="action_edit">Change</string>
     <string name="tile_to_fill">%1$s to fill</string>
     <string name="tile_up_to_date">Up to date</string>
-    <string name="tile_next">Next: %1$s</string>
-    <string name="tile_last">Last: %1$s</string>
+    <string name="tile_next">Next time: %1$s</string>
+    <string name="tile_last">Filled in %1$s</string>
 
     <!-- What each part of an entry is in this type (EntryMeanings) -->
     <string name="entry_timestamp">When the sitting was filled: an invitation's planned time while it waits, the moment chosen when it is filled in without one</string>
@@ -61,13 +61,13 @@
     <string name="schema_notify">A notification at each invitation</string>
     <string name="questions">Questions</string>
     <string name="field_ask_if">Only if</string>
-    <string name="ask_if_reference">the moment the question comes</string>
+    <string name="ask_if_reference">the moment the app asks the question</string>
     <string name="operation_next">The next question to ask in a passing, after the question `after` (none: from the start, the first question asked without an answer), each question\'s condition (ask_if) judged on arriving at it: answers `next`, absent once over, and `done`; the answers of the questions skipped on the way are erased from the entry, named under `erased`. Call it before each question</string>
     <string name="field_after">After the question</string>
     <string name="schema_after">The name of the question the passing stands at; absent, from the start</string>
     <string name="error_next_question">The questionnaire has no question %1$s</string>
     <string name="verbalize_next">Next question of a passing</string>
     <string name="operation_invite">Invites to fill the questionnaire now, beside its schedule: an entry to fill dated now, its notification and its event as a planned invitation's</string>
-    <string name="error_invite">The invitation was not created</string>
+    <string name="error_invite">The app could not prepare the questionnaire</string>
     <string name="verbalize_invite">Invitation to fill now</string>
 </resources>

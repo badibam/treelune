@@ -20,22 +20,22 @@
 
     <!-- VALIDATION - Noms de champs pour affichage -->
     <string name="field_content">Contenu</string>
-    <string name="field_sort_order">Ordre de tri</string>
+    <string name="field_sort_order">Dans quel ordre afficher les entrées</string>
 
     <!-- CONFIG SCREEN - Configuration de l\'instance -->
-    <string name="sort_order_ascending">Plus anciennes en premier</string>
-    <string name="sort_order_descending">Plus récentes en premier</string>
+    <string name="sort_order_ascending">Les plus anciennes d\'abord</string>
+    <string name="sort_order_descending">Les plus récentes d\'abord</string>
 
     <!-- JOURNAL SCREEN - Liste des entrées -->
     <string name="tile_write">Écrire une entrée</string>
-    <string name="no_entries">Aucune entrée de journal</string>
-    <string name="no_entries_hint">Appuie sur + pour créer ta première entrée</string>
-    <string name="loading_entries">Chargement des entrées...</string>
+    <string name="no_entries">Tu n\'as encore rien écrit</string>
+    <string name="no_entries_hint">Touche + pour écrire ta première entrée</string>
+    <string name="loading_entries">Lecture des entrées…</string>
 
     <!-- ENTRY SCREEN - Consultation/édition -->
     <string name="label_date_time">Date et heure</string>
     <string name="label_content">Contenu</string>
-    <string name="loading_entry">Chargement de l\'entrée...</string>
+    <string name="loading_entry">Lecture de l\'entrée…</string>
     <string name="button_edit">Modifier</string>
     <string name="placeholder_untitled">Sans titre</string>
     <string name="placeholder_content">...</string>
@@ -45,16 +45,16 @@
     <string name="date_on_at">Le %1$s à %2$s</string>
 
     <!-- CONFIRMATIONS - Messages de confirmation -->
-    <string name="delete_confirm_template">Supprimer l\'entrée « %1$s » ?</string>
-    <string name="delete_confirm_untitled">Supprimer cette entrée sans titre ?</string>
-    <string name="confirm_delete_entry">Confirmer la suppression de cette entrée ?</string>
+    <string name="delete_confirm_template">Veux-tu supprimer l\'entrée « %1$s » ?</string>
+    <string name="delete_confirm_untitled">Veux-tu supprimer cette entrée sans titre ?</string>
+    <string name="confirm_delete_entry">Veux-tu supprimer cette entrée ?</string>
 
     <!-- ERROR MESSAGES - Messages d\'erreur spécifiques -->
-    <string name="error_entry_load">Erreur lors du chargement de l\'entrée</string>
-    <string name="error_entry_create">Erreur lors de la création de l\'entrée</string>
-    <string name="error_entry_save">Erreur lors de la sauvegarde</string>
-    <string name="error_entry_delete">Erreur lors de la suppression</string>
-    <string name="error_validation">Erreur de validation</string>
+    <string name="error_entry_load">L\'app n\'a pas pu lire cette entrée</string>
+    <string name="error_entry_create">L\'app n\'a pas pu ajouter cette entrée</string>
+    <string name="error_entry_save">L\'app n\'a pas pu enregistrer cette entrée</string>
+    <string name="error_entry_delete">L\'app n\'a pas pu supprimer cette entrée</string>
+    <string name="error_validation">Il y a une erreur à corriger</string>
 
     <!-- Configuration -->
 

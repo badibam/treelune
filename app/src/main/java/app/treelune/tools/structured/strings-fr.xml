@@ -13,24 +13,24 @@
     <string name="tagline">Les champs que tu choisis, chaque fiche retrouvée par son nom, pour des aliments, des livres, des plantes ou autre chose</string>
 
     <!-- Setting -->
-    <string name="field_table_columns">Colonnes du tableau</string>
+    <string name="field_table_columns">Nombre de colonnes du tableau</string>
     <string name="schema_config_table_columns">Combien des champs de l\'utilisateur (extra_fields, dans leur ordre) le tableau montre après le nom</string>
-    <string name="field_name_length">Longueur des noms</string>
-    <string name="field_default_sort">Tri par défaut</string>
+    <string name="field_name_length">Longueur maximale d\'un nom</string>
+    <string name="field_default_sort">Dans quel ordre afficher les fiches</string>
     <string name="schema_config_default_sort">L\'ordre dans lequel le tableau s\'ouvre : des clés l\'une après l\'autre, chacune un champ des fiches qui a un ordre (name, created_at, updated_at, extra.&lt;champ&gt;) et son sens ; par le nom, de A à Z, quand il est vide. Toucher l\'en-tête d\'une colonne trie encore par elle le temps de la visite</string>
     <string name="schema_config_name_length">La longueur que peut prendre le nom d\'une fiche : SHORT (60 caractères, quelques mots), MEDIUM (250, une phrase) ou LONG (1 500, un paragraphe). Le nom reste obligatoire et unique, et c\'est par lui qu\'on retrouve une fiche</string>
 
     <!-- Screen -->
-    <string name="table_empty">Aucune fiche pour l\'instant</string>
+    <string name="table_empty">Il n\'y a pas encore de fiche</string>
     <string name="no_match">Aucune fiche ne correspond</string>
-    <string name="search">Rechercher par nom</string>
+    <string name="search">Chercher un nom</string>
     <string name="filters">Filtres</string>
-    <string name="sort_by">Trié par %1$s</string>
+    <string name="sort_by">Dans l\'ordre de : %1$s</string>
     <string name="position">%1$d / %2$d</string>
     <string name="count">%1$d fiche(s)</string>
     <string name="new_sheet">Nouvelle fiche</string>
     <string name="action_edit">Modifier</string>
-    <string name="delete_confirm">Supprimer « %1$s » ?</string>
+    <string name="delete_confirm">Veux-tu supprimer « %1$s » ?</string>
     <string name="previous">Précédente</string>
     <string name="next">Suivante</string>
 
