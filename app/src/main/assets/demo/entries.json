@@ -5,8 +5,6 @@
       "name": "@food_oats",
       "extra": {
         "kcal_100g": 370,
-        "protein_100g": 13.5,
-        "carbs_100g": 58.7,
         "category": "cereal"
       }
     },
@@ -15,8 +13,6 @@
       "name": "@food_banana",
       "extra": {
         "kcal_100g": 89,
-        "protein_100g": 1.1,
-        "carbs_100g": 22.8,
         "category": "fruit"
       }
     },
@@ -25,8 +21,6 @@
       "name": "@food_rice",
       "extra": {
         "kcal_100g": 130,
-        "protein_100g": 2.7,
-        "carbs_100g": 28.2,
         "category": "cereal"
       }
     },
@@ -35,8 +29,6 @@
       "name": "@food_brown_rice",
       "extra": {
         "kcal_100g": 112,
-        "protein_100g": 2.6,
-        "carbs_100g": 23.5,
         "category": "cereal"
       }
     },
@@ -45,8 +37,6 @@
       "name": "@food_pasta",
       "extra": {
         "kcal_100g": 149,
-        "protein_100g": 5.9,
-        "carbs_100g": 30.6,
         "category": "cereal"
       }
     },
@@ -55,8 +45,6 @@
       "name": "@food_bread",
       "extra": {
         "kcal_100g": 260,
-        "protein_100g": 8.5,
-        "carbs_100g": 50.0,
         "category": "cereal"
       }
     },
@@ -65,8 +53,6 @@
       "name": "@food_chicken",
       "extra": {
         "kcal_100g": 165,
-        "protein_100g": 31.0,
-        "carbs_100g": 0.0,
         "category": "protein"
       }
     },
@@ -75,8 +61,6 @@
       "name": "@food_salmon",
       "extra": {
         "kcal_100g": 208,
-        "protein_100g": 20.0,
-        "carbs_100g": 0.0,
         "category": "protein"
       }
     },
@@ -85,8 +69,6 @@
       "name": "@food_eggs",
       "extra": {
         "kcal_100g": 143,
-        "protein_100g": 12.6,
-        "carbs_100g": 0.7,
         "category": "protein"
       }
     },
@@ -95,8 +77,6 @@
       "name": "@food_lentils",
       "extra": {
         "kcal_100g": 116,
-        "protein_100g": 9.0,
-        "carbs_100g": 20.0,
         "category": "protein"
       }
     },
@@ -105,8 +85,6 @@
       "name": "@food_tofu",
       "extra": {
         "kcal_100g": 144,
-        "protein_100g": 15.6,
-        "carbs_100g": 2.8,
         "category": "protein"
       }
     },
@@ -115,8 +93,6 @@
       "name": "@food_chickpeas",
       "extra": {
         "kcal_100g": 139,
-        "protein_100g": 7.6,
-        "carbs_100g": 22.5,
         "category": "protein"
       }
     },
@@ -125,8 +101,6 @@
       "name": "@food_skyr",
       "extra": {
         "kcal_100g": 63,
-        "protein_100g": 11.0,
-        "carbs_100g": 4.0,
         "category": "dairy"
       }
     },
@@ -135,8 +109,6 @@
       "name": "@food_yogurt",
       "extra": {
         "kcal_100g": 61,
-        "protein_100g": 3.5,
-        "carbs_100g": 4.7,
         "category": "dairy"
       }
     },
@@ -145,8 +117,6 @@
       "name": "@food_comte",
       "extra": {
         "kcal_100g": 409,
-        "protein_100g": 28.0,
-        "carbs_100g": 0.0,
         "category": "dairy"
       }
     },
@@ -155,8 +125,6 @@
       "name": "@food_milk",
       "extra": {
         "kcal_100g": 46,
-        "protein_100g": 3.3,
-        "carbs_100g": 4.8,
         "category": "dairy"
       }
     },
@@ -165,8 +133,6 @@
       "name": "@food_apple",
       "extra": {
         "kcal_100g": 52,
-        "protein_100g": 0.3,
-        "carbs_100g": 13.8,
         "category": "fruit"
       }
     },
@@ -175,8 +141,6 @@
       "name": "@food_orange",
       "extra": {
         "kcal_100g": 47,
-        "protein_100g": 0.9,
-        "carbs_100g": 11.8,
         "category": "fruit"
       }
     },
@@ -185,8 +149,6 @@
       "name": "@food_berries",
       "extra": {
         "kcal_100g": 50,
-        "protein_100g": 1.0,
-        "carbs_100g": 9.0,
         "category": "fruit"
       }
     },
@@ -195,8 +157,6 @@
       "name": "@food_avocado",
       "extra": {
         "kcal_100g": 160,
-        "protein_100g": 2.0,
-        "carbs_100g": 8.5,
         "category": "fruit"
       }
     },
@@ -205,8 +165,6 @@
       "name": "@food_almonds",
       "extra": {
         "kcal_100g": 579,
-        "protein_100g": 21.0,
-        "carbs_100g": 21.6,
         "category": "other"
       }
     },
@@ -215,8 +173,6 @@
       "name": "@food_honey",
       "extra": {
         "kcal_100g": 304,
-        "protein_100g": 0.3,
-        "carbs_100g": 82.0,
         "category": "other"
       }
     },
@@ -225,8 +181,6 @@
       "name": "@food_olive_oil",
       "extra": {
         "kcal_100g": 884,
-        "protein_100g": 0.0,
-        "carbs_100g": 0.0,
         "category": "other"
       }
     },
@@ -235,8 +189,6 @@
       "name": "@food_dark_chocolate",
       "extra": {
         "kcal_100g": 546,
-        "protein_100g": 7.8,
-        "carbs_100g": 46.0,
         "category": "other"
       }
     },
@@ -245,8 +197,6 @@
       "name": "@food_broccoli",
       "extra": {
         "kcal_100g": 34,
-        "protein_100g": 2.8,
-        "carbs_100g": 6.6,
         "category": "vegetable"
       }
     },
@@ -255,8 +205,6 @@
       "name": "@food_carrots",
       "extra": {
         "kcal_100g": 41,
-        "protein_100g": 0.9,
-        "carbs_100g": 9.6,
         "category": "vegetable"
       }
     },
@@ -265,8 +213,6 @@
       "name": "@food_tomatoes",
       "extra": {
         "kcal_100g": 18,
-        "protein_100g": 0.9,
-        "carbs_100g": 3.9,
         "category": "vegetable"
       }
     },
@@ -275,8 +221,6 @@
       "name": "@food_zucchini",
       "extra": {
         "kcal_100g": 17,
-        "protein_100g": 1.2,
-        "carbs_100g": 3.1,
         "category": "vegetable"
       }
     },
@@ -285,8 +229,6 @@
       "name": "@food_spinach",
       "extra": {
         "kcal_100g": 23,
-        "protein_100g": 2.9,
-        "carbs_100g": 3.6,
         "category": "vegetable"
       }
     },
@@ -295,8 +237,6 @@
       "name": "@food_sweet_potato",
       "extra": {
         "kcal_100g": 86,
-        "protein_100g": 1.6,
-        "carbs_100g": 20.0,
         "category": "vegetable"
       }
     }
@@ -736,56 +676,6 @@
       "name": "@suit_gift",
       "position": 11,
       "checked": null
-    }
-  ],
-  "demo-kitchen-recipes": [
-    {
-      "id": "demo-recipe-porridge",
-      "name": "@recipe_porridge_title",
-      "position": 0,
-      "data": {
-        "content": "@recipe_porridge"
-      }
-    },
-    {
-      "id": "demo-recipe-lentils",
-      "name": "@recipe_lentils_title",
-      "position": 1,
-      "data": {
-        "content": "@recipe_lentils"
-      }
-    },
-    {
-      "id": "demo-recipe-salmon",
-      "name": "@recipe_salmon_title",
-      "position": 2,
-      "data": {
-        "content": "@recipe_salmon"
-      }
-    },
-    {
-      "id": "demo-recipe-pesto",
-      "name": "@recipe_pesto_title",
-      "position": 3,
-      "data": {
-        "content": "@recipe_pesto"
-      }
-    },
-    {
-      "id": "demo-recipe-chickpeas",
-      "name": "@recipe_chickpeas_title",
-      "position": 4,
-      "data": {
-        "content": "@recipe_chickpeas"
-      }
-    },
-    {
-      "id": "demo-recipe-skyr",
-      "name": "@recipe_skyr_title",
-      "position": 5,
-      "data": {
-        "content": "@recipe_skyr"
-      }
     }
   ],
   "demo-italian-phrases": [
@@ -1271,6 +1161,24 @@
       "position": 1,
       "data": {
         "content": "@how_work_parts"
+      }
+    }
+  ],
+  "demo-kitchen-how": [
+    {
+      "id": "demo-kitchen-how-why",
+      "name": "@how_kitchen_why_title",
+      "position": 0,
+      "data": {
+        "content": "@how_kitchen_why"
+      }
+    },
+    {
+      "id": "demo-kitchen-how-parts",
+      "name": "@how_kitchen_parts_title",
+      "position": 1,
+      "data": {
+        "content": "@how_kitchen_parts"
       }
     }
   ]

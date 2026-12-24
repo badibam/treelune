@@ -130,7 +130,6 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
         put("demo-course-pace", pace())
         put("demo-course-plan", plan())
         put("demo-kitchen-meals", meals())
-        put("demo-kitchen-water", water())
         put("demo-work-hours", hours())
         put("demo-balcony-harvests", harvests())
         put("demo-balcony-weather", weather())
@@ -141,7 +140,7 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
         put("demo-balcony-watering", sends("demo-balcony-watering", "watering", weekdays = setOf(1, 3, 5, 7), hour = 19, weeks = 3, unreadLast = false))
         put("demo-balcony-feeding", monthlySends())
         for (tool in listOf("demo-kitchen-shopping", "demo-work-tasks", "demo-balcony-todo", "demo-italian-suitcase")) put(tool, listItems(tool))
-        for (tool in listOf("demo-kitchen-recipes", "demo-italian-phrases", "demo-course-how", "demo-work-how")) put(tool, notes(tool))
+        for (tool in listOf("demo-italian-phrases", "demo-course-how", "demo-work-how", "demo-kitchen-how")) put(tool, notes(tool))
         for (tool in listOf("demo-balcony-notebook", "demo-balcony-observations")) put(tool, placed(tool))
     }
 
@@ -279,17 +278,17 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
         var n = 0
         for (date in days) {
             val moments = listOfNotNull(
-                Triple("breakfast", at(date, 7, 30), breakfasts.random()),
-                Triple("lunch", at(date, 12, 30), lunches.random()),
-                if (chance(if (isRush(date)) 0.9 else 0.5)) Triple("snack", at(date, 16, 30), snacks.random()) else null,
-                Triple("dinner", at(date, 19, 45), dinners.random())
+                at(date, 7, 30) to breakfasts.random(),
+                at(date, 12, 30) to lunches.random(),
+                if (chance(if (isRush(date)) 0.9 else 0.5)) at(date, 16, 30) to snacks.random() else null,
+                at(date, 19, 45) to dinners.random()
             )
-            for ((moment, time, foods) in moments) {
+            for ((time, foods) in moments) {
                 if (!past(time)) continue
-                // One entry per food, named by it as one writes it, its moment the value
+                // One entry per food, named by it, its weight the value
                 foods.forEachIndexed { i, (food, grams) ->
-                    meals.add(entry("demo-e-meal-${n++}", text("food_$food"), time + i * MINUTE, json("value" to moment),
-                        json("food" to ref("demo-food-$food"), "quantity" to (grams * between(0.85, 1.15)).roundToInt())))
+                    meals.add(entry("demo-e-meal-${n++}", text("food_$food"), time + i * MINUTE, json("value" to (grams * between(0.85, 1.15)).roundToInt(), "unit" to "g"),
+                        json("food" to ref("demo-food-$food"))))
                 }
             }
         }
@@ -297,20 +296,6 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
     }
 
     private fun <T> List<T>.random(): T = this[random.nextInt(size)]
-
-    /** Glasses of water over the last two weeks, today's up to now. */
-    private fun water(): List<JSONObject> {
-        val glasses = mutableListOf<JSONObject>()
-        var n = 0
-        for (date in days.takeLast(14)) {
-            val count = between(6, 8)
-            for (i in 0 until count) {
-                val time = at(date, 8, 0) + (i * 13 * HOUR / count) + between(0, 30) * MINUTE
-                if (past(time)) glasses.add(entry("demo-e-water-${n++}", text("water_entry_name"), time, json("value" to 1, "unit" to text("water_unit"))))
-            }
-        }
-        return glasses
-    }
 
     /** The client of a week: Studio Brume throughout, the bookshop on its website weeks, the town hall in the rush. */
     private fun clientsOf(back: Int): List<String> = when {

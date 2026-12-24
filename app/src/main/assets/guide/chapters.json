@@ -138,7 +138,7 @@
         {"kind": "read", "target": "zone/demo-kitchen"},
         {"kind": "read", "target": "home"},
         {"kind": "do", "target": "zone/demo-kitchen",
-          "await": {"operation": "readouts.update", "origin": "USER", "params": {"readout_id": "demo-readout-water"}}},
+          "await": {"operation": "readouts.update", "origin": "USER", "params": {"readout_id": "demo-readout-kitchen"}}},
         {"kind": "read"}
       ]
     },

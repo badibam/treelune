@@ -132,6 +132,22 @@ class DemoContent(
             else -> false
         }
 
+        /** The tools among [entries], the demo's entries by tool, that hold an entry the config of one of [tools] names (a shortcut's card). */
+        fun namedEntries(tools: List<JSONObject>, entries: Map<String, List<JSONObject>>): Set<String> {
+            val named = mutableSetOf<String>()
+            fun walk(value: Any?) {
+                when (value) {
+                    is JSONObject -> {
+                        if (value.optString("kind") == "ENTRY") named += value.optString("id")
+                        value.keys().forEach { walk(value.get(it)) }
+                    }
+                    is JSONArray -> (0 until value.length()).forEach { walk(value.get(it)) }
+                }
+            }
+            tools.forEach { walk(it.getJSONObject("config")) }
+            return entries.filterValues { list -> list.any { it.getString("id") in named } }.keys
+        }
+
         /** [item] without its place: the parameters of its create. */
         fun paramsOf(item: JSONObject): JSONObject =
             JSONObject(item.toString()).apply { PLACE.forEach { remove(it) } }

@@ -29,7 +29,7 @@ Conçue le 2026-12-24. Maquette : `docs/design/demo-mockup.html`. Le Guide se co
 |---|---|---|---|---|---|
 | Rome | 4×2 | rouge, sans | `luggage` | dans 38 jours | la valise |
 | Course | 2×2 | bleu ciel, diagonales | `footprints` | 18 km sur 25 en 7 jours, orange | bouton + sortie |
-| Cuisine | 2×2 | jaune, damier | `chef-hat` | 640 kcal restantes | bouton + repas |
+| Cuisine | 2×2 | jaune, damier | `chef-hat` | les kcal du jour sur 2 000 | bouton + repas |
 | Balcon | 4×3 | turquoise, sans | `sprout` | l'état des six plants, deux estompés | les toits, sur les deux rangées du bas |
 | Atelier | 4×1 | bleu, lignes | `pencil-ruler` | 43 h sur 45 en 7 jours | aucun |
 | Moi | 4×1 | rose, sans (étoiles sur sa page) | `moon-star` | le soir à remplir | le chat |
@@ -86,8 +86,8 @@ Coulisses : `heures_7j`, `limite_heures` (45 h, que lisent la Tâche, le graphiq
 
 | Tuile | Type | Taille | Ce que montre la tuile, et les réglages qui comptent |
 |---|---|---|---|
-| Restant | Repère | 4×1, en tête | L'objectif moins les kcal du jour, avec sa jauge : c'est ce qu'on voit bouger. |
-| Repas | Suivi, choix | 4×contenu | Grandit avec la journée, entrées sur deux colonnes. Chaque repas désigne un aliment et une quantité, ses kcal sont calculées et montrées. Raccourcis pour les quatre plus fréquents. |
+| Mangé aujourd'hui | Repère | 4×1, en tête | Les kcal du jour et l'objectif, avec sa jauge : c'est ce qu'on voit bouger. |
+| Repas | Suivi, en grammes | 4×2 | Les quatre raccourcis (Pain 90 g, Banane, Pâtes, Yaourt) : un toucher note l'aliment, son poids et ses kcal, calculées à travers sa fiche. La tuile d'un Suivi ne montre que ses raccourcis, et un choix (déjeuner, dîner) y mettrait des boutons qui noteraient un repas sans aliment. |
 | 14 jours | Graphique | 4×2 | Les kcal de chaque jour et le trait de l'objectif. |
 | Aliments | Fiches | 1×1 | L'icône, et le nom dessous. 30 fiches, kcal pour 100 g. |
 | Courses | Liste | 1×1 | L'icône, et ce qui reste dessous. |
@@ -95,7 +95,7 @@ Coulisses : `heures_7j`, `limite_heures` (45 h, que lisent la Tâche, le graphiq
 
 Coulisses : `objectif_kcal`, `kcal_jour`. L'eau, le menu de la semaine et les recettes sortent.
 
-> Je ne voulais rien calculer. Je note ce que je mange et combien, l'app va chercher les calories dans la fiche de l'aliment. Le reste du jour est une soustraction, et le graphique lit les mêmes repas.
+> Je ne voulais rien calculer. Je note ce que je mange et combien, l'app va chercher les calories dans la fiche de l'aliment. Le total du jour est une addition, et le graphique lit les mêmes repas.
 
 ### Balcon — le constat qui s'estompe
 
@@ -185,13 +185,14 @@ Les 14 types d'outils, dans 34 outils au lieu de 42, 7 tuiles visibles au plus p
 
 Fait le 2026-12-24 :
 
+- Cuisine construite : l'installeur écrit les fiches qu'un raccourci désigne avant de créer l'outil qui les cite (`DemoContent.namedEntries`).
 - Course et Atelier construits, le moment fort tenu par un test (`DemoStoryTest`) : 3 h notées, Allégé inscrit, 18 km sur 15 en vert. Quel que soit le jour d'installation, 18 km et 43 h sur les 7 derniers jours (`DemoDataTest`).
 - `make_site_data.py` ne lit plus la démo, qui peut changer sans le site.
 - L'installeur (`DemoService`) place toute tuile, quelle que soit sa nature (`grid_x`, `grid_y`), et la range dans la partie cachée avec `hidden` ; il juge une première fois les conditions des Tâches à l'installation ; une routine peut venir avec une exécution passée (`past_run`, `DemoRun`).
 
 Reste, dans l'ordre :
 
-1. Cuisine, Balcon, Rome (avec le texte de la leçon passée), Moi. `DemoContentTest` attend jusque-là un Agenda (Rome) et des Statistiques (Moi).
+1. Balcon, Rome (avec le texte de la leçon passée), Moi. `DemoContentTest` attend jusque-là un Agenda (Rome) et des Statistiques (Moi).
 2. Le moment fort et chaque page regardés sur le téléphone.
 3. Les fonds : l'installeur importe les images livrées et les pose (`BackgroundLibrary.import`, `backgrounds.set`), et la suppression de la démo les retire si rien d'autre ne s'en sert. Attend la première image, le chat.
 

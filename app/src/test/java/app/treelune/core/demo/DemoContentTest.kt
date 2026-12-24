@@ -24,6 +24,8 @@ class DemoContentTest {
     private fun asset(name: String) = JSONObject(File("src/main/assets/demo/$name").readText(Charsets.UTF_8))
 
     private val structure = asset("structure.json")
+    /** The zones made anew (docs/design/demo.md), whose tiles of every kind are placed by hand. */
+    private val rebuilt = setOf("demo-course", "demo-work", "demo-kitchen")
     private val languages = listOf("texts-en.json", "texts-fr.json")
 
     private fun read(language: String = "texts-en.json") = DemoContent.read(structure, asset(language))
@@ -63,7 +65,7 @@ class DemoContentTest {
         val groups = content.zones.associate { it.getString("id") to it.getJSONArray("tool_groups").strings() }
         content.tools.groupBy { it.getString("zone_id") to it.getJSONObject("config").optString("group") }.forEach { (section, tools) ->
             if (section.second.isNotEmpty()) assertTrue(section.toString(), section.second in groups.getValue(section.first))
-            assertTrue(section.toString(), Grid.isLaidOut(tools.map { tile(it, it.getJSONObject("config").getString("tile_size")) }))
+            if (section.first !in rebuilt) assertTrue(section.toString(), Grid.isLaidOut(tools.map { tile(it, it.getJSONObject("config").getString("tile_size")) }))
         }
     }
 
@@ -85,7 +87,9 @@ class DemoContentTest {
         val (namingVariables, others) = content.tools.partition { DemoContent.namesVariable(it) }
         val order = content.zones.map { it.getString("id") to JSONObject() } + configs(others) +
             content.variables.map { it.getString("id") to it.getJSONObject("definition") } + configs(namingVariables)
-        val all = order.map { it.first }
+        // An entry's id is there once its tool is, its entries written with it (DemoContent.namedEntries)
+        val held = asset("entries.json").let { hand -> hand.keys().asSequence().filter { it.startsWith("demo-") }.associateWith { tool -> hand.getJSONArray(tool).let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } } }.toMap() }
+        val all = order.map { it.first } + held.values.flatten()
         val created = mutableSetOf<String>()
         for ((id, body) in order) {
             Regex("\"(demo-[a-z0-9-]+)\"").findAll(body.toString()).map { it.groupValues[1] }.forEach { named ->
@@ -93,6 +97,7 @@ class DemoContentTest {
                 assertTrue("$id names $named, not created before it", named in created)
             }
             created.add(id)
+            created += held[id].orEmpty()
         }
     }
 
@@ -104,7 +109,7 @@ class DemoContentTest {
     @Test
     fun `each tile is placed by hand in its section, the hidden ones apart, none over another`() {
         val content = read()
-        content.tiles.filter { it.getString("zone_id") in listOf("demo-course", "demo-work") }
+        content.tiles.filter { it.getString("zone_id") in rebuilt }
             .groupBy { Triple(it.getString("zone_id"), DemoContent.groupOf(it), it.optBoolean(DemoContent.HIDDEN)) }.forEach { (section, tiles) ->
                 assertTrue(section.toString(), Grid.isLaidOut(tiles.map { tile(it, it.optString("tile_size").ifEmpty { it.getJSONObject("config").getString("tile_size") }) }))
             }

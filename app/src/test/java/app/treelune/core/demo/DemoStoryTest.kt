@@ -38,7 +38,7 @@ class DemoStoryTest {
     @Test
     fun `every tile shows all it is set to show`() = runBlocking {
         DemoFixture.installed(context)
-        for (zone in listOf("demo-course", "demo-work")) {
+        for (zone in listOf("demo-course", "demo-work", "demo-kitchen")) {
             fun left(value: Any?): List<String> = when (value) {
                 is Map<*, *> -> (value["not_shown"]?.let { listOf("${value["id"]}: $it") } ?: emptyList()) + value.values.flatMap { left(it) }
                 is List<*> -> value.flatMap { left(it) }
@@ -61,6 +61,8 @@ class DemoStoryTest {
     @Test
     fun `three hours of work recorded lighten the running, which turns green`() = runBlocking {
         DemoFixture.installed(context)
+        // The conditions judged as at the scheduler's tick: a demo restored from its backup has none judged yet
+        app.treelune.core.triggers.ConditionTriggers.dispatch(context, null)
         val before = readout("demo-readout-course")
         assertEquals("18 / 25 km", before["core"])
         assertEquals("ORANGE", before["color"])
@@ -74,5 +76,16 @@ class DemoStoryTest {
         val after = readout("demo-readout-course")
         assertEquals("18 / 15 km", after["core"])
         assertEquals("GREEN", after["color"])
+    }
+
+    @Test
+    fun `a shortcut touched records its food, and its calories are eaten today`() = runBlocking {
+        DemoFixture.installed(context)
+        suspend fun eaten() = (readout("demo-readout-kitchen")["core"] as String).filter { it.isDigit() || it == '/' }.substringBefore('/').toInt()
+        val before = eaten()
+        // What the shortcut Bread, 90 g writes: 260 kcal for 100 g
+        ok("tool_data.create", mapOf("tool_instance_id" to "demo-kitchen-meals", "name" to "Bread", "data" to mapOf("value" to 90, "unit" to "g"),
+            "extra" to mapOf("food" to mapOf("kind" to "ENTRY", "id" to "demo-food-bread"))))
+        assertEquals(before + 234, eaten())
     }
 }

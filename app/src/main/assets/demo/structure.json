@@ -93,15 +93,53 @@
       "name": "@kitchen_name",
       "description": "@kitchen_description",
       "icon_name": "chef-hat",
-      "icon_color": "RED",
+      "icon_color": "YELLOW",
       "tile_size": "2x2",
       "group": "@zone_group",
-      "tool_groups": [
-        "@kitchen_group_meals",
-        "@kitchen_group_pantry"
-      ],
+      "tool_groups": [],
       "grid_x": 2,
-      "grid_y": 2
+      "grid_y": 2,
+      "texture": "CHECKER",
+      "tile_parts": [
+        {
+          "part": "title",
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "layout": "icon_name_under"
+        },
+        {
+          "part": "piece",
+          "x": 1,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "thing": "demo-kitchen-meals",
+          "show": {
+            "show": [],
+            "buttons": [
+              "choose"
+            ],
+            "arrange": "beside"
+          }
+        },
+        {
+          "part": "piece",
+          "x": 0,
+          "y": 1,
+          "width": 2,
+          "height": 1,
+          "thing": "demo-readout-kitchen",
+          "show": {
+            "show": [
+              "summary"
+            ],
+            "buttons": [],
+            "arrange": "beside"
+          }
+        }
+      ]
     },
     {
       "id": "demo-balcony",
@@ -1240,8 +1278,17 @@
         "name": "@foods_name",
         "description": "@foods_description",
         "icon_name": "apple",
-        "tile_size": "4x1",
-        "group": "@kitchen_group_pantry",
+        "icon_color": "YELLOW",
+        "texture": "CHECKER",
+        "tile_size": "1x1",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name"
+          ],
+          "buttons": [],
+          "arrange": "under"
+        },
         "table_columns": 2,
         "show_field_labels": true,
         "extra_fields": [
@@ -1253,26 +1300,6 @@
             "config": {
               "unit": "kcal",
               "decimals": 0
-            }
-          },
-          {
-            "name": "protein_100g",
-            "display_name": "@foods_field_protein",
-            "type": "NUMERIC",
-            "always_visible": false,
-            "config": {
-              "unit": "g",
-              "decimals": 1
-            }
-          },
-          {
-            "name": "carbs_100g",
-            "display_name": "@foods_field_carbs",
-            "type": "NUMERIC",
-            "always_visible": false,
-            "config": {
-              "unit": "g",
-              "decimals": 1
             }
           },
           {
@@ -1317,7 +1344,7 @@
         ]
       },
       "grid_x": 0,
-      "grid_y": 0
+      "grid_y": 5
     },
     {
       "id": "demo-kitchen-meals",
@@ -1327,33 +1354,73 @@
         "name": "@meals_name",
         "description": "@meals_description",
         "icon_name": "utensils",
-        "tile_size": "4x3",
-        "group": "@kitchen_group_meals",
-        "type": "choice",
-        "value": {
-          "options": [
-            {
-              "value": "breakfast",
-              "label": "@meals_moment_breakfast",
-              "color": "YELLOW"
-            },
-            {
-              "value": "lunch",
-              "label": "@meals_moment_lunch",
-              "color": "GREEN"
-            },
-            {
-              "value": "dinner",
-              "label": "@meals_moment_dinner",
-              "color": "BLUE"
-            },
-            {
-              "value": "snack",
-              "label": "@meals_moment_snack",
-              "color": "PINK"
-            }
-          ]
+        "icon_color": "YELLOW",
+        "texture": "CHECKER",
+        "tile_size": "4x2",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "body"
+          ],
+          "buttons": [
+            "choose"
+          ],
+          "arrange": "beside"
         },
+        "type": "numeric",
+        "value": {
+          "decimals": 0
+        },
+        "units": [
+          "g"
+        ],
+        "items": [
+          {
+            "name": "@food_bread",
+            "value": 90,
+            "unit": "g",
+            "extra": {
+              "food": {
+                "kind": "ENTRY",
+                "id": "demo-food-bread"
+              }
+            }
+          },
+          {
+            "name": "@food_banana",
+            "value": 120,
+            "unit": "g",
+            "extra": {
+              "food": {
+                "kind": "ENTRY",
+                "id": "demo-food-banana"
+              }
+            }
+          },
+          {
+            "name": "@food_pasta",
+            "value": 180,
+            "unit": "g",
+            "extra": {
+              "food": {
+                "kind": "ENTRY",
+                "id": "demo-food-pasta"
+              }
+            }
+          },
+          {
+            "name": "@food_yogurt",
+            "value": 125,
+            "unit": "g",
+            "extra": {
+              "food": {
+                "kind": "ENTRY",
+                "id": "demo-food-yogurt"
+              }
+            }
+          }
+        ],
         "show_field_labels": true,
         "extra_fields": [
           {
@@ -1374,56 +1441,23 @@
                 ]
               }
             }
-          },
+          }
+        ],
+        "computed_fields": [
           {
-            "name": "quantity",
-            "display_name": "@meals_field_quantity",
+            "name": "kcal",
+            "display_name": "@meals_field_kcal",
             "type": "NUMERIC",
-            "always_visible": false,
+            "formula": "value × food.kcal_100g ÷ 100",
             "config": {
-              "unit": "g",
-              "decimals": 0
+              "decimals": 0,
+              "unit": "kcal"
             }
           }
         ]
       },
       "grid_x": 0,
-      "grid_y": 0
-    },
-    {
-      "id": "demo-kitchen-water",
-      "zone_id": "demo-kitchen",
-      "tooltype": "tracking",
-      "config": {
-        "name": "@water_name",
-        "description": "@water_description",
-        "icon_name": "droplet",
-        "icon_color": "BLUE",
-        "tile_size": "2x1",
-        "group": "@kitchen_group_meals",
-        "type": "numeric",
-        "value": {
-          "decimals": 1
-        },
-        "units": [
-          "@water_unit"
-        ],
-        "items": [
-          {
-            "name": "@water_entry_name",
-            "value": 1,
-            "unit": "@water_unit"
-          },
-          {
-            "name": "@water_half_entry_name",
-            "value": 0.5,
-            "unit": "@water_unit"
-          }
-        ],
-        "texture": "ICON"
-      },
-      "grid_x": 0,
-      "grid_y": 3
+      "grid_y": 1
     },
     {
       "id": "demo-kitchen-chart-kcal",
@@ -1433,14 +1467,23 @@
         "name": "@chart_kcal_name",
         "description": "@chart_kcal_description",
         "icon_name": "flame",
-        "icon_color": "ORANGE",
+        "icon_color": "YELLOW",
+        "texture": "CHECKER",
         "tile_size": "4x2",
-        "group": "@kitchen_group_meals",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "body"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
         "period": {
           "start": {
             "relative": {
               "unit": "DAY",
-              "offset": -20,
+              "offset": -13,
               "edge": "START"
             }
           },
@@ -1465,19 +1508,7 @@
                 "type": "quantitative"
               },
               "color": {
-                "value": "BLUE",
-                "condition": {
-                  "test": {
-                    "left": {
-                      "field": "kcal"
-                    },
-                    "op": ">",
-                    "right": {
-                      "field": "@chart_col_target"
-                    }
-                  },
-                  "value": "RED"
-                }
+                "value": "YELLOW"
               }
             },
             "source": "grid",
@@ -1489,13 +1520,6 @@
                   "variable": "demo-var-kcal-day",
                   "value": "value"
                 }
-              },
-              {
-                "name": "@chart_col_target",
-                "term": {
-                  "variable": "demo-var-kcal-target",
-                  "value": "value"
-                }
               }
             ]
           },
@@ -1503,7 +1527,6 @@
             "description": "@chart_kcal_target",
             "mark": {
               "type": "line",
-              "interpolate": "step-after",
               "strokeDash": [
                 4,
                 4
@@ -1517,6 +1540,9 @@
               "y": {
                 "field": "@chart_col_target",
                 "type": "quantitative"
+              },
+              "color": {
+                "value": "GREY"
               }
             },
             "source": "grid",
@@ -1534,7 +1560,7 @@
         ]
       },
       "grid_x": 0,
-      "grid_y": 4
+      "grid_y": 3
     },
     {
       "id": "demo-kitchen-shopping",
@@ -1544,32 +1570,47 @@
         "name": "@shopping_name",
         "description": "@shopping_description",
         "icon_name": "shopping-cart",
-        "icon_color": "GREEN",
-        "tile_size": "2x4",
-        "group": "@kitchen_group_pantry",
+        "icon_color": "YELLOW",
+        "texture": "CHECKER",
+        "tile_size": "1x1",
+        "tile_show": {
+          "show": [
+            "icon",
+            "value"
+          ],
+          "buttons": [],
+          "arrange": "under"
+        },
         "remove_when_checked": false,
         "due_dates": false,
         "item_lines": 1
       },
-      "grid_x": 0,
-      "grid_y": 1
+      "grid_x": 1,
+      "grid_y": 5
     },
     {
-      "id": "demo-kitchen-recipes",
+      "id": "demo-kitchen-how",
       "zone_id": "demo-kitchen",
       "tooltype": "notes",
       "config": {
-        "name": "@recipes_name",
-        "description": "@recipes_description",
-        "icon_name": "book-open",
-        "tile_size": "2x4",
-        "group": "@kitchen_group_pantry",
-        "texture": "LINES",
-        "titles": true,
-        "item_lines": 2
+        "name": "@how_kitchen_name",
+        "description": "@how_kitchen_description",
+        "icon_name": "lightbulb",
+        "icon_color": "YELLOW",
+        "texture": "CHECKER",
+        "tile_size": "2x1",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
+        "titles": true
       },
       "grid_x": 2,
-      "grid_y": 1
+      "grid_y": 5
     },
     {
       "id": "demo-balcony-plants",
@@ -2633,18 +2674,29 @@
     {
       "id": "demo-var-kcal-target",
       "zone_id": "demo-kitchen",
-      "group": "@kitchen_group_meals",
-      "name": "objectif_calorique_demo",
+      "name": "objectif_kcal_demo",
       "label": "@var_kcal_target_label",
+      "description": "@var_kcal_target_label_description",
       "icon_name": "target",
-      "tile_size": "2x2",
+      "icon_color": "YELLOW",
+      "tile_size": "4x1",
+      "tile_show": {
+        "show": [
+          "icon",
+          "name",
+          "summary"
+        ],
+        "buttons": [],
+        "arrange": "beside"
+      },
+      "hidden": true,
       "grid_x": 0,
-      "grid_y": 6,
+      "grid_y": 0,
       "definition": {
         "values": [
           {
             "key": "value",
-            "constant": 2300,
+            "constant": 2000,
             "field": {
               "type": "NUMERIC",
               "config": {
@@ -2659,13 +2711,24 @@
     {
       "id": "demo-var-kcal-day",
       "zone_id": "demo-kitchen",
-      "group": "@kitchen_group_meals",
       "name": "kcal_jour_demo",
       "label": "@var_kcal_day_label",
-      "icon_name": "flame",
-      "tile_size": "2x2",
-      "grid_x": 2,
-      "grid_y": 6,
+      "description": "@var_kcal_day_label_description",
+      "icon_name": "sigma",
+      "icon_color": "YELLOW",
+      "tile_size": "4x1",
+      "tile_show": {
+        "show": [
+          "icon",
+          "name",
+          "summary"
+        ],
+        "buttons": [],
+        "arrange": "beside"
+      },
+      "hidden": true,
+      "grid_x": 0,
+      "grid_y": 1,
       "definition": {
         "terms": {
           "eaten": {
@@ -2688,8 +2751,8 @@
                   }
                 }
               },
-              "per_entry": "quantity × food.kcal_100g ÷ 100",
-              "reduction": "SUM"
+              "reduction": "SUM",
+              "field": "computed.kcal"
             }
           }
         },
@@ -2707,78 +2770,9 @@
           }
         ]
       }
-    },
-    {
-      "id": "demo-var-kcal-left",
-      "zone_id": "demo-kitchen",
-      "group": "@kitchen_group_meals",
-      "name": "kcal_restantes_demo",
-      "label": "@var_kcal_left_label",
-      "icon_name": "gauge",
-      "tile_size": "4x1",
-      "grid_x": 0,
-      "grid_y": 8,
-      "definition": {
-        "terms": {},
-        "values": [
-          {
-            "key": "value",
-            "formula": "objectif_calorique_demo - kcal_jour_demo",
-            "field": {
-              "type": "NUMERIC",
-              "config": {
-                "decimals": 0,
-                "unit": "kcal"
-              }
-            }
-          }
-        ]
-      }
     }
   ],
   "routines": [
-    {
-      "id": "demo-auto-weekly-menu",
-      "seed_session_id": "demo-seed-weekly-menu",
-      "zone_id": "demo-kitchen",
-      "group": "@kitchen_group_meals",
-      "name": "@auto_menu_name",
-      "icon_name": "utensils-crossed",
-      "icon_color": "RED",
-      "schedule": {
-        "pattern": {
-          "type": "WeeklySimple",
-          "days_of_week": [
-            7
-          ],
-          "time": "18:00"
-        }
-      },
-      "catch_up": {
-        "limit": "limited",
-        "window": 43200000,
-        "dismiss_older_instances": true
-      },
-      "is_enabled": false,
-      "seed": "@auto_menu_seed",
-      "access": [
-        {
-          "target": {
-            "kind": "ZONE",
-            "id": "demo-kitchen"
-          },
-          "level": "read"
-        },
-        {
-          "target": {
-            "kind": "TOOL_INSTANCE",
-            "id": "demo-kitchen-shopping"
-          },
-          "level": "use"
-        }
-      ],
-      "notify_end": "always"
-    },
     {
       "id": "demo-auto-italian-giulia",
       "seed_session_id": "demo-seed-italian-giulia",
@@ -3265,85 +3259,46 @@
       "hidden": true
     },
     {
-      "id": "demo-readout-water",
+      "id": "demo-readout-kitchen",
       "zone_id": "demo-kitchen",
-      "group": "@kitchen_group_meals",
-      "name": "@readout_water_name",
-      "icon_name": "glass-water",
-      "icon_color": "BLUE",
-      "tile_size": "1x1",
-      "core": "{done} / {expected}",
-      "text": "@readout_water_text",
+      "name": "@readout_kitchen_name",
+      "icon_name": "flame",
+      "icon_color": "YELLOW",
+      "texture": "CHECKER",
+      "tile_size": "4x1",
+      "tile_show": {
+        "show": [
+          "body"
+        ],
+        "buttons": [],
+        "arrange": "beside"
+      },
+      "grid_x": 0,
+      "grid_y": 0,
+      "core": "@readout_kitchen_core",
+      "text": "@readout_kitchen_text",
       "values": [
         {
-          "name": "done",
+          "name": "eaten",
           "value": {
-            "reading": {
-              "selection": {
-                "target": {
-                  "kind": "TOOL_INSTANCE",
-                  "id": "demo-kitchen-water"
-                },
-                "period": {
-                  "start": {
-                    "relative": {
-                      "unit": "DAY",
-                      "offset": 0,
-                      "edge": "START"
-                    }
-                  },
-                  "end": {
-                    "relative": "NOW"
-                  }
-                }
-              },
-              "reduction": "COUNT"
-            }
+            "variable": "demo-var-kcal-day",
+            "value": "value"
           }
         },
         {
-          "name": "expected",
+          "name": "target",
           "value": {
-            "constant": 6
+            "variable": "demo-var-kcal-target",
+            "value": "value"
           }
         }
       ],
-      "gauge": "done / expected",
+      "gauge": "eaten / target",
       "target": {
         "kind": "TOOL_INSTANCE",
-        "id": "demo-kitchen-water"
+        "id": "demo-kitchen-meals"
       },
-      "colors": [
-        {
-          "when": {
-            "left": {
-              "field": "done"
-            },
-            "op": "<",
-            "right": {
-              "field": "expected"
-            }
-          },
-          "color": "ORANGE",
-          "signal": true
-        },
-        {
-          "when": {
-            "left": {
-              "field": "done"
-            },
-            "op": ">=",
-            "right": {
-              "field": "expected"
-            }
-          },
-          "color": "GREEN",
-          "signal": false
-        }
-      ],
-      "places": [
-        "zone_head"
-      ]
+      "colors": []
     }
   ]
 }

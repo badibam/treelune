@@ -72,9 +72,11 @@ class DemoService(private val context: Context) : ExecutableService {
         removeDemo()
         return try {
             app.treelune.core.grid.HomeGroups(::run).add(listOf(content.group))
-            build(content, data)
+            val entries = data.entries()
+            val early = DemoContent.namedEntries(content.tools, entries)
+            build(content, texts, entries.filterKeys { it in early })
             wire(content)
-            fill(texts, data)
+            fill(texts, entries.filterKeys { it !in early })
             tasks(content)
             automate(content, data)
             arrange(content)
@@ -93,9 +95,10 @@ class DemoService(private val context: Context) : ExecutableService {
     /**
      * The identities, which the zones and the routines name, each created then written; the zones, placed; the tools that name no variable; the variables, which read those tools;
      * the tools that name a variable (a chart, a schema).
-     * A tool's moments are put in [data]'s weeks.
+     * The entries a tool's config names (a shortcut that fills a card in) are there before it: those of their tool,
+     * [early], are written as soon as that tool is created.
      */
-    private suspend fun build(content: DemoContent, data: DemoData) {
+    private suspend fun build(content: DemoContent, texts: JSONObject, early: Map<String, List<JSONObject>>) {
         content.identities.forEach { identity ->
             run("identities.create", JSONObject(identity.toString()).apply { remove("texts") })
             run("identities.update", JSONObject(identity.getJSONObject("texts").toString()).put("identity_id", identity.getString("id")))
@@ -113,6 +116,7 @@ class DemoService(private val context: Context) : ExecutableService {
         suspend fun create(tools: List<JSONObject>) = tools.forEach { tool ->
             LongOperation.at(s.shared("demo_phase_tools").format((created++).toString(), content.tools.size.toString()))
             run("tools.create", DemoContent.paramsOf(tool))
+            early[tool.getString("id")]?.let { write(tool.getString("id"), it, texts) }
         }
         val (namingVariables, others) = content.tools.partition { DemoContent.namesVariable(it) }
         create(others)
@@ -194,21 +198,25 @@ class DemoService(private val context: Context) : ExecutableService {
         }
     }
 
-    /** The entries, afloat now: each tool's written in one batch, as the app. */
-    private suspend fun fill(texts: JSONObject, data: DemoData) {
-        val all = data.entries()
+    /** The entries of [all], by tool, each tool's written in one batch, as the app. */
+    private suspend fun fill(texts: JSONObject, all: Map<String, List<JSONObject>>) {
         val total = all.values.sumOf { it.size }
         var written = 0
         all.forEach { (tool, entries) ->
             if (entries.isEmpty()) return@forEach
             LongOperation.at(s.shared("demo_phase_entries").format(written.toString(), total.toString()))
             written += entries.size
-            val batch = run("tool_data.batch_create", JSONObject()
-                .put("tool_instance_id", tool)
-                .put("entries", JSONArray(entries.map { kept(DemoContent.pictured(DemoContent.resolve(it, texts), ::prepareImage) as JSONObject) })))
-            val failed = (batch["failed_count"] as? Number)?.toInt() ?: 0
-            if (failed > 0) throw Refused("tool_data.batch_create $tool: $failed refused, ${batch["refusals"]}")
+            write(tool, entries, texts)
         }
+    }
+
+    /** [entries] written in the tool [tool], in one batch; one refused stops the install. */
+    private suspend fun write(tool: String, entries: List<JSONObject>, texts: JSONObject) {
+        val batch = run("tool_data.batch_create", JSONObject()
+            .put("tool_instance_id", tool)
+            .put("entries", JSONArray(entries.map { kept(DemoContent.pictured(DemoContent.resolve(it, texts), ::prepareImage) as JSONObject) })))
+        val failed = (batch["failed_count"] as? Number)?.toInt() ?: 0
+        if (failed > 0) throw Refused("tool_data.batch_create $tool: $failed refused, ${batch["refusals"]}")
     }
 
     /**
