@@ -52,8 +52,8 @@ Rien d'autre ne bouge dans la démo.
 
 | Tuile | Type | Taille | Ce que montre la tuile, et les réglages qui comptent |
 |---|---|---|---|
-| Vers Rome | Parcours | 2×4, à gauche | Le dessin seul. Douze semaines, chacune avec sa date, ses km et ses km allégés. États, dans l'ordre : en pause (violet, une pause notée cette semaine-là), tenue (vert, finie et 90 % des km), entamée (contour orange, finie en dessous), en cours (contour épais), à venir (estompée). Aucun n'est noté à la main. |
-| Rythme | Suivi, choix | 2×2, à droite | Trois raccourcis : Plein, Allégé, Pause. Chacun remplit un champ « Part » : 100, 60, 0. |
+| Vers Rome | Parcours | 2×4, à gauche | Le dessin seul. Douze semaines, chacune avec sa date, ses km et ses km allégés. États, dans l'ordre : en pause (violet, une pause notée cette semaine-là), tenue (vert, finie et tous les km prévus courus, ceux du rythme allégé si Allégé y a été noté), pas tenue (contour orange, finie en dessous), en cours (pleine, bleu ciel), à venir (estompée). Aucun n'est noté à la main. |
+| Rythme | Suivi, nombre en % | 2×2, à droite | Trois raccourcis d'un seul toucher : Plein 100, Allégé 60, Pause 0. La valeur est la part du plan à courir. |
 | Ces 7 jours | Repère | 2×2, sous Rythme | Le chiffre et sa jauge, dans la couleur de l'état. Le même qu'à l'accueil. |
 | Sorties | Suivi, km | 4×2 | La dernière sortie et trois boutons. Raccourcis sur la page : Footing 6, Sortie longue 12, Fractionné 5. Champ Ressenti, de 1 à 5. |
 | Km par semaine | Graphique | 4×2 | Les barres, la ligne du plan par-dessus. |
@@ -70,13 +70,13 @@ La couleur de l'accueil lit les 7 derniers jours et non la semaine depuis lundi 
 
 | Tuile | Type | Taille | Ce que montre la tuile, et les réglages qui comptent |
 |---|---|---|---|
-| Heures | Suivi, chronomètre | 4×2 | Un raccourci par client. Le champ Client regroupe. |
+| Heures | Suivi, chronomètre | 4×2 | Un raccourci par client, dont l'entrée prend le nom. |
 | À faire | Liste | 2×3, à gauche | Échéances ; deux livraisons à boucler avant Rome. |
 | Par client | Graphique | 2×3, à droite | Barres empilées, 8 semaines, un trait à 45 h. |
-| La chaîne | Schéma | 4×1 | Le dessin seul : Heures → plus de 45 h → Allégé → Course. Chaque boîte ouvre la pièce qu'elle nomme. |
+| La chaîne | Schéma | 4×1 | Le dessin seul : Heures → plus de 45 h → Allégé → Course. Chaque boîte ouvre la pièce qu'elle nomme, « plus de 45 h » la variable `heures_7j`, une boîte ne prenant pas de Tâche. |
 | Comment c'est fait | Notes | 4×1 | |
 
-Coulisses : `heures_7j`, la Tâche « Lever le pied » (quand `heures_7j` dépasse 45 h, elle note Allégé dans Rythme et prévient), le Repère.
+Coulisses : `heures_7j`, `limite_heures` (45 h, que lisent la Tâche, le graphique et le Repère), la Tâche « Lever le pied » (quand `heures_7j` dépasse 45 h, elle note Allégé dans Rythme et prévient), le Repère.
 
 **Le moment à vivre** : à l'installation, Camille en est à 43 h. Le visiteur en note 3. Une notification arrive, l'attendu de Course passe de 25 à 15 km, et sa tuile devient verte. Aucune IA n'intervient.
 
@@ -185,21 +185,21 @@ Les 14 types d'outils, dans 34 outils au lieu de 42, 7 tuiles visibles au plus p
 
 Fait le 2026-12-24 :
 
+- Course et Atelier construits, le moment fort tenu par un test (`DemoStoryTest`) : 3 h notées, Allégé inscrit, 18 km sur 15 en vert. Quel que soit le jour d'installation, 18 km et 43 h sur les 7 derniers jours (`DemoDataTest`).
 - `make_site_data.py` ne lit plus la démo, qui peut changer sans le site.
 - L'installeur (`DemoService`) place toute tuile, quelle que soit sa nature (`grid_x`, `grid_y`), et la range dans la partie cachée avec `hidden` ; il juge une première fois les conditions des Tâches à l'installation ; une routine peut venir avec une exécution passée (`past_run`, `DemoRun`).
 
 Reste, dans l'ordre :
 
-1. Course et Atelier ensemble, le moment fort passant de l'une à l'autre. Sur une branche : les tests de la démo (`DemoContentTest`, `DemoDataTest`) et les chapitres du Guide qui la citent changent avec elle.
-2. Le moment fort essayé sur le téléphone.
-3. Cuisine, Balcon, Rome (avec le texte de la leçon passée), Moi.
-4. Les fonds : l'installeur importe les images livrées et les pose (`BackgroundLibrary.import`, `backgrounds.set`), et la suppression de la démo les retire si rien d'autre ne s'en sert. Attend la première image, le chat.
+1. Cuisine, Balcon, Rome (avec le texte de la leçon passée), Moi. `DemoContentTest` attend jusque-là un Agenda (Rome) et des Statistiques (Moi).
+2. Le moment fort et chaque page regardés sur le téléphone.
+3. Les fonds : l'installeur importe les images livrées et les pose (`BackgroundLibrary.import`, `backgrounds.set`), et la suppression de la démo les retire si rien d'autre ne s'en sert. Attend la première image, le chat.
 
 Les identifiants que le Guide et le banc d'essai citent se gardent quand la pièce reste (`demo-course`, `demo-work`, `demo-course-runs`, `demo-course-chart-km`, `demo-t-busy-week`, `demo-t-heat`, `demo-t-weather`).
 
 ## À vérifier en construisant
 
-- Un Parcours livré rempli : ses cases sont des entrées dont l'état tient les mouvements (`PathStages`), qui devraient passer par l'écriture ordinaire des entrées de la démo, dates passées comprises. Lu dans le code, pas essayé. De même les Statistiques.
+- Un Parcours livré rempli : ses cases sont des entrées dont l'état tient les mouvements (`PathStages`), qui devraient passer par l'écriture ordinaire des entrées de la démo, dates passées comprises. Fait et essayé pour le Parcours ; les Statistiques, pas encore.
 - La lumière du Balcon doit être juste dès l'installation, même faite la nuit.
 - Le lien entre l'écran et la nuit doit sortir net, et celui de la course ne pas l'être, quel que soit le jour d'installation.
 - `jours_avant_rome` affiché en jours, et les règles du plan qui lisent Rythme entre deux dates de la semaine.

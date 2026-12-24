@@ -32,13 +32,12 @@ class DemoInstallTest {
         for (plant in listOf("demo-plant-tomato", "demo-plant-basil", "demo-plant-chilli")) {
             assertEquals("$plant's photo", 1, database.fileDao().getForEntry(plant).size)
         }
-        // Its Tasks, the event one emits and a routine listens to, the API one calls
-        assertEquals(setOf("demo-t-weather", "demo-t-heat", "demo-t-busy-week"), database.taskDao().getAll().map { it.id }.toSet())
-        assertTrue("no demo event", database.eventDao().get("demo-event-busy-week") != null)
+        // Its Tasks, the API one calls
+        assertEquals(setOf("demo-t-weather", "demo-t-heat", "demo-t-busy-week", "demo-t-full-pace"), database.taskDao().getAll().map { it.id }.toSet())
         assertTrue("no demo API", database.apiDao().get("demo-api-weather") != null)
         // Its Task's conditions judged at the install: the first entry that makes one true starts it
         val judged = database.conditionJudgementDao().getAll().associate { it.ownerId to it.verdict }
-        assertEquals("the busy week, judged false at the install", false, judged["demo-t-busy-week"])
+        assertEquals("the limit of hours, judged false at the install", false, judged["demo-t-busy-week"])
         // Every tile in its place, on a page without a hole left by one created after it
         for (zone in zones) {
             val items = app.treelune.core.grid.SectionGrid(context).items(zone.id)

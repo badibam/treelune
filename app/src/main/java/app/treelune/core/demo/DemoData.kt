@@ -29,7 +29,7 @@ import kotlin.math.roundToLong
  *
  * The days and weeks are the app's: today is the day of the app now is in, and the weeks are
  * counted back from the current one: week 0 is this one, the rush week is [RUSH] weeks back. Nothing is dated after [now] but what is to come by nature
- * (a due date, an appointment, a running stopwatch's start being before now).
+ * (a due date, a week of the plan to come).
  *
  * Texts stay keys (`"@key"`, or `{"@": key, "args": […]}` for a text with values), which the
  * service resolves in the phone's language as it does the structure's.
@@ -40,10 +40,23 @@ import kotlin.math.roundToLong
 class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
 
     companion object {
-        /** How many weeks back the rush week is: Work, Running and Italian all show it. */
+        /** How many weeks back the rush week is, the plan's second: Studio, Running and Italian all show it. */
         const val RUSH = 5
         /** The weeks of history, the current one included. */
         const val WEEKS = 12
+        /**
+         * The plan's twelve weeks, the kilometres of each: this one is its seventh, the race at the
+         * end of its last (docs/design/demo.md).
+         */
+        val PLAN = listOf(14, 17, 20, 22, 20, 23, 25, 28, 30, 33, 24, 26)
+        /** How many of the plan's weeks are behind. */
+        const val PLAN_BEHIND = 6
+        /** The plan's week Camille was ill, counted back from this one. */
+        const val ILL = 3
+        /** The app's days the readouts add up: today and the six before. */
+        private const val WINDOW = 7
+        /** What Camille has worked over those days at the install, in minutes: 43 hours, 2 below the limit. */
+        const val WORKED = 43 * 60
         private const val SEED = 2026L
         private const val MINUTE = 60_000L
         private const val HOUR = 60 * MINUTE
@@ -114,7 +127,8 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
         put("demo-kitchen-foods", cards("demo-kitchen-foods"))
         put("demo-balcony-plants", plants())
         putAll(running())
-        putAll(body())
+        put("demo-course-pace", pace())
+        put("demo-course-plan", plan())
         put("demo-kitchen-meals", meals())
         put("demo-kitchen-water", water())
         put("demo-work-hours", hours())
@@ -124,14 +138,11 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
         put("demo-italian-evening", evenings())
         put("demo-italian-lexicon", cards("demo-italian-lexicon"))
         put("demo-italian-deck", deckReviews())
-        put("demo-work-invoicing", sends("demo-work-invoicing", "invoicing", weekdays = setOf(1), hour = 9, weeks = WEEKS, unreadLast = true))
         put("demo-balcony-watering", sends("demo-balcony-watering", "watering", weekdays = setOf(1, 3, 5, 7), hour = 19, weeks = 3, unreadLast = false))
         put("demo-balcony-feeding", monthlySends())
         for (tool in listOf("demo-kitchen-shopping", "demo-work-tasks", "demo-balcony-todo", "demo-italian-suitcase")) put(tool, listItems(tool))
-        for (tool in listOf("demo-kitchen-recipes", "demo-italian-phrases")) put(tool, notes(tool))
-        for (tool in listOf("demo-work-notebook", "demo-balcony-notebook", "demo-balcony-observations")) put(tool, placed(tool))
-        put("demo-course-notebook", reviews())
-        put("demo-work-agenda", appointments())
+        for (tool in listOf("demo-kitchen-recipes", "demo-italian-phrases", "demo-course-how", "demo-work-how")) put(tool, notes(tool))
+        for (tool in listOf("demo-balcony-notebook", "demo-balcony-observations")) put(tool, placed(tool))
     }
 
     private fun handOf(tool: String): List<JSONObject> = hand.optJSONArray(tool)?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
@@ -145,57 +156,73 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
         entry(card.getString("id"), card.getString("name"), extra = extra)
     }
 
-    /** What happened in each week, the numbers the reviews read back. */
-    private val runsByWeek = mutableMapOf<Int, MutableList<Double>>()
-    private val sleepByDay = mutableMapOf<LocalDate, Long>()
+    private enum class Run(val key: String, val weekday: Int) { FOOTING("footing", 2), INTERVALS("intervals", 4), LONG("long", 7) }
+
+    /**
+     * The runs of each week before this one, by how many weeks back: before the plan as they came,
+     * then what the plan asks, but for the rush week's single one and the week Camille was ill.
+     */
+    private val pastRuns: Map<Int, List<Pair<Run, Int>>> = mapOf(
+        11 to listOf(Run.FOOTING to 6, Run.INTERVALS to 5),
+        10 to listOf(Run.FOOTING to 6),
+        9 to listOf(Run.FOOTING to 6, Run.LONG to 7),
+        8 to listOf(Run.FOOTING to 6, Run.LONG to 8),
+        7 to listOf(Run.FOOTING to 6, Run.INTERVALS to 5),
+        6 to listOf(Run.FOOTING to 6, Run.LONG to 8),
+        RUSH to listOf(Run.FOOTING to 6),
+        4 to listOf(Run.FOOTING to 6, Run.INTERVALS to 5, Run.LONG to 9),
+        ILL to emptyList(),
+        2 to listOf(Run.FOOTING to 6, Run.INTERVALS to 5, Run.LONG to 10),
+        1 to listOf(Run.FOOTING to 6, Run.INTERVALS to 5, Run.LONG to 12)
+    )
+
+    /**
+     * Every run with its day. Over the last 7 days, two, whatever the day of the install: 6 km
+     * yesterday, 12 km four days ago, 18 of the 25 the plan expects. The rest of last week's stand
+     * on its days before those, so that it holds what the plan asked.
+     */
+    private fun runDays(): List<Triple<LocalDate, Run, Int>> {
+        val recent = listOf(Triple(today.minusDays(4), Run.LONG, 12), Triple(today.minusDays(1), Run.FOOTING, 6))
+        val last = weekFirst(1)
+        val free = (0L..6L).map { last.plusDays(it) }.filter { it < today.minusDays(WINDOW - 1L) }
+        val counted = recent.filter { it.first >= last && it.first < weekStart }.map { it.second }
+        val left = pastRuns.getValue(1).filter { it.first !in counted }
+        val lastWeek = left.mapIndexed { i, (run, km) -> Triple(free[i * free.size / left.size], run, km) }
+        val before = pastRuns.filterKeys { it > 1 }.flatMap { (back, runs) -> runs.map { (run, km) -> Triple(day(back, run.weekday), run, km) } }
+        return (before + lastWeek + recent).sortedBy { it.first }
+    }
 
     private fun running(): Map<String, List<JSONObject>> {
         val runs = mutableListOf<JSONObject>()
-        val strength = mutableListOf<JSONObject>()
-        val stretching = mutableListOf<JSONObject>()
         val sessions = mutableListOf<JSONObject>()
-        var n = 0
-        for (date in days) {
-            val back = weeksBack(date)
-            val weekday = date.dayOfWeek.value
-            val rush = isRush(date)
-            // Tuesday easy run, Thursday intervals or hills, Sunday long run; the rush week keeps the Tuesday alone, shorter
-            val run: Triple<String, Double, Double>? = when {
-                weekday == 2 -> Triple("footing", if (rush) between(4.5, 5.5) else between(7.0, 8.5), between(5.75, 6.1))
-                weekday == 4 && !rush -> if (back % 3 == 0) Triple("hills", between(5.5, 6.5), between(6.0, 6.4)) else Triple("intervals", between(6.0, 7.0), between(5.1, 5.4))
-                weekday == 7 && !rush -> Triple("long_run", minOf(16.0, 8.0 + 0.75 * (WEEKS - 1 - back)) + between(-0.3, 0.3), between(5.9, 6.2))
-                else -> null
-            }
-            if (run != null) {
-                val (kind, km, pace) = run
-                val time = at(date, if (weekday == 4) 18 else if (weekday == 7) 9 else 7, if (weekday == 4) 30 else 0)
-                if (past(time)) {
-                    val distance = round1(km)
-                    runsByWeek.getOrPut(back) { mutableListOf() }.add(distance)
-                    val feeling = when (kind) { "intervals", "hills" -> between(2, 4); "long_run" -> between(3, 4); else -> between(3, 5) }
-                    runs.add(entry("demo-e-run-${n++}", text("runs_entry_name"), time,
-                        json("value" to distance, "unit" to "km"),
-                        json("duration" to ((distance * pace) * MINUTE).roundToLong() / MINUTE * MINUTE, "kind" to kind, "feeling" to feeling)))
-                    if (kind == "intervals") sessions.add(intervalSession("demo-e-intervals-${n++}", time, back))
-                }
-            }
-            // Strength on Wednesdays, and every other Saturday
-            if ((weekday == 3 || (weekday == 6 && back % 2 == 0)) && !rush) {
-                val time = at(date, if (weekday == 3) 19 else 10, 0)
-                if (past(time)) strength.add(entry("demo-e-strength-${n++}", text("strength_entry_name"), time,
-                    extra = json("exercises" to text(if (weekday == 3) "strength_exercises_a" else "strength_exercises_b"))))
-            }
-            // Stretching most evenings, seldom in the rush week
-            val stretchTime = at(date, 21, 45)
-            if (past(stretchTime) && chance(0.9)) stretching.add(entry("demo-e-stretch-${n++}", text("stretching_entry_name"), stretchTime,
-                json("value" to (if (rush) chance(0.2) else chance(0.8)))))
+        runDays().forEachIndexed { i, (date, run, km) ->
+            val time = at(date, 7, 0)
+            val feeling = when (run) { Run.INTERVALS -> between(2, 3); Run.LONG -> between(3, 4); Run.FOOTING -> 4 }
+            runs.add(entry("demo-e-run-$i", text("runs_item_${run.key}"), time, json("value" to km, "unit" to "km"), json("feeling" to feeling)))
+            if (run == Run.INTERVALS) sessions.add(intervalSession("demo-e-intervals-$i", time, weeksBack(date)))
         }
-        return mapOf("demo-course-runs" to runs, "demo-course-strength" to strength, "demo-course-stretching" to stretching,
-            "demo-course-intervals" to sessions)
+        return mapOf("demo-course-runs" to runs, "demo-course-intervals" to sessions)
+    }
+
+    /** The pace chosen: full when the plan began, paused the week Camille was ill, full again since. */
+    private fun pace(): List<JSONObject> = listOf(Triple(PLAN_BEHIND, "full", 100), Triple(ILL, "pause", 0), Triple(ILL - 1, "full", 100))
+        .mapIndexed { i, (back, key, share) -> entry("demo-e-pace-$i", text("pace_$key"), at(weekFirst(back), 8, 0), json("value" to share, "unit" to "%")) }
+
+    /** The plan, a run of the Path under way since its first week: a stage per week, its state left to the rules. */
+    private fun plan(): List<JSONObject> {
+        val root = "demo-e-plan"
+        fun state(kind: String, position: Int, parent: String?, moves: JSONArray) =
+            json("kind" to kind, "parent" to parent, "position" to position, "links" to JSONArray(), "moves" to moves)
+        val started = JSONArray().put(json("at" to time.startOf(weekFirst(PLAN_BEHIND)), "state" to "start"))
+        return listOf(entry(root, text("plan_run"), state = state("plan", 0, null, started))) + PLAN.mapIndexed { i, km ->
+            entry("demo-e-plan-${i + 1}", if (i == PLAN.lastIndex) text("plan_race") else text("plan_week", i + 1),
+                data = json("start" to weekFirst(PLAN_BEHIND - i).toString(), "km" to km, "light_km" to (km * 0.6).roundToInt()),
+                state = state("week", i, root, JSONArray()))
+        }
     }
 
     /**
-     * The Intervals session of a Thursday, done at [time]: its 17 steps (warm-up, 8 fast, 7
+     * An Intervals session, done at [time]: its 17 steps (warm-up, 8 fast, 7
      * recoveries, cool-down), 38 min 30 of timers and the cool-down's overtime, each step kept with
      * its time. Two weeks differ: stopped at the 6th fast one, and a recovery skipped.
      */
@@ -238,40 +265,6 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
         }
         step("intervals_step_cooldown", if (stopped) "not_done" else "done", if (stopped) null else length - used)
         return kept
-    }
-
-    private fun body(): Map<String, List<JSONObject>> {
-        val weight = mutableListOf<JSONObject>()
-        val sleep = mutableListOf<JSONObject>()
-        val mood = mutableListOf<JSONObject>()
-        var n = 0
-        val total = days.size.toDouble()
-        days.forEachIndexed { index, date ->
-            val weekday = date.dayOfWeek.value
-            val rush = isRush(date)
-            // Weigh-ins on Monday, Thursday and Saturday, from 71.8 down to 69.9 kg
-            if (weekday in setOf(1, 4, 6)) {
-                val time = at(date, 7, 15)
-                if (past(time)) weight.add(entry("demo-e-weight-${n++}", text("weight_entry_name"), time,
-                    json("value" to round1(71.8 - 1.9 * index / total + between(-0.3, 0.3)), "unit" to "kg"), json("weighed_at" to "07:15")))
-            }
-            // The night ending this morning: short in the rush week
-            val wake = at(date, if (rush) 6 else 7, if (rush) 30 else 0)
-            if (past(wake)) {
-                val minutes = if (rush) between(340, 390) else between(400, 510)
-                sleepByDay[date] = minutes * MINUTE
-                val quality = when { minutes < 380 -> between(1, 2); minutes < 430 -> 3; else -> between(4, 5) }
-                sleep.add(entry("demo-e-sleep-${n++}", text("sleep_entry_name"), wake, json("value" to minutes * MINUTE), json("quality" to quality)))
-            }
-            // The day's mood, following the night
-            val evening = at(date, 21, 30)
-            if (past(evening)) {
-                val night = sleepByDay[date] ?: (7 * HOUR)
-                val value = (if (rush) between(1, 3) else if (night < 7 * HOUR) between(2, 4) else between(3, 5))
-                mood.add(entry("demo-e-mood-${n++}", text("mood_entry_name"), evening, json("value" to value)))
-            }
-        }
-        return mapOf("demo-course-weight" to weight, "demo-course-sleep" to sleep, "demo-course-mood" to mood)
     }
 
     private val breakfasts = listOf(listOf("oats" to 60, "milk" to 200, "banana" to 120), listOf("skyr" to 150, "berries" to 100, "honey" to 15), listOf("bread" to 80, "eggs" to 100))
@@ -319,37 +312,50 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
         return glasses
     }
 
-    /** The client of a week: Studio Brume throughout, Le Rameau on its website weeks, the town hall in the rush. */
-    private fun clientsOf(back: Int): List<Pair<String, String>> = when {
-        back == RUSH -> listOf(CLIENTS[2] to "poster")
-        back in 7..10 -> listOf(CLIENTS[0] to "identity", CLIENTS[1] to "website")
-        back in 0..2 -> listOf(CLIENTS[0] to "poster", CLIENTS[1] to "website")
-        else -> listOf(CLIENTS[0] to "identity")
+    /** The client of a week: Studio Brume throughout, the bookshop on its website weeks, the town hall in the rush. */
+    private fun clientsOf(back: Int): List<String> = when {
+        back == RUSH -> listOf(CLIENTS[2])
+        back in 7..10 || back in 0..2 -> listOf(CLIENTS[0], CLIENTS[1])
+        else -> listOf(CLIENTS[0])
     }
 
+    /**
+     * The hours worked, on weekdays from 9:00. Over the last 7 days they make [WORKED], whatever
+     * the day of the install, today left out: the visitor's three hours pass the limit. No other
+     * week passes it but the rush week, 51 hours for the town hall.
+     */
     private fun hours(): List<JSONObject> {
+        fun weekday(date: LocalDate) = date.dayOfWeek.value <= 5
+        val windowStart = today.minusDays(WINDOW - 1L)
+        val window = generateSequence(windowStart) { it.plusDays(1) }.takeWhile { it < today }.toList()
+        val weekdays = window.filter(::weekday)
+        // Five weekdays make the window at a weekend; four otherwise, and a Saturday of six hours
+        val recent = if (weekdays.size == 5) weekdays.associateWith { WORKED / 5 }
+            else weekdays.associateWith { (WORKED - 6 * 60) / 4 } + (window.first { !weekday(it) } to 6 * 60)
+        fun minutesOf(date: LocalDate): Int {
+            recent[date]?.let { return it }
+            if (date >= windowStart || !weekday(date)) return 0
+            if (isRush(date)) return 51 * 60 / 5
+            // The days before the window, in the week it begins in, leave that week under the limit
+            val week = weekFirst(weeksBack(date))
+            val days = (0L..6L).map { week.plusDays(it) }
+            val counted = days.sumOf { recent[it] ?: 0 }
+            if (counted == 0) return between(78, 94) * 5
+            val each = (44 * 60 - counted) / days.count { weekday(it) && it < windowStart }
+            return if (each < 60) 0 else minOf(each, 420)
+        }
         val sessions = mutableListOf<JSONObject>()
-        var n = 0
-        val runningStart = now - 40 * MINUTE
         for (date in days) {
-            val weekday = date.dayOfWeek.value
-            if (weekday > 5) continue
-            val back = weeksBack(date)
-            val rush = back == RUSH
-            // Sessions from 9:00, one after the other with a break: 2 or 3 a day, 4 long ones in the rush
-            val lengths = if (rush) listOf(180, 150, 150, 120) else List(between(2, 3)) { between(90, 150) }
+            val total = minutesOf(date)
+            if (total == 0) continue
+            val clients = clientsOf(weeksBack(date))
             var start = at(date, 9, 0)
-            lengths.forEachIndexed { i, minutes ->
-                val (client, project) = if (weekday == 5 && i == lengths.lastIndex && !rush) "Studio Brume" to "admin" else clientsOf(back)[i % clientsOf(back).size]
-                val end = start + minutes * MINUTE
-                if (end <= runningStart) sessions.add(entry("demo-e-hours-${n++}", client, start, json("value" to minutes * MINUTE),
-                    json("project" to project, "billable" to (project != "admin"))))
-                start = end + (if (i == 0) 75 else 20) * MINUTE
+            val morning = total * 2 / 5
+            listOf(morning, total * 7 / 20, total - morning - total * 7 / 20).forEachIndexed { i, minutes ->
+                sessions.add(entry("demo-e-hours-${sessions.size}", clients[i % clients.size], start, json("value" to minutes * MINUTE)))
+                start += (minutes + if (i == 0) 60 else 15) * MINUTE
             }
         }
-        // The stopwatch running for 40 minutes, on Studio Brume
-        sessions.add(entry("demo-e-hours-running", CLIENTS[0], runningStart, JSONObject(), json("project" to "poster", "billable" to true),
-            json("running" to json("data" to json("value" to runningStart)))))
         return sessions
     }
 
@@ -494,7 +500,6 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
         item.optJSONArray("checked")?.let(::place)?.takeIf(::past)?.let { state.put("checked_at", it) }
         val data = JSONObject()
         when (val due = item.opt("due")) {
-            "in_one_minute" -> data.put("due_at", now + MINUTE)
             "this_morning" -> at(today, 9, 0).let { if (it < now) it else now - 30 * MINUTE }.also { data.put("due_at", it); state.put("due_notified", it) }
             "next_saturday" -> data.put("due_at", at(today.with(TemporalAdjusters.next(DayOfWeek.SATURDAY)), 10, 0))
             is JSONArray -> place(due).also { data.put("due_at", it); if (it <= now && !state.has("checked_at")) state.put("due_notified", it) }
@@ -510,49 +515,5 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
     private fun placed(tool: String) = handOf(tool).mapNotNull { e ->
         val time = place(e.getJSONArray("at")).takeIf(::past) ?: return@mapNotNull null
         entry(e.getString("id"), e.getString("name"), time, e.getJSONObject("data"))
-    }
-
-    /**
-     * Camille's appointments: the Monday check-in of the series over the last eight weeks, the
-     * rush week's cancelled and one removed (those to come the calendar gives itself), and events
-     * of their own, past and to come, one cancelled and one taking two whole days.
-     */
-    private fun appointments(): List<JSONObject> {
-        val events = mutableListOf<JSONObject>()
-        for (back in 7 downTo 0) {
-            val start = at(day(back, 1), 10, 0).takeIf(::past) ?: continue
-            val status = when (back) { RUSH -> "cancelled"; 3 -> "removed"; else -> "planned" }
-            events.add(entry("demo-e-agenda-brume-$back", text("agenda_series_brume"), start, json("duration" to 30 * MINUTE),
-                state = json("status" to status, "series" to "s_brume", "series_at" to start)))
-        }
-        fun event(key: String, weeksBack: Int, weekday: Int, hour: Int, minute: Int, minutes: Int, status: String = "planned") =
-            events.add(entry("demo-e-agenda-$key", text("agenda_$key"), at(day(weeksBack, weekday), hour, minute),
-                json("duration" to minutes * MINUTE), state = json("status" to status)))
-        event("rameau_kickoff", 10, 2, 14, 0, 60)
-        event("mairie_pitch", RUSH, 5, 16, 0, 90)
-        event("lunch_brume", 1, 4, 12, 30, 90, status = "cancelled")
-        event("dentist", 0, 3, 17, 30, 45)
-        event("accountant", -1, 4, 11, 0, 30)
-        events.add(entry("demo-e-agenda-book_fair", text("agenda_book_fair"), time.startOf(day(-2, 6)),
-            json("all_day" to true, "days" to 2), state = json("status" to "planned")))
-        return events
-    }
-
-    /** The weekly reviews of the Training notebook, each on the first day of a week at 7:05, on the week before. */
-    private fun reviews(): List<JSONObject> = (1 until WEEKS).reversed().mapNotNull { back ->
-        val written = at(weekFirst(back - 1), 7, 5).takeIf(::past) ?: return@mapNotNull null
-        val runs = runsByWeek[back] ?: emptyList()
-        val nights = (0..6).mapNotNull { sleepByDay[weekFirst(back).plusDays(it.toLong())] }
-        val average = if (nights.isEmpty()) 0L else nights.sum() / nights.size
-        val verdict = if (back == RUSH) "course_review_rush" else "course_review_good"
-        // Its tags: tired in the rush week, progress otherwise, the long run once it reaches 14 km
-        val tags = JSONArray(listOfNotNull(if (back == RUSH) "tired" else "progress", if ((runs.maxOrNull() ?: 0.0) >= 14.0) "long_run" else null))
-        val first = weekFirst(back)
-        // Its title and its numbers written by each language: « 03/08 », « 22,5 », one run singular
-        val km = (runs.sum() * 10).roundToInt()
-        entry("demo-e-review-$back", text("course_review_title", text("day_month", "%02d".format(first.dayOfMonth), "%02d".format(first.monthValue))), written,
-            json("content" to text(if (runs.size == 1) "course_review_one" else "course_review", runs.size, text("decimal", km / 10, km % 10),
-                "${average / HOUR} h ${"%02d".format(average % HOUR / MINUTE)}", text(verdict))),
-            json("tags" to tags))
     }
 }

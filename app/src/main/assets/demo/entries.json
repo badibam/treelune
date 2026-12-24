@@ -524,34 +524,70 @@
   ],
   "demo-work-tasks": [
     {
-      "id": "demo-task-call_brume",
-      "name": "@task_call_brume",
-      "position": 0,
-      "due": "in_one_minute",
-      "checked": null
-    },
-    {
       "id": "demo-task-chase_rameau",
       "name": "@task_chase_rameau",
-      "position": 1,
+      "position": 0,
       "due": "this_morning",
       "checked": null
     },
     {
-      "id": "demo-task-mockups_v2",
-      "name": "@task_mockups_v2",
-      "position": 2,
-      "due": null,
-      "checked": [
-        0,
-        1,
-        "16:40"
-      ]
+      "id": "demo-task-poster",
+      "name": "@task_poster",
+      "position": 1,
+      "due": [
+        -1,
+        3,
+        "12:00"
+      ],
+      "checked": null
     },
     {
-      "id": "demo-task-quote_mairie",
-      "name": "@task_quote_mairie",
+      "id": "demo-task-quote",
+      "name": "@task_quote",
+      "position": 2,
+      "due": [
+        -1,
+        5,
+        "18:00"
+      ],
+      "checked": null
+    },
+    {
+      "id": "demo-task-website",
+      "name": "@task_website",
       "position": 3,
+      "due": [
+        -4,
+        4,
+        "18:00"
+      ],
+      "checked": null
+    },
+    {
+      "id": "demo-task-invoices",
+      "name": "@task_invoices",
+      "position": 4,
+      "due": null,
+      "checked": null
+    },
+    {
+      "id": "demo-task-backup",
+      "name": "@task_backup",
+      "position": 5,
+      "due": null,
+      "checked": null
+    },
+    {
+      "id": "demo-task-portfolio",
+      "name": "@task_portfolio",
+      "position": 6,
+      "due": null,
+      "checked": null
+    },
+    {
+      "id": "demo-task-proof",
+      "name": "@task_proof",
+      "position": 7,
       "due": null,
       "checked": [
         1,
@@ -560,73 +596,26 @@
       ]
     },
     {
-      "id": "demo-task-invoice_sept",
-      "name": "@task_invoice_sept",
-      "position": 4,
+      "id": "demo-task-mockups",
+      "name": "@task_mockups",
+      "position": 8,
+      "due": null,
+      "checked": [
+        1,
+        2,
+        "16:40"
+      ]
+    },
+    {
+      "id": "demo-task-fonts",
+      "name": "@task_fonts",
+      "position": 9,
       "due": null,
       "checked": [
         1,
         1,
         "09:30"
       ]
-    },
-    {
-      "id": "demo-task-print_files",
-      "name": "@task_print_files",
-      "position": 5,
-      "due": [
-        0,
-        5,
-        "17:00"
-      ],
-      "checked": null
-    },
-    {
-      "id": "demo-task-fonts",
-      "name": "@task_fonts",
-      "position": 6,
-      "due": [
-        1,
-        3,
-        "12:00"
-      ],
-      "checked": null
-    },
-    {
-      "id": "demo-task-portfolio",
-      "name": "@task_portfolio",
-      "position": 7,
-      "due": null,
-      "checked": null
-    },
-    {
-      "id": "demo-task-accountant",
-      "name": "@task_accountant",
-      "position": 8,
-      "due": [
-        2,
-        1,
-        "10:00"
-      ],
-      "checked": null
-    },
-    {
-      "id": "demo-task-backup",
-      "name": "@task_backup",
-      "position": 9,
-      "due": null,
-      "checked": null
-    },
-    {
-      "id": "demo-task-meeting_rameau",
-      "name": "@task_meeting_rameau",
-      "position": 10,
-      "due": [
-        1,
-        2,
-        "09:00"
-      ],
-      "checked": null
     }
   ],
   "demo-balcony-todo": [
@@ -854,116 +843,6 @@
       "position": 7,
       "data": {
         "content": "@phrase_coffee"
-      }
-    }
-  ],
-  "demo-work-notebook": [
-    {
-      "id": "demo-wnote-brume_kickoff",
-      "at": [
-        11,
-        1,
-        "18:30"
-      ],
-      "name": "@wnote_brume_kickoff_title",
-      "data": {
-        "content": "@wnote_brume_kickoff"
-      }
-    },
-    {
-      "id": "demo-wnote-rameau_site",
-      "at": [
-        10,
-        3,
-        "19:00"
-      ],
-      "name": "@wnote_rameau_site_title",
-      "data": {
-        "content": "@wnote_rameau_site"
-      }
-    },
-    {
-      "id": "demo-wnote-brume_logo",
-      "at": [
-        8,
-        2,
-        "20:15"
-      ],
-      "name": "@wnote_brume_logo_title",
-      "data": {
-        "content": "@wnote_brume_logo"
-      }
-    },
-    {
-      "id": "demo-wnote-mairie_call",
-      "at": [
-        6,
-        5,
-        "18:45"
-      ],
-      "name": "@wnote_mairie_call_title",
-      "data": {
-        "content": "@wnote_mairie_call"
-      }
-    },
-    {
-      "id": "demo-wnote-rush_1",
-      "at": [
-        5,
-        2,
-        "23:40"
-      ],
-      "name": "@wnote_rush_1_title",
-      "data": {
-        "content": "@wnote_rush_1"
-      }
-    },
-    {
-      "id": "demo-wnote-rush_2",
-      "at": [
-        5,
-        5,
-        "21:30"
-      ],
-      "name": "@wnote_rush_2_title",
-      "data": {
-        "content": "@wnote_rush_2"
-      }
-    },
-    {
-      "id": "demo-wnote-after_rush",
-      "at": [
-        3,
-        1,
-        "18:00"
-      ],
-      "name": "@wnote_after_rush_title",
-      "data": {
-        "content": "@wnote_after_rush"
-      }
-    },
-    {
-      "id": "demo-wnote-rameau_late",
-      "at": [
-        2,
-        3,
-        "19:20"
-      ],
-      "name": "@wnote_rameau_late_title",
-      "data": {
-        "content": "@wnote_rameau_late"
-      }
-    },
-    {
-      "id": "demo-wnote-brume_posters",
-      "at": [
-        1,
-        4,
-        "18:10"
-      ],
-      "name": "@wnote_brume_posters_title",
-      "data": {
-        "content": "@wnote_brume_posters"
       }
     }
   ],
@@ -1358,5 +1237,41 @@
     "@evening_phrase_9",
     "@evening_phrase_10",
     "@evening_phrase_11"
+  ],
+  "demo-course-how": [
+    {
+      "id": "demo-course-how-why",
+      "name": "@how_course_why_title",
+      "position": 0,
+      "data": {
+        "content": "@how_course_why"
+      }
+    },
+    {
+      "id": "demo-course-how-parts",
+      "name": "@how_course_parts_title",
+      "position": 1,
+      "data": {
+        "content": "@how_course_parts"
+      }
+    }
+  ],
+  "demo-work-how": [
+    {
+      "id": "demo-work-how-why",
+      "name": "@how_work_why_title",
+      "position": 0,
+      "data": {
+        "content": "@how_work_why"
+      }
+    },
+    {
+      "id": "demo-work-how-parts",
+      "name": "@how_work_parts_title",
+      "position": 1,
+      "data": {
+        "content": "@how_work_parts"
+      }
+    }
   ]
 }

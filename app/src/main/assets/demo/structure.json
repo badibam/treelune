@@ -23,33 +23,70 @@
   ],
   "zones": [
     {
+      "id": "demo-italian",
+      "name": "@italian_name",
+      "description": "@italian_description",
+      "icon_name": "languages",
+      "icon_color": "TEAL",
+      "tile_size": "4x2",
+      "group": "@zone_group",
+      "tool_groups": [],
+      "grid_x": 0,
+      "grid_y": 0,
+      "texture": "CHECKER"
+    },
+    {
       "id": "demo-course",
       "name": "@course_name",
       "description": "@course_description",
       "icon_name": "footprints",
-      "icon_color": "ORANGE",
-      "tile_size": "2x2",
-      "group": "@zone_group",
-      "tool_groups": [
-        "@course_group_training",
-        "@course_group_body",
-        "@course_group_analysis"
-      ],
-      "grid_x": 0,
-      "grid_y": 0
-    },
-    {
-      "id": "demo-work",
-      "name": "@work_name",
-      "description": "@work_description",
-      "icon_name": "briefcase",
-      "icon_color": "BLUE",
+      "icon_color": "SKY",
       "tile_size": "2x2",
       "group": "@zone_group",
       "tool_groups": [],
-      "grid_x": 2,
-      "grid_y": 0,
-      "validate": true
+      "grid_x": 0,
+      "grid_y": 2,
+      "texture": "DIAGONALS",
+      "tile_parts": [
+        {
+          "part": "title",
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "layout": "icon_name_under"
+        },
+        {
+          "part": "piece",
+          "x": 1,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "thing": "demo-course-runs",
+          "show": {
+            "show": [],
+            "buttons": [
+              "free_entry"
+            ],
+            "arrange": "beside"
+          }
+        },
+        {
+          "part": "piece",
+          "x": 0,
+          "y": 1,
+          "width": 2,
+          "height": 1,
+          "thing": "demo-readout-course",
+          "show": {
+            "show": [
+              "summary"
+            ],
+            "buttons": [],
+            "arrange": "beside"
+          }
+        }
+      ]
     },
     {
       "id": "demo-kitchen",
@@ -57,17 +94,13 @@
       "description": "@kitchen_description",
       "icon_name": "chef-hat",
       "icon_color": "RED",
-      "tile_size": "4x1",
-      "tile_parts": [
-        {"part": "title", "x": 0, "y": 0, "width": 3, "height": 1, "layout": "icon_name_beside"},
-        {"part": "piece", "x": 3, "y": 0, "width": 1, "height": 1, "thing": "demo-readout-water", "show": {"show": ["icon", "value"], "arrange": "under"}}
-      ],
+      "tile_size": "2x2",
       "group": "@zone_group",
       "tool_groups": [
         "@kitchen_group_meals",
         "@kitchen_group_pantry"
       ],
-      "grid_x": 0,
+      "grid_x": 2,
       "grid_y": 2
     },
     {
@@ -76,25 +109,50 @@
       "description": "@balcony_description",
       "icon_name": "sprout",
       "icon_color": "GREEN",
-      "tile_size": "2x1",
+      "tile_size": "4x3",
       "group": "@zone_group",
       "tool_groups": [],
       "grid_x": 0,
-      "grid_y": 3,
+      "grid_y": 4,
       "texture": "DOTS"
     },
     {
-      "id": "demo-italian",
-      "name": "@italian_name",
-      "description": "@italian_description",
-      "icon_name": "languages",
-      "icon_color": "TEAL",
-      "tile_size": "1x1",
+      "id": "demo-work",
+      "name": "@work_name",
+      "description": "@work_description",
+      "icon_name": "pencil-ruler",
+      "icon_color": "BLUE",
+      "tile_size": "4x1",
       "group": "@zone_group",
       "tool_groups": [],
-      "grid_x": 2,
-      "grid_y": 3,
-      "texture": "CHECKER"
+      "grid_x": 0,
+      "grid_y": 7,
+      "texture": "LINES",
+      "tile_parts": [
+        {
+          "part": "title",
+          "x": 0,
+          "y": 0,
+          "width": 2,
+          "height": 1,
+          "layout": "icon_name_beside"
+        },
+        {
+          "part": "piece",
+          "x": 2,
+          "y": 0,
+          "width": 2,
+          "height": 1,
+          "thing": "demo-readout-work",
+          "show": {
+            "show": [
+              "summary"
+            ],
+            "buttons": [],
+            "arrange": "beside"
+          }
+        }
+      ]
     }
   ],
   "tools": [
@@ -106,9 +164,22 @@
         "name": "@runs_name",
         "description": "@runs_description",
         "icon_name": "footprints",
-        "icon_color": "ORANGE",
+        "icon_color": "SKY",
+        "texture": "DIAGONALS",
         "tile_size": "4x2",
-        "group": "@course_group_training",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "summary"
+          ],
+          "buttons": [
+            "free_entry",
+            "repeat_last",
+            "edit_last"
+          ],
+          "arrange": "beside"
+        },
         "type": "numeric",
         "value": {
           "decimals": 1
@@ -119,56 +190,22 @@
         "items": [
           {
             "name": "@runs_item_footing",
-            "value": 8,
+            "value": 6,
+            "unit": "km"
+          },
+          {
+            "name": "@runs_item_long",
+            "value": 12,
             "unit": "km"
           },
           {
             "name": "@runs_item_intervals",
-            "value": 6,
+            "value": 5,
             "unit": "km"
           }
         ],
         "show_field_labels": true,
         "extra_fields": [
-          {
-            "name": "duration",
-            "display_name": "@runs_field_duration",
-            "type": "DURATION",
-            "always_visible": false,
-            "config": {
-              "units": "HOUR_MINUTE"
-            }
-          },
-          {
-            "name": "kind",
-            "display_name": "@runs_field_kind",
-            "type": "CHOICE",
-            "always_visible": false,
-            "config": {
-              "options": [
-                {
-                  "value": "footing",
-                  "label": "@runs_kind_footing",
-                  "color": "GREEN"
-                },
-                {
-                  "value": "intervals",
-                  "label": "@runs_kind_intervals",
-                  "color": "RED"
-                },
-                {
-                  "value": "long_run",
-                  "label": "@runs_kind_long_run",
-                  "color": "BLUE"
-                },
-                {
-                  "value": "hills",
-                  "label": "@runs_kind_hills",
-                  "color": "ORANGE"
-                }
-              ]
-            }
-          },
           {
             "name": "feeling",
             "display_name": "@runs_field_feeling",
@@ -179,8 +216,462 @@
               "max": 5,
               "min_label": "@runs_feeling_min",
               "max_label": "@runs_feeling_max"
-            },
-            "ai_read_only": true
+            }
+          }
+        ]
+      },
+      "grid_x": 0,
+      "grid_y": 4
+    },
+    {
+      "id": "demo-course-pace",
+      "zone_id": "demo-course",
+      "tooltype": "tracking",
+      "config": {
+        "name": "@pace_name",
+        "description": "@pace_description",
+        "icon_name": "gauge",
+        "icon_color": "SKY",
+        "texture": "DIAGONALS",
+        "tile_size": "2x2",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "value",
+            "body"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
+        "type": "numeric",
+        "value": {
+          "decimals": 0
+        },
+        "units": [
+          "%"
+        ],
+        "items": [
+          {
+            "name": "@pace_full",
+            "value": 100,
+            "unit": "%"
+          },
+          {
+            "name": "@pace_light",
+            "value": 60,
+            "unit": "%"
+          },
+          {
+            "name": "@pace_pause",
+            "value": 0,
+            "unit": "%"
+          }
+        ]
+      },
+      "grid_x": 2,
+      "grid_y": 0
+    },
+    {
+      "id": "demo-course-plan",
+      "zone_id": "demo-course",
+      "tooltype": "path",
+      "config": {
+        "name": "@plan_name",
+        "description": "@plan_description",
+        "icon_name": "route",
+        "icon_color": "SKY",
+        "texture": "DIAGONALS",
+        "tile_size": "2x4",
+        "tile_show": {
+          "show": [
+            "body"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
+        "root_kind": "plan",
+        "kinds": [
+          {
+            "key": "plan",
+            "name": "@plan_kind_plan",
+            "contains": [
+              "week"
+            ],
+            "layout": "parts"
+          },
+          {
+            "key": "week",
+            "name": "@plan_kind_week",
+            "contains": [],
+            "plan_fields": [
+              {
+                "name": "start",
+                "display_name": "@plan_field_start",
+                "type": "DATE"
+              },
+              {
+                "name": "km",
+                "display_name": "@plan_field_km",
+                "type": "NUMERIC",
+                "config": {
+                  "decimals": 0
+                }
+              },
+              {
+                "name": "light_km",
+                "display_name": "@plan_field_light_km",
+                "type": "NUMERIC",
+                "config": {
+                  "decimals": 0
+                }
+              }
+            ],
+            "states": [
+              {
+                "key": "paused",
+                "name": "@plan_state_paused",
+                "when": {
+                  "left": {
+                    "reading": {
+                      "selection": {
+                        "target": {
+                          "kind": "TOOL_INSTANCE",
+                          "id": "demo-course-pace"
+                        },
+                        "filters": [
+                          {
+                            "left": {
+                              "field": "timestamp"
+                            },
+                            "op": ">=",
+                            "right": {
+                              "constant": {
+                                "relative": {
+                                  "unit": "DAY",
+                                  "offset": 0,
+                                  "edge": "START"
+                                },
+                                "from": {
+                                  "self": "start"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "left": {
+                              "field": "timestamp"
+                            },
+                            "op": "<",
+                            "right": {
+                              "constant": {
+                                "relative": {
+                                  "unit": "DAY",
+                                  "offset": 7,
+                                  "edge": "START"
+                                },
+                                "from": {
+                                  "self": "start"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "left": {
+                              "field": "data.value"
+                            },
+                            "op": "=",
+                            "right": {
+                              "constant": 0
+                            }
+                          }
+                        ]
+                      },
+                      "reduction": "COUNT"
+                    }
+                  },
+                  "op": ">",
+                  "right": {
+                    "constant": 0
+                  }
+                },
+                "paint": {
+                  "color": "PURPLE",
+                  "fill": "full",
+                  "faded": false
+                }
+              },
+              {
+                "key": "held",
+                "name": "@plan_state_held",
+                "when": {
+                  "all": [
+                    {
+                      "left": {
+                        "self": "start"
+                      },
+                      "op": "<=",
+                      "right": {
+                        "constant": {
+                          "relative": {
+                            "unit": "DAY",
+                            "offset": -7,
+                            "edge": "START"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "any": [
+                        {
+                          "left": {
+                            "reading": {
+                              "selection": {
+                                "target": {
+                                  "kind": "TOOL_INSTANCE",
+                                  "id": "demo-course-runs"
+                                },
+                                "filters": [
+                                  {
+                                    "left": {
+                                      "field": "timestamp"
+                                    },
+                                    "op": ">=",
+                                    "right": {
+                                      "constant": {
+                                        "relative": {
+                                          "unit": "DAY",
+                                          "offset": 0,
+                                          "edge": "START"
+                                        },
+                                        "from": {
+                                          "self": "start"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "field": "timestamp"
+                                    },
+                                    "op": "<",
+                                    "right": {
+                                      "constant": {
+                                        "relative": {
+                                          "unit": "DAY",
+                                          "offset": 7,
+                                          "edge": "START"
+                                        },
+                                        "from": {
+                                          "self": "start"
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
+                              },
+                              "reduction": "SUM",
+                              "field": "data.value"
+                            }
+                          },
+                          "op": ">=",
+                          "right": {
+                            "self": "km"
+                          }
+                        },
+                        {
+                          "all": [
+                            {
+                              "left": {
+                                "reading": {
+                                  "selection": {
+                                    "target": {
+                                      "kind": "TOOL_INSTANCE",
+                                      "id": "demo-course-pace"
+                                    },
+                                    "filters": [
+                                      {
+                                        "left": {
+                                          "field": "timestamp"
+                                        },
+                                        "op": ">=",
+                                        "right": {
+                                          "constant": {
+                                            "relative": {
+                                              "unit": "DAY",
+                                              "offset": 0,
+                                              "edge": "START"
+                                            },
+                                            "from": {
+                                              "self": "start"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "left": {
+                                          "field": "timestamp"
+                                        },
+                                        "op": "<",
+                                        "right": {
+                                          "constant": {
+                                            "relative": {
+                                              "unit": "DAY",
+                                              "offset": 7,
+                                              "edge": "START"
+                                            },
+                                            "from": {
+                                              "self": "start"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "left": {
+                                          "field": "data.value"
+                                        },
+                                        "op": "=",
+                                        "right": {
+                                          "constant": 60
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "reduction": "COUNT"
+                                }
+                              },
+                              "op": ">",
+                              "right": {
+                                "constant": 0
+                              }
+                            },
+                            {
+                              "left": {
+                                "reading": {
+                                  "selection": {
+                                    "target": {
+                                      "kind": "TOOL_INSTANCE",
+                                      "id": "demo-course-runs"
+                                    },
+                                    "filters": [
+                                      {
+                                        "left": {
+                                          "field": "timestamp"
+                                        },
+                                        "op": ">=",
+                                        "right": {
+                                          "constant": {
+                                            "relative": {
+                                              "unit": "DAY",
+                                              "offset": 0,
+                                              "edge": "START"
+                                            },
+                                            "from": {
+                                              "self": "start"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "left": {
+                                          "field": "timestamp"
+                                        },
+                                        "op": "<",
+                                        "right": {
+                                          "constant": {
+                                            "relative": {
+                                              "unit": "DAY",
+                                              "offset": 7,
+                                              "edge": "START"
+                                            },
+                                            "from": {
+                                              "self": "start"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "reduction": "SUM",
+                                  "field": "data.value"
+                                }
+                              },
+                              "op": ">=",
+                              "right": {
+                                "self": "light_km"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "paint": {
+                  "color": "GREEN",
+                  "fill": "full",
+                  "faded": false
+                }
+              },
+              {
+                "key": "short",
+                "name": "@plan_state_short",
+                "when": {
+                  "left": {
+                    "self": "start"
+                  },
+                  "op": "<=",
+                  "right": {
+                    "constant": {
+                      "relative": {
+                        "unit": "DAY",
+                        "offset": -7,
+                        "edge": "START"
+                      }
+                    }
+                  }
+                },
+                "paint": {
+                  "color": "ORANGE",
+                  "fill": "outline",
+                  "faded": false
+                }
+              },
+              {
+                "key": "current",
+                "name": "@plan_state_current",
+                "when": {
+                  "left": {
+                    "self": "start"
+                  },
+                  "op": "<=",
+                  "right": {
+                    "constant": {
+                      "relative": {
+                        "unit": "DAY",
+                        "offset": 0,
+                        "edge": "START"
+                      }
+                    }
+                  }
+                },
+                "paint": {
+                  "color": "SKY",
+                  "fill": "full",
+                  "faded": false
+                }
+              },
+              {
+                "key": "coming",
+                "name": "@plan_state_coming",
+                "paint": {
+                  "color": "SKY",
+                  "fill": "outline",
+                  "faded": true
+                }
+              }
+            ],
+            "default_state": "coming"
           }
         ]
       },
@@ -188,61 +679,110 @@
       "grid_y": 0
     },
     {
-      "id": "demo-course-strength",
+      "id": "demo-course-chart-km",
       "zone_id": "demo-course",
-      "tooltype": "tracking",
+      "tooltype": "chart",
       "config": {
-        "name": "@strength_name",
-        "description": "@strength_description",
-        "icon_name": "dumbbell",
-        "icon_color": "RED",
-        "tile_size": "2x1",
-        "group": "@course_group_training",
-        "type": "occurrence",
-        "items": [
-          {
-            "name": "@strength_entry_name"
+        "name": "@chart_km_name",
+        "description": "@chart_km_description",
+        "icon_name": "chart-column",
+        "icon_color": "SKY",
+        "texture": "DIAGONALS",
+        "tile_size": "4x2",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "body"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
+        "period": {
+          "start": {
+            "relative": {
+              "unit": "WEEK",
+              "offset": -6,
+              "edge": "START"
+            }
+          },
+          "end": {
+            "relative": {
+              "unit": "WEEK",
+              "offset": 5,
+              "edge": "END"
+            }
           }
-        ],
-        "show_field_labels": true,
-        "extra_fields": [
+        },
+        "composition": "layer",
+        "layer": [
           {
-            "name": "exercises",
-            "display_name": "@strength_field_exercises",
-            "type": "TEXT",
-            "always_visible": false,
-            "config": {
-              "length": "LONG"
+            "description": "@chart_km_layer",
+            "mark": {
+              "type": "bar"
+            },
+            "encoding": {
+              "x": {
+                "field": "timestamp",
+                "type": "temporal"
+              },
+              "y": {
+                "field": "km",
+                "type": "quantitative"
+              }
+            },
+            "source": "grid",
+            "step": "week",
+            "columns": [
+              {
+                "name": "km",
+                "term": {
+                  "reading": {
+                    "selection": {
+                      "target": {
+                        "kind": "TOOL_INSTANCE",
+                        "id": "demo-course-runs"
+                      }
+                    },
+                    "reduction": "SUM",
+                    "field": "data.value"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "description": "@chart_km_plan",
+            "mark": {
+              "type": "line",
+              "point": true
+            },
+            "encoding": {
+              "x": {
+                "field": "data.start",
+                "type": "temporal"
+              },
+              "y": {
+                "field": "data.km",
+                "type": "quantitative"
+              },
+              "color": {
+                "value": "GREY"
+              }
+            },
+            "source": "entries",
+            "selection": {
+              "target": {
+                "kind": "TOOL_INSTANCE",
+                "id": "demo-course-plan"
+              },
+              "view": "stages"
             }
           }
         ]
       },
       "grid_x": 0,
-      "grid_y": 2
-    },
-    {
-      "id": "demo-course-stretching",
-      "zone_id": "demo-course",
-      "tooltype": "tracking",
-      "config": {
-        "name": "@stretching_name",
-        "description": "@stretching_description",
-        "icon_name": "activity",
-        "tile_size": "2x1",
-        "group": "@course_group_training",
-        "type": "boolean",
-        "value": {
-          "true_label": "@stretching_true",
-          "false_label": "@stretching_false"
-        },
-        "items": [
-          {
-            "name": "@stretching_entry_name"
-          }
-        ]
-      },
-      "grid_x": 2,
-      "grid_y": 2
+      "grid_y": 6
     },
     {
       "id": "demo-course-intervals",
@@ -252,9 +792,19 @@
         "name": "@intervals_name",
         "description": "@intervals_description",
         "icon_name": "timer",
-        "icon_color": "ORANGE",
-        "tile_size": "4x1",
-        "group": "@course_group_training",
+        "icon_color": "SKY",
+        "texture": "DIAGONALS",
+        "tile_size": "2x1",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name"
+          ],
+          "buttons": [
+            "start"
+          ],
+          "arrange": "beside"
+        },
         "steps": [
           {
             "kind": "step",
@@ -299,120 +849,68 @@
         ],
         "step_signal": "sound_and_vibration",
         "countdown": true,
-        "voice": true,
-        "schedule": {
-          "pattern": {
-            "type": "WeeklySimple",
-            "days_of_week": [
-              4
-            ],
-            "time": "18:30"
-          }
-        },
-        "enabled": true,
-        "show_field_labels": true,
-        "texture": "DIAGONALS"
+        "voice": true
       },
       "grid_x": 0,
-      "grid_y": 3
+      "grid_y": 8
     },
     {
-      "id": "demo-course-weight",
+      "id": "demo-course-how",
       "zone_id": "demo-course",
-      "tooltype": "tracking",
+      "tooltype": "notes",
       "config": {
-        "name": "@weight_name",
-        "description": "@weight_description",
-        "icon_name": "scale",
-        "tile_size": "4x1",
-        "group": "@course_group_body",
-        "type": "numeric",
-        "value": {
-          "decimals": 1
+        "name": "@how_course_name",
+        "description": "@how_course_description",
+        "icon_name": "lightbulb",
+        "icon_color": "SKY",
+        "texture": "DIAGONALS",
+        "tile_size": "2x1",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name"
+          ],
+          "buttons": [],
+          "arrange": "beside"
         },
-        "units": [
-          "kg"
-        ],
-        "items": [
-          {
-            "name": "@weight_entry_name",
-            "unit": "kg"
-          }
-        ],
-        "show_field_labels": true,
-        "extra_fields": [
-          {
-            "name": "weighed_at",
-            "display_name": "@weight_field_weighed_at",
-            "type": "TIME",
-            "always_visible": false,
-            "config": {}
-          }
-        ],
-        "validate_data": true
+        "titles": true
       },
-      "grid_x": 0,
-      "grid_y": 0
+      "grid_x": 2,
+      "grid_y": 8
     },
     {
-      "id": "demo-course-sleep",
-      "zone_id": "demo-course",
+      "id": "demo-work-hours",
+      "zone_id": "demo-work",
       "tooltype": "tracking",
       "config": {
-        "name": "@sleep_name",
-        "description": "@sleep_description",
-        "icon_name": "moon",
-        "icon_color": "PURPLE",
-        "tile_size": "2x2",
-        "group": "@course_group_body",
+        "name": "@hours_name",
+        "description": "@hours_description",
+        "icon_name": "timer",
+        "icon_color": "BLUE",
+        "texture": "LINES",
+        "tile_size": "4x2",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "body"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
         "type": "timer",
         "value": {
           "units": "HOUR_MINUTE"
         },
         "items": [
           {
-            "name": "@sleep_entry_name"
-          }
-        ],
-        "show_field_labels": true,
-        "extra_fields": [
+            "name": "Studio Brume"
+          },
           {
-            "name": "quality",
-            "display_name": "@sleep_field_quality",
-            "type": "SCALE",
-            "always_visible": false,
-            "config": {
-              "min": 1,
-              "max": 5,
-              "min_label": "@sleep_quality_min",
-              "max_label": "@sleep_quality_max"
-            }
-          }
-        ]
-      },
-      "grid_x": 0,
-      "grid_y": 1
-    },
-    {
-      "id": "demo-course-mood",
-      "zone_id": "demo-course",
-      "tooltype": "tracking",
-      "config": {
-        "name": "@mood_name",
-        "description": "@mood_description",
-        "icon_name": "face-grinning",
-        "icon_color": "YELLOW",
-        "tile_size": "1x1",
-        "type": "scale",
-        "value": {
-          "min": 1,
-          "max": 5,
-          "min_label": "@mood_min",
-          "max_label": "@mood_max"
-        },
-        "items": [
+            "name": "Librairie Le Rameau"
+          },
           {
-            "name": "@mood_entry_name"
+            "name": "Mairie de Villeurbanne"
           }
         ]
       },
@@ -420,20 +918,59 @@
       "grid_y": 0
     },
     {
-      "id": "demo-course-chart-km",
-      "zone_id": "demo-course",
+      "id": "demo-work-tasks",
+      "zone_id": "demo-work",
+      "tooltype": "list",
+      "config": {
+        "name": "@tasks_name",
+        "description": "@tasks_description",
+        "icon_name": "list-checks",
+        "icon_color": "BLUE",
+        "texture": "LINES",
+        "tile_size": "2x3",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "body"
+          ],
+          "buttons": [
+            "add"
+          ],
+          "arrange": "beside"
+        },
+        "remove_when_checked": false,
+        "due_dates": true,
+        "item_lines": 1
+      },
+      "grid_x": 0,
+      "grid_y": 2
+    },
+    {
+      "id": "demo-work-chart-hours",
+      "zone_id": "demo-work",
       "tooltype": "chart",
       "config": {
-        "name": "@chart_km_name",
-        "description": "@chart_km_description",
-        "icon_name": "chart-column",
-        "tile_size": "4xcontent",
-        "group": "@course_group_analysis",
+        "name": "@chart_hours_name",
+        "description": "@chart_hours_description",
+        "icon_name": "chart-column-stacked",
+        "icon_color": "BLUE",
+        "texture": "LINES",
+        "tile_size": "2x3",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "body"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
         "period": {
           "start": {
             "relative": {
               "unit": "WEEK",
-              "offset": -11,
+              "offset": -7,
               "edge": "START"
             }
           },
@@ -444,7 +981,20 @@
         "composition": "layer",
         "layer": [
           {
-            "description": "@chart_km_layer",
+            "description": "@chart_hours_layer",
+            "transform": [
+              {
+                "fold": [
+                  "@chart_hours_col_brume",
+                  "@chart_hours_col_rameau",
+                  "@chart_hours_col_villeurbanne"
+                ],
+                "as": [
+                  "client",
+                  "hours"
+                ]
+              }
+            ],
             "mark": {
               "type": "bar"
             },
@@ -454,22 +1004,90 @@
                 "type": "temporal"
               },
               "y": {
-                "field": "km",
-                "type": "quantitative"
+                "field": "hours",
+                "type": "quantitative",
+                "stack": "zero"
+              },
+              "color": {
+                "field": "client",
+                "type": "nominal"
               }
             },
             "source": "grid",
             "step": "week",
             "columns": [
               {
-                "name": "km",
+                "name": "@chart_hours_col_brume",
                 "term": {
                   "reading": {
                     "selection": {
                       "target": {
                         "kind": "TOOL_INSTANCE",
-                        "id": "demo-course-runs"
-                      }
+                        "id": "demo-work-hours"
+                      },
+                      "filters": [
+                        {
+                          "left": {
+                            "field": "name"
+                          },
+                          "op": "=",
+                          "right": {
+                            "constant": "Studio Brume"
+                          }
+                        }
+                      ]
+                    },
+                    "reduction": "SUM",
+                    "field": "data.value"
+                  }
+                }
+              },
+              {
+                "name": "@chart_hours_col_rameau",
+                "term": {
+                  "reading": {
+                    "selection": {
+                      "target": {
+                        "kind": "TOOL_INSTANCE",
+                        "id": "demo-work-hours"
+                      },
+                      "filters": [
+                        {
+                          "left": {
+                            "field": "name"
+                          },
+                          "op": "=",
+                          "right": {
+                            "constant": "Librairie Le Rameau"
+                          }
+                        }
+                      ]
+                    },
+                    "reduction": "SUM",
+                    "field": "data.value"
+                  }
+                }
+              },
+              {
+                "name": "@chart_hours_col_villeurbanne",
+                "term": {
+                  "reading": {
+                    "selection": {
+                      "target": {
+                        "kind": "TOOL_INSTANCE",
+                        "id": "demo-work-hours"
+                      },
+                      "filters": [
+                        {
+                          "left": {
+                            "field": "name"
+                          },
+                          "op": "=",
+                          "right": {
+                            "constant": "Mairie de Villeurbanne"
+                          }
+                        }
+                      ]
                     },
                     "reduction": "SUM",
                     "field": "data.value"
@@ -477,72 +1095,15 @@
                 }
               }
             ]
-          }
-        ]
-      },
-      "grid_x": 0,
-      "grid_y": 0
-    },
-    {
-      "id": "demo-course-chart-weight",
-      "zone_id": "demo-course",
-      "tooltype": "chart",
-      "config": {
-        "name": "@chart_weight_name",
-        "description": "@chart_weight_description",
-        "icon_name": "chart-line",
-        "tile_size": "4x2",
-        "group": "@course_group_analysis",
-        "period": {
-          "start": {
-            "relative": {
-              "unit": "DAY",
-              "offset": -41,
-              "edge": "START"
-            }
-          },
-          "end": {
-            "relative": "NOW"
-          }
-        },
-        "composition": "layer",
-        "layer": [
-          {
-            "description": "@chart_weight_points",
-            "mark": {
-              "type": "point",
-              "size": 40,
-              "filled": true
-            },
-            "encoding": {
-              "x": {
-                "field": "timestamp",
-                "type": "temporal"
-              },
-              "y": {
-                "field": "data.value",
-                "type": "quantitative",
-                "scale": {
-                  "zero": false
-                }
-              }
-            },
-            "source": "entries",
-            "selection": {
-              "target": {
-                "kind": "TOOL_INSTANCE",
-                "id": "demo-course-weight"
-              },
-              "fields": [
-                "data.value"
-              ]
-            }
           },
           {
-            "description": "@chart_weight_average",
+            "description": "@chart_hours_limit",
             "mark": {
               "type": "line",
-              "interpolate": "monotone"
+              "strokeDash": [
+                4,
+                4
+              ]
             },
             "encoding": {
               "x": {
@@ -550,20 +1111,20 @@
                 "type": "temporal"
               },
               "y": {
-                "field": "@chart_col_average",
-                "type": "quantitative",
-                "scale": {
-                  "zero": false
-                }
+                "field": "@chart_hours_col_limit",
+                "type": "quantitative"
+              },
+              "color": {
+                "value": "ORANGE"
               }
             },
             "source": "grid",
-            "step": "day",
+            "step": "week",
             "columns": [
               {
-                "name": "@chart_col_average",
+                "name": "@chart_hours_col_limit",
                 "term": {
-                  "variable": "demo-var-weight-7d",
+                  "variable": "demo-var-hours-limit",
                   "value": "value"
                 }
               }
@@ -571,220 +1132,105 @@
           }
         ]
       },
-      "grid_x": 0,
-      "grid_y": 1
-    },
-    {
-      "id": "demo-course-chart-sleep-mood",
-      "zone_id": "demo-course",
-      "tooltype": "chart",
-      "config": {
-        "name": "@chart_sleep_mood_name",
-        "description": "@chart_sleep_mood_description",
-        "icon_name": "chart-spline",
-        "tile_size": "4x1",
-        "group": "@course_group_analysis",
-        "period": {
-          "start": {
-            "relative": {
-              "unit": "DAY",
-              "offset": -27,
-              "edge": "START"
-            }
-          },
-          "end": {
-            "relative": "NOW"
-          }
-        },
-        "composition": "vconcat",
-        "vconcat": [
-          {
-            "title": "@chart_sleep_mood_sleep",
-            "layer": [
-              {
-                "description": "@chart_sleep_mood_sleep_layer",
-                "mark": {
-                  "type": "area"
-                },
-                "encoding": {
-                  "x": {
-                    "field": "timestamp",
-                    "type": "temporal"
-                  },
-                  "y": {
-                    "field": "data.value",
-                    "type": "quantitative"
-                  }
-                },
-                "source": "entries",
-                "selection": {
-                  "target": {
-                    "kind": "TOOL_INSTANCE",
-                    "id": "demo-course-sleep"
-                  },
-                  "fields": [
-                    "data.value"
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "title": "@chart_sleep_mood_mood",
-            "layer": [
-              {
-                "description": "@chart_sleep_mood_mood_layer",
-                "mark": {
-                  "type": "line",
-                  "interpolate": "monotone",
-                  "point": true
-                },
-                "encoding": {
-                  "x": {
-                    "field": "timestamp",
-                    "type": "temporal"
-                  },
-                  "y": {
-                    "field": "data.value",
-                    "type": "quantitative"
-                  }
-                },
-                "source": "entries",
-                "selection": {
-                  "target": {
-                    "kind": "TOOL_INSTANCE",
-                    "id": "demo-course-mood"
-                  },
-                  "fields": [
-                    "data.value"
-                  ]
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "grid_x": 0,
-      "grid_y": 3
-    },
-    {
-      "id": "demo-course-chart-mood-calendar",
-      "zone_id": "demo-course",
-      "tooltype": "chart",
-      "config": {
-        "name": "@chart_mood_calendar_name",
-        "description": "@chart_mood_calendar_description",
-        "icon_name": "calendar",
-        "tile_size": "2x2",
-        "group": "@course_group_analysis",
-        "period": {
-          "start": {
-            "relative": {
-              "unit": "DAY",
-              "offset": -27,
-              "edge": "START"
-            }
-          },
-          "end": {
-            "relative": "NOW"
-          }
-        },
-        "composition": "layer",
-        "layer": [
-          {
-            "description": "@chart_mood_calendar_layer",
-            "mark": {
-              "type": "rect"
-            },
-            "encoding": {
-              "x": {
-                "field": "week",
-                "type": "ordinal"
-              },
-              "y": {
-                "field": "weekday",
-                "type": "ordinal"
-              },
-              "color": {
-                "field": "@chart_col_mood",
-                "type": "quantitative",
-                "scale": {
-                  "range": [
-                    "RED",
-                    "GREEN"
-                  ]
-                }
-              }
-            },
-            "source": "grid",
-            "step": "day",
-            "columns": [
-              {
-                "name": "@chart_col_mood",
-                "term": {
-                  "reading": {
-                    "selection": {
-                      "target": {
-                        "kind": "TOOL_INSTANCE",
-                        "id": "demo-course-mood"
-                      }
-                    },
-                    "reduction": "AVERAGE",
-                    "field": "data.value"
-                  }
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "grid_x": 0,
-      "grid_y": 4
-    },
-    {
-      "id": "demo-course-notebook",
-      "zone_id": "demo-course",
-      "tooltype": "journal",
-      "config": {
-        "name": "@course_notebook_name",
-        "description": "@course_notebook_description",
-        "icon_name": "notebook-pen",
-        "tile_size": "2x2",
-        "group": "@course_group_analysis",
-        "sort_order": "descending",
-        "show_field_labels": true,
-        "extra_fields": [
-          {
-            "name": "tags",
-            "display_name": "@course_notebook_field_tags",
-            "type": "CHOICE",
-            "always_visible": false,
-            "config": {
-              "options": [
-                {
-                  "value": "progress",
-                  "label": "@course_tag_progress",
-                  "color": "GREEN"
-                },
-                {
-                  "value": "tired",
-                  "label": "@course_tag_tired",
-                  "color": "RED"
-                },
-                {
-                  "value": "long_run",
-                  "label": "@course_tag_long_run",
-                  "color": "BLUE"
-                }
-              ],
-              "multiple": true,
-              "open": true
-            }
-          }
-        ]
-      },
       "grid_x": 2,
-      "grid_y": 4
+      "grid_y": 2
+    },
+    {
+      "id": "demo-work-chain",
+      "zone_id": "demo-work",
+      "tooltype": "schema",
+      "config": {
+        "name": "@chain_name",
+        "description": "@chain_description",
+        "icon_name": "workflow",
+        "icon_color": "BLUE",
+        "texture": "LINES",
+        "tile_size": "4x1",
+        "tile_show": {
+          "show": [
+            "body"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
+        "direction": "TD",
+        "nodes": [
+          {
+            "id": "hours",
+            "label": "@chain_hours",
+            "thing": {
+              "kind": "TOOL_INSTANCE",
+              "id": "demo-work-hours"
+            }
+          },
+          {
+            "id": "limit",
+            "label": "@chain_limit",
+            "thing": {
+              "kind": "VARIABLE",
+              "id": "demo-var-hours-7d"
+            },
+            "shape": "stadium",
+            "color": "ORANGE"
+          },
+          {
+            "id": "pace",
+            "label": "@chain_pace",
+            "thing": {
+              "kind": "TOOL_INSTANCE",
+              "id": "demo-course-pace"
+            }
+          },
+          {
+            "id": "course",
+            "label": "@chain_course",
+            "thing": {
+              "kind": "ZONE",
+              "id": "demo-course"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "hours",
+            "to": "limit"
+          },
+          {
+            "from": "limit",
+            "to": "pace"
+          },
+          {
+            "from": "pace",
+            "to": "course"
+          }
+        ]
+      },
+      "grid_x": 0,
+      "grid_y": 5
+    },
+    {
+      "id": "demo-work-how",
+      "zone_id": "demo-work",
+      "tooltype": "notes",
+      "config": {
+        "name": "@how_work_name",
+        "description": "@how_work_description",
+        "icon_name": "lightbulb",
+        "icon_color": "BLUE",
+        "texture": "LINES",
+        "tile_size": "4x1",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
+        "titles": true
+      },
+      "grid_x": 0,
+      "grid_y": 6
     },
     {
       "id": "demo-kitchen-foods",
@@ -1124,600 +1570,6 @@
       },
       "grid_x": 2,
       "grid_y": 1
-    },
-    {
-      "id": "demo-work-agenda",
-      "zone_id": "demo-work",
-      "tooltype": "agenda",
-      "config": {
-        "name": "@agenda_name",
-        "description": "@agenda_description",
-        "icon_name": "calendar-days",
-        "icon_color": "PURPLE",
-        "tile_size": "4x3",
-        "reminders": [
-          {
-            "relative": {
-              "unit": "MINUTE",
-              "offset": -15,
-              "edge": "SAME"
-            }
-          }
-        ],
-        "all_day_reminders": [
-          {
-            "relative": {
-              "unit": "DAY",
-              "offset": -1,
-              "edge": {
-                "at": "18:00"
-              }
-            }
-          }
-        ],
-        "series": [
-          {
-            "key": "s_brume",
-            "name": "@agenda_series_brume",
-            "schedule": {
-              "pattern": {
-                "type": "WeeklySimple",
-                "days_of_week": [
-                  1
-                ],
-                "time": "10:00"
-              }
-            },
-            "all_day": false,
-            "duration": 1800000
-          }
-        ],
-        "item_lines": 1
-      },
-      "grid_x": 0,
-      "grid_y": 0
-    },
-    {
-      "id": "demo-work-hours",
-      "zone_id": "demo-work",
-      "tooltype": "tracking",
-      "config": {
-        "name": "@hours_name",
-        "description": "@hours_description",
-        "icon_name": "timer",
-        "tile_size": "4x3",
-        "type": "timer",
-        "value": {
-          "units": "HOUR_MINUTE"
-        },
-        "items": [
-          {
-            "name": "Studio Brume"
-          },
-          {
-            "name": "Librairie Le Rameau"
-          },
-          {
-            "name": "Mairie de Villeurbanne"
-          }
-        ],
-        "show_field_labels": true,
-        "extra_fields": [
-          {
-            "name": "project",
-            "display_name": "@hours_field_project",
-            "type": "CHOICE",
-            "always_visible": false,
-            "config": {
-              "options": [
-                {
-                  "value": "identity",
-                  "label": "@hours_project_identity",
-                  "color": "BLUE"
-                },
-                {
-                  "value": "website",
-                  "label": "@hours_project_website",
-                  "color": "GREEN"
-                },
-                {
-                  "value": "poster",
-                  "label": "@hours_project_poster",
-                  "color": "ORANGE"
-                },
-                {
-                  "value": "admin",
-                  "label": "@hours_project_admin"
-                }
-              ]
-            }
-          },
-          {
-            "name": "billable",
-            "display_name": "@hours_field_billable",
-            "type": "BOOLEAN",
-            "always_visible": false,
-            "config": {
-              "true_label": "@hours_billable_true",
-              "false_label": "@hours_billable_false"
-            }
-          }
-        ]
-      },
-      "grid_x": 0,
-      "grid_y": 3
-    },
-    {
-      "id": "demo-work-tasks",
-      "zone_id": "demo-work",
-      "tooltype": "list",
-      "config": {
-        "name": "@tasks_name",
-        "description": "@tasks_description",
-        "icon_name": "list-checks",
-        "icon_color": "BLUE",
-        "tile_size": "4x3",
-        "remove_when_checked": false,
-        "due_dates": true,
-        "item_lines": 1,
-        "item_width": "full"
-      },
-      "grid_x": 0,
-      "grid_y": 6
-    },
-    {
-      "id": "demo-work-invoicing",
-      "zone_id": "demo-work",
-      "tooltype": "messages",
-      "config": {
-        "name": "@invoicing_name",
-        "description": "@invoicing_description",
-        "icon_name": "receipt",
-        "icon_color": "YELLOW",
-        "tile_size": "4x1",
-        "common_title": "@invoicing_title",
-        "common_content": "@invoicing_content",
-        "enabled": true,
-        "priority": "default",
-        "external_notifications": true,
-        "schedule": {
-          "pattern": {
-            "type": "WeeklySimple",
-            "days_of_week": [
-              1
-            ],
-            "time": "09:00"
-          }
-        }
-      },
-      "grid_x": 0,
-      "grid_y": 9
-    },
-    {
-      "id": "demo-work-notebook",
-      "zone_id": "demo-work",
-      "tooltype": "journal",
-      "config": {
-        "name": "@work_notebook_name",
-        "description": "@work_notebook_description",
-        "icon_name": "notebook",
-        "tile_size": "2x5",
-        "sort_order": "descending",
-        "item_lines": 3
-      },
-      "grid_x": 0,
-      "grid_y": 10
-    },
-    {
-      "id": "demo-work-chart-hours",
-      "zone_id": "demo-work",
-      "tooltype": "chart",
-      "config": {
-        "name": "@chart_hours_name",
-        "description": "@chart_hours_description",
-        "icon_name": "chart-column-stacked",
-        "tile_size": "2x5",
-        "period": {
-          "start": {
-            "relative": {
-              "unit": "WEEK",
-              "offset": -7,
-              "edge": "START"
-            }
-          },
-          "end": {
-            "relative": "NOW"
-          }
-        },
-        "composition": "vconcat",
-        "vconcat": [
-          {
-            "title": "@chart_hours_weeks",
-            "layer": [
-              {
-                "description": "@chart_hours_layer",
-                "transform": [
-                  {
-                    "fold": [
-                      "@chart_hours_col_brume",
-                      "@chart_hours_col_rameau",
-                      "@chart_hours_col_villeurbanne"
-                    ],
-                    "as": [
-                      "client",
-                      "hours"
-                    ]
-                  }
-                ],
-                "mark": {
-                  "type": "bar"
-                },
-                "encoding": {
-                  "x": {
-                    "field": "timestamp",
-                    "type": "temporal"
-                  },
-                  "y": {
-                    "field": "hours",
-                    "type": "quantitative",
-                    "stack": "zero"
-                  },
-                  "color": {
-                    "field": "client",
-                    "type": "nominal"
-                  }
-                },
-                "source": "grid",
-                "step": "week",
-                "columns": [
-                  {
-                    "name": "@chart_hours_col_brume",
-                    "term": {
-                      "reading": {
-                        "selection": {
-                          "target": {
-                            "kind": "TOOL_INSTANCE",
-                            "id": "demo-work-hours"
-                          },
-                          "filters": [
-                            {
-                              "left": {
-                                "field": "name"
-                              },
-                              "op": "=",
-                              "right": {
-                                "constant": "Studio Brume"
-                              }
-                            }
-                          ]
-                        },
-                        "reduction": "SUM",
-                        "field": "data.value"
-                      }
-                    }
-                  },
-                  {
-                    "name": "@chart_hours_col_rameau",
-                    "term": {
-                      "reading": {
-                        "selection": {
-                          "target": {
-                            "kind": "TOOL_INSTANCE",
-                            "id": "demo-work-hours"
-                          },
-                          "filters": [
-                            {
-                              "left": {
-                                "field": "name"
-                              },
-                              "op": "=",
-                              "right": {
-                                "constant": "Librairie Le Rameau"
-                              }
-                            }
-                          ]
-                        },
-                        "reduction": "SUM",
-                        "field": "data.value"
-                      }
-                    }
-                  },
-                  {
-                    "name": "@chart_hours_col_villeurbanne",
-                    "term": {
-                      "reading": {
-                        "selection": {
-                          "target": {
-                            "kind": "TOOL_INSTANCE",
-                            "id": "demo-work-hours"
-                          },
-                          "filters": [
-                            {
-                              "left": {
-                                "field": "name"
-                              },
-                              "op": "=",
-                              "right": {
-                                "constant": "Mairie de Villeurbanne"
-                              }
-                            }
-                          ]
-                        },
-                        "reduction": "SUM",
-                        "field": "data.value"
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "title": "@chart_hours_projects",
-            "layer": [
-              {
-                "description": "@chart_hours_pie_layer",
-                "transform": [
-                  {
-                    "fold": [
-                      "@chart_hours_col_identity",
-                      "@chart_hours_col_website",
-                      "@chart_hours_col_poster",
-                      "@chart_hours_col_admin"
-                    ],
-                    "as": [
-                      "project",
-                      "hours"
-                    ]
-                  }
-                ],
-                "mark": {
-                  "type": "arc"
-                },
-                "encoding": {
-                  "theta": {
-                    "field": "hours",
-                    "type": "quantitative"
-                  },
-                  "color": {
-                    "field": "project",
-                    "type": "nominal"
-                  }
-                },
-                "source": "grid",
-                "step": "year",
-                "columns": [
-                  {
-                    "name": "@chart_hours_col_identity",
-                    "term": {
-                      "reading": {
-                        "selection": {
-                          "target": {
-                            "kind": "TOOL_INSTANCE",
-                            "id": "demo-work-hours"
-                          },
-                          "filters": [
-                            {
-                              "left": {
-                                "field": "extra.project"
-                              },
-                              "op": "in",
-                              "right": {
-                                "constant": [
-                                  "identity"
-                                ]
-                              }
-                            }
-                          ]
-                        },
-                        "reduction": "SUM",
-                        "field": "data.value"
-                      }
-                    }
-                  },
-                  {
-                    "name": "@chart_hours_col_website",
-                    "term": {
-                      "reading": {
-                        "selection": {
-                          "target": {
-                            "kind": "TOOL_INSTANCE",
-                            "id": "demo-work-hours"
-                          },
-                          "filters": [
-                            {
-                              "left": {
-                                "field": "extra.project"
-                              },
-                              "op": "in",
-                              "right": {
-                                "constant": [
-                                  "website"
-                                ]
-                              }
-                            }
-                          ]
-                        },
-                        "reduction": "SUM",
-                        "field": "data.value"
-                      }
-                    }
-                  },
-                  {
-                    "name": "@chart_hours_col_poster",
-                    "term": {
-                      "reading": {
-                        "selection": {
-                          "target": {
-                            "kind": "TOOL_INSTANCE",
-                            "id": "demo-work-hours"
-                          },
-                          "filters": [
-                            {
-                              "left": {
-                                "field": "extra.project"
-                              },
-                              "op": "in",
-                              "right": {
-                                "constant": [
-                                  "poster"
-                                ]
-                              }
-                            }
-                          ]
-                        },
-                        "reduction": "SUM",
-                        "field": "data.value"
-                      }
-                    }
-                  },
-                  {
-                    "name": "@chart_hours_col_admin",
-                    "term": {
-                      "reading": {
-                        "selection": {
-                          "target": {
-                            "kind": "TOOL_INSTANCE",
-                            "id": "demo-work-hours"
-                          },
-                          "filters": [
-                            {
-                              "left": {
-                                "field": "extra.project"
-                              },
-                              "op": "in",
-                              "right": {
-                                "constant": [
-                                  "admin"
-                                ]
-                              }
-                            }
-                          ]
-                        },
-                        "reduction": "SUM",
-                        "field": "data.value"
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      "grid_x": 2,
-      "grid_y": 10
-    },
-    {
-      "id": "demo-course-chart-work-sleep",
-      "zone_id": "demo-course",
-      "tooltype": "chart",
-      "config": {
-        "name": "@chart_work_sleep_name",
-        "description": "@chart_work_sleep_description",
-        "icon_name": "chart-column-big",
-        "tile_size": "4x1",
-        "group": "@course_group_analysis",
-        "period": {
-          "start": {
-            "relative": {
-              "unit": "WEEK",
-              "offset": -11,
-              "edge": "START"
-            }
-          },
-          "end": {
-            "relative": "NOW"
-          }
-        },
-        "composition": "vconcat",
-        "vconcat": [
-          {
-            "title": "@chart_work_sleep_work",
-            "layer": [
-              {
-                "description": "@chart_work_sleep_work_layer",
-                "mark": {
-                  "type": "bar"
-                },
-                "encoding": {
-                  "x": {
-                    "field": "timestamp",
-                    "type": "temporal"
-                  },
-                  "y": {
-                    "field": "@chart_work_sleep_col_hours",
-                    "type": "quantitative"
-                  }
-                },
-                "source": "grid",
-                "step": "week",
-                "columns": [
-                  {
-                    "name": "@chart_work_sleep_col_hours",
-                    "term": {
-                      "reading": {
-                        "selection": {
-                          "target": {
-                            "kind": "TOOL_INSTANCE",
-                            "id": "demo-work-hours"
-                          }
-                        },
-                        "reduction": "SUM",
-                        "field": "data.value"
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "title": "@chart_work_sleep_sleep",
-            "layer": [
-              {
-                "description": "@chart_work_sleep_sleep_layer",
-                "mark": {
-                  "type": "line",
-                  "interpolate": "monotone",
-                  "point": true
-                },
-                "encoding": {
-                  "x": {
-                    "field": "timestamp",
-                    "type": "temporal"
-                  },
-                  "y": {
-                    "field": "@chart_work_sleep_col_night",
-                    "type": "quantitative"
-                  }
-                },
-                "source": "grid",
-                "step": "week",
-                "columns": [
-                  {
-                    "name": "@chart_work_sleep_col_night",
-                    "term": {
-                      "reading": {
-                        "selection": {
-                          "target": {
-                            "kind": "TOOL_INSTANCE",
-                            "id": "demo-course-sleep"
-                          }
-                        },
-                        "reduction": "AVERAGE",
-                        "field": "data.value"
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      "grid_x": 0,
-      "grid_y": 6
     },
     {
       "id": "demo-balcony-plants",
@@ -2483,13 +2335,16 @@
         "icon_name": "layers",
         "icon_color": "TEAL",
         "tile_size": "4x2",
-        "content": "lines", "source": {
+        "content": "lines",
+        "source": {
           "target": {
             "kind": "TOOL_INSTANCE",
             "id": "demo-italian-lexicon"
           }
         },
-        "filter_fields": ["extra.theme"],
+        "filter_fields": [
+          "extra.theme"
+        ],
         "directions": [
           {
             "key": "d_it",
@@ -2526,41 +2381,17 @@
   ],
   "variables": [
     {
-      "id": "demo-var-km-target",
+      "id": "demo-var-km-7d",
       "zone_id": "demo-course",
-      "group": "@course_group_analysis",
-      "name": "objectif_km_demo",
-      "label": "@var_km_target_label",
-      "icon_name": "target",
+      "name": "km_7j_demo",
+      "label": "@var_km_7d_label",
+      "description": "@var_km_7d_label_description",
+      "icon_name": "sigma",
+      "icon_color": "SKY",
       "tile_size": "4x1",
+      "hidden": true,
       "grid_x": 0,
-      "grid_y": 7,
-      "definition": {
-        "values": [
-          {
-            "key": "value",
-            "constant": 20,
-            "field": {
-              "type": "NUMERIC",
-              "config": {
-                "decimals": 0,
-                "unit": "km"
-              }
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": "demo-var-km-week",
-      "zone_id": "demo-course",
-      "group": "@course_group_analysis",
-      "name": "km_semaine_demo",
-      "label": "@var_km_week_label",
-      "icon_name": "footprints",
-      "tile_size": "4x1",
-      "grid_x": 0,
-      "grid_y": 8,
+      "grid_y": 0,
       "definition": {
         "terms": {
           "km": {
@@ -2573,8 +2404,8 @@
                 "period": {
                   "start": {
                     "relative": {
-                      "unit": "WEEK",
-                      "offset": 0,
+                      "unit": "DAY",
+                      "offset": -6,
                       "edge": "START"
                     }
                   },
@@ -2595,32 +2426,138 @@
             "field": {
               "type": "NUMERIC",
               "config": {
-                "decimals": 1,
+                "decimals": 0
+              }
+            }
+          }
+        ]
+      },
+      "tile_show": {
+        "show": [
+          "icon",
+          "name",
+          "summary"
+        ],
+        "buttons": [],
+        "arrange": "beside"
+      }
+    },
+    {
+      "id": "demo-var-km-expected",
+      "zone_id": "demo-course",
+      "name": "attendu_7j_demo",
+      "label": "@var_km_expected_label",
+      "description": "@var_km_expected_label_description",
+      "icon_name": "sigma",
+      "icon_color": "SKY",
+      "tile_size": "4x1",
+      "hidden": true,
+      "grid_x": 0,
+      "grid_y": 1,
+      "definition": {
+        "terms": {
+          "planned": {
+            "reading": {
+              "selection": {
+                "target": {
+                  "kind": "TOOL_INSTANCE",
+                  "id": "demo-course-plan"
+                },
+                "view": "stages",
+                "filters": [
+                  {
+                    "left": {
+                      "field": "data.start"
+                    },
+                    "op": "<=",
+                    "right": {
+                      "constant": {
+                        "relative": {
+                          "unit": "DAY",
+                          "offset": 0,
+                          "edge": "END"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "left": {
+                      "field": "data.start"
+                    },
+                    "op": ">",
+                    "right": {
+                      "constant": {
+                        "relative": {
+                          "unit": "DAY",
+                          "offset": -7,
+                          "edge": "START"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "reduction": "SUM",
+              "field": "data.km"
+            }
+          },
+          "share": {
+            "reading": {
+              "selection": {
+                "target": {
+                  "kind": "TOOL_INSTANCE",
+                  "id": "demo-course-pace"
+                }
+              },
+              "reduction": "FIRST",
+              "field": "data.value"
+            }
+          }
+        },
+        "values": [
+          {
+            "key": "value",
+            "formula": "planned * share / 100",
+            "field": {
+              "type": "NUMERIC",
+              "config": {
+                "decimals": 0,
                 "unit": "km"
               }
             }
           }
         ]
+      },
+      "tile_show": {
+        "show": [
+          "icon",
+          "name",
+          "summary"
+        ],
+        "buttons": [],
+        "arrange": "beside"
       }
     },
     {
-      "id": "demo-var-weight-7d",
-      "zone_id": "demo-course",
-      "group": "@course_group_body",
-      "name": "poids_moyen_7j_demo",
-      "label": "@var_weight_7d_label",
-      "icon_name": "scale",
-      "tile_size": "2x2",
-      "grid_x": 2,
-      "grid_y": 1,
+      "id": "demo-var-hours-7d",
+      "zone_id": "demo-work",
+      "name": "heures_7j_demo",
+      "label": "@var_hours_7d_label",
+      "description": "@var_hours_7d_label_description",
+      "icon_name": "sigma",
+      "icon_color": "BLUE",
+      "tile_size": "4x1",
+      "hidden": true,
+      "grid_x": 0,
+      "grid_y": 0,
       "definition": {
         "terms": {
-          "average": {
+          "hours": {
             "reading": {
               "selection": {
                 "target": {
                   "kind": "TOOL_INSTANCE",
-                  "id": "demo-course-weight"
+                  "id": "demo-work-hours"
                 },
                 "period": {
                   "start": {
@@ -2635,7 +2572,7 @@
                   }
                 }
               },
-              "reduction": "AVERAGE",
+              "reduction": "SUM",
               "field": "data.value"
             }
           }
@@ -2643,15 +2580,54 @@
         "values": [
           {
             "key": "value",
-            "formula": "average",
+            "formula": "hours"
+          }
+        ]
+      },
+      "tile_show": {
+        "show": [
+          "icon",
+          "name",
+          "summary"
+        ],
+        "buttons": [],
+        "arrange": "beside"
+      }
+    },
+    {
+      "id": "demo-var-hours-limit",
+      "zone_id": "demo-work",
+      "name": "limite_heures_demo",
+      "label": "@var_hours_limit_label",
+      "description": "@var_hours_limit_label_description",
+      "icon_name": "octagon-alert",
+      "icon_color": "BLUE",
+      "tile_size": "4x1",
+      "hidden": true,
+      "grid_x": 0,
+      "grid_y": 1,
+      "definition": {
+        "values": [
+          {
+            "key": "value",
+            "constant": 162000000,
             "field": {
-              "type": "NUMERIC",
+              "type": "DURATION",
               "config": {
-                "decimals": 1
+                "units": "HOUR_MINUTE"
               }
             }
           }
         ]
+      },
+      "tile_show": {
+        "show": [
+          "icon",
+          "name",
+          "summary"
+        ],
+        "buttons": [],
+        "arrange": "beside"
       }
     },
     {
@@ -2758,125 +2734,9 @@
           }
         ]
       }
-    },
-    {
-      "id": "demo-var-hours-week",
-      "zone_id": "demo-work",
-      "name": "heures_semaine_demo",
-      "label": "@var_hours_week_label",
-      "icon_name": "clock",
-      "tile_size": "4x1",
-      "grid_x": 0,
-      "grid_y": 15,
-      "definition": {
-        "terms": {
-          "hours": {
-            "reading": {
-              "selection": {
-                "target": {
-                  "kind": "TOOL_INSTANCE",
-                  "id": "demo-work-hours"
-                },
-                "period": {
-                  "start": {
-                    "relative": {
-                      "unit": "WEEK",
-                      "offset": 0,
-                      "edge": "START"
-                    }
-                  },
-                  "end": {
-                    "relative": "NOW"
-                  }
-                }
-              },
-              "reduction": "SUM",
-              "field": "data.value"
-            }
-          }
-        },
-        "values": [
-          {
-            "key": "value",
-            "formula": "hours"
-          }
-        ]
-      }
     }
   ],
   "routines": [
-    {
-      "id": "demo-auto-weekly-review",
-      "seed_session_id": "demo-seed-weekly-review",
-      "zone_id": "demo-course",
-      "group": "@course_group_analysis",
-      "name": "@auto_review_name",
-      "icon_name": "calendar-check",
-      "icon_color": "ORANGE",
-      "schedule": {
-        "pattern": {
-          "type": "WeeklySimple",
-          "days_of_week": [
-            1
-          ],
-          "time": "07:00"
-        }
-      },
-      "catch_up": {
-        "limit": "limited",
-        "window": 43200000,
-        "dismiss_older_instances": true
-      },
-      "is_enabled": false,
-      "seed": "@auto_review_seed",
-      "pointers": [
-        {
-          "selection": {
-            "target": {
-              "kind": "TOOL_INSTANCE",
-              "id": "demo-course-runs"
-            },
-            "period": {
-              "start": {
-                "relative": {
-                  "unit": "WEEK",
-                  "offset": -1,
-                  "edge": "START"
-                }
-              },
-              "end": {
-                "relative": {
-                  "unit": "WEEK",
-                  "offset": -1,
-                  "edge": "END"
-                }
-              }
-            }
-          },
-          "attach": {
-            "config": false,
-            "entries": true
-          }
-        }
-      ],
-      "access": [
-        {
-          "target": {
-            "kind": "ZONE",
-            "id": "demo-course"
-          },
-          "level": "read"
-        },
-        {
-          "target": {
-            "kind": "TOOL_INSTANCE",
-            "id": "demo-course-notebook"
-          },
-          "level": "use"
-        }
-      ],
-      "notify_end": "on_problem"
-    },
     {
       "id": "demo-auto-weekly-menu",
       "seed_session_id": "demo-seed-weekly-menu",
@@ -2918,25 +2778,6 @@
         }
       ],
       "notify_end": "always"
-    },
-    {
-      "id": "demo-auto-morning",
-      "seed_session_id": "demo-seed-morning",
-      "zone_id": "demo-work",
-      "name": "@auto_morning_name",
-      "icon_name": "sun-medium",
-      "icon_color": "YELLOW",
-      "is_enabled": false,
-      "seed": "@auto_morning_seed",
-      "access": [
-        {
-          "target": {
-            "kind": "ZONE",
-            "id": "demo-work"
-          },
-          "level": "read"
-        }
-      ]
     },
     {
       "id": "demo-auto-italian-giulia",
@@ -3000,112 +2841,9 @@
         }
       ],
       "seed": "@auto_lesson_seed"
-    },
-    {
-      "id": "demo-auto-lighten-week",
-      "seed_session_id": "demo-seed-lighten-week",
-      "zone_id": "demo-course",
-      "group": "@course_group_training",
-      "name": "@auto_lighten_name",
-      "icon_name": "feather",
-      "icon_color": "GREEN",
-      "triggers": [
-        {
-          "kind": "event",
-          "event": {
-            "kind": "EVENT",
-            "id": "demo-event-busy-week"
-          }
-        }
-      ],
-      "is_enabled": false,
-      "seed": "@auto_lighten_seed",
-      "pointers": [
-        {
-          "selection": {
-            "target": {
-              "kind": "TOOL_INSTANCE",
-              "id": "demo-course-runs"
-            },
-            "period": {
-              "start": {
-                "relative": {
-                  "unit": "WEEK",
-                  "offset": 0,
-                  "edge": "START"
-                }
-              },
-              "end": {
-                "relative": {
-                  "unit": "WEEK",
-                  "offset": 0,
-                  "edge": "END"
-                }
-              }
-            }
-          },
-          "attach": {
-            "config": false,
-            "entries": true
-          }
-        },
-        {
-          "selection": {
-            "target": {
-              "kind": "TOOL_INSTANCE",
-              "id": "demo-course-intervals"
-            },
-            "period": {
-              "start": {
-                "relative": {
-                  "unit": "WEEK",
-                  "offset": 0,
-                  "edge": "START"
-                }
-              },
-              "end": {
-                "relative": {
-                  "unit": "WEEK",
-                  "offset": 0,
-                  "edge": "END"
-                }
-              }
-            }
-          },
-          "attach": {
-            "config": true,
-            "entries": true
-          }
-        }
-      ],
-      "access": [
-        {
-          "target": {
-            "kind": "ZONE",
-            "id": "demo-course"
-          },
-          "level": "read"
-        },
-        {
-          "target": {
-            "kind": "TOOL_INSTANCE",
-            "id": "demo-course-notebook"
-          },
-          "level": "use"
-        }
-      ],
-      "notify_end": "always"
     }
   ],
-  "events": [
-    {
-      "id": "demo-event-busy-week",
-      "zone_id": "demo-work",
-      "name": "@event_busy_week_name",
-      "description": "@event_busy_week_description",
-      "values": []
-    }
-  ],
+  "events": [],
   "apis": [
     {
       "id": "demo-api-weather",
@@ -3142,6 +2880,138 @@
     }
   ],
   "tasks": [
+    {
+      "id": "demo-t-busy-week",
+      "zone_id": "demo-work",
+      "name": "@task_busy_name",
+      "description": "@task_busy_description",
+      "icon_name": "bell-ring",
+      "icon_color": "BLUE",
+      "tile_size": "4x2",
+      "hidden": true,
+      "grid_x": 0,
+      "grid_y": 2,
+      "is_enabled": true,
+      "notify_end": "always",
+      "triggers": [
+        {
+          "kind": "condition",
+          "condition": {
+            "left": {
+              "variable": "demo-var-hours-7d",
+              "value": "value"
+            },
+            "op": ">",
+            "right": {
+              "variable": "demo-var-hours-limit",
+              "value": "value"
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "kind": "create_entry",
+          "tool_instance_id": "demo-course-pace",
+          "values": {
+            "name": {
+              "constant": "@pace_light"
+            },
+            "data.value": {
+              "constant": 60
+            },
+            "data.unit": {
+              "constant": "%"
+            }
+          },
+          "when": [
+            {
+              "left": {
+                "reading": {
+                  "selection": {
+                    "target": {
+                      "kind": "TOOL_INSTANCE",
+                      "id": "demo-course-pace"
+                    }
+                  },
+                  "reduction": "FIRST",
+                  "field": "data.value"
+                }
+              },
+              "op": ">",
+              "right": {
+                "constant": 60
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-t-full-pace",
+      "zone_id": "demo-course",
+      "name": "@task_full_name",
+      "description": "@task_full_description",
+      "icon_name": "list-ordered",
+      "icon_color": "SKY",
+      "tile_size": "4x2",
+      "hidden": true,
+      "grid_x": 0,
+      "grid_y": 2,
+      "is_enabled": true,
+      "notify_end": "on_problem",
+      "schedule": {
+        "pattern": {
+          "type": "WeeklySimple",
+          "days_of_week": [
+            1
+          ],
+          "time": "06:00"
+        }
+      },
+      "catch_up": {
+        "limit": "limited",
+        "window": 43200000,
+        "dismiss_older_instances": true
+      },
+      "steps": [
+        {
+          "kind": "create_entry",
+          "tool_instance_id": "demo-course-pace",
+          "values": {
+            "name": {
+              "constant": "@pace_full"
+            },
+            "data.value": {
+              "constant": 100
+            },
+            "data.unit": {
+              "constant": "%"
+            }
+          },
+          "when": [
+            {
+              "left": {
+                "reading": {
+                  "selection": {
+                    "target": {
+                      "kind": "TOOL_INSTANCE",
+                      "id": "demo-course-pace"
+                    }
+                  },
+                  "reduction": "FIRST",
+                  "field": "data.value"
+                }
+              },
+              "op": "=",
+              "right": {
+                "constant": 60
+              }
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "demo-t-weather",
       "zone_id": "demo-balcony",
@@ -3252,40 +3122,148 @@
           }
         }
       ]
-    },
-    {
-      "id": "demo-t-busy-week",
-      "zone_id": "demo-work",
-      "name": "@task_busy_name",
-      "description": "@task_busy_description",
-      "icon_name": "briefcase",
-      "icon_color": "ORANGE",
-      "tile_size": "4x1",
-      "is_enabled": true,
-      "notify_end": "always",
-      "triggers": [
-        {
-          "kind": "condition",
-          "condition": {
-            "left": {
-              "variable": "demo-var-hours-week",
-              "value": "value"
-            },
-            "op": ">",
-            "right": {
-              "constant": 162000000
-            }
-          }
-        }
-      ],
-      "emit_event": {
-        "kind": "EVENT",
-        "id": "demo-event-busy-week"
-      },
-      "steps": []
     }
   ],
   "readouts": [
+    {
+      "id": "demo-readout-course",
+      "zone_id": "demo-course",
+      "name": "@readout_course_name",
+      "icon_name": "footprints",
+      "icon_color": "SKY",
+      "texture": "DIAGONALS",
+      "tile_size": "2x2",
+      "tile_show": {
+        "show": [
+          "summary"
+        ],
+        "buttons": [],
+        "arrange": "beside"
+      },
+      "grid_x": 2,
+      "grid_y": 2,
+      "core": "{done} / {expected}",
+      "text": "@readout_course_text",
+      "values": [
+        {
+          "name": "done",
+          "value": {
+            "variable": "demo-var-km-7d",
+            "value": "value"
+          }
+        },
+        {
+          "name": "expected",
+          "value": {
+            "variable": "demo-var-km-expected",
+            "value": "value"
+          }
+        }
+      ],
+      "gauge": "done / expected",
+      "target": {
+        "kind": "TOOL_INSTANCE",
+        "id": "demo-course-runs"
+      },
+      "colors": [
+        {
+          "when": {
+            "left": {
+              "field": "expected"
+            },
+            "op": "<=",
+            "right": {
+              "constant": 0
+            }
+          },
+          "color": "PURPLE",
+          "signal": false
+        },
+        {
+          "when": {
+            "left": {
+              "field": "done"
+            },
+            "op": "<",
+            "right": {
+              "field": "expected"
+            }
+          },
+          "color": "ORANGE",
+          "signal": false
+        },
+        {
+          "when": {
+            "left": {
+              "field": "done"
+            },
+            "op": ">=",
+            "right": {
+              "field": "expected"
+            }
+          },
+          "color": "GREEN",
+          "signal": false
+        }
+      ]
+    },
+    {
+      "id": "demo-readout-work",
+      "zone_id": "demo-work",
+      "name": "@readout_work_name",
+      "icon_name": "timer",
+      "icon_color": "BLUE",
+      "texture": "LINES",
+      "tile_size": "4x1",
+      "tile_show": {
+        "show": [
+          "summary"
+        ],
+        "buttons": [],
+        "arrange": "beside"
+      },
+      "grid_x": 0,
+      "grid_y": 4,
+      "core": "{done} / {expected}",
+      "text": "@readout_work_text",
+      "values": [
+        {
+          "name": "done",
+          "value": {
+            "variable": "demo-var-hours-7d",
+            "value": "value"
+          }
+        },
+        {
+          "name": "expected",
+          "value": {
+            "variable": "demo-var-hours-limit",
+            "value": "value"
+          }
+        }
+      ],
+      "gauge": "done / expected",
+      "target": {
+        "kind": "TOOL_INSTANCE",
+        "id": "demo-work-hours"
+      },
+      "colors": [
+        {
+          "when": {
+            "left": {
+              "field": "done"
+            },
+            "op": ">",
+            "right": {
+              "field": "expected"
+            }
+          },
+          "color": "ORANGE",
+          "signal": false
+        }
+      ],
+      "hidden": true
+    },
     {
       "id": "demo-readout-water",
       "zone_id": "demo-kitchen",

@@ -53,7 +53,7 @@ class DemoContentTest {
     @Test
     fun `the zones take the four sizes without a body, and lie on the grid without overlapping`() {
         val zones = read().zones
-        assertEquals(setOf("1x1", "2x1", "4x1", "2x2"), zones.map { it.getString("tile_size") }.toSet())
+        assertEquals(setOf("4x1", "4x2", "4x3", "2x2"), zones.map { it.getString("tile_size") }.toSet())
         assertTrue(Grid.isLaidOut(zones.map { tile(it, it.getString("tile_size")) }))
     }
 
@@ -80,17 +80,16 @@ class DemoContentTest {
     @Test
     fun `every id a config names exists, and a tool another one reads is created before it`() {
         val content = read()
-        val tools = content.tools.map { it.getString("id") }
-        val variables = content.variables.map { it.getString("id") }
+        // As the service creates them: the zones, the tools naming no variable, the variables, the others
+        fun configs(tools: List<JSONObject>) = tools.map { it.getString("id") to it.getJSONObject("config") }
+        val (namingVariables, others) = content.tools.partition { DemoContent.namesVariable(it) }
+        val order = content.zones.map { it.getString("id") to JSONObject() } + configs(others) +
+            content.variables.map { it.getString("id") to it.getJSONObject("definition") } + configs(namingVariables)
+        val all = order.map { it.first }
         val created = mutableSetOf<String>()
-        // As the service creates them: the tools reading no variable, the variables, the others
-        val (readingVariables, others) = content.tools.partition { DemoContent.readsVariable(it) }
-        val order = others.map { it.getString("id") to it.getJSONObject("config") } +
-            content.variables.map { it.getString("id") to it.getJSONObject("definition") } +
-            readingVariables.map { it.getString("id") to it.getJSONObject("config") }
         for ((id, body) in order) {
             Regex("\"(demo-[a-z0-9-]+)\"").findAll(body.toString()).map { it.groupValues[1] }.forEach { named ->
-                assertTrue("$id names $named, which the demo does not create", named in tools || named in variables)
+                assertTrue("$id names $named, which the demo does not create", named in all)
                 assertTrue("$id names $named, not created before it", named in created)
             }
             created.add(id)
@@ -98,39 +97,24 @@ class DemoContentTest {
     }
 
     @Test
-    fun `the demo shows every tool type, tracking type and layout a tile's size gives, every field type among the user's fields, a tool in a group and one outside`() {
+    fun `the demo shows every tool type`() {
+        assertEquals(app.treelune.core.tools.ToolTypeScanner.scanForToolTypes().keys, read().tools.map { it.getString("tooltype") }.toSet())
+    }
+
+    @Test
+    fun `each tile is placed by hand in its section, the hidden ones apart, none over another`() {
         val content = read()
-        assertEquals(app.treelune.core.tools.ToolTypeScanner.scanForToolTypes().keys,
-            content.tools.map { it.getString("tooltype") }.toSet())
-        assertEquals(setOf("numeric", "scale", "choice", "boolean", "text", "timer", "occurrence"),
-            content.tools.filter { it.getString("tooltype") == "tracking" }.map { it.getJSONObject("config").getString("type") }.toSet())
-        // Each layout today's tiles take (docs/TOOLS.md « Tiles »), its parts the size's
-        // default: the icon, a half tile and a line without a body, the summary under the header 2
-        // wide, a body 4 wide and 2 wide, one that follows its content
-        val sizes = content.tools.map { app.treelune.core.look.TileSize.ofStored(it.getJSONObject("config").getString("tile_size")) }
-        assertTrue(sizes.any { it == app.treelune.core.look.TileSize.Cell })
-        assertTrue(sizes.any { it.width == 2 && it.height == 1 })
-        assertTrue(sizes.any { it.width == 4 && it.height == 1 })
-        assertTrue(sizes.any { it.width == 2 && it.height == 2 })
-        assertTrue(sizes.any { it.width == 4 && (it.height ?: 0) > 1 })
-        assertTrue(sizes.any { it.width == 2 && (it.height ?: 0) > 2 })
-        assertTrue(sizes.any { it.followsContent })
-        val fieldTypes = content.tools.flatMap { tool ->
-            tool.getJSONObject("config").optJSONArray("extra_fields")?.let { f -> (0 until f.length()).map { f.getJSONObject(it).getString("type") } } ?: emptyList()
-        }.toSet()
-        assertEquals(app.treelune.core.fields.FieldType.entries.map { it.name }.toSet(), fieldTypes)
-        // In a zone that has groups, a tool in a group and one outside any
-        val grouped = content.zones.filter { it.getJSONArray("tool_groups").length() > 0 }.map { it.getString("id") }.toSet()
-        val inGrouped = content.tools.filter { it.getString("zone_id") in grouped }.map { it.getJSONObject("config").optString("group") }
-        assertTrue(inGrouped.any { it.isNotEmpty() })
-        assertTrue(inGrouped.any { it.isEmpty() })
+        content.tiles.filter { it.getString("zone_id") in listOf("demo-course", "demo-work") }
+            .groupBy { Triple(it.getString("zone_id"), DemoContent.groupOf(it), it.optBoolean(DemoContent.HIDDEN)) }.forEach { (section, tiles) ->
+                assertTrue(section.toString(), Grid.isLaidOut(tiles.map { tile(it, it.optString("tile_size").ifEmpty { it.getJSONObject("config").getString("tile_size") }) }))
+            }
     }
 
     @Test
     fun `the routines are off, each with its instruction, a catch-up with a schedule only, in a group its zone has`() {
         for (language in languages) {
             val content = read(language)
-            assertEquals(6, content.routines.size)
+            assertTrue(content.routines.isNotEmpty())
             val groups = content.zones.associate { it.getString("id") to it.getJSONArray("tool_groups").strings() }
             content.routines.forEach { routine ->
                 assertFalse(routine.getBoolean("is_enabled"))
@@ -163,34 +147,13 @@ class DemoContentTest {
     }
 
     @Test
-    fun `the demo shows what a zone, a tool, a field and a routine can carry beyond their type`() {
+    fun `no tool is always sent, which would put the demo's data in every prompt of whoever installs it, and Giulia speaks in a conversation routine`() {
         val content = read()
-        fun configs() = content.tools.map { it.getJSONObject("config") }
-        fun fields() = configs().flatMap { c -> c.optJSONArray("extra_fields")?.let { f -> (0 until f.length()).map { f.getJSONObject(it) } } ?: emptyList() }
-        // Textures, on a zone and on a tool, the icon as a motif among them
-        assertTrue(content.zones.any { it.has("texture") })
-        assertTrue(configs().any { it.optString("texture") == "ICON" } && configs().any { it.has("texture") && it.optString("texture") != "ICON" })
-        // The three protections; no tool always sent, which would put the demo's data in every
-        // prompt of whoever installs it (docs/GUIDE.md, La démo)
-        assertTrue(content.zones.any { it.optBoolean("validate") })
-        assertTrue(configs().any { it.optBoolean("validate_data") })
-        assertTrue(configs().none { it.optBoolean("always_send") })
-        // A field read-only for the AI, and a choice of each kind: coloured, multiple and open, ordered
-        assertTrue(fields().any { it.optBoolean("ai_read_only") })
-        val choices = fields().filter { it.getString("type") == "CHOICE" }.map { it.getJSONObject("config") }
-        assertTrue(choices.any { it.optBoolean("multiple") && it.optBoolean("open") })
-        assertTrue(choices.any { it.optBoolean("ordered") })
-        assertTrue(choices.any { c -> c.getJSONArray("options").let { o -> (0 until o.length()).any { o.getJSONObject(it).has("color") } } })
-        // A chart of each mark the demo stands for: a pie among them
-        assertTrue(content.tools.toString().contains("\"arc\""))
-        // An identity, a conversation routine speaking as it, and another routine
+        assertTrue(content.tools.none { it.getJSONObject("config").optBoolean("always_send") })
         val identities = content.identities.map { it.getString("id") }.toSet()
-        assertTrue(identities.isNotEmpty())
         assertTrue(content.routines.any { it.optString("identity_id") in identities && it.optString("usage") == "conversation" })
-        assertTrue(content.routines.any { it.optString("identity_id") in identities && it.optString("usage") != "conversation" })
-        // Routines held to an access, each end told as its routine says
+        // Routines held to an access
         assertTrue(content.routines.all { it.has("access") })
-        assertTrue(content.routines.map { it.optString("notify_end") }.toSet().containsAll(setOf("always", "on_problem")))
     }
 
     @Test

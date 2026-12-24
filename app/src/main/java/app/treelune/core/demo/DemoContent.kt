@@ -123,11 +123,11 @@ class DemoContent(
             else -> value
         }
 
-        /** Whether the tool [item] reads a variable anywhere in its config: a term `{"variable": …}`. */
-        fun readsVariable(item: JSONObject): Boolean = hasVariable(item.getJSONObject("config"))
+        /** Whether the config of the tool [item] names a variable, which is then created before it: a term `{"variable": …}`, or a designation `{"kind": "VARIABLE", …}` (a Schema's box). */
+        fun namesVariable(item: JSONObject): Boolean = hasVariable(item.getJSONObject("config"))
 
         private fun hasVariable(value: Any?): Boolean = when (value) {
-            is JSONObject -> value.has("variable") || value.keys().asSequence().any { hasVariable(value.get(it)) }
+            is JSONObject -> value.has("variable") || value.optString("kind") == "VARIABLE" || value.keys().asSequence().any { hasVariable(value.get(it)) }
             is JSONArray -> (0 until value.length()).any { hasVariable(value.get(it)) }
             else -> false
         }

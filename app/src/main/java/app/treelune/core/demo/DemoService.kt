@@ -91,8 +91,8 @@ class DemoService(private val context: Context) : ExecutableService {
     }
 
     /**
-     * The identities, which the zones and the routines name, each created then written; the zones, placed; the tools that read no variable; the variables, which read those tools;
-     * the tools that read a variable (a chart).
+     * The identities, which the zones and the routines name, each created then written; the zones, placed; the tools that name no variable; the variables, which read those tools;
+     * the tools that name a variable (a chart, a schema).
      * A tool's moments are put in [data]'s weeks.
      */
     private suspend fun build(content: DemoContent, data: DemoData) {
@@ -109,15 +109,15 @@ class DemoService(private val context: Context) : ExecutableService {
             })
         }
         placeZones(content)
-        val (readingVariables, others) = content.tools.partition { DemoContent.readsVariable(it) }
         var created = 0
-        suspend fun create(tool: JSONObject) {
+        suspend fun create(tools: List<JSONObject>) = tools.forEach { tool ->
             LongOperation.at(s.shared("demo_phase_tools").format((created++).toString(), content.tools.size.toString()))
             run("tools.create", DemoContent.paramsOf(tool))
         }
-        others.forEach { create(it) }
+        val (namingVariables, others) = content.tools.partition { DemoContent.namesVariable(it) }
+        create(others)
         content.variables.forEach { run("variables.create", DemoContent.paramsOf(it)) }
-        readingVariables.forEach { create(it) }
+        create(namingVariables)
     }
 
     /**

@@ -13,7 +13,7 @@ import java.time.ZonedDateTime
 
 /**
  * Covers the demo's entries, generated at fixed moments: the same demo from
- * the same moment, nothing dated after the install but due dates and appointments, one stopwatch running, every
+ * the same moment, nothing dated after the install but due dates, every
  * text given in both languages and every text used, every reference landing on a card, the rush
  * week showing across the zones, and what the free models' bench reads (docs/AI.md, « Free models and the bench »).
  */
@@ -39,13 +39,37 @@ class DemoDataTest {
     }
 
     @Test
-    fun `nothing is dated after the install, the running stopwatch started before it`() {
+    fun `nothing is dated after the install, no stopwatch running`() {
         for (now in moments) {
-            data(now).entries().filterKeys { it != "demo-work-agenda" }.values.flatten()
-                .forEach { e -> if (e.has("timestamp")) assertTrue(e.toString(), e.getLong("timestamp") <= now) }
-            val running = all(now).filter { it.optJSONObject("state")?.has("running") == true }
-            assertEquals(1, running.size)
-            assertEquals(now - 40 * 60_000, running.single().getLong("timestamp"))
+            all(now).forEach { e -> if (e.has("timestamp")) assertTrue(e.toString(), e.getLong("timestamp") <= now) }
+            assertTrue(all(now).none { it.optJSONObject("state")?.has("running") == true })
+        }
+    }
+
+    @Test
+    fun `whatever the day of the install, 18 km and 43 hours over its last 7 days, and no week but the rush one past 45 hours`() {
+        for (weekStart in listOf("monday", "sunday")) for (offset in 0L..6L) for (hour in listOf("05:00", "15:30")) {
+            val now = at("2026-10-05T$hour") + offset * 24 * 3_600_000
+            val time = TimeResolver(now, zone, 4, weekStart)
+            val entries = data(now, weekStart).entries()
+            fun sum(tool: String, from: Long, to: Long) = entries.getValue(tool).filter { it.getLong("timestamp") in from until to }.sumOf { it.getJSONObject("data").getLong("value") }
+            val today = time.dateOf(now)
+            val last7 = time.startOf(today.minusDays(6))
+            val said = "$weekStart, $today $hour"
+            assertEquals(said, 18L, sum("demo-course-runs", last7, now + 1))
+            assertEquals(said, 43 * 3_600_000L, sum("demo-work-hours", last7, now + 1))
+            val week = time.dateOf(time.instant(app.treelune.core.selection.TimePoint.Relative(app.treelune.core.selection.PeriodType.WEEK, 0, app.treelune.core.selection.Edge.START)))
+            fun ofWeek(tool: String, back: Int) = sum(tool, time.startOf(week.minusWeeks(back.toLong())), time.startOf(week.minusWeeks(back - 1L)))
+            for (back in 0..11) {
+                val hours = ofWeek("demo-work-hours", back) / 3_600_000.0
+                assertEquals("$said, $back weeks back: $hours h", back == DemoData.RUSH, hours > 45)
+            }
+            // The plan's weeks behind: each run whole but the rush week's and the one Camille was ill
+            for (back in 1..DemoData.PLAN_BEHIND) {
+                val km = ofWeek("demo-course-runs", back)
+                val planned = DemoData.PLAN[DemoData.PLAN_BEHIND - back]
+                assertEquals("$said, $back weeks back: $km of $planned km", back != DemoData.RUSH && back != DemoData.ILL, km >= planned)
+            }
         }
     }
 
@@ -88,7 +112,7 @@ class DemoDataTest {
     }
 
     @Test
-    fun `the rush week shows, one short run, short nights, evenings ignored, the town hall's hours`() {
+    fun `the rush week shows, one short run, evenings ignored, the town hall's hours`() {
         val now = moments[0]
         val d = data(now)
         val entries = d.entries()
@@ -96,38 +120,18 @@ class DemoDataTest {
         val rushEnd = d.at(d.day(DemoData.RUSH - 1, 1), 0, 0)
         fun inRush(e: JSONObject) = e.optLong("timestamp") in rushStart until rushEnd
         assertEquals(1, entries.getValue("demo-course-runs").count(::inRush))
-        assertTrue(entries.getValue("demo-course-sleep").filter(::inRush).all { it.getJSONObject("data").getLong("value") < 7 * 3_600_000 })
         assertTrue(entries.getValue("demo-italian-evening").filter(::inRush).count { it.getJSONObject("state").getString("status") == "ignored" } >= 6)
         assertTrue(entries.getValue("demo-work-hours").filter(::inRush).all { it.getString("name") == "Mairie de Villeurbanne" })
-        val rushHours = entries.getValue("demo-work-hours").filter(::inRush).sumOf { it.getJSONObject("data").getLong("value") } / 3_600_000.0
-        assertTrue(rushHours.toString(), rushHours >= 45)
     }
 
     @Test
-    fun `afloat, a task late and notified, one due within the minute, milk unchecked, the last invoicing message unread`() {
+    fun `afloat, a task late and already told, milk unchecked`() {
         val now = moments[0]
         val entries = data(now).entries()
-        val tasks = entries.getValue("demo-work-tasks").associateBy { it.getString("id") }
-        val late = tasks.getValue("demo-task-chase_rameau")
+        val late = entries.getValue("demo-work-tasks").single { it.getString("id") == "demo-task-chase_rameau" }
         assertTrue(late.getJSONObject("data").getLong("due_at") < now)
         assertEquals(late.getJSONObject("data").getLong("due_at"), late.getJSONObject("state").getLong("due_notified"))
-        assertEquals(now + 60_000, tasks.getValue("demo-task-call_brume").getJSONObject("data").getLong("due_at"))
         assertTrue(!entries.getValue("demo-kitchen-shopping").single { it.getString("id") == "demo-shop-milk" }.getJSONObject("state").has("checked_at"))
-        val invoicing = entries.getValue("demo-work-invoicing")
-        assertEquals(false, invoicing.last().getJSONObject("state").getBoolean("read"))
-        assertTrue(invoicing.dropLast(1).all { it.getJSONObject("state").getBoolean("read") })
-    }
-
-    @Test
-    fun `the calendar has appointments past and to come, a whole-day one, its series' past with one cancelled and one removed`() {
-        for (now in moments) {
-            val events = data(now).entries().getValue("demo-work-agenda")
-            assertTrue(events.any { it.getLong("timestamp") < now } && events.any { it.getLong("timestamp") > now })
-            assertTrue(events.any { it.getJSONObject("data").optBoolean("all_day") })
-            val series = events.filter { it.getJSONObject("state").optString("series") == "s_brume" }
-            assertTrue(series.all { it.getLong("timestamp") <= now && it.getJSONObject("state").getLong("series_at") == it.getLong("timestamp") })
-            assertEquals(setOf("planned", "cancelled", "removed"), series.map { it.getJSONObject("state").getString("status") }.toSet())
-        }
     }
 
     @Test
@@ -157,10 +161,10 @@ class DemoDataTest {
     }
 
     @Test
-    fun `with weeks starting on Sunday, nothing but due dates and appointments is dated ahead`() {
+    fun `with weeks starting on Sunday, nothing but due dates is dated ahead`() {
         // A Sunday afternoon, the week's first day; a Monday just past midnight, still Sunday for the app
         for (now in listOf(at("2026-10-04T15:30"), at("2026-10-05T00:30"))) {
-            data(now, weekStart = "sunday").entries().filterKeys { it != "demo-work-agenda" }.values.flatten()
+            data(now, weekStart = "sunday").entries().values.flatten()
                 .forEach { e -> if (e.has("timestamp")) assertTrue(e.toString(), e.getLong("timestamp") <= now) }
         }
     }
