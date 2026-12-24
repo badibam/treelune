@@ -2,6 +2,7 @@ package app.treelune.tools.path
 
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
+import app.treelune.core.scheduling.SchedulersHeld
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -320,8 +321,9 @@ class PathServiceTest {
         assertFalse(readouts.containsKey(ids["a"]))
     }
 
+    /** The schedulers held off: the tick each tool's creation starts in the background would act in the middle of it. */
     @Test
-    fun `a write judges the Paths whose rules read its tool, through a variable too, and no other`() = runBlocking {
+    fun `a write judges the Paths whose rules read its tool, through a variable too, and no other`() = runBlocking<Unit> { SchedulersHeld.during {
         val zone = ok("zones.create", mapOf("name" to "Reading"))["zone_id"] as String
         suspend fun tracking(name: String) = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to "tracking",
             "config" to mapOf("name" to name, "type" to "numeric", "value" to mapOf("decimals" to 0), "units" to emptyList<String>())))["tool_instance_id"] as String
@@ -347,7 +349,7 @@ class PathServiceTest {
         // One in the tool the variable reads does
         note(pages)
         assertEquals(listOf("begun"), records())
-    }
+    } }
 
     @Test
     fun `fields written without their name in two kinds are named by the app, the same label the same key`() = runBlocking {

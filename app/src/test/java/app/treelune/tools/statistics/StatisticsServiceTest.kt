@@ -4,6 +4,7 @@ import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.Origin
 import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.database.AppDatabase
+import app.treelune.core.scheduling.SchedulersHeld
 import app.treelune.core.selection.TimePoint
 import app.treelune.core.selection.TimeResolver
 import java.time.LocalTime
@@ -192,8 +193,9 @@ class StatisticsServiceTest {
         withContext(Origin(app.treelune.core.coordinator.Source.SCHEDULER)) { Experiments(context, tool, config).settle(time) }
     }
 
+    /** The schedulers held off: the tick each tool's creation starts in the background would act in the middle of it. */
     @Test
-    fun `an experiment draws a side a day, says nothing of its result, then gives its verdict once`() = runBlocking<Unit> {
+    fun `an experiment draws a side a day, says nothing of its result, then gives its verdict once`() = runBlocking<Unit> { SchedulersHeld.during {
         zone()
         val mood = tracking("Mood")
         val sport = tracking("Sport")
@@ -242,7 +244,7 @@ class StatisticsServiceTest {
         val draws = ok("readings.read", mapOf("selection" to mapOf("target" to mapOf("kind" to "TOOL_INSTANCE", "id" to tool), "view" to "draws", "sort" to listOf(mapOf("field" to "timestamp", "direction" to "desc")),
             "filters" to listOf(mapOf("left" to mapOf("field" to "data.label"), "op" to "contains", "right" to mapOf("constant" to "sport")))), "reduction" to "COUNT", "reference" to now))
         assertEquals(5, (draws["value"] as Number).toInt())
-    }
+    } }
 
     @Test
     fun `an occasion is drawn when asked, elements all at once`() = runBlocking<Unit> {
