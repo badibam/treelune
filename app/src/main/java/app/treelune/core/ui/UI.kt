@@ -938,6 +938,22 @@ object UI {
     }
 
     /**
+     * A name on one line, a tile's heading where it holds in the width, else the largest of the
+     * smaller texts that holds; the smallest, cut by « … », when none does.
+     */
+    @Composable
+    private fun NameOnOneLine(name: String, fillMaxWidth: Boolean, textAlign: TextAlign) {
+        androidx.compose.ui.layout.SubcomposeLayout { constraints ->
+            val steps = listOf(TextType.HEADING, TextType.BODY, TextType.CAPTION)
+            val chosen = steps.firstOrNull { type ->
+                subcompose(type) { Text(name, type, maxLines = 1) }.first().measure(androidx.compose.ui.unit.Constraints()).width <= constraints.maxWidth
+            } ?: steps.last()
+            val shown = subcompose("shown") { Text(name, chosen, maxLines = 1, fillMaxWidth = fillMaxWidth, textAlign = textAlign) }.first().measure(constraints)
+            layout(shown.width, shown.height) { shown.place(0, 0) }
+        }
+    }
+
+    /**
      * The header of a tile, filling the space it is given ([IconWithText]): its icon, its name,
      * centered or flush with the icon as the theme places it (tileNameAlign), and [subtitle] under
      * it in the caption when given; [stacked], the icon over the name, centred.
@@ -1209,7 +1225,7 @@ object UI {
         @Composable
         fun NameOverValue(key: String?, centred: Boolean) = Column(horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start) {
             val wide = app.treelune.core.background.ui.LocalDecor.current == null
-            Text(look.name, TextType.HEADING, maxLines = 1, fillMaxWidth = wide, textAlign = if (centred) TextAlign.Center else CurrentTheme.current.tileNameAlign())
+            NameOnOneLine(look.name, fillMaxWidth = wide, textAlign = if (centred) TextAlign.Center else CurrentTheme.current.tileNameAlign())
             value?.invoke(key)
         }
 
