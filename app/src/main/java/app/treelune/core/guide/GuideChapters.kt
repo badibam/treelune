@@ -7,17 +7,18 @@ import app.treelune.core.tools.ToolTypeManager
 import org.json.JSONObject
 
 /**
- * The three parts of the Guide's page, by how far one has gone. Discovery is the journey, the
- * tour of what the app does, its tutorials done in their order, numbered ([ordered]); getting
- * started learns each feature, going further its subtleties, both read in the order one likes.
+ * The parts of the Guide's page. The visit is the journey: episodes in the demo, done in their
+ * order, numbered ([ordered]). A wish is what one may want to do, a page to read with its example
+ * in the demo. The manual says what no screen says alone, and the tools' part has a chapter per
+ * tool type; these three are read in the order one likes.
  * A part with no chapter is not shown. [key] names the part in chapters.json and in its strings
  * (guide_part_<key>, _help).
  */
 enum class GuidePart(val key: String, val ordered: Boolean) {
-    DISCOVERY("discovery", true),
-    GETTING_STARTED("getting_started", false),
-    TOOLS("tools", false),
-    DEEPER("deeper", false)
+    VISIT("visit", true),
+    WISHES("wishes", false),
+    MANUAL("manual", false),
+    TOOLS("tools", false)
 }
 
 /**
@@ -77,9 +78,10 @@ data class GuideStep(
  * without is read. A chapter with no steps and no text yet is a stub.
  *
  * @property toolType Set for a tool type's reference chapter, whose name and line are the tool's,
- *   and whose text is its usage (what it is for, what it already does, what it is not for)
+ *   and whose text is its own (what it is for, when to take another one, where the demo shows it)
  * @property text Set for a read chapter written in the Guide's own texts, its body
- *   `guide_<chapter>_body`: a subject going further
+ *   `guide_<chapter>_body`
+ * @property see For a read chapter, the address of the place its button opens: its example, in the demo
  */
 data class GuideChapter(
     val id: String,
@@ -88,23 +90,20 @@ data class GuideChapter(
     val minutes: Int,
     val steps: List<GuideStep>,
     val toolType: String? = null,
-    val text: Boolean = false
+    val text: Boolean = false,
+    val see: String? = null
 ) {
     val isTutorial: Boolean get() = steps.isNotEmpty()
 
     /** Still to be written: neither steps nor a text of its own. */
     val isStub: Boolean get() = steps.isEmpty() && toolType == null && !text
 
-    /** A read chapter's text: a tool type's usage, or the chapter's own body. */
-    fun body(context: Context): String? = toolType?.let { ToolTypeManager.getToolType(it)?.getUsage(context) }
+    /** A read chapter's text: a tool type's, or the chapter's own body. */
+    fun body(context: Context): String? = toolType?.let { ToolTypeManager.getToolType(it)?.getGuideText(context) }
         ?: if (text) Strings.`for`(context = context).shared("guide_${id}_body") else null
 
-    /** A tool type's chapter's parts after its usage: its config, its screen; each absent until written. */
-    fun toolConfig(context: Context): String? = toolType?.let { ToolTypeManager.getToolType(it)?.getGuideConfig(context) }
-    fun toolScreen(context: Context): String? = toolType?.let { ToolTypeManager.getToolType(it)?.getGuideScreen(context) }
-
-    /** A chapter needs the demo when one of its steps is about it: read from the steps, never declared. */
-    val usesDemo: Boolean get() = steps.any { it.usesDemo }
+    /** A chapter needs the demo when one of its steps, or the place it shows, is about it: read from them, never declared. */
+    val usesDemo: Boolean get() = steps.any { it.usesDemo } || see.orEmpty().contains(DEMO_PREFIX)
 
     fun title(context: Context): String = toolType?.let { ToolTypeManager.getToolTypeName(it, context) }
         ?: Strings.`for`(context = context).shared("guide_${id}_title")
@@ -124,7 +123,7 @@ const val DEMO_PREFIX = "demo-"
 
 /**
  * The Guide's chapters, in their order: those of `assets/guide/chapters.json`, then in a part of
- * their own one per tool type, from the tool type's own name, line, usage and texts, so that a
+ * their own one per tool type, from the tool type's own name, line and text, so that a
  * tool type comes with its chapter. That part, each line with the tool's line, is the tools at a
  * glance.
  */
@@ -164,6 +163,7 @@ object GuideChapters {
                 icon = c.getString("icon"),
                 minutes = c.getInt("minutes"),
                 text = c.optBoolean("text", false),
+                see = if (c.has("see")) c.getString("see") else null,
                 steps = (0 until steps.length()).map { n ->
                     val st = steps.getJSONObject(n)
                     GuideStep(

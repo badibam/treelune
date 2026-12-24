@@ -32,7 +32,7 @@ interface ToolTypeContract {
 
     /**
      * What this tool type is for, what it already does on its own and what it is not for: one
-     * text, read by the AI in its prompt (always in English) and shown by the Guide.
+     * text, read by the AI in its prompt (always in English).
      * @param context Android context for string resource access
      */
     fun getUsage(context: Context): String
@@ -41,11 +41,13 @@ interface ToolTypeContract {
     fun getAIDetail(context: Context): String? = null
 
     /**
-     * The Guide's chapter on this type, beside its usage, in the Guide's markup (Markup):
-     * every setting of its own config, and every button of its screen, one mention each
-     * (docs/GUIDE.md, « Getting started »). None until written.
+     * The Guide's chapter on this type, in the Guide's markup (Markup): what it is for, when to
+     * take another one, where to see it in the demo (docs/GUIDE.md, « The manual »). Its settings
+     * explain themselves on its config's screen (SettingNode.Help).
      */
-    fun getGuideConfig(context: Context): String? = null
+    fun getGuideText(context: Context): String
+
+    /** What the user touches on its screen and its tile, read by the AI in its prompt; none for a type that has nothing to say. */
     fun getGuideScreen(context: Context): String? = null
 
     /** The family this type's tile stands in, in the add menu of a zone's section. */

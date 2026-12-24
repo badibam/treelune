@@ -69,7 +69,9 @@ object Guide {
                 return@launch
             }
             @Suppress("UNCHECKED_CAST")
-            progress = GuideProgress.fromJson(JsonUtils.toJSONObject(result.data!!["settings"] as Map<String, Any?>))
+            // A chapter an update took away is forgotten: the tutorial in progress would name nothing
+            val known = GuideChapters.all(appContext).map { it.id }.toSet()
+            progress = GuideProgress.fromJson(JsonUtils.toJSONObject(result.data!!["settings"] as Map<String, Any?>)).only(known)
             checkPlace()
         }
         scope.launch { PassedOperations.flow.collect { passed(it) } }

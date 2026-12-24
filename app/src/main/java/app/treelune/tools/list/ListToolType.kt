@@ -56,7 +56,7 @@ object ListToolType : ToolTypeContract {
     override fun getDisplayName(context: Context): String =
         Strings.`for`(tool = "list", context = context).tool("display_name")
 
-    override fun getGuideConfig(context: Context): String = Strings.`for`(tool = "list", context = context).tool("guide_config")
+    override fun getGuideText(context: Context): String = Strings.`for`(tool = "list", context = context).tool("guide_text")
     override fun getGuideScreen(context: Context): String = Strings.`for`(tool = "list", context = context).tool("guide_screen")
     override fun getUsage(context: Context): String =
         Strings.`for`(tool = "list", context = context).tool("usage")

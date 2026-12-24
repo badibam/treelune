@@ -43,7 +43,7 @@ object ChartToolType : ToolTypeContract {
     private fun s(context: Context) = Strings.`for`(tool = "chart", context = context)
 
     override fun getDisplayName(context: Context): String = s(context).tool("display_name")
-    override fun getGuideConfig(context: Context): String = Strings.`for`(tool = "chart", context = context).tool("guide_config")
+    override fun getGuideText(context: Context): String = Strings.`for`(tool = "chart", context = context).tool("guide_text")
     override fun getGuideScreen(context: Context): String = Strings.`for`(tool = "chart", context = context).tool("guide_screen")
     override fun getUsage(context: Context): String = s(context).tool("usage")
     override fun getAIDetail(context: Context): String = s(context).tool("ai_detail")
@@ -131,7 +131,7 @@ object ChartToolType : ToolTypeContract {
     private fun layers(context: Context): SettingNode.ListOf {
         val s = s(context)
         return SettingNode.ListOf(ChartKeys.LAYER, s.tool("field_layers"), SettingNode.Item.Of(layerNodes(context), description = s.tool("schema_layer"), definition = ChartKeys.LAYER_DEFINITION),
-            required = true, minItems = 1, summary = listOf(ChartKeys.DESCRIPTION, ChartKeys.SOURCE), description = s.tool("schema_layers"))
+            required = true, minItems = 1, summary = listOf(ChartKeys.DESCRIPTION, ChartKeys.SOURCE), description = s.tool("schema_layers"), help = SettingNode.Help(s.tool("help_layers")))
     }
 
     private fun layerNodes(context: Context): List<SettingNode> {
@@ -154,7 +154,7 @@ object ChartToolType : ToolTypeContract {
                             SettingNode.Field(field(ChartKeys.NAME, s.tool("field_column_name"), FieldType.TEXT, s.tool("schema_column_name"), short()), required = true),
                             SettingNode.Term(ChartKeys.TERM, s.tool("field_column_term"), setOf(Term.Kind.VARIABLE, Term.Kind.READING),
                                 s.tool("reference_step"), s.tool("empty_period_step"), required = true)
-                        ), description = s.tool("schema_grid_column")), required = true, minItems = 1, summary = listOf(ChartKeys.NAME), description = s.tool("schema_grid_columns"))
+                        ), description = s.tool("schema_grid_column")), required = true, minItems = 1, summary = listOf(ChartKeys.NAME), description = s.tool("schema_grid_columns"), help = SettingNode.Help(s.tool("help_grid_columns")))
                     )
                 ),
                 descriptions = listOf(ChartKeys.GRID, ChartKeys.ENTRIES).associateWith { s.tool("schema_source_$it") }
@@ -169,7 +169,7 @@ object ChartToolType : ToolTypeContract {
                 SettingNode.ListOf(ChartKeys.FLATTEN, s.tool("field_flatten"), SettingNode.Item.Value(field(ChartKeys.FLATTEN, s.tool("field_column"), FieldType.TEXT, s.tool("schema_flatten"), short()), rowField = true),
                     description = s.tool("schema_flatten_list")),
                 SettingNode.Section(s.tool("section_fit"), fitNodes(context), drawn = FitSettings)
-            ), description = s.tool("schema_transform_element")), summary = listOf(ChartKeys.FOLD, ChartKeys.FLATTEN, ChartKeys.REGRESSION, ChartKeys.LOESS), description = s.tool("schema_transform")),
+            ), description = s.tool("schema_transform_element")), summary = listOf(ChartKeys.FOLD, ChartKeys.FLATTEN, ChartKeys.REGRESSION, ChartKeys.LOESS), description = s.tool("schema_transform"), help = SettingNode.Help(s.tool("help_transform"))),
             SettingNode.Group(ChartKeys.MARK, s.tool("field_mark"), listOf(markVariant(context)), required = true, description = s.tool("schema_mark")),
             SettingNode.Group(ChartKeys.ENCODING, s.tool("field_encoding"), description = s.tool("schema_encoding"), nodes = listOf(
                 channel(Channel.X, context), channel(Channel.Y, context), channel(Channel.COLOR, context),

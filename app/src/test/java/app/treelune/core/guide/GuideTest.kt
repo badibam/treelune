@@ -4,16 +4,15 @@ import app.treelune.core.coordinator.Source
 import app.treelune.core.navigation.Place
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
 /**
- * What the Guide promises (docs/GUIDE.md): its chapters read from their file, the
- * journey first; a step's place filled with what earlier steps kept; the demo's tutorials known
- * from their steps; the progress written and read back the same; the way to a place, from the
+ * What the Guide promises (docs/GUIDE.md): its chapters read from their file, the visit
+ * first, done without an AI, then the wishes and the manual; a step's place filled with what
+ * earlier steps kept; the pages about the demo known from what they name; the progress written and read back the same; the way to a place, from the
  * places open or from the home screen.
  */
 class GuideTest {
@@ -21,41 +20,41 @@ class GuideTest {
     private val chapters = GuideChapters.parse(File("src/main/assets/guide/chapters.json").readText())
 
     @Test
-    fun theJourneyComesFirstInItsOrder() {
-        val journey = chapters.takeWhile { it.part.ordered }
-        assertEquals(listOf("first_steps", "connect_ai", "build_with_ai", "automate", "tasks"), journey.map { it.id })
-        assertTrue(journey.all { it.part == GuidePart.DISCOVERY })
-        // Getting started next, Configure a tool first, then going further, each of its chapters a text to read
-        val rest = chapters.drop(journey.size)
-        assertEquals("configure_tool", rest.first().id)
-        val gettingStarted = rest.takeWhile { it.part == GuidePart.GETTING_STARTED }
-        val deeper = rest.drop(gettingStarted.size)
-        assertTrue(deeper.all { it.part == GuidePart.DEEPER && it.text && it.steps.isEmpty() && !it.isStub })
+    fun theVisitComesFirstThenTheWishesThenTheManual() {
+        val visit = chapters.takeWhile { it.part.ordered }
+        assertEquals(listOf("visit_meal", "visit_lighten", "visit_behind", "visit_plants", "visit_sleep", "visit_giulia", "visit_next"), visit.map { it.id })
+        assertEquals(listOf(GuidePart.VISIT, GuidePart.WISHES, GuidePart.MANUAL), chapters.map { it.part }.distinct())
+        assertTrue(chapters.none { it.isStub })
+        // A wish is a page to read, its example in the demo behind its button
+        chapters.filter { it.part == GuidePart.WISHES }.forEach { assertTrue(it.id, it.text && it.steps.isEmpty() && it.usesDemo && it.see != null) }
     }
 
     @Test
-    fun everyPlaceOfTheJourneyReads() {
-        val kept = mapOf("zone" to "z", "tool" to "t", "routine" to "a", "run" to "r")
-        chapters.flatMap { it.steps }.mapNotNull { it.target }.forEach { Place.of(Guide.fill(it, kept)!!) }
+    fun everyPlaceNamedReads() {
+        (chapters.flatMap { it.steps }.mapNotNull { it.target } + chapters.mapNotNull { it.see }).forEach { Place.of(Guide.fill(it, emptyMap())!!) }
     }
 
     @Test
-    fun firstStepsBeginsInTheDemoAndEndsOutsideIt() {
-        val first = chapters.first { it.id == "first_steps" }
-        assertTrue(first.usesDemo)
-        assertEquals(listOf(true, true, true, false, false, false), first.steps.map { it.usesDemo })
-        assertFalse(chapters.first { it.id == "connect_ai" }.usesDemo)
+    fun theVisitNeedsNoAi_eachEpisodeInTheDemoButTheLast() {
+        val visit = chapters.filter { it.part == GuidePart.VISIT }
+        assertTrue(visit.flatMap { it.steps }.none { it.await is Await.Message || (it.await as? Await.Operation)?.origin == Source.AI })
+        assertEquals(List(6) { true } + false, visit.map { it.usesDemo })
     }
 
     @Test
     fun aStepWaitsForWhatItSays() {
-        val add = chapters.first { it.id == "first_steps" }.steps[1]
-        assertEquals(StepKind.DO, add.kind)
-        assertEquals(Await.Operation("tool_data.create", Source.USER, mapOf("tool_instance_id" to "demo-course-runs")), add.await)
-        val byTheAi = chapters.first { it.id == "build_with_ai" }.steps[1]
-        assertEquals(Source.AI, (byTheAi.await as Await.Operation).origin)
-        val pointer = chapters.first { it.id == "connect_ai" }.steps[4]
-        assertEquals(Await.Message(MessageWait.POINTER_TOOL), pointer.await)
+        val meal = chapters.first { it.id == "visit_meal" }.steps[1]
+        assertEquals(StepKind.DO, meal.kind)
+        assertEquals(Await.Operation("tool_data.create", Source.USER, mapOf("tool_instance_id" to "demo-kitchen-meals")), meal.await)
+        assertEquals(Await.Message(MessageWait.POINTER_TOOL), chapters.first { it.id == "use_ai" }.steps[4].await)
+    }
+
+    @Test
+    fun whatAnUpdateTookAwayIsForgotten() {
+        val before = GuideProgress(true, false, "first_steps", mapOf("first_steps" to ChapterProgress("first_steps", 2, false, emptyMap()), "your_data" to ChapterProgress("your_data", 3, true, emptyMap())))
+        val after = before.only(chapters.map { it.id }.toSet())
+        assertNull(after.current)
+        assertEquals(setOf("your_data"), after.chapters.keys)
     }
 
     @Test

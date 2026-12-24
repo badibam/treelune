@@ -70,7 +70,7 @@ object AgendaToolType : ToolTypeContract {
     override fun getDisplayName(context: Context): String = s(context).tool("display_name")
     override fun getUsage(context: Context): String = s(context).tool("usage")
     override fun getAIDetail(context: Context): String = s(context).tool("ai_detail")
-    override fun getGuideConfig(context: Context): String = s(context).tool("guide_config")
+    override fun getGuideText(context: Context): String = s(context).tool("guide_text")
     override fun getGuideScreen(context: Context): String = s(context).tool("guide_screen")
     override fun getFamily() = app.treelune.core.tools.ToolFamily.PLAN
 
@@ -114,7 +114,7 @@ object AgendaToolType : ToolTypeContract {
                     SettingNode.Field(field(ALL_DAY, s.tool("field_all_day"), FieldType.BOOLEAN, s.tool("schema_all_day")), default = false),
                     SettingNode.Field(field(DURATION, s.tool("field_duration"), FieldType.DURATION, s.tool("schema_duration"), DURATION_UNITS)),
                     SettingNode.Field(field(DAYS, s.tool("field_days"), FieldType.NUMERIC, s.tool("schema_days"), daysConfig))
-                ), description = s.tool("schema_series_element")), summary = listOf("name"), description = s.tool("schema_series_list"))
+                ), description = s.tool("schema_series_element")), summary = listOf("name"), description = s.tool("schema_series_list"), help = SettingNode.Help(s.tool("help_series")))
             ))
         )
     }

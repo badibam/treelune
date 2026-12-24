@@ -51,7 +51,7 @@ object StudyToolType : ToolTypeContract {
     private fun s(context: Context) = Strings.`for`(tool = "study", context = context)
 
     override fun getDisplayName(context: Context): String = s(context).tool("display_name")
-    override fun getGuideConfig(context: Context): String = s(context).tool("guide_config")
+    override fun getGuideText(context: Context): String = s(context).tool("guide_text")
     override fun getGuideScreen(context: Context): String = s(context).tool("guide_screen")
     override fun getUsage(context: Context): String = s(context).tool("usage")
     override fun getAIDetail(context: Context): String = s(context).tool("ai_detail")
@@ -99,7 +99,7 @@ object StudyToolType : ToolTypeContract {
                             paths(StudyDeck.FRONT, s.tool("field_front"), s.tool("schema_front"), s.tool("schema_face_field"), required = true),
                             paths(StudyDeck.BACK, s.tool("field_back"), s.tool("schema_back"), s.tool("schema_face_field"), required = true)
                         ), description = s.tool("schema_direction_element")), required = true, minItems = 1, summary = listOf(StudyDeck.NAME),
-                            description = s.tool("schema_directions")),
+                            description = s.tool("schema_directions"), help = SettingNode.Help(s.tool("help_directions"))),
                         SettingNode.Field(field(StudyDeck.AFTER_ANOTHER, s.tool("field_after_another"), FieldType.BOOLEAN, s.tool("schema_after_another")), required = true, default = false)
                     )
                 ),
@@ -113,13 +113,13 @@ object StudyToolType : ToolTypeContract {
                     SettingNode.ListOf(StudyDeck.DIRECTIONS, s.tool("field_directions"), SettingNode.Item.Value(
                         field("direction", s.tool("field_direction"), FieldType.TEXT, s.tool("schema_param_direction"), short()), keyOf = SettingNode.KeyOf(listOf(StudyDeck.DIRECTIONS))),
                         distinct = true, shownWith = SettingNode.ShownWith(StudyDeck.CONTENT, StudyDeck.LINES), description = s.tool("schema_shortcut_directions"))
-                ), description = s.tool("schema_shortcut")), summary = listOf(StudyDeck.NAME), description = s.tool("schema_shortcuts"))
+                ), description = s.tool("schema_shortcut")), summary = listOf(StudyDeck.NAME), description = s.tool("schema_shortcuts"), help = SettingNode.Help(s.tool("help_shortcuts")))
             )),
             SettingNode.Section(s.tool("section_day"), listOf(
-                SettingNode.Field(field(StudyDeck.NEW_PER_DAY, s.tool("field_new_per_day"), FieldType.NUMERIC, s.tool("schema_new_per_day"), mapOf("min" to 0, "max" to 9999, "decimals" to 0)), required = true, default = 20),
+                SettingNode.Field(field(StudyDeck.NEW_PER_DAY, s.tool("field_new_per_day"), FieldType.NUMERIC, s.tool("schema_new_per_day"), mapOf("min" to 0, "max" to 9999, "decimals" to 0)), required = true, default = 20, help = SettingNode.Help(s.tool("help_new_per_day"))),
                 SettingNode.Sort(StudyDeck.NEW_ORDER, s.tool("field_new_order"), s.tool("schema_new_order"), rowField = true),
-                SettingNode.Field(field(StudyDeck.REVIEWS_PER_DAY, s.tool("field_reviews_per_day"), FieldType.NUMERIC, s.tool("schema_reviews_per_day"), mapOf("min" to 0, "max" to 9999, "decimals" to 0)), required = true, default = 200),
-                SettingNode.Field(field(StudyDeck.DESIRED_RETENTION, s.tool("field_desired_retention"), FieldType.NUMERIC, s.tool("schema_desired_retention"), mapOf("min" to 0.7, "max" to 0.99, "decimals" to 2)), required = true, default = 0.9)
+                SettingNode.Field(field(StudyDeck.REVIEWS_PER_DAY, s.tool("field_reviews_per_day"), FieldType.NUMERIC, s.tool("schema_reviews_per_day"), mapOf("min" to 0, "max" to 9999, "decimals" to 0)), required = true, default = 200, help = SettingNode.Help(s.tool("help_reviews_per_day"))),
+                SettingNode.Field(field(StudyDeck.DESIRED_RETENTION, s.tool("field_desired_retention"), FieldType.NUMERIC, s.tool("schema_desired_retention"), mapOf("min" to 0.7, "max" to 0.99, "decimals" to 2)), required = true, default = 0.9, help = SettingNode.Help(s.tool("help_desired_retention")))
             ))
         )
     }

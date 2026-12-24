@@ -69,7 +69,7 @@ object StatisticsToolType : ToolTypeContract {
     private fun s(context: Context) = Strings.`for`(tool = "statistics", context = context)
 
     override fun getDisplayName(context: Context): String = s(context).tool("display_name")
-    override fun getGuideConfig(context: Context): String = s(context).tool("guide_config")
+    override fun getGuideText(context: Context): String = s(context).tool("guide_text")
     override fun getGuideScreen(context: Context): String = s(context).tool("guide_screen")
     override fun getUsage(context: Context): String = s(context).tool("usage")
     override fun getAIDetail(context: Context): String = s(context).tool("ai_detail")
@@ -111,7 +111,7 @@ object StatisticsToolType : ToolTypeContract {
                     ),
                     descriptions = empty.associateWith { s.tool("schema_empty_$it") }
                 )
-            ), description = s.tool("schema_followed_one")), summary = listOf(Followed.NAME), description = s.tool("schema_followed")),
+            ), description = s.tool("schema_followed_one")), summary = listOf(Followed.NAME), description = s.tool("schema_followed"), help = SettingNode.Help(s.tool("help_followed"))),
             SettingNode.Section(s.tool("section_period"), listOf(SettingNode.Period(Followed.PERIOD, s.tool("field_period"), s.tool("reference_reading"), required = true))),
             SettingNode.Section(s.tool("section_experiments"), listOf(
                 SettingNode.Field(field(Followed.NOTIFY, FieldType.BOOLEAN), required = true, default = true),

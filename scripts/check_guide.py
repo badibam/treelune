@@ -13,17 +13,13 @@ each chapter and step:
 - every text the Guide reads by name exists in English and in French (guide.xml, guide-fr.xml):
   a chapter's title and introduction, a tutorial's end, each step's goal and explanation, a read
   chapter's body ("text": true);
-- every demo id a step names, in its place or in what it waits for, is a zone, a tool or a Task
+- every demo id a step names, in its place or in what it waits for, or a read chapter shows ("see"), is a zone, a tool or a Task
   the demo installs (assets/demo/structure.json), and a tool's or a Task's place names the zone
   the demo puts it in:
   the demo rewritten, a tutorial would send the user to a place that is not there;
-- the Guide's texts, and the tool types' texts it shows (usage, guide_config, guide_screen), keep
+- the Guide's texts, and the tool types' (guide_text, guide_screen, which the AI reads), keep
   to its markup (core/markup/Markup.kt): an icon only as `{name}` at the head of a list line, a name of the
   icon vocabulary (assets/icons/lucide/pack.json), and no brace anywhere else;
-- a chapter that covers a form ("covers", a name of FORMS) names each of its settings: the label of
-  every setting the form declares appears in the chapter's texts, in each language. The labels are
-  read from the form's declaration (its SettingNode list), a setting added there breaking the check
-  until the chapter speaks of it.
 
 Usage:
     ./scripts/check_guide.py
@@ -49,27 +45,8 @@ DEMO_ID = re.compile(r"demo-[a-z0-9-]+")
 KEPT = re.compile(r"\{([a-z_]+)\}")
 ICONS = ROOT / "app" / "src" / "main" / "assets" / "icons" / "lucide" / "pack.json"
 TOOLS = CORE.parent / "tools"
-TOOL_TEXTS = ("usage", "guide_config", "guide_screen")
+TOOL_TEXTS = ("usage", "guide_text", "guide_screen")
 LIST_ICON = re.compile(r"^- \{([a-z0-9-]+)\} ")
-
-# The forms a chapter may cover: the file declaring its settings, and where the declaration begins,
-# right before the bracket that opens it
-FORMS = {
-    "home_config": (CORE / "config" / "AppSettings.kt", r"AppSettingCategories\.MAIN_SCREEN -> listOf"),
-    "zone_config": (CORE / "schemas" / "ZoneSettings.kt", r"fun nodes\(context: Context\): List<SettingNode> "),
-    "ui_settings": (CORE / "config" / "AppSettings.kt", r"AppSettingCategories\.UI -> "),
-    "external_access": (CORE / "config" / "AppSettings.kt", r"AppSettingCategories\.EXTERNAL_ACCESS -> listOf"),
-}
-SHARED = {"English": CORE / "strings" / "sources" / "shared.xml", "French": CORE / "strings" / "sources" / "shared-fr.xml"}
-# A setting's label, the text given right after its name: FieldDefinition("name", s.shared("label")…),
-# SettingNode.ListOf("name", text("label")…), and ZoneSettings' field("name", "label"…)
-LABEL_CALL = re.compile(r'\b\w+\(\s*(?:"[^"]*"|[A-Za-z_][\w.]*)\s*,\s*(?:s\.shared|text)\("([a-z0-9_]+)"\)')
-LABEL_RAW = re.compile(r'\bfield\(\s*"[^"]+"\s*,\s*"([a-z0-9_]+)"')
-# A look's settings (core/look/Look.kt, Looks.nodes), spread into a declaration: its name, labelled by
-# the owner's spec (nameLabel = "…", in the same file), then the labels every look shares
-LOOK_NODES = re.compile(r"\bLooks\.nodes\(")
-LOOK_NAME = re.compile(r'\bnameLabel\s*=\s*"([a-z0-9_]+)"')
-LOOK_LABELS = ["label_description", "label_icon", "label_icon_color", "label_texture", "tools_config_label_tile_size"]
 
 
 def markup_problems(where, text, icons):
@@ -86,40 +63,6 @@ def markup_problems(where, text, icons):
     return found
 
 
-def declaration(path, start):
-    """The text of a form's declaration: from the bracket after [start] to the one closing it."""
-    source = path.read_text(encoding="utf-8")
-    found = re.search(start, source)
-    if not found:
-        return None
-    opening = found.end()
-    close = {"(": ")", "{": "}"}[source[opening]]
-    depth, i, quoted = 0, opening, False
-    while i < len(source):
-        c = source[i]
-        if quoted:
-            if c == "\\":
-                i += 1
-            elif c == '"':
-                quoted = False
-        elif c == '"':
-            quoted = True
-        elif c == source[opening]:
-            depth += 1
-        elif c == close:
-            depth -= 1
-            if depth == 0:
-                return source[opening:i + 1]
-        i += 1
-    return None
-
-
-def strings(path):
-    """Each text of a strings file by its key, as the screen shows it."""
-    return {k: v.replace("\\'", "'").replace('\\"', '"') for k, v in
-            re.findall(r'<string name="([^"]+)">(.*?)</string>', path.read_text(encoding="utf-8"), re.S)}
-
-
 def services():
     """Each registered resource and the file of its service."""
     registry = REGISTRY.read_text(encoding="utf-8")
@@ -127,6 +70,9 @@ def services():
     for resource, cls in re.findall(r'"([a-z_]+)" to ::(\w+)', registry):
         files = [p for p in SOURCES.rglob("*.kt") if re.search(rf"\bclass {cls}\b", p.read_text(encoding="utf-8"))]
         found[resource] = files[0] if files else None
+    # A tool type's own service answers under its folder's name
+    for path in sorted(TOOLS.glob("*/*Service.kt")):
+        found.setdefault(path.parent.name, path)
     return found
 
 
@@ -143,6 +89,8 @@ def main():
     demo_tools = {t["id"]: t["zone_id"] for t in demo["tools"]}
     demo_tasks = {t["id"]: t["zone_id"] for t in demo["tasks"]}
     demo_readouts = {r["id"]: r["zone_id"] for r in demo.get("readouts", [])}
+    demo_routines = {r["id"]: r["zone_id"] for r in demo["routines"]}
+    demo_runs = {r["past_run"]["id"] for r in demo["routines"] if "past_run" in r}
     problems = []
 
     icons = {icon["name"] for icon in json.loads(ICONS.read_text(encoding="utf-8"))["icons"]}
@@ -152,43 +100,21 @@ def main():
             if path in TEXTS.values() or key in TOOL_TEXTS:
                 problems += markup_problems(f"{path.relative_to(ROOT)} {key}", text, icons)
 
-    shared = {lang: strings(path) for lang, path in SHARED.items()}
-    guide = {lang: strings(path) for lang, path in TEXTS.items()}
     for chapter in chapters:
         cid = chapter["id"]
-        for form in chapter.get("covers", []):
-            if form not in FORMS:
-                problems.append(f"{cid}: no form '{form}' to cover")
-                continue
-            body = declaration(*FORMS[form])
-            if body is None:
-                problems.append(f"{cid}: the declaration of '{form}' is not found where FORMS says")
-                continue
-            labels = LABEL_CALL.findall(body) + LABEL_RAW.findall(body)
-            if LOOK_NODES.search(body):
-                labels += LOOK_NAME.findall(FORMS[form][0].read_text(encoding="utf-8")) + LOOK_LABELS
-            if not labels:
-                problems.append(f"{cid}: no setting read in the declaration of '{form}'")
-            for lang in TEXTS:
-                said = " ".join(v for k, v in guide[lang].items() if k.startswith(f"guide_{cid}_")).casefold()
-                for key in labels:
-                    label = shared[lang].get(key)
-                    if label is None:
-                        problems.append(f"{cid}: no {lang} text '{key}' for a setting of '{form}'")
-                    elif label.casefold() not in said:
-                        problems.append(f"{cid}: '{form}' setting « {label} » named in no {lang} text of the chapter")
         keys = [f"guide_{cid}_title", f"guide_{cid}_intro"]
         kept = set()
-        for n, step in enumerate(chapter["steps"], start=1):
-            where = f"{cid}, step {n}"
-            keys += [f"guide_{cid}_{n}_goal", f"guide_{cid}_{n}_text"]
+        shown = [{"kind": "read", "target": chapter["see"]}] if "see" in chapter else []
+        for n, step in enumerate(shown + chapter["steps"], start=1 - len(shown)):
+            where = f"{cid}, step {n}" if n else f"{cid}, the place it shows"
+            if n: keys += [f"guide_{cid}_{n}_goal", f"guide_{cid}_{n}_text"]
             target = step.get("target")
             named = [target or ""] + list((step.get("await") or {}).get("params", {}).values())
             for demo_id in (i for text in named for i in DEMO_ID.findall(text)):
-                if demo_id not in demo_zones and demo_id not in demo_tools and demo_id not in demo_tasks and demo_id not in demo_readouts:
-                    problems.append(f"{where}: '{demo_id}' is no zone, tool, Task or readout of the demo")
+                if demo_id not in demo_zones and demo_id not in demo_tools and demo_id not in demo_tasks and demo_id not in demo_readouts and demo_id not in demo_routines and demo_id not in demo_runs:
+                    problems.append(f"{where}: '{demo_id}' is no zone, tool, Task, readout, routine or run of the demo")
             # A tool's place and a Task's end on their zone; a Task's run's on its Task, then its zone
-            placed = {"tool": demo_tools, "task": demo_tasks, "task_run": demo_tasks}
+            placed = {"tool": demo_tools, "task": demo_tasks, "task_run": demo_tasks, "routine": demo_routines}
             if target is not None and target.split("/")[0] in placed:
                 parts = target.split("/")
                 owner, zone = parts[-2], parts[-1]

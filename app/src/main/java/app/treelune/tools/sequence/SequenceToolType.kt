@@ -129,7 +129,7 @@ object SequenceToolType : ToolTypeContract {
 
     override fun getDisplayName(context: Context): String = s(context).tool("display_name")
     override fun getUsage(context: Context): String = s(context).tool("usage")
-    override fun getGuideConfig(context: Context): String = s(context).tool("guide_config")
+    override fun getGuideText(context: Context): String = s(context).tool("guide_text")
     override fun getGuideScreen(context: Context): String = s(context).tool("guide_screen")
     override fun getFamily() = app.treelune.core.tools.ToolFamily.PRACTICE
 
@@ -145,7 +145,7 @@ object SequenceToolType : ToolTypeContract {
         return listOf(
             SettingNode.Section(s.tool("section_session"), listOf(variant(s::tool, shared::shared))),
             SettingNode.Section(s.tool("section_background"), listOf(
-                SettingNode.Field(field(BACKGROUND_ENABLED, s.tool("field_background_enabled"), FieldType.BOOLEAN, s.tool("schema_background_enabled")), default = false)
+                SettingNode.Field(field(BACKGROUND_ENABLED, s.tool("field_background_enabled"), FieldType.BOOLEAN, s.tool("schema_background_enabled")), default = false, help = SettingNode.Help(s.tool("help_background_enabled")))
             )),
             SettingNode.Section(s.tool("section_background_default"), listOf(
                 SettingNode.Field(field(BACKGROUND_FILES, s.tool("field_background_files"), FieldType.FILE, s.tool("schema_background_files"), BACKGROUND_FILE_CONFIG)),
@@ -193,11 +193,11 @@ object SequenceToolType : ToolTypeContract {
                 SettingNode.ListOf(SequenceVariants.MEDIA_LIST_SHOWN, text("field_media_list_shown"),
                     SettingNode.Item.Value(field("media_list_shown_field", text("field_media_shown_field"), FieldType.TEXT, text("schema_media_shown_field"), mapOf("length" to TextLength.SHORT.name)),
                         fieldOf = SequenceVariants.MEDIA_SOURCE),
-                    distinct = true, description = text("schema_media_list_shown")),
+                    distinct = true, description = text("schema_media_list_shown"), help = SettingNode.Help(text("help_media_list_shown"))),
                 SettingNode.ListOf(SequenceVariants.MEDIA_SHOWN, text("field_media_shown"),
                     SettingNode.Item.Value(field("media_shown_field", text("field_media_shown_field"), FieldType.TEXT, text("schema_media_shown_field"), mapOf("length" to TextLength.SHORT.name)),
                         fieldOf = SequenceVariants.MEDIA_SOURCE),
-                    distinct = true, description = text("schema_media_shown")),
+                    distinct = true, description = text("schema_media_shown"), help = SettingNode.Help(text("help_media_shown"))),
                 SettingNode.Field(field(SequenceVariants.MEDIA_IMAGES, text("field_media_images"), FieldType.TEXT, text("schema_media_images"), mapOf("length" to TextLength.SHORT.name)),
                     fieldOf = SequenceVariants.MEDIA_SOURCE, fieldOfKinds = setOf(FileKind.IMAGE))
             ),
@@ -219,7 +219,7 @@ object SequenceToolType : ToolTypeContract {
                         distinct = true, description = text("schema_asked_fields"), allWhenAbsent = text("field_asked_fields_all")),
                     steps(text)
                 ), description = text("schema_program_element")), required = true, minItems = 1,
-                    summary = listOf(SequenceVariants.PROGRAM_NAME), description = text("schema_programs")),
+                    summary = listOf(SequenceVariants.PROGRAM_NAME), description = text("schema_programs"), help = SettingNode.Help(text("help_programs"))),
                 SettingNode.Sort(SequenceVariants.PROGRAM_SORT, text("field_program_sort"), text("schema_program_sort"), view = SequencePlayable.NAME),
                 groupBySort(text),
                 SettingNode.ListOf(SequenceVariants.PROGRAM_SHOWN, text("field_program_shown"),
@@ -302,8 +302,8 @@ object SequenceToolType : ToolTypeContract {
                 cases = mapOf(StepLength.NONE.key to emptyList(), StepLength.FIXED.key to duration, StepLength.MEDIA.key to emptyList()),
                 descriptions = StepLength.KEYS.associateWith { text("schema_length_$it") }
             ),
-            SettingNode.Field(field(SequencePlan.AUTO_NEXT, text("field_auto_next"), FieldType.BOOLEAN, text("schema_auto_next")), required = true, default = false),
-            if (inBlock) SettingNode.Field(field(SequencePlan.SKIP_LAST_ROUND, text("field_skip_last_round"), FieldType.BOOLEAN, text("schema_skip_last_round")), default = false) else null
+            SettingNode.Field(field(SequencePlan.AUTO_NEXT, text("field_auto_next"), FieldType.BOOLEAN, text("schema_auto_next")), required = true, default = false, help = SettingNode.Help(text("help_auto_next"))),
+            if (inBlock) SettingNode.Field(field(SequencePlan.SKIP_LAST_ROUND, text("field_skip_last_round"), FieldType.BOOLEAN, text("schema_skip_last_round")), default = false, help = SettingNode.Help(text("help_skip_last_round"))) else null
         )
     }
 

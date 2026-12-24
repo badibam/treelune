@@ -26,6 +26,9 @@ data class GuideProgress(
 
     fun without(id: String) = copy(chapters = chapters - id)
 
+    /** What concerns the chapters [known] alone. */
+    fun only(known: Set<String>) = copy(current = current?.takeIf { it in known }, chapters = chapters.filterKeys { it in known })
+
     fun toJson(): JSONObject = JSONObject()
         .put(AppSettings.GUIDE_WELCOME_SEEN, welcomeSeen)
         .put(AppSettings.GUIDE_BAND_HIDDEN, bandHidden)

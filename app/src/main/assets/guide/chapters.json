@@ -1,227 +1,422 @@
 {
-  "_about": "The Guide's chapters (docs/GUIDE.md), in their order: the journey first, then the reference. Their texts are strings of core/strings/sources/guide.xml, named after the chapter and the step (guide_<id>_title, guide_<id>_intro, guide_<id>_outro, guide_<id>_<n>_goal, guide_<id>_<n>_text). A step goes to a place (go), waits for an operation through the dispatcher (do), or is read (read, then Next, once at its place when it has one). A place's address may name what an earlier step kept: {zone}. A tool type's chapter is added in the tools' part from the tool's own strings. scripts/check_guide.py reads this file against the code.",
-  "chapters": [
+ "_about": "The Guide's chapters (docs/GUIDE.md), in their order: the visit's episodes first, then the wishes and the manual. Their texts are strings of core/strings/sources/guide.xml, named after the chapter and the step (guide_<id>_title, guide_<id>_intro, guide_<id>_outro, guide_<id>_<n>_goal, guide_<id>_<n>_text), a read chapter's its body (guide_<id>_body). A step goes to a place (go), waits for an operation through the dispatcher (do), or is read (read, then Next, once at its place when it has one). A place's address may name what an earlier step kept: {zone}. A read chapter's see is the place its button opens, its example in the demo. A tool type's chapter is added in the tools' part from the tool's own strings. scripts/check_guide.py reads this file against the code.",
+ "chapters": [
+  {
+   "id": "visit_meal",
+   "part": "visit",
+   "icon": "utensils",
+   "minutes": 2,
+   "steps": [
     {
-      "id": "first_steps",
-      "part": "discovery",
-      "icon": "footprints",
-      "minutes": 5,
-      "steps": [
-        {"kind": "go", "target": "zone/demo-course"},
-        {"kind": "do", "target": "tool/demo-course-runs/demo-course",
-          "await": {"operation": "tool_data.create", "origin": "USER", "params": {"tool_instance_id": "demo-course-runs"}}},
-        {"kind": "read", "target": "tool/demo-course-chart-km/demo-course"},
-        {"kind": "do", "target": "home",
-          "await": {"operation": "zones.create", "origin": "USER"}, "keep": {"zone": "zone_id"}},
-        {"kind": "do", "target": "zone/{zone}",
-          "await": {"operation": "tools.create", "origin": "USER", "params": {"zone_id": "{zone}"}}, "keep": {"tool": "tool_instance_id"}},
-        {"kind": "do", "target": "tool/{tool}/{zone}",
-          "await": {"operation": "tool_data.create", "origin": "USER", "params": {"tool_instance_id": "{tool}"}}}
-      ]
+     "kind": "go",
+     "target": "zone/demo-kitchen"
     },
     {
-      "id": "connect_ai",
-      "part": "discovery",
-      "icon": "bot",
-      "minutes": 5,
-      "steps": [
-        {"kind": "go", "target": "settings/ai_providers"},
-        {"kind": "do", "target": "settings/ai_providers",
-          "await": {"operation": "ai_provider_config.create", "origin": "USER"}},
-        {"kind": "read"},
-        {"kind": "do", "target": "chat", "await": {"message": "any"}},
-        {"kind": "do", "target": "chat", "await": {"message": "pointer_tool"}}
-      ]
+     "kind": "do",
+     "target": "zone/demo-kitchen",
+     "await": {
+      "operation": "tool_data.create",
+      "origin": "USER",
+      "params": {
+       "tool_instance_id": "demo-kitchen-meals"
+      }
+     }
     },
     {
-      "id": "build_with_ai",
-      "part": "discovery",
-      "icon": "hammer",
-      "minutes": 10,
-      "steps": [
-        {"kind": "read"},
-        {"kind": "do", "target": "chat",
-          "await": {"operation": "tools.create", "origin": "AI"}, "keep": {"zone": "zone_id", "tool": "tool_instance_id"}},
-        {"kind": "go", "target": "tool/{tool}/{zone}"},
-        {"kind": "do", "target": "chat",
-          "await": {"operation": "variables.create", "origin": "AI"}},
-        {"kind": "read", "target": "settings/validation"}
-      ]
+     "kind": "read",
+     "target": "zone/demo-kitchen"
+    }
+   ]
+  },
+  {
+   "id": "visit_lighten",
+   "part": "visit",
+   "icon": "feather",
+   "minutes": 2,
+   "steps": [
+    {
+     "kind": "go",
+     "target": "zone/demo-course"
     },
     {
-      "id": "automate",
-      "part": "discovery",
-      "icon": "calendar-clock",
-      "minutes": 12,
-      "steps": [
-        {"kind": "read"},
-        {"kind": "do",
-          "await": {"operation": "routines.create", "origin": "USER"}, "keep": {"routine": "routine_id", "zone": "zone_id"}},
-        {"kind": "do", "target": "zone/{zone}",
-          "await": {"operation": "routines.update", "origin": "USER", "params": {"routine_id": "{routine}"}}},
-        {"kind": "do", "target": "zone/{zone}",
-          "await": {"operation": "routines.execute_manual", "origin": "USER", "params": {"routine_id": "{routine}"}}},
-        {"kind": "read", "target": "routine/{routine}/{zone}"},
-        {"kind": "read", "target": "zone/{zone}"}
-      ]
+     "kind": "do",
+     "target": "tool/demo-work-hours/demo-work",
+     "await": {
+      "operation": "tool_data.create",
+      "origin": "USER",
+      "params": {
+       "tool_instance_id": "demo-work-hours"
+      }
+     }
     },
     {
-      "id": "tasks",
-      "part": "discovery",
-      "icon": "workflow",
-      "minutes": 8,
-      "steps": [
-        {"kind": "read"},
-        {"kind": "read", "target": "task/demo-t-heat/demo-balcony"},
-        {"kind": "do", "target": "task/demo-t-weather/demo-balcony",
-          "await": {"operation": "tasks.run", "origin": "USER", "params": {"task_id": "demo-t-weather"}}, "keep": {"run": "run_id"}},
-        {"kind": "read", "target": "task_run/{run}/demo-t-weather/demo-balcony"},
-        {"kind": "read", "target": "task/demo-t-busy-week/demo-work"}
-      ]
+     "kind": "go",
+     "target": "zone/demo-course"
     },
     {
-      "id": "configure_tool",
-      "part": "getting_started",
-      "icon": "settings",
-      "minutes": 5,
-      "steps": [
-        {"kind": "read"},
-        {"kind": "do",
-          "await": {"operation": "tools.update", "origin": "USER"},
-          "keep": {"tool": "tool_instance_id"}},
-        {"kind": "do",
-          "await": {"operation": "tool_data.create", "origin": "USER", "params": {"tool_instance_id": "{tool}"}}},
-        {"kind": "read"},
-        {"kind": "read"}
-      ]
+     "kind": "read",
+     "target": "zone/demo-course"
+    }
+   ]
+  },
+  {
+   "id": "visit_behind",
+   "part": "visit",
+   "icon": "eye",
+   "minutes": 2,
+   "steps": [
+    {
+     "kind": "go",
+     "target": "zone/demo-work"
     },
     {
-      "id": "organize",
-      "part": "getting_started",
-      "icon": "layout-grid",
-      "minutes": 6,
-      "covers": ["home_config", "zone_config"],
-      "steps": [
-        {"kind": "read"},
-        {"kind": "do", "target": "home_config",
-          "await": {"operation": "app_config.set", "origin": "USER", "params": {"category": "main_screen"}}},
-        {"kind": "do", "target": "home",
-          "await": {"operation": "zones.update", "origin": "USER"}, "keep": {"zone": "zone_id"}},
-        {"kind": "do", "target": "home",
-          "await": {"operation": "zones.place", "origin": "USER"}},
-        {"kind": "read", "target": "zone_config/{zone}"},
-        {"kind": "read", "target": "zone/{zone}"}
-      ]
+     "kind": "read",
+     "target": "zone/demo-work"
     },
     {
-      "id": "connect",
-      "part": "getting_started",
-      "icon": "link",
-      "minutes": 8,
-      "steps": [
-        {"kind": "read"},
-        {"kind": "do",
-          "await": {"operation": "variables.create", "origin": "USER"}, "keep": {"zone": "zone_id"}},
-        {"kind": "do", "target": "zone/{zone}",
-          "await": {"operation": "variables.create", "origin": "USER"}},
-        {"kind": "read", "target": "zone/{zone}"},
-        {"kind": "read"}
-      ]
+     "kind": "go",
+     "target": "task/demo-t-busy-week/demo-work"
     },
     {
-      "id": "readouts",
-      "part": "getting_started",
-      "icon": "gauge",
-      "minutes": 5,
-      "steps": [
-        {"kind": "read"},
-        {"kind": "read", "target": "zone/demo-kitchen"},
-        {"kind": "read", "target": "home"},
-        {"kind": "do", "target": "zone/demo-kitchen",
-          "await": {"operation": "readouts.update", "origin": "USER", "params": {"readout_id": "demo-readout-kitchen"}}},
-        {"kind": "read"}
-      ]
+     "kind": "read",
+     "target": "task/demo-t-busy-week/demo-work"
+    }
+   ]
+  },
+  {
+   "id": "visit_plants",
+   "part": "visit",
+   "icon": "sprout",
+   "minutes": 2,
+   "steps": [
+    {
+     "kind": "go",
+     "target": "zone/demo-balcony"
     },
     {
-      "id": "talk_to_ai",
-      "part": "getting_started",
-      "icon": "message-circle",
-      "minutes": 8,
-      "steps": [
-        {"kind": "read", "target": "chat"},
-        {"kind": "read", "target": "chat"},
-        {"kind": "read", "target": "chat"},
-        {"kind": "read", "target": "chat"},
-        {"kind": "do", "target": "chat",
-          "await": {"operation": "ai_sessions.update_validation", "origin": "USER"}},
-        {"kind": "read", "target": "chat"}
-      ]
+     "kind": "do",
+     "target": "tool/demo-balcony-state/demo-balcony",
+     "await": {
+      "operation": "path.note",
+      "origin": "USER"
+     }
     },
     {
-      "id": "identities",
-      "part": "getting_started",
-      "icon": "user-round",
-      "minutes": 5,
-      "steps": [
-        {"kind": "read"},
-        {"kind": "read", "target": "settings/identities"},
-        {"kind": "read", "target": "settings/identities"},
-        {"kind": "read"}
-      ]
+     "kind": "read",
+     "target": "tool/demo-balcony-state/demo-balcony"
+    }
+   ]
+  },
+  {
+   "id": "visit_sleep",
+   "part": "visit",
+   "icon": "moon",
+   "minutes": 2,
+   "steps": [
+    {
+     "kind": "go",
+     "target": "zone/demo-me"
     },
     {
-      "id": "appearance",
-      "part": "getting_started",
-      "icon": "palette",
-      "minutes": 3,
-      "covers": ["ui_settings"],
-      "steps": [
-        {"kind": "do", "target": "settings/ui",
-          "await": {"operation": "app_config.set", "origin": "USER", "params": {"category": "ui"}}},
-        {"kind": "read", "target": "settings/ui"}
-      ]
+     "kind": "go",
+     "target": "tool/demo-me-links/demo-me"
     },
     {
-      "id": "your_data",
-      "part": "getting_started",
-      "icon": "database",
-      "minutes": 3,
-      "steps": [
-        {"kind": "read", "target": "settings/data"},
-        {"kind": "read", "target": "settings/data"},
-        {"kind": "read", "target": "settings/write_history"}
-      ]
+     "kind": "read",
+     "target": "tool/demo-me-links/demo-me"
     },
     {
-      "id": "external_access",
-      "part": "getting_started",
-      "icon": "cable",
-      "minutes": 6,
-      "covers": ["external_access"],
-      "steps": [
-        {"kind": "read"},
-        {"kind": "read", "target": "settings/external_access"},
-        {"kind": "read", "target": "settings/external_access"},
-        {"kind": "read", "target": "settings/external_access"}
-      ]
+     "kind": "read",
+     "target": "tool/demo-me-links/demo-me"
+    }
+   ]
+  },
+  {
+   "id": "visit_giulia",
+   "part": "visit",
+   "icon": "graduation-cap",
+   "minutes": 2,
+   "steps": [
+    {
+     "kind": "go",
+     "target": "zone/demo-italian"
     },
     {
-      "id": "when_stuck",
-      "part": "getting_started",
-      "icon": "life-buoy",
-      "minutes": 3,
-      "steps": [
-        {"kind": "read", "target": "settings/bug_report"},
-        {"kind": "read"},
-        {"kind": "read", "target": "settings/logs"}
-      ]
+     "kind": "go",
+     "target": "routine/demo-auto-italian-lesson/demo-italian"
     },
-    {"id": "relative_dates", "part": "deeper", "icon": "calendar-range", "minutes": 3, "text": true, "steps": []},
-    {"id": "protections", "part": "deeper", "icon": "shield", "minutes": 4, "text": true, "steps": []},
-    {"id": "field_types", "part": "deeper", "icon": "list-tree", "minutes": 4, "text": true, "steps": []},
-    {"id": "formulas", "part": "deeper", "icon": "sigma", "minutes": 4, "text": true, "steps": []},
-    {"id": "conditions", "part": "deeper", "icon": "funnel", "minutes": 4, "text": true, "steps": []},
-    {"id": "apis", "part": "deeper", "icon": "webhook", "minutes": 4, "text": true, "steps": []},
-    {"id": "field_changes", "part": "deeper", "icon": "replace", "minutes": 4, "text": true, "steps": []}
-  ]
+    {
+     "kind": "go",
+     "target": "execution/demo-run-lesson/demo-auto-italian-lesson/demo-italian"
+    },
+    {
+     "kind": "read",
+     "target": "execution/demo-run-lesson/demo-auto-italian-lesson/demo-italian"
+    }
+   ]
+  },
+  {
+   "id": "visit_next",
+   "part": "visit",
+   "icon": "compass",
+   "minutes": 1,
+   "steps": [
+    {
+     "kind": "go",
+     "target": "guide"
+    },
+    {
+     "kind": "read",
+     "target": "guide"
+    }
+   ]
+  },
+  {
+   "id": "wish_touch",
+   "part": "wishes",
+   "icon": "hand",
+   "minutes": 2,
+   "text": true,
+   "see": "zone/demo-me",
+   "steps": []
+  },
+  {
+   "id": "wish_keep",
+   "part": "wishes",
+   "icon": "gauge",
+   "minutes": 3,
+   "text": true,
+   "see": "zone/demo-course",
+   "steps": []
+  },
+  {
+   "id": "wish_goal",
+   "part": "wishes",
+   "icon": "route",
+   "minutes": 3,
+   "text": true,
+   "see": "tool/demo-course-plan/demo-course",
+   "steps": []
+  },
+  {
+   "id": "wish_compute",
+   "part": "wishes",
+   "icon": "sigma",
+   "minutes": 3,
+   "text": true,
+   "see": "zone/demo-kitchen",
+   "steps": []
+  },
+  {
+   "id": "wish_alert",
+   "part": "wishes",
+   "icon": "bell-ring",
+   "minutes": 3,
+   "text": true,
+   "see": "task/demo-t-busy-week/demo-work",
+   "steps": []
+  },
+  {
+   "id": "wish_forgotten",
+   "part": "wishes",
+   "icon": "eye-off",
+   "minutes": 3,
+   "text": true,
+   "see": "tool/demo-balcony-state/demo-balcony",
+   "steps": []
+  },
+  {
+   "id": "wish_evening",
+   "part": "wishes",
+   "icon": "clipboard-check",
+   "minutes": 2,
+   "text": true,
+   "see": "zone/demo-me",
+   "steps": []
+  },
+  {
+   "id": "wish_why",
+   "part": "wishes",
+   "icon": "chart-scatter",
+   "minutes": 3,
+   "text": true,
+   "see": "tool/demo-me-links/demo-me",
+   "steps": []
+  },
+  {
+   "id": "wish_learn",
+   "part": "wishes",
+   "icon": "layers",
+   "minutes": 2,
+   "text": true,
+   "see": "zone/demo-italian",
+   "steps": []
+  },
+  {
+   "id": "wish_ai",
+   "part": "wishes",
+   "icon": "bot",
+   "minutes": 3,
+   "text": true,
+   "see": "tool/demo-italian-lessons/demo-italian",
+   "steps": []
+  },
+  {
+   "id": "wish_mine",
+   "part": "wishes",
+   "icon": "palette",
+   "minutes": 2,
+   "text": true,
+   "see": "zone/demo-balcony",
+   "steps": []
+  },
+  {
+   "id": "use_ai",
+   "part": "manual",
+   "icon": "bot",
+   "minutes": 8,
+   "steps": [
+    {
+     "kind": "go",
+     "target": "settings/ai_providers"
+    },
+    {
+     "kind": "do",
+     "target": "settings/ai_providers",
+     "await": {
+      "operation": "ai_provider_config.create",
+      "origin": "USER"
+     }
+    },
+    {
+     "kind": "read"
+    },
+    {
+     "kind": "do",
+     "target": "chat",
+     "await": {
+      "message": "any"
+     }
+    },
+    {
+     "kind": "do",
+     "target": "chat",
+     "await": {
+      "message": "pointer_tool"
+     }
+    },
+    {
+     "kind": "read"
+    },
+    {
+     "kind": "read",
+     "target": "settings/identities"
+    }
+   ]
+  },
+  {
+   "id": "your_data",
+   "part": "manual",
+   "icon": "database",
+   "minutes": 3,
+   "steps": [
+    {
+     "kind": "read",
+     "target": "settings/data"
+    },
+    {
+     "kind": "read",
+     "target": "settings/data"
+    },
+    {
+     "kind": "read",
+     "target": "settings/write_history"
+    }
+   ]
+  },
+  {
+   "id": "external_access",
+   "part": "manual",
+   "icon": "cable",
+   "minutes": 6,
+   "steps": [
+    {
+     "kind": "read",
+     "target": "settings/external_access"
+    },
+    {
+     "kind": "read",
+     "target": "settings/external_access"
+    },
+    {
+     "kind": "read",
+     "target": "settings/external_access"
+    }
+   ]
+  },
+  {
+   "id": "when_stuck",
+   "part": "manual",
+   "icon": "life-buoy",
+   "minutes": 2,
+   "steps": [
+    {
+     "kind": "read",
+     "target": "settings/bug_report"
+    },
+    {
+     "kind": "read",
+     "target": "settings/logs"
+    }
+   ]
+  },
+  {
+   "id": "relative_dates",
+   "part": "manual",
+   "icon": "calendar-range",
+   "minutes": 3,
+   "text": true,
+   "steps": []
+  },
+  {
+   "id": "protections",
+   "part": "manual",
+   "icon": "shield",
+   "minutes": 3,
+   "text": true,
+   "steps": []
+  },
+  {
+   "id": "field_types",
+   "part": "manual",
+   "icon": "list-tree",
+   "minutes": 4,
+   "text": true,
+   "steps": []
+  },
+  {
+   "id": "formulas",
+   "part": "manual",
+   "icon": "sigma",
+   "minutes": 4,
+   "text": true,
+   "steps": []
+  },
+  {
+   "id": "conditions",
+   "part": "manual",
+   "icon": "funnel",
+   "minutes": 3,
+   "text": true,
+   "steps": []
+  },
+  {
+   "id": "apis",
+   "part": "manual",
+   "icon": "webhook",
+   "minutes": 4,
+   "text": true,
+   "steps": []
+  }
+ ]
 }

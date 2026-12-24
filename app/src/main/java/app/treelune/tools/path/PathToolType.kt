@@ -37,7 +37,7 @@ object PathToolType : ToolTypeContract {
     private fun s(context: Context) = Strings.`for`(tool = PathRows.TOOLTYPE, context = context)
 
     override fun getDisplayName(context: Context): String = s(context).tool("display_name")
-    override fun getGuideConfig(context: Context): String = s(context).tool("guide_config")
+    override fun getGuideText(context: Context): String = s(context).tool("guide_text")
     override fun getGuideScreen(context: Context): String = s(context).tool("guide_screen")
     override fun getUsage(context: Context): String = s(context).tool("usage")
     override fun getAIDetail(context: Context): String = s(context).tool("ai_detail")
@@ -108,12 +108,12 @@ object PathToolType : ToolTypeContract {
             key(context, s.tool("schema_state_key")),
             name(context, s.tool("schema_state_name")),
             paint(context),
-            SettingNode.Field(field("manual", s.tool("field_manual"), FieldType.BOOLEAN, s.tool("schema_manual"))),
+            SettingNode.Field(field("manual", s.tool("field_manual"), FieldType.BOOLEAN, s.tool("schema_manual")), help = SettingNode.Help(s.tool("help_manual"))),
             rule(context, "when", s.tool("field_when")),
             SettingNode.Section(s.tool("section_advanced"), listOfNotNull(
-                SettingNode.Field(field("record", s.tool("field_record"), FieldType.BOOLEAN, s.tool("schema_record"))),
+                SettingNode.Field(field("record", s.tool("field_record"), FieldType.BOOLEAN, s.tool("schema_record")), help = SettingNode.Help(s.tool("help_record"))),
                 rule(context, "note_if", s.tool("field_note_if")),
-                SettingNode.Field(field("closes_run", s.tool("field_closes_run"), FieldType.BOOLEAN, s.tool("schema_closes_run"))).takeIf { whole },
+                SettingNode.Field(field("closes_run", s.tool("field_closes_run"), FieldType.BOOLEAN, s.tool("schema_closes_run")), help = SettingNode.Help(s.tool("help_closes_run"))).takeIf { whole },
                 // What the app says when a stage enters it
                 SettingNode.Field(field("notify", s.tool("field_notify"), FieldType.BOOLEAN, s.tool("schema_notify"))),
                 app.treelune.core.events.EventPoints.node { shared.shared(it) }
@@ -132,7 +132,7 @@ object PathToolType : ToolTypeContract {
             name(context, s.tool("schema_mark_name")),
             rule(context, "when", s.tool("field_when")),
             paint(context)
-        ), description = s.tool("schema_mark")), summary = listOf("name"), description = s.tool("schema_marks"))
+        ), description = s.tool("schema_mark")), summary = listOf("name"), description = s.tool("schema_marks"), help = SettingNode.Help(s.tool("help_marks")))
         val effects = SettingNode.ListOf("effects", s.tool("field_effects"), SettingNode.Item.Of(listOf(
             SettingNode.Field(field("label", s.tool("field_effect_label"), FieldType.TEXT, s.tool("schema_effect_label"), short()), required = true),
             rule(context, "on", s.tool("field_on")),
@@ -141,7 +141,7 @@ object PathToolType : ToolTypeContract {
                 SettingNode.Field(field("state", s.tool("field_set_state"), FieldType.TEXT, s.tool("schema_set_state"), short()), required = true,
                     keyOf = SettingNode.KeyOf(listOf(PathGrammar.KINDS, "states")))
             ), required = true, description = s.tool("schema_set"))
-        ), description = s.tool("schema_effect")), summary = listOf("label"), description = s.tool("schema_effects"))
+        ), description = s.tool("schema_effect")), summary = listOf("label"), description = s.tool("schema_effects"), help = SettingNode.Help(s.tool("help_effects")))
         // A readout computed on each stage of the kind, its values read with self: its short form and its gauge
         val readout = SettingNode.Group("readout", s.tool("field_readout"), listOf(
             SettingNode.ListOf(app.treelune.core.readouts.ReadoutSettings.VALUES, shared.shared("readout_values"), SettingNode.Item.Of(listOf(
@@ -161,14 +161,14 @@ object PathToolType : ToolTypeContract {
                 choice(app.treelune.core.drawing.diagram.DiagramIconSize.entries.map { it.key }) { shared.shared("diagram_icon_size_$it") }), default = app.treelune.core.drawing.diagram.DiagramIconSize.DEFAULT.key),
             SettingNode.Field(field(Kind.SHOW_STATE, s.tool("field_show_state"), FieldType.BOOLEAN, s.tool("schema_show_state"))),
             SettingNode.ListOf("contains", s.tool("field_contains"), SettingNode.Item.Value(field("contains", s.tool("field_contains"), FieldType.TEXT, s.tool("schema_contains"), short()),
-                keyOf = SettingNode.KeyOf(listOf(PathGrammar.KINDS), without = PathGrammar.ROOT_KIND)), distinct = true, description = s.tool("schema_contains")),
-            SettingNode.ListOf("states", s.tool("field_states"), states, summary = listOf("name"), description = s.tool("schema_states")),
+                keyOf = SettingNode.KeyOf(listOf(PathGrammar.KINDS), without = PathGrammar.ROOT_KIND)), distinct = true, description = s.tool("schema_contains"), help = SettingNode.Help(s.tool("help_contains"))),
+            SettingNode.ListOf("states", s.tool("field_states"), states, summary = listOf("name"), description = s.tool("schema_states"), help = SettingNode.Help(s.tool("help_states"))),
             SettingNode.Field(field(PathGrammar.DEFAULT_STATE, s.tool("field_default_state"), FieldType.TEXT, s.tool("schema_default_state"), short()),
-                keyOf = SettingNode.KeyOf(listOf("states"), beside = true)),
+                keyOf = SettingNode.KeyOf(listOf("states"), beside = true), help = SettingNode.Help(s.tool("help_default_state"))),
             SettingNode.ListOf("plan_fields", s.tool("field_plan_fields"), SettingNode.Item.Of(definitions), fieldDefinitions = true,
-                summary = listOf("display_name", "type"), description = s.tool("schema_plan_fields")),
+                summary = listOf("display_name", "type"), description = s.tool("schema_plan_fields"), help = SettingNode.Help(s.tool("help_plan_fields"))),
             SettingNode.ListOf("fill_fields", s.tool("field_fill_fields"), SettingNode.Item.Of(definitions), fieldDefinitions = true,
-                summary = listOf("display_name", "type"), description = s.tool("schema_fill_fields")),
+                summary = listOf("display_name", "type"), description = s.tool("schema_fill_fields"), help = SettingNode.Help(s.tool("help_fill_fields"))),
             SettingNode.Section(s.tool("section_advanced"), listOf(
                 marks, effects, readout,
                 SettingNode.Field(field("layout", s.tool("field_layout"), FieldType.CHOICE, s.tool("schema_layout"), choice(listOf("graph", "parts")) { s.tool("layout_$it") }), default = "graph")
@@ -200,14 +200,14 @@ object PathToolType : ToolTypeContract {
             ), page = "links"),
             SettingNode.Section(s.tool("section_runs"), listOf(
                 SettingNode.Field(field(PathGrammar.OPENS, s.tool("field_opens"), FieldType.CHOICE, s.tool("schema_opens"),
-                    choice(Opens.entries.map { it.key }) { s.tool("opens_$it") }), default = Opens.MANUAL.key),
+                    choice(Opens.entries.map { it.key }) { s.tool("opens_$it") }), default = Opens.MANUAL.key, help = SettingNode.Help(s.tool("help_opens"))),
                 SettingNode.Section(s.tool("section_scheduled"), listOf(
                     app.treelune.core.fields.settings.ScheduleSettings.group(s.tool("field_schedule"), shared::shared)
                 ), shownWith = SettingNode.ShownWith(PathGrammar.OPENS, Opens.SCHEDULED.key)),
                 SettingNode.Field(field(PathGrammar.NEXT_PLAN, s.tool("field_next_plan"), FieldType.CHOICE, s.tool("schema_next_plan"),
                     choice(NextPlan.entries.map { it.key }) { s.tool("next_plan_$it") }), default = NextPlan.COPY.key),
                 SettingNode.Field(field(PathGrammar.LASTS, s.tool("field_lasts"), FieldType.DURATION, s.tool("schema_lasts"))),
-                SettingNode.Field(field(PathGrammar.CONFIRM, s.tool("field_confirm"), FieldType.BOOLEAN, s.tool("schema_confirm"))),
+                SettingNode.Field(field(PathGrammar.CONFIRM, s.tool("field_confirm"), FieldType.BOOLEAN, s.tool("schema_confirm")), help = SettingNode.Help(s.tool("help_confirm"))),
                 SettingNode.Field(field(PathGrammar.NOTIFY_VALIDATION, s.tool("field_notify_validation"), FieldType.BOOLEAN, s.tool("schema_notify_validation")))
             ), page = "runs")
         )

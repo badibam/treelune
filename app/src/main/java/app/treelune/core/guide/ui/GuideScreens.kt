@@ -45,8 +45,8 @@ import app.treelune.core.ui.UI
 import kotlinx.coroutines.launch
 
 /**
- * The Guide's page: one scroll, the journey's chapters numbered, then the reference's. Every
- * chapter has the same line in both parts, so that both read as the same kind of thing: its
+ * The Guide's page: one scroll, the visit's episodes numbered, then the wishes, the manual and the tools. Every
+ * chapter has the same line in each part, so that all read as the same kind of thing: its
  * icon, its title, its length, where it stands. Nothing is locked.
  */
 @Composable
@@ -56,7 +56,7 @@ fun GuideScreen() {
     val chapters = remember { GuideChapters.all(context) }
     val scroll = rememberScrollState()
     // Where the journey ends: the first part read in any order
-    val afterJourney = GuidePart.GETTING_STARTED
+    val afterJourney = GuidePart.WISHES
     var afterJourneyAt by remember { mutableStateOf<Int?>(null) }
     // Opened there once, after the journey
     LaunchedEffect(afterJourneyAt) {
@@ -160,9 +160,14 @@ fun ChapterScreen(id: String, demoInstalled: Boolean) {
                 return@Column
             }
             if (!chapter.isTutorial) {
+                chapter.see?.let { see ->
+                    // Its example in the demo; without the demo, the page still reads and offers to put it back
+                    if (chapter.usesDemo && !demoInstalled) DemoMissingLine()
+                    else app.treelune.core.ui.components.ButtonRow {
+                        UI.Button(type = ButtonType.PRIMARY, onClick = { Navigator.open(Place.of(see)) }) { UI.Text(s.shared("guide_see"), TextType.LABEL) }
+                    }
+                }
                 chapter.body(context)?.let { MarkupText(it, icons = true) }
-                chapter.toolConfig(context)?.let { Part("settings", s.shared("guide_tool_config")); MarkupText(s.shared("guide_tool_config_open") + "\n" + it, icons = true) }
-                chapter.toolScreen(context)?.let { Part("smartphone", s.shared("guide_tool_screen")); MarkupText(it, icons = true) }
                 // Read is a mark the user sets, and takes back
                 val read = at?.done == true
                 app.treelune.core.ui.components.ButtonRow {
@@ -206,7 +211,7 @@ fun ChapterScreen(id: String, demoInstalled: Boolean) {
 }
 
 /**
- * The tile titling a part of a chapter, behind its icon: its steps, a tool's config, its screen.
+ * The tile titling a part of a chapter, behind its icon: its steps.
  * Set apart from the chapter's column spacing, more from what ends the part before than from
  * what it opens.
  */
@@ -252,13 +257,16 @@ private fun DemoMissingLine() {
 
 /**
  * The first-launch screen, once: the app's promise, the demo waiting, and two ways in — the
- * first tutorial, or the app alone, the Guide's book then marked on the home screen.
+ * visit's first episode, or the app empty: the demo taken away and no longer installed at each
+ * update, Settings › Demo putting it back.
  */
 @Composable
 fun WelcomeScreen(demoInstalled: Boolean) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val first = remember { GuideChapters.journey(context).first() }
+    val scope = rememberCoroutineScope()
+    var emptying by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = UI.Space.EDGE, vertical = UI.Space.XL),
         verticalArrangement = Arrangement.spacedBy(UI.Space.L, Alignment.CenterVertically),
@@ -272,32 +280,56 @@ fun WelcomeScreen(demoInstalled: Boolean) {
             Guide.welcomeDone()
             Guide.begin(first, demoInstalled)
         }) {
-            UI.Text(s.shared("guide_welcome_start").format(first.title(context)), TextType.LABEL)
+            UI.Text(s.shared("guide_welcome_start"), TextType.LABEL)
         }
-        UI.Button(type = ButtonType.DEFAULT, onClick = {
-            Guide.welcomeDone()
-            UI.Toast(s.shared("guide_welcome_where"), Duration.LONG)
+        UI.Button(type = ButtonType.DEFAULT, state = if (emptying) ComponentState.LOADING else ComponentState.NORMAL, onClick = {
+            if (emptying) return@Button
+            emptying = true
+            scope.launch {
+                val error = if (demoInstalled) withoutDemo(Coordinator(context)) else null
+                emptying = false
+                if (error != null) UI.Toast(error, Duration.LONG)
+                else {
+                    Guide.welcomeDone()
+                    UI.Toast(s.shared("guide_welcome_where"), Duration.LONG)
+                }
+            }
         }) {
-            UI.Text(s.shared("guide_welcome_explore"), TextType.LABEL)
+            UI.Text(s.shared("guide_welcome_empty"), TextType.LABEL)
         }
     }
 }
 
+/** The demo removed, and no longer installed at each update; the error to show when one is refused. */
+private suspend fun withoutDemo(coordinator: Coordinator): String? {
+    val category = app.treelune.core.database.entities.AppSettingCategories.DEMO
+    val settings = coordinator.processUserAction("app_config.get", mapOf("category" to category))
+    if (!settings.isSuccess) return settings.error
+    val kept = (settings.data?.get("settings") as? Map<*, *>).orEmpty().entries.associate { it.key.toString() to it.value }
+    val set = coordinator.processUserAction("app_config.set", mapOf("category" to category,
+        "settings" to kept + (app.treelune.core.demo.DemoStartup.INSTALL_ON_UPDATE to false)))
+    if (!set.isSuccess) return set.error
+    return coordinator.processUserAction("demo.remove", emptyMap()).let { if (it.isSuccess) null else it.error }
+}
+
 /**
- * What comes after a tutorial: during the journey, its next tutorial; after it, the Guide's
- * reference, in the order one likes. « Later » says where the rest waits.
+ * What comes after a tutorial: at an episode of the visit, what the reader has just done, then
+ * the next one and how long it lasts; at the last, the wishes. « Later » says where the rest
+ * waits. A tutorial of the manual ends on its own.
  */
 @Composable
 fun GuideEndDialog(chapter: GuideChapter, demoInstalled: Boolean) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val next = Guide.nextOfJourney()
+    val visiting = chapter.part.ordered
+    val next = if (visiting) Guide.nextOfJourney() else null
     val close = { Guide.ended = null }
     UI.ConfirmDialog(
-        title = s.shared("guide_end_title").format(chapter.title(context)),
-        // The outro, then the journey's end once it is: a blank line between them only
-        message = listOfNotNull(chapter.outro(context), s.shared("guide_end_journey_done").takeIf { next == null }).joinToString("\n\n"),
-        confirmText = if (next != null) s.shared("guide_end_continue").format(next.title(context)) else s.shared("guide_end_open"),
+        title = s.shared(if (visiting) "guide_end_title" else "guide_end_title_manual"),
+        // What was done, then what comes: a blank line between them
+        message = listOfNotNull(chapter.outro(context),
+            if (next != null) s.shared("guide_end_next").format(next.title(context), next.minutes) else s.shared("guide_end_journey_done").takeIf { visiting }).joinToString("\n\n"),
+        confirmText = s.shared(if (next != null) "guide_end_continue" else "guide_end_open"),
         cancelText = s.shared("guide_end_later"),
         onConfirm = {
             close()

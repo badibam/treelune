@@ -6,8 +6,8 @@
     <string name="display_name">Notes</string>
     <!-- What the tool is for, what it already does and what it is not for: the AI's prompt, always in English, and the Guide -->
     <string name="usage">Pour garder des textes qu\'on relit et qu\'on retouche, chacun sous son titre : idées, procédures, mémos.\n## Ce qu\'il fait\n- Les notes se rangent à la main, dans l\'ordre qu\'on veut\n## Pas fait pour\n- Ce qui est daté (Journal)\n- Ce qu\'on coche (Liste)\n- Des fiches qui ont toutes les mêmes champs (Fiches)</string>
-    <!-- The Guide's chapter, beside the usage: every setting of the config, every button of the screen (Markup) -->
-    <string name="guide_config">## Les titres\n- Titres : chaque note peut avoir un titre au-dessus de son texte\n\n## Les groupes\n- Regrouper par : un champ de l\'outil à choix unique ; une section par option, dans l\'ordre des options, celles sans valeur en dernier. Proposé dès que l\'outil a un tel champ</string>
+    <!-- The Guide's chapter: what it is for, when to take another one, where the demo shows it (Markup) -->
+    <string name="guide_text">## À quoi ça sert\nGarde des textes que tu relis et modifies, chacun avec son titre. Tu les ranges dans l\'ordre que tu veux.\n\n## Quand choisir autre chose\nPour des textes datés, prends un Journal. Si toutes tes notes ont les mêmes champs, comme un auteur et une date, prends des Fiches.\n\n## Où le voir chez Camille\nDans chaque zone, « Comment c\'est fait ».</string>
     <string name="guide_screen">## Les notes\n- {plus} Crée une note, en haut en première, en bas en dernière, sur le titre d\'un groupe en tête de celui-ci, son champ rempli\nTouche une note pour la modifier. Pour la déplacer, fais-la glisser par la bande en haut de la note, dans son groupe ; elle change de groupe quand son champ change.\n\n## Appui long sur une note\n- {plus} Ajoute une note au-dessus\n- {copy} Copie son titre et son texte\n- {circle-x} La supprime</string>
     <!-- What the tool is for, said to the user: the README and the Guide -->
     <string name="tagline">Des notes, chacune avec son titre, rangées là où elles servent</string>
