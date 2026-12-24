@@ -12,6 +12,8 @@ Every text the user reads follows these rules: the app's texts (`shared`, tools,
 - The why before the how: what it is for, then where to touch. A button is named in a sentence that says why to touch it.
 - A colon announces a list or an example, never half a sentence; no semicolon.
 - A list of examples says that it is one (« comme », « par exemple », « ou autre chose », “such as”, “or anything else”): bare after a colon (« Des fiches : aliments, livres, plantes »), it reads as everything there is.
+- An example is announced by its word, « Exemple : », “Example:”, as soon as it is one, a single case included: « De combien la note augmente à chaque cran du curseur. Exemple : si tu mets 0,5, tu pourras noter 3, puis 3,5, puis 4. »
+- A setting's explanation says what the user does, then what the app does in return, in whole sentences, even if it is longer. Test it on someone who has never seen the app: do they know what it changes for them? Not « Une routine ne demande jamais » (what? to whom?) but « Quand une routine travaille toute seule, elle modifie les entrées sans te demander ton accord, même si cette case est cochée. »
 - A word of the app (entry, zone, pointer, attempt) is explained where it first appears, then stays the same: "configuration", not "config".
 - No precision against a misunderstanding the reader does not have yet.
 - No repeated formula ("Then Next."): the button can be seen.
