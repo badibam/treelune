@@ -74,8 +74,8 @@ class PreparedSendsTest {
         val removals = ((asked.data!!["migration"] as Map<*, *>)["removals"] as List<*>).map { it.toString() }
         assertEquals(1, removals.size)
         // One prepared deleted, none kept: the empty send is not counted
-        assertTrue(removals.single(), removals.single().startsWith("1 "))
-        assertTrue(removals.single(), removals.single().endsWith("; 0 prepared kept"))
+        assertTrue(removals.single(), removals.single().contains("deleted 1 message(s)"))
+        assertTrue(removals.single(), removals.single().endsWith("It kept 0."))
         assertTrue(coordinator.processUserAction("tool_data.get_single", mapOf("entry_id" to ids[0])).isSuccess)
 
         val agreed = coordinator.processUserAction("tools.update", mapOf("tool_instance_id" to tool, "config" to config(listOf("10:00")), "confirm_migration" to true))
