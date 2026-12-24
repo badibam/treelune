@@ -55,9 +55,11 @@ internal fun stateLabel(state: TaskRun.State, s: StringsContext) = s.shared("tas
  */
 @Composable
 internal fun TaskStateLine(task: Task, last: RunLine?, onToggle: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val s = remember { Strings.`for`(context = context) }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.weight(1f)) { TaskStateText(task, last) }
-        UI.BooleanField(label = "", value = task.isEnabled, onValueChange = onToggle)
+        UI.BooleanField(label = s.shared("routine_is_enabled"), value = task.isEnabled, onValueChange = onToggle)
     }
 }
 

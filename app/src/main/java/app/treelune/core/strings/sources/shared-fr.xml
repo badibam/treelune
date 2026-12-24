@@ -289,11 +289,11 @@
     <string name="routine_catch_up_delay">Délai</string>
     <string name="routine_is_enabled">Activée</string>
     <string name="routine_notify_end">Me prévenir quand c\'est terminé</string>
-    <string name="routine_usage">Ce que fait l\'IA</string>
-    <string name="routine_usage_alone">Elle travaille toujours seule</string>
-    <string name="routine_usage_alone_or_conversation">Elle travaille seule, ou parle avec moi</string>
-    <string name="routine_usage_conversation_or_alone">Elle parle avec moi, ou travaille seule</string>
-    <string name="routine_usage_conversation">Elle parle toujours avec moi</string>
+    <string name="routine_usage">L\'IA travaille</string>
+    <string name="routine_usage_alone">Toujours seule</string>
+    <string name="routine_usage_alone_or_conversation">Seule, ou avec moi</string>
+    <string name="routine_usage_conversation_or_alone">Avec moi, ou seule</string>
+    <string name="routine_usage_conversation">Toujours avec moi</string>
     <string name="routine_invitation_notification">C\'est l\'heure de cette conversation. Ouvre la routine pour la commencer.</string>
     <string name="routine_invitation_waits">Une conversation t\'attend.</string>
     <string name="routine_invitation_waits_since">Une conversation prévue %1$s à %2$s t\'attend.</string>
@@ -302,7 +302,7 @@
     <string name="routine_notify_end_always">Toujours</string>
     <string name="routine_notify_end_on_problem">Seulement s\'il y a un problème</string>
     <string name="routine_notify_end_never">Jamais</string>
-    <string name="routine_schedule">Planification</string>
+    <string name="routine_schedule">Jours et heures</string>
 
     <!-- AI Errors - Command transformation -->
     <string name="ai_command_not_run">Commande non exécutée</string>
@@ -913,8 +913,8 @@
     <string name="help_readout_places">Le Repère a déjà sa tuile sur la page de sa zone. Tu peux aussi l\'afficher en haut d\'une page, pour le voir dès que tu l\'ouvres.</string>
     <string name="help_catch_up_window">Quand le téléphone est éteint ou que l\'app est arrêtée, rien n\'est lancé à l\'heure prévue. Choisis si l\'app peut le faire plus tard, et avec combien de retard. Exemple : avec un délai de 2 h, ce qui était prévu à 8 h peut encore être lancé jusqu\'à 10 h.</string>
     <string name="help_catch_up_which">Exemple : le téléphone est resté éteint trois jours, et l\'app devait lancer un bilan chaque matin. Avec « Toutes », elle lance les trois bilans. Avec « La plus récente », elle lance seulement celui de ce matin.</string>
-    <string name="help_enabled">Quand tu décoches cette case, l\'app ne lance plus rien toute seule, ni à l\'heure prévue ni après un déclencheur. Tu peux toujours lancer à la main.</string>
-    <string name="help_routine_usage">À l\'heure prévue, ou après un déclencheur, l\'IA peut faire le travail sans toi. Elle peut aussi t\'envoyer une notification, et attendre que tu ouvres la conversation. Quand deux façons sont possibles, la première est celle que l\'app utilise à l\'heure prévue. Tu peux utiliser l\'autre à la main.</string>
+    <string name="help_enabled">Si tu choisis « Non », l\'app ne lance plus rien toute seule, ni à l\'heure prévue ni après un déclencheur. Tu peux toujours lancer à la main.</string>
+    <string name="help_routine_usage">« Seule » : à l\'heure prévue ou après un déclencheur, l\'IA fait le travail sans toi. « Avec moi » : l\'app t\'envoie une notification, et tu ouvres une conversation avec l\'IA. Quand tu choisis les deux, l\'app utilise la première à l\'heure prévue. Tu peux lancer l\'autre à la main.</string>
     <string name="help_routine_provider">L\'IA qui fait le travail de cette routine. Si tu ne choisis rien, l\'app prend le premier choix des Réglages.</string>
     <string name="help_routine_fallback">Si la première IA ne peut pas répondre, l\'app demande à celle-ci de continuer le travail. Exemple : la première est surchargée, ou ton crédit est épuisé.</string>
     <string name="help_routine_identity">Une identité donne à l\'IA un nom, un caractère et une façon de parler. Cette routine écrit alors comme elle.</string>
@@ -2235,7 +2235,7 @@
     <string name="routine_status_running">En cours</string>
     <string name="routine_status_manual">Manuel</string>
     <string name="routine_status_triggered">Selon déclencheurs</string>
-    <string name="routine_next_execution">Prochain : %1$s</string>
+    <string name="routine_next_execution">Prochaine fois : %1$s</string>
     <string name="ai_status_completed">Terminé</string>
 
     <!-- ROUTINES - Execution card labels -->
@@ -2267,7 +2267,7 @@
     <string name="schedule_every_weeks_field">Toutes les … semaines</string>
     <string name="schedule_next_times">Prochaines : %1$s</string>
     <string name="schedule_next_none">Aucune date à venir</string>
-    <string name="action_configure_schedule">Configurer la récurrence</string>
+    <string name="action_configure_schedule">Choisir les jours et les heures</string>
     <string name="schedule_unreadable">L\'app n\'arrive pas à lire l\'horaire enregistré (%1$s). Choisis-le de nouveau avant d\'enregistrer.</string>
 
     <!-- ROUTINES - Errors -->

@@ -277,13 +277,16 @@ private fun providerEditor(providers: List<Map<String, Any>>?, label: String, ma
                     providers.firstOrNull { it[mark] == true }?.let { it["name"] as String } ?: s.shared("routine_provider_as_settings_none"))
                 val names = linkedMapOf<String, String?>(inSettings to null)
                 providers.forEach { names[app.treelune.core.ai.ui.screens.providerLabel(it)] = it["id"] as String }
-                UI.FormSelection(
-                    label = label,
-                    options = names.keys.toList(),
-                    selected = names.entries.find { it.value == value }?.key ?: "",
-                    onSelect = { onChange(names[it]) },
-                    required = false
-                )
+                // With a choice to explain alone: without a provider, there is none
+                app.treelune.core.ui.components.WithHelp(app.treelune.core.fields.settings.SettingNode.Help(s.shared(if (mark == "is_default") "help_routine_provider" else "help_routine_fallback"))) {
+                    UI.FormSelection(
+                        label = label,
+                        options = names.keys.toList(),
+                        selected = names.entries.find { it.value == value }?.key ?: "",
+                        onSelect = { onChange(names[it]) },
+                        required = false
+                    )
+                }
             }
         }
     }

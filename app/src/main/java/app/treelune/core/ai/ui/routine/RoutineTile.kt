@@ -140,11 +140,13 @@ fun rememberRoutineState(routine: Routine): RoutineState {
  */
 @Composable
 fun RoutineStateLine(routine: Routine, state: RoutineState, actions: RoutineActions) {
+    val context = LocalContext.current
+    val s = remember { Strings.`for`(context = context) }
     if (state.problem != null) UI.Text(state.problem, TextType.CAPTION)
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
         if (state.problem != null) UI.Icon(iconName = "triangle-alert", size = 16.dp, contentDescription = state.problem, tint = UI.statusColor(app.treelune.core.ui.StatusColor.WARNING))
         Box(modifier = Modifier.weight(1f)) { UI.Text(state.line, TextType.CAPTION, maxLines = 2) }
-        UI.BooleanField(label = "", value = routine.isEnabled, onValueChange = { actions.toggle(routine, it) })
+        UI.BooleanField(label = s.shared("routine_is_enabled"), value = routine.isEnabled, onValueChange = { actions.toggle(routine, it) })
     }
 }
 
@@ -248,7 +250,7 @@ private fun LastRuns(routine: Routine) {
 }
 
 /**
- * The line saying when the routine [routineId] runs next ("Next: in 2 h"), read through
+ * The line saying when the routine [routineId] runs next ("Next time: in 2 h"), read through
  * routines.next_execution; null when it will not run, the error's text when it cannot be read.
  */
 internal suspend fun nextExecutionLine(context: android.content.Context, routineId: String): String? {

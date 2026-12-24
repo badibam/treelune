@@ -182,9 +182,9 @@ object RoutineSettings {
             // Each one of the providers the user created, absent for the settings' choice of the
             // same name; checked to exist by the service, as the identity
             SettingNode.Field(FieldDefinition(PROVIDER_ID, s.shared("ai_provider_first_choice"), s.shared("routine_schema_provider_id"), FieldType.TEXT, false,
-                mapOf("length" to TextLength.SHORT.name)), help = SettingNode.Help(s.shared("help_routine_provider"))),
+                mapOf("length" to TextLength.SHORT.name))),
             SettingNode.Field(FieldDefinition(FALLBACK_PROVIDER_ID, s.shared("ai_provider_fallback_choice"), s.shared("routine_schema_fallback_provider_id"), FieldType.TEXT, false,
-                mapOf("length" to TextLength.SHORT.name)), help = SettingNode.Help(s.shared("help_routine_fallback"))),
+                mapOf("length" to TextLength.SHORT.name))),
             // The identity its runs speak as, absent for the app's own AI; checked to exist by the service
             SettingNode.Field(FieldDefinition(IDENTITY_ID, s.shared("label_identity"), s.shared("routine_schema_identity_id"), FieldType.TEXT, false,
                 mapOf("length" to TextLength.SHORT.name)), help = SettingNode.Help(s.shared("help_routine_identity"))),

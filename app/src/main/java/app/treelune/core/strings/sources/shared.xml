@@ -289,11 +289,11 @@
     <string name="routine_catch_up_delay">Delay</string>
     <string name="routine_is_enabled">Enabled</string>
     <string name="routine_notify_end">Tell me when it is done</string>
-    <string name="routine_usage">What the AI does</string>
-    <string name="routine_usage_alone">It always works alone</string>
-    <string name="routine_usage_alone_or_conversation">It works alone, or talks with me</string>
-    <string name="routine_usage_conversation_or_alone">It talks with me, or works alone</string>
-    <string name="routine_usage_conversation">It always talks with me</string>
+    <string name="routine_usage">The AI works</string>
+    <string name="routine_usage_alone">Always alone</string>
+    <string name="routine_usage_alone_or_conversation">Alone, or with me</string>
+    <string name="routine_usage_conversation_or_alone">With me, or alone</string>
+    <string name="routine_usage_conversation">Always with me</string>
     <string name="routine_invitation_notification">It is time for this conversation. Open the routine to start it.</string>
     <string name="routine_invitation_waits">A conversation is waiting for you.</string>
     <string name="routine_invitation_waits_since">A conversation planned %1$s at %2$s is waiting for you.</string>
@@ -302,7 +302,7 @@
     <string name="routine_notify_end_always">Always</string>
     <string name="routine_notify_end_on_problem">Only if there is a problem</string>
     <string name="routine_notify_end_never">Never</string>
-    <string name="routine_schedule">Schedule</string>
+    <string name="routine_schedule">Days and times</string>
 
     <!-- AI Errors - Command transformation -->
     <string name="ai_command_not_run">Command not carried out</string>
@@ -913,8 +913,8 @@
     <string name="help_readout_places">The readout already has its tile on its zone\'s page. You can also show it at the top of a page, to see it as soon as you open that page.</string>
     <string name="help_catch_up_window">When the phone is off or the app is stopped, nothing starts at the planned time. Choose whether the app may do it later, and how late. Example: with a delay of 2 h, what was planned at 8:00 can still start until 10:00.</string>
     <string name="help_catch_up_which">Example: the phone stayed off for three days, and the app was to start a review every morning. With “All of them”, it starts the three reviews. With “The most recent one”, it only starts this morning\'s.</string>
-    <string name="help_enabled">When you untick this box, the app no longer starts anything by itself, neither at the planned time nor after a trigger. You can still start it by hand.</string>
-    <string name="help_routine_usage">At the planned time, or after a trigger, the AI can do the work without you. It can also send you a notification, and wait for you to open the conversation. When two ways are possible, the first is the one the app uses at the planned time. You can use the other by hand.</string>
+    <string name="help_enabled">If you choose “No”, the app no longer starts anything by itself, neither at the planned time nor after a trigger. You can still start it by hand.</string>
+    <string name="help_routine_usage">“Alone”: at the planned time or after a trigger, the AI does the work without you. “With me”: the app sends you a notification, and you open a conversation with the AI. When you choose both, the app uses the first one at the planned time. You can start the other by hand.</string>
     <string name="help_routine_provider">The AI that does this routine\'s work. If you choose nothing, the app takes the first choice from the Settings.</string>
     <string name="help_routine_fallback">If the first AI cannot answer, the app asks this one to carry on with the work. Example: the first is overloaded, or your credit has run out.</string>
     <string name="help_routine_identity">An identity gives the AI a name, a character and a way of speaking. This routine then writes the way it does.</string>
@@ -2235,7 +2235,7 @@
     <string name="routine_status_running">Running</string>
     <string name="routine_status_manual">Manual</string>
     <string name="routine_status_triggered">By triggers</string>
-    <string name="routine_next_execution">Next: %1$s</string>
+    <string name="routine_next_execution">Next time: %1$s</string>
     <string name="ai_status_completed">Finished</string>
 
     <!-- ROUTINES - Execution card labels -->
@@ -2267,7 +2267,7 @@
     <string name="schedule_every_weeks_field">Every … weeks</string>
     <string name="schedule_next_times">Next: %1$s</string>
     <string name="schedule_next_none">No date to come</string>
-    <string name="action_configure_schedule">Configure the recurrence</string>
+    <string name="action_configure_schedule">Choose the days and times</string>
     <string name="schedule_unreadable">The app cannot read the schedule saved (%1$s). Choose it again before saving.</string>
 
     <!-- ROUTINES - Errors -->
