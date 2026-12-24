@@ -1,8 +1,12 @@
 package app.treelune.tools.study.ui
 
 import androidx.compose.runtime.mutableStateMapOf
+import app.treelune.core.coordinator.Coordinator
+import app.treelune.core.coordinator.isSuccess
+import app.treelune.core.strings.Strings
 import app.treelune.core.utils.JsonUtils
 import app.treelune.tools.study.Fsrs
+import app.treelune.tools.study.StudyDeck
 import app.treelune.tools.study.StudyDue
 import app.treelune.tools.study.StudyDue.CardKey
 import app.treelune.tools.study.StudyJournal
@@ -153,4 +157,20 @@ data class SessionState(
  */
 object StudySessions {
     val running = mutableStateMapOf<String, SessionState>()
+
+    /**
+     * A session of the Study tool [toolId] started over [choice], its cards read now by [rule]:
+     * null once it runs, else why it does not, to say (nothing to review, or a refusal).
+     */
+    suspend fun start(context: android.content.Context, toolId: String, choice: StudyDeck.Scope, rule: StudyDue.Rule = StudyDue.Rule.DUE, count: Int? = null,
+                      options: SessionState.Options = SessionState.Options()): String? {
+        val s = Strings.`for`(tool = "study", context = context)
+        val result = Coordinator(context).processUserAction("study.due", mapOf("tool_instance_id" to toolId, "rule" to rule.name) +
+            (count?.let { mapOf("count" to it) } ?: emptyMap()) + JsonUtils.toMap(choice.toJson()))
+        if (!result.isSuccess) return result.error ?: s.shared("message_error_simple")
+        val started = SessionState.started(result.data, options, System.currentTimeMillis())
+        if (started.over) return s.tool("session_nothing")
+        running[toolId] = started
+        return null
+    }
 }

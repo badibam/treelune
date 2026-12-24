@@ -351,6 +351,14 @@ object StudyToolType : ToolTypeContract {
         StudyScreen(toolInstanceId = toolInstanceId, onNavigateBack = onNavigateBack, onConfigureClick = onLongClick, openAt = openAt)
     }
 
+    override val tileButton = app.treelune.core.gestures.Gestures.START
+
+    /** The day's cards reviewed, from the tile. */
+    override fun gestures(config: JSONObject, context: Context) =
+        listOf(app.treelune.core.gestures.Gestures.start(context, app.treelune.core.ui.ButtonAction.START, opens = true))
+
+    override fun holdsGesture(config: JSONObject, name: String) = name == app.treelune.core.gestures.Gestures.START
+
     override val tileValueWaits = true
 
     override val tileValue = true

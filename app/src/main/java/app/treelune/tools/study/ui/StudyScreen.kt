@@ -105,11 +105,7 @@ fun StudyScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureC
     fun start(choice: StudyDeck.Scope, rule: StudyDue.Rule = StudyDue.Rule.DUE, count: Int? = null, options: SessionState.Options = SessionState.Options()) {
         launching = false
         scope.launch {
-            val result = coordinator.processUserAction("study.due", mapOf("tool_instance_id" to toolInstanceId, "rule" to rule.name) +
-                (count?.let { mapOf("count" to it) } ?: emptyMap()) + JsonUtils.toMap(choice.toJson()))
-            if (!result.isSuccess) { UI.Toast(result.error ?: s.shared("message_error_simple"), Duration.LONG); return@launch }
-            val started = SessionState.started(result.data, options, System.currentTimeMillis())
-            if (started.over) UI.Toast(s.tool("session_nothing"), Duration.SHORT) else StudySessions.running[toolInstanceId] = started
+            StudySessions.start(context, toolInstanceId, choice, rule, count, options)?.let { UI.Toast(it, Duration.LONG) }
         }
     }
 
