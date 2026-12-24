@@ -66,6 +66,9 @@ object ApiSettings {
     const val TYPE = "type"
     const val PATH = "path"
 
+    /** What a recipe's author says of an input or a value (RecipeSpec); a web service's have none. */
+    const val DESCRIPTION = "description"
+
     /** The types an input takes. */
     const val TEXT = "text"
     const val NUMBER = "number"
@@ -80,10 +83,11 @@ object ApiSettings {
     /** The field an input fills, by its name and type: in a Task's step on screen, and in the schema the AI reads. */
     fun inputField(input: JSONObject): FieldDefinition {
         val name = input.getString(NAME)
+        val description = input.opt(DESCRIPTION) as? String
         return when (input.optString(TYPE)) {
-            NUMBER -> FieldDefinition(name, name, null, FieldType.NUMERIC, false, mapOf("decimals" to NUMBER_DECIMALS))
-            BOOLEAN -> FieldDefinition(name, name, null, FieldType.BOOLEAN, false, null)
-            else -> FieldDefinition(name, name, null, FieldType.TEXT, false, mapOf("length" to TextLength.UNLIMITED.name))
+            NUMBER -> FieldDefinition(name, name, description, FieldType.NUMERIC, false, mapOf("decimals" to NUMBER_DECIMALS))
+            BOOLEAN -> FieldDefinition(name, name, description, FieldType.BOOLEAN, false, null)
+            else -> FieldDefinition(name, name, description, FieldType.TEXT, false, mapOf("length" to TextLength.UNLIMITED.name))
         }
     }
 

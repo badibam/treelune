@@ -172,7 +172,7 @@ private fun CallApi(step: JSONObject, earlier: Earlier, s: StringsContext, with:
         lists = config?.let { ApiSettings.listInputs(it) }.orEmpty()
     }
     val given = step.optJSONObject(TaskSteps.INPUTS) ?: JSONObject()
-    Inputs(given, inputs.filter { it.name !in lists }, earlier, s) { next ->
+    Inputs(given, inputs.filter { it.name !in lists }, earlier, s, described = true) { next ->
         // The lists stay as they are beside the others
         with { put(TaskSteps.INPUTS, JSONObject(next.toString()).apply { lists.forEach { name -> given.optJSONObject(name)?.let { put(name, it) } } }) }
     }
@@ -465,11 +465,14 @@ private fun EmitEvent(step: JSONObject, earlier: Earlier, s: StringsContext, wit
     }
 }
 
-/** The inputs of [fields], each its own input in [inputs] by name; one left empty is not given. */
+/**
+ * The inputs of [fields], each its own input in [inputs] by name; one left empty is not given.
+ * [described], each says under its name what its field's description does.
+ */
 @Composable
-private fun Inputs(inputs: JSONObject, fields: List<FieldDefinition>, earlier: Earlier, s: StringsContext, onChange: (JSONObject) -> Unit) {
+private fun Inputs(inputs: JSONObject, fields: List<FieldDefinition>, earlier: Earlier, s: StringsContext, described: Boolean = false, onChange: (JSONObject) -> Unit) {
     fields.forEach { field ->
-        StepInput(inputs.optJSONObject(field.name), field, earlier, s, optional = true) { input ->
+        StepInput(inputs.optJSONObject(field.name), field, earlier, s, optional = true, help = field.description.takeIf { described }) { input ->
             onChange(JSONObject(inputs.toString()).apply { if (input == null) remove(field.name) else put(field.name, input) })
         }
     }
@@ -481,11 +484,12 @@ private fun Inputs(inputs: JSONObject, fields: List<FieldDefinition>, earlier: E
  * file is never a value written here: it is followed in an entry, or comes from an API. An instant
  * may also be a time placed in the day of another (DayAtInput), unless [placing] says this input
  * is already the instant such a time is placed by. A value may be drawn at random at each run where
- * [field] takes one (FieldDraw), but where it is [judged], a side of a condition.
+ * [field] takes one (FieldDraw), but where it is [judged], a side of a condition. [help], when
+ * given, says under its name what goes in it.
  */
 @Composable
 internal fun StepInput(input: JSONObject?, field: FieldDefinition, earlier: Earlier, s: StringsContext, optional: Boolean,
-                       termKinds: Set<Term.Kind>? = null, placing: Boolean = false, judged: Boolean = false, onChange: (JSONObject?) -> Unit) {
+                       termKinds: Set<Term.Kind>? = null, placing: Boolean = false, judged: Boolean = false, help: String? = null, onChange: (JSONObject?) -> Unit) {
     val results = earlier.flatMap { (index, outputs) ->
         // A list is what a step repeats over, never a value
         outputs.filter { (it.value == null) == (field.type == FieldType.REFERENCE) && it.type != ApiSettings.LIST }.map { output ->
@@ -529,6 +533,7 @@ internal fun StepInput(input: JSONObject?, field: FieldDefinition, earlier: Earl
         else -> TERM
     }
     UI.Text(field.displayName, TextType.LABEL)
+    help?.let { UI.Text(it, TextType.CAPTION) }
     if (sources.size > 1) Choice(s.shared("task_input_source"), sources, source) { chosen ->
         onChange(when (chosen) {
             NONE -> null

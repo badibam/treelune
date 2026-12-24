@@ -61,6 +61,19 @@ class RecipeApiTest {
     }
 
     @Test
+    fun whatTheAuthorSaysOfAnInputOrAValue_isKept_andDescribesTheInputsField() {
+        val spec = """{"timeout_minutes": 10,
+            "inputs": [{"name": "voice", "type": "object", "description": "The voice's id and speed"}, {"name": "form", "type": "text", "description": " "}, {"name": "pace", "type": "number"}],
+            "values": [{"name": "audio", "type": "file", "description": "The session, in Opus"}]}"""
+        // Read again from what the API stores, as every use of a saved API does
+        val config = recipeConfig(spec)
+        assertEquals(listOf("The voice's id and speed", null, null), ApiSettings.inputFields(config).map { it.description })
+        assertEquals("The session, in Opus", ApiSettings.values(config).single().getString(ApiSettings.DESCRIPTION))
+        // A blank one is none
+        assertFalse(ApiSettings.inputs(config)[1].has(ApiSettings.DESCRIPTION))
+    }
+
+    @Test
     fun whatTheWorkflowCouldNotRun_isRefused() {
         refused("not json")
         refused("""{"timeout_minutes": 0}""")

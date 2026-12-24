@@ -7,7 +7,7 @@ import org.json.JSONObject
 /**
  * What a recipe declares of itself to the app, read from its `recipe.json` in the user's GitHub
  * repository (docs/CORE.md, « A recipe on GitHub »): the inputs a call is given, the values its
- * `result.json` holds, the longest it runs, the secrets of the repository it needs. The API keeps
+ * `result.json` holds, each with what its author says of it, the longest it runs, the secrets of the repository it needs. The API keeps
  * this much of it (ApiSettings.RECIPE_SPEC), read again each time it is saved; the rest of the file
  * (its command, what the machine installs) is the workflow's.
  */
@@ -67,7 +67,7 @@ class RecipeSpec private constructor(
             return RecipeSpec(inputs, values, timeout, secrets, help)
         }
 
-        /** The list [key] of [json], each element reduced to its `name` and `type`, both checked. */
+        /** The list [key] of [json], each element reduced to its `name` and `type`, both checked, and its `description` when its author wrote one. */
         private fun named(json: JSONObject, key: String, types: Set<String>): JSONArray {
             val list = json.optJSONArray(key) ?: JSONArray()
             val out = JSONArray()
@@ -80,7 +80,8 @@ class RecipeSpec private constructor(
                 // Every recipe gives its whole values as `answer`: none of them takes the name
                 if (name == ApiSettings.ANSWER) throw ApiCall.Failure("api_error_recipe_spec", "$key: $name")
                 if (type !in types) throw ApiCall.Failure("api_error_recipe_spec", "$key: $name, $type")
-                out.put(JSONObject().put(ApiSettings.NAME, name).put(ApiSettings.TYPE, type))
+                val description = (item.opt(ApiSettings.DESCRIPTION) as? String)?.takeIf { it.isNotBlank() }
+                out.put(JSONObject().put(ApiSettings.NAME, name).put(ApiSettings.TYPE, type).apply { description?.let { put(ApiSettings.DESCRIPTION, it) } })
             }
             return out
         }
