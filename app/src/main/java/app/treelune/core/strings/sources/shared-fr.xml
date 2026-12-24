@@ -888,6 +888,13 @@
     <string name="tile_show_help">Coche ce que tu veux voir, et l\'app le place toute seule. Si quelque chose ne tient pas, elle te le dit ici.</string>
     <string name="help_texture">Un dessin répété sur la tuile et sur le fond de la page de l\'outil. Exemple : des rayures ou des vagues.</string>
     <string name="help_texture_zone">Un dessin répété sur la tuile et sur le fond de la page de la zone. Exemple : des rayures ou des vagues.</string>
+    <string name="help_zone_group">Les groupes rangent les zones sur l\'accueil. Pour en créer un, ouvre les réglages de l\'accueil.</string>
+    <string name="help_tool_groups">Ils rangent les outils sur la page de cette zone. Exemple : dans une zone « Course », un groupe « Entraînement » et un groupe « Matériel ».</string>
+    <string name="help_zone_readout_columns">Les Repères que tu places en haut de la page peuvent s\'afficher l\'un sous l\'autre ou sur deux colonnes.</string>
+    <string name="help_zone_validate">Dans une conversation, l\'IA attend ton accord avant de créer, modifier ou supprimer un outil, une routine ou une variable de cette zone. Ça ne concerne pas les entrées : pour elles, coche « Demander mon accord avant de modifier les entrées » dans chaque outil. Une routine qui travaille toute seule modifie la zone sans te demander ton accord, même si cette case est cochée.</string>
+    <string name="help_zone_tile">La tuile montre le nom de la zone, et ce que tu choisis parmi ce qu\'elle contient. Exemple : les kilomètres de la semaine, à côté du nom « Course ».</string>
+    <string name="help_zone_groups">Ils rangent les zones sur l\'accueil. Exemple : un groupe « Maison » et un groupe « Travail ».</string>
+    <string name="help_home_readout_columns">Les Repères que tu places en haut de l\'accueil peuvent s\'afficher l\'un sous l\'autre ou sur deux colonnes. Chaque zone fait pareil, sauf si tu choisis autre chose dans sa configuration.</string>
     <string name="help_tool_group">Les groupes rangent les outils sur la page de la zone. Pour en créer un, ouvre la configuration de la zone.</string>
     <string name="help_validate_data">Dans une conversation, l\'IA te montre ce qu\'elle veut ajouter, modifier ou supprimer, et attend ton accord. Quand une routine travaille toute seule, elle modifie les entrées sans te le demander, même si cette case est cochée.</string>
     <string name="help_always_send">Les entrées de cet outil sont envoyées à l\'IA au début de chaque conversation, même quand tu parles d\'autre chose. Chaque conversation coûte donc plus cher.</string>
@@ -986,13 +993,13 @@
     <string name="label_tile_part_height">Hauteur</string>
     <string name="label_tile_part_thing">Chose</string>
     <string name="tile_part_title">Titre</string>
-    <string name="label_tile_part_layout">Disposition</string>
+    <string name="label_tile_part_layout">Comment l\'afficher</string>
     <string name="tile_schema_part_layout">Un titre seulement : comment il pose l\'icône et le nom de la zone, ensemble, centrés dans le bloc : `icon`, `icon_name_beside`, `icon_name_under`, `name`, `empty` (rien de dessiné, son fond se voit : la zone se reconnaît à son paysage) ; sans icône, son nom</string>
     <string name="tile_title_layout_icon">L\'icône</string>
     <string name="tile_title_layout_icon_name_beside">L\'icône et le nom à côté</string>
-    <string name="tile_title_layout_icon_name_under">L\'icône et le nom dessous</string>
+    <string name="tile_title_layout_icon_name_under">L\'icône et le nom en dessous</string>
     <string name="tile_title_layout_name">Le nom</string>
-    <string name="tile_zone_block_title">Le titre de la zone</string>
+    <string name="tile_zone_block_title">Nom de la zone</string>
     <string name="tile_error_title_twice">La tuile n\'a qu\'un titre.</string>
     <string name="tile_part_piece">Pièce</string>
     <string name="label_tile_show">Sur la tuile</string>
@@ -1020,7 +1027,7 @@
     <string name="tile_zone_shows">Ce que montre la tuile</string>
     <string name="tile_block_not_shown">Pas montré</string>
     <string name="tile_block_show">Le montrer</string>
-    <string name="tile_parts_grid_hint">Touche un bloc pour le déplacer ; un bloc posé hors de la tuile n\'y apparaît pas.</string>
+    <string name="tile_parts_grid_hint">Touche un bloc, puis déplace-le avec les flèches. Si tu le places en dehors de la tuile, il ne sera pas affiché.</string>
     <string name="tile_error_part_thing">Bloc %1$d : une pièce demande sa chose et ce qu\'elle montre.</string>
     <string name="tile_error_part_not_offered">Bloc %1$d : la tuile d\'une zone ne montre pas « %2$s ».</string>
     <string name="tile_error_part_size">Le bloc %1$d (« %2$s ») ne prend pas %3$s cases : de 1 à 4 de large, de 1 à 10 de haut.</string>
@@ -1035,7 +1042,7 @@
     <string name="tile_error_show_option">Cette tuile ne prend pas « %1$s » : « %2$s ».</string>
     <string name="tile_error_show_gesture">« %1$s » n\'est pas un geste de cette chose.</string>
     <string name="page_error_tile_key">« %1$s » ne règle pas cette tuile : elle prend « %2$s ».</string>
-    <string name="tile_size_content">4 × aussi haute que son contenu</string>
+    <string name="tile_size_content">Toute la largeur, et la hauteur de son contenu</string>
     <string name="tile_more">+%1$d</string>
     <string name="tile_width_label">Largeur</string>
     <string name="tile_height_label">Hauteur</string>
@@ -2516,12 +2523,12 @@
     <!-- Groups - Schemas descriptions -->
     <string name="tools_base_schema_config_group">Groupe d\'organisation de l\'outil</string>
     <string name="zone_schema_tool_groups">Liste des groupes d\'outils disponibles dans cette zone</string>
-    <string name="label_zone_validate">Protéger le contenu de cette zone</string>
-    <string name="label_zone_readout_columns">Repères en tête de la zone et de ses groupes</string>
+    <string name="label_zone_validate">Demander mon accord avant de modifier cette zone</string>
+    <string name="label_zone_readout_columns">Disposition des Repères</string>
     <string name="zone_schema_readout_columns">Combien de colonnes prennent les repères regroupés en tête de cette zone et de ses groupes d\'outils : home (comme l\'accueil le règle), one (une ligne chacun) ou two (côte à côte). Le mode 1 colonne de l\'app en montre toujours une.</string>
-    <string name="readout_columns_home">Comme l\'accueil</string>
-    <string name="readout_columns_one">Une colonne</string>
-    <string name="readout_columns_two">Deux colonnes</string>
+    <string name="readout_columns_home">Comme sur l\'accueil</string>
+    <string name="readout_columns_one">L\'un sous l\'autre</string>
+    <string name="readout_columns_two">Sur deux colonnes</string>
     <string name="zone_schema_validate">L\'IA de la conversation et du connecteur demande ton accord avant de créer, modifier ou supprimer un outil de cette zone, ses groupes d\'outils, ses routines ou ses variables. Réglable seulement dans l\'app. Une routine ne demande jamais.</string>
     <string name="zone_schema_tile_size">La taille de la tuile de la zone sur l\'accueil, les cases de son cadre : de 1 à 4 cases de large et de 1 à 10 rangées de haut, écrite `&lt;largeur&gt;x&lt;hauteur&gt;` (`1x1` … `4x10`), ou `4xcontent` (toute la largeur, aussi haute que ses parties). Ce que la tuile montre, ce sont ses parties (`tile_parts`), jamais sa taille : changée seule, la taille garde les parties, qui la suivent seulement quand elles étaient celles par défaut</string>
     <string name="label_zone_tile_piece_form">Montrée par</string>
@@ -2541,7 +2548,7 @@
     <string name="zone_error_tile_piece_form">Cette pièce ne se lit pas : %1$s. Une pièce est {"id", "form", "gesture"}, sa forme icon, pair ou acts.</string>
     <string name="zone_error_tile_piece_twice">La pièce %1$s est deux fois sur la tuile de la zone.</string>
     <string name="zone_error_tile_piece_not_held">%1$s n\'est pas une pièce de cette zone : sa tuile liste ses propres outils, variables, routines, Tâches et Repères.</string>
-    <string name="zone_tile_pieces_add">Ajouter une pièce</string>
+    <string name="zone_tile_pieces_add">Ajouter un outil, un Repère ou autre chose</string>
     <string name="widget_name">Pièces</string>
     <string name="widget_description">Des outils, des Tâches et des Repères de l\'app, à un toucher depuis l\'écran d\'accueil</string>
     <string name="widget_nothing">Plus rien à montrer</string>
@@ -2553,7 +2560,7 @@
     <string name="widget_error_piece_not_held">%1$s n\'est pas une pièce de l\'app : un widget liste des outils, variables, routines, Tâches et Repères.</string>
     <string name="widget_piece_gone">Cette pièce n\'est plus dans l\'app.</string>
     <string name="widget_verbalize">Widget enregistré</string>
-    <string name="zone_tile_pieces_gone">N\'est plus dans la zone</string>
+    <string name="zone_tile_pieces_gone">Cet élément n\'est plus dans la zone.</string>
     <string name="zone_tile_pieces_no_summary">En icônes, son icône seule : ce qu\'elle dit est du texte.</string>
     <string name="zone_schema_icon_color">Couleur de l\'icône de la zone, parmi RED, ORANGE, YELLOW, LIME, GREEN, TEAL, SKY, BLUE, PURPLE, PINK, BROWN ; null ou absente pour une icône neutre. Les outils de la zone ne la prennent pas</string>
     <string name="zone_schema_group">Groupe d\'organisation de la zone</string>
@@ -3060,7 +3067,7 @@
     <!-- App, zone, routine and module settings, for the AI that reads their schema -->
     <string name="app_config_schema_relative_label_limits">Jusqu\'à quelle distance une date se dit par rapport à aujourd\'hui (« dans 3 jours ») plutôt qu\'en entier</string>
     <string name="app_config_schema_zone_groups">Les groupes de zones de l\'accueil, dans leur ordre</string>
-    <string name="app_config_readout_columns">Repères en tête de l\'accueil et de ses groupes</string>
+    <string name="app_config_readout_columns">Disposition des Repères</string>
     <string name="app_config_schema_readout_columns">Combien de colonnes prennent les repères regroupés en tête de l\'accueil et de ses groupes de zones : one (une ligne chacun) ou two (côte à côte) ; une zone le suit sauf si elle règle le sien. Le mode 1 colonne de l\'app en montre toujours une.</string>
     <string name="zone_schema_tool_groups_list">Les groupes dans lesquels les outils de la zone sont rangés, dans leur ordre</string>
     <string name="ai_module_fields_description">Les champs que l\'utilisateur remplit ; aucun pour une simple confirmation</string>
@@ -3668,7 +3675,7 @@
     <string name="readout_error_core_place">Le cœur est lui-même la forme courte : {} le place dans la phrase, pas en lui-même</string>
     <string name="event_none">Aucun pour l\'instant : un événement se crée ici, ou là où une Tâche ou une routine en choisit un (« Nouvel événement… »).</string>
     <string name="grid_mode_title">Organisation</string>
-    <string name="grid_mode_hint">Touche une tuile pour la déplacer</string>
+    <string name="grid_mode_hint">Touche une tuile, puis déplace-la avec les flèches.</string>
     <!-- The hidden part of a section, under it: the tiles of its group hidden from the page -->
     <string name="label_hidden_part">Cachées</string>
     <string name="message_no_hidden_tiles">Descends une tuile ici, ou touche « Cacher », pour la cacher</string>

@@ -888,6 +888,13 @@
     <string name="tile_show_help">Tick what you want to see, and the app places it by itself. If something does not fit, it tells you here.</string>
     <string name="help_texture">A drawing repeated on the tile and on the background of the tool\'s page. Example: stripes or waves.</string>
     <string name="help_texture_zone">A drawing repeated on the tile and on the background of the zone\'s page. Example: stripes or waves.</string>
+    <string name="help_zone_group">Groups sort the zones on the home screen. To create one, open the home settings.</string>
+    <string name="help_tool_groups">They sort the tools on this zone\'s page. Example: in a “Running” zone, a “Training” group and a “Gear” group.</string>
+    <string name="help_zone_readout_columns">The readouts you place at the top of the page can be shown one under the other or in two columns.</string>
+    <string name="help_zone_validate">In a conversation, the AI waits for your approval before creating, changing or deleting a tool, a routine or a variable of this zone. This does not cover the entries: for them, tick “Ask for my approval before changing the entries” in each tool. A routine that works by itself changes the zone without asking for your approval, even if this box is ticked.</string>
+    <string name="help_zone_tile">The tile shows the name of the zone, and what you choose among what it holds. Example: the kilometres of the week, beside the name “Running”.</string>
+    <string name="help_zone_groups">They sort the zones on the home screen. Example: a “Home” group and a “Work” group.</string>
+    <string name="help_home_readout_columns">The readouts you place at the top of the home screen can be shown one under the other or in two columns. Each zone does the same, unless you choose otherwise in its configuration.</string>
     <string name="help_tool_group">Groups sort the tools on the zone\'s page. To create one, open the zone\'s configuration.</string>
     <string name="help_validate_data">In a conversation, the AI shows you what it wants to add, change or delete, and waits for your approval. When a routine works by itself, it changes the entries without asking you, even if this box is ticked.</string>
     <string name="help_always_send">The entries of this tool are sent to the AI at the start of every conversation, even when you talk about something else. Each conversation therefore costs more.</string>
@@ -986,13 +993,13 @@
     <string name="label_tile_part_height">Height</string>
     <string name="label_tile_part_thing">Thing</string>
     <string name="tile_part_title">Title</string>
-    <string name="label_tile_part_layout">Layout</string>
+    <string name="label_tile_part_layout">How to show it</string>
     <string name="tile_schema_part_layout">A title alone: how it lays the zone\'s icon and its name, together, centred in the block: `icon`, `icon_name_beside`, `icon_name_under`, `name`, `empty` (nothing drawn, its background showing: the zone known by its landscape); without an icon, its name</string>
     <string name="tile_title_layout_icon">The icon</string>
     <string name="tile_title_layout_icon_name_beside">The icon and the name beside it</string>
     <string name="tile_title_layout_icon_name_under">The icon and the name under it</string>
     <string name="tile_title_layout_name">The name</string>
-    <string name="tile_zone_block_title">The zone\'s title</string>
+    <string name="tile_zone_block_title">Name of the zone</string>
     <string name="tile_error_title_twice">The tile has one title only.</string>
     <string name="tile_part_piece">Piece</string>
     <string name="label_tile_show">On the tile</string>
@@ -1020,7 +1027,7 @@
     <string name="tile_zone_shows">What the tile shows</string>
     <string name="tile_block_not_shown">Not shown</string>
     <string name="tile_block_show">Show it</string>
-    <string name="tile_parts_grid_hint">Touch a block to move it; a block laid outside the tile does not show on it.</string>
+    <string name="tile_parts_grid_hint">Touch a block, then move it with the arrows. If you place it outside the tile, it will not be shown.</string>
     <string name="tile_error_part_thing">Block %1$d: a piece needs its thing and what it shows.</string>
     <string name="tile_error_part_not_offered">Block %1$d: a zone\'s tile does not show “%2$s”.</string>
     <string name="tile_error_part_size">Block %1$d (“%2$s”) does not take %3$s cells: 1 to 4 wide, 1 to 10 high.</string>
@@ -1035,7 +1042,7 @@
     <string name="tile_error_show_option">This tile does not take “%1$s”: “%2$s”.</string>
     <string name="tile_error_show_gesture">“%1$s” is not one of this thing\'s gestures.</string>
     <string name="page_error_tile_key">“%1$s” does not set this tile: it takes “%2$s”.</string>
-    <string name="tile_size_content">4 × as tall as its content</string>
+    <string name="tile_size_content">The whole width, and the height of its content</string>
     <string name="tile_more">+%1$d</string>
     <string name="tile_width_label">Width</string>
     <string name="tile_height_label">Height</string>
@@ -2516,12 +2523,12 @@
     <!-- Groups - Schemas descriptions -->
     <string name="tools_base_schema_config_group">Organisation group of the tool</string>
     <string name="zone_schema_tool_groups">List of the tool groups available in this zone</string>
-    <string name="label_zone_validate">Protect this zone\'s content</string>
-    <string name="label_zone_readout_columns">Readouts at the head of the zone and its groups</string>
+    <string name="label_zone_validate">Ask for my approval before changing this zone</string>
+    <string name="label_zone_readout_columns">Arrangement of the readouts</string>
     <string name="zone_schema_readout_columns">How many columns the readouts gathered at the head of this zone and of its tool groups take: home (as the home screen sets), one (a line each) or two (side by side). One column of the app always shows one.</string>
     <string name="readout_columns_home">As on the home screen</string>
-    <string name="readout_columns_one">One column</string>
-    <string name="readout_columns_two">Two columns</string>
+    <string name="readout_columns_one">One under the other</string>
+    <string name="readout_columns_two">In two columns</string>
     <string name="zone_schema_validate">The AI of the conversation and of the connector asks for your approval before creating, changing or deleting a tool of this zone, its tool groups, its routines or its variables. Changed in the app alone. A routine never asks.</string>
     <string name="zone_schema_tile_size">The size of the zone\'s tile on the main screen, the cells of its frame: 1 to 4 cells wide and 1 to 10 rows high, written `&lt;width&gt;x&lt;height&gt;` (`1x1` … `4x10`), or `4xcontent` (the whole width, as tall as its parts). What the tile shows is its parts\' (`tile_parts`), never its size\'s: changed alone, the size keeps the parts, which follow it only when they were its default</string>
     <string name="label_zone_tile_piece_form">Shown as</string>
@@ -2541,7 +2548,7 @@
     <string name="zone_error_tile_piece_form">This piece does not read: %1$s. A piece is {"id", "form", "gesture"}, its form icon, pair or acts.</string>
     <string name="zone_error_tile_piece_twice">The piece %1$s is twice on the zone\'s tile.</string>
     <string name="zone_error_tile_piece_not_held">%1$s is no piece of this zone: its tile lists its own tools, variables, routines, Tasks and readouts.</string>
-    <string name="zone_tile_pieces_add">Add a piece</string>
+    <string name="zone_tile_pieces_add">Add a tool, a readout or something else</string>
     <string name="widget_name">Pieces</string>
     <string name="widget_description">Tools, Tasks and readouts of the app, a touch away on the home screen</string>
     <string name="widget_nothing">Nothing left to show</string>
@@ -2553,7 +2560,7 @@
     <string name="widget_error_piece_not_held">%1$s is no piece of the app: a widget lists tools, variables, routines, Tasks and readouts.</string>
     <string name="widget_piece_gone">This piece is no longer in the app.</string>
     <string name="widget_verbalize">Widget saved</string>
-    <string name="zone_tile_pieces_gone">No longer in the zone</string>
+    <string name="zone_tile_pieces_gone">This element is no longer in the zone.</string>
     <string name="zone_tile_pieces_no_summary">In icons, its icon alone: what it says is text.</string>
     <string name="zone_schema_icon_color">Colour of the zone\'s icon, one of RED, ORANGE, YELLOW, LIME, GREEN, TEAL, SKY, BLUE, PURPLE, PINK, BROWN; null or absent for a neutral icon. A zone\'s tools do not take it</string>
     <string name="zone_schema_group">Organisation group of the zone</string>
@@ -3060,7 +3067,7 @@
     <!-- App, zone, routine and module settings, for the AI that reads their schema -->
     <string name="app_config_schema_relative_label_limits">Up to which distance a date is said relative to today (“in 3 days”) rather than in full</string>
     <string name="app_config_schema_zone_groups">The groups of zones on the home screen, in their order</string>
-    <string name="app_config_readout_columns">Readouts at the head of the home screen and of its groups</string>
+    <string name="app_config_readout_columns">Arrangement of the readouts</string>
     <string name="app_config_schema_readout_columns">How many columns the readouts gathered at the head of the home screen and of its zone groups take: one (a line each) or two (side by side); a zone follows it unless it sets its own. One column of the app always shows one.</string>
     <string name="zone_schema_tool_groups_list">The groups the zone\'s tools are sorted into, in their order</string>
     <string name="ai_module_fields_description">The fields the user fills in; none for a plain confirmation</string>
@@ -3668,7 +3675,7 @@
     <string name="readout_error_core_place">The core is the short form itself: {} places it in the sentence, not in itself</string>
     <string name="event_none">None yet: an event is made here, or where a Task or a routine chooses one (“New event…”).</string>
     <string name="grid_mode_title">Arranging</string>
-    <string name="grid_mode_hint">Touch a tile to move it</string>
+    <string name="grid_mode_hint">Touch a tile, then move it with the arrows.</string>
     <!-- The hidden part of a section, under it: the tiles of its group hidden from the page -->
     <string name="label_hidden_part">Hidden</string>
     <string name="message_no_hidden_tiles">Move a tile down here, or touch “Hide”, to hide it</string>

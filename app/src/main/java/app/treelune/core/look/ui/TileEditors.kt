@@ -253,7 +253,7 @@ fun ZoneTileEditor(size: TileSize, parts: List<Part>, zoneId: String?, s: String
 
     UI.Card(type = CardType.DEFAULT) {
         Column(modifier = Modifier.padding(UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
-            UI.Text(s.shared("tile_zone_shows"), TextType.SUBTITLE)
+            app.treelune.core.ui.components.WithHelp(app.treelune.core.fields.settings.SettingNode.Help(s.shared("help_zone_tile"))) { UI.Text(s.shared("tile_zone_shows"), TextType.SUBTITLE) }
             // The zone's title, always there: its layout and its cells
             parts.indexOfFirst { it.kind == Kind.TITLE }.takeIf { it >= 0 }?.let { index ->
                 val key = "title"
