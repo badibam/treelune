@@ -26,7 +26,7 @@ Every text the user reads follows these rules: the app's texts (`shared`, tools,
 - A name is looked for before an explanation: one that says the thing makes the « ? » useless (« Chiffres après la virgule », not « Nombre de décimales » with a help). A name may be long: « Demander mon accord avant de modifier les entrées ».
 - A name taken from the code or from the trade is replaced by what the user does or sees: « Occurrence » → « Juste la date et l'heure » ; « Booléen » → « Oui ou non » ; « Pas » → « Écart entre deux notes » ; « Label minimum » → « Ce que veut dire la note la plus basse » ; « Résumé » on a Tracking's tile → « Dernière entrée ».
 - One word per thing in every screen: « motif » (not texture), « réponse » for what a choice offers (not option), « tes champs » (not champs supplémentaires), « raccourci », « entrée », « demander mon accord » (not protéger, valider).
-- The model is the configuration of a Tracking, corrected and approved by the author on 2026-12-24 (`tools/tracking/strings-fr.xml`, the `help_…` of `shared-fr.xml`): read it before writing another screen. A new screen is shown to the author whole, in the order it is read, before it is applied; when a text is refused, look for the same fault in all the others.
+- The model is the configuration of a Tracking, corrected and approved by the author on 2026-12-24 (`tools/tracking/strings-fr.xml`, the `help_…` of `shared-fr.xml`): read it before writing another screen. A new screen is written from it and applied without being shown first: the author reads everything again at the end, in the app. When a text is refused, look for the same fault in all the others.
 
 ## Who we talk to
 
