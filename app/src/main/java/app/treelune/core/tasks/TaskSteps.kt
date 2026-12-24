@@ -699,10 +699,11 @@ object TaskSteps {
                 } catch (e: IllegalArgumentException) {
                     return e.message
                 }
-                val list = (source as? Input.Result)?.let { result -> given.getOrNull(result.step)?.firstOrNull { it.value == result.value && it.type == ApiSettings.LIST } }
-                        // A list read by a path into a value: its elements' fields are known when read alone
-                    ?: (source as? Input.Result)?.takeIf { it.value != null && ValuePath.rest(it.value) != null && pathInto(it, given) }?.let { null }
-                    ?: return s.shared("task_error_for_each").format(number)
+                val result = source as? Input.Result
+                val list = result?.let { given.getOrNull(it.step)?.firstOrNull { output -> output.value == it.value && output.type == ApiSettings.LIST } }
+                // A list read by a path into a value: its elements' fields are known when read alone
+                val byPath = result?.value?.let { ValuePath.rest(it) != null } == true && pathInto(result, given)
+                if (list == null && !byPath) return s.shared("task_error_for_each").format(number)
                 list?.items?.mapNotNull { item -> StepConditions.outputField(item, s)?.let { item.value!! to it } }?.toMap()
             }
             // Whether a repeated step's elements are read by fields no declaration names (a list found by a path)

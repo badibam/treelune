@@ -606,15 +606,16 @@ object TaskRunner {
     /**
      * [resolved] with the value of each text field [step] adds to (`append`) put on a line of its
      * own after what the entry [entryId] holds there; as they are when it changes none, or the
-     * field holds nothing yet, or the value is empty.
+     * field holds nothing yet. An empty value adds nothing: its field is left out, and the entry
+     * keeps what it holds.
      */
     private suspend fun appended(context: Context, step: JSONObject, resolved: Map<String, Any?>, entryId: String?): Map<String, Any?> {
         val paths = step.optJSONArray(TaskSteps.APPEND)?.let { list -> (0 until list.length()).map { list.optString(it) }.toSet() }.orEmpty()
         if (paths.isEmpty() || entryId == null) return resolved
         val row = AppDatabase.getDatabase(context).toolDataDao().getById(entryId) ?: return resolved
         val entry = TaskSteps.entryMap(row)
-        return resolved.mapValues { (path, value) ->
-            if (path !in paths || value == null || value == "") value
+        return resolved.filterNot { (path, value) -> path in paths && (value == null || value == "") }.mapValues { (path, value) ->
+            if (path !in paths) value
             else (app.treelune.core.reading.FieldReading.valueAt(entry, path) as? String)?.takeIf { it.isNotBlank() }?.let { "$it\n$value" } ?: value
         }
     }
