@@ -398,5 +398,8 @@
   "how_me_why_title": "What I wanted",
   "how_me_why": "I thought I slept better on the days I run. I asked my data: the gap is too small, it could come from chance. The time of the last screen is another matter: when I switch it off early, I sleep much better.\n\nBut two things that go together are not necessarily the cause of each other. So I am trying it for real: each day, the app draws at random whether I go without a screen after 22:00. After twenty evenings, it will tell me what it changes.",
   "how_me_parts_title": "What I put together",
-  "how_me_parts": "- A Questionnaire, In the evening. The app asks me four questions at 21:00.\n- A Task, File the evening. It writes each answer in the tool it belongs to, at the right date. I have nothing to copy.\n- Two Trackings, Mood and Nights. I can also record in them directly with the +.\n- Statistics, What goes together. I chose the data to compare, then kept three questions.\n- A Chart, which shows twelve weeks of mood.\n\nThe Task is hidden. The “Hidden tiles” button at the top of the page shows it."
+  "how_me_parts": "- A Questionnaire, In the evening. The app asks me four questions at 21:00.\n- A Task, File the evening. It writes each answer in the tool it belongs to, at the right date. I have nothing to copy.\n- Two Trackings, Mood and Nights. I can also record in them directly with the +.\n- Statistics, What goes together. I chose the data to compare, then kept three questions.\n- A Chart, which shows twelve weeks of mood.\n\nThe Task is hidden. The “Hidden tiles” button at the top of the page shows it.",
+  "state_kind_side": "Side",
+  "state_side_sun": "Sunny side",
+  "state_side_shade": "Shady side"
 }

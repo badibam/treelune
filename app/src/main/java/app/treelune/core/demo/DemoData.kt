@@ -150,18 +150,23 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
     private fun cards(tool: String) = handOf(tool).map { entry(it.getString("id"), it.getString("name"), extra = it.getJSONObject("extra")) }
 
     /**
-     * What Camille last said of each plant, how many days ago: a run of the Path, its plants under
-     * it. Two were said too long ago, more than the five days after which a plant fades.
+     * What Camille last said of each plant, how many days ago: a run of the Path, its plants on the
+     * two sides of the balcony. Two were said too long ago, more than the five days after which a plant fades.
      */
     private fun plantStates(): List<JSONObject> {
         val root = "demo-e-balcony"
-        fun state(kind: String, position: Int, parent: String?, move: JSONObject) =
-            json("kind" to kind, "parent" to parent, "position" to position, "links" to JSONArray(), "moves" to JSONArray().put(move))
-        val said = listOf(Triple("tomato", "fine", 1), Triple("basil", "fine", 2), Triple("chilli", "rest", 3), Triple("mint", "watch", 1), Triple("strawberry", "fine", 9), Triple("chives", "fine", 12))
+        fun state(kind: String, position: Int, parent: String?, move: JSONObject?) =
+            json("kind" to kind, "parent" to parent, "position" to position, "links" to JSONArray(), "moves" to JSONArray().apply { move?.let(::put) })
+        val sides = linkedMapOf(
+            "sun" to listOf(Triple("tomato", "fine", 1), Triple("basil", "fine", 2), Triple("chilli", "rest", 3), Triple("strawberry", "fine", 9)),
+            "shade" to listOf(Triple("mint", "watch", 1), Triple("chives", "fine", 12)))
         return listOf(entry(root, text("state_run"), state = state("balcony", 0, null, json("at" to at(today.minusDays(60), 10, 0), "state" to "start")))) +
-            said.mapIndexed { i, (plant, how, days) ->
-                entry("demo-e-balcony-$plant", text("plant_$plant"), data = json("card" to ref("demo-plant-$plant")),
-                    state = state("plant", i, root, json("at" to at(today.minusDays(days.toLong()), 9, 30), "state" to how)))
+            sides.keys.mapIndexed { i, side -> entry("demo-e-balcony-$side", text("state_side_$side"), state = state("side", i, root, null)) } +
+            sides.flatMap { (side, plants) ->
+                plants.mapIndexed { i, (plant, how, days) ->
+                    entry("demo-e-balcony-$plant", text("plant_$plant"), data = json("card" to ref("demo-plant-$plant")),
+                        state = state("plant", i, "demo-e-balcony-$side", json("at" to at(today.minusDays(days.toLong()), 9, 30), "state" to how)))
+                }
             }
     }
 

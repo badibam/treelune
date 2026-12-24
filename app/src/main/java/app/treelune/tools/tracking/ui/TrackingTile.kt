@@ -89,6 +89,10 @@ fun rememberTrackingTile(tool: ToolInstance): ToolTile {
             override fun Value(): String? {
                 if (!loaded) return null
                 val last = latest ?: return null
+                // A mark on a scale out of its highest alone: its bounds' words do not hold in a cell
+                val max = (actions.valueField?.config?.get("max") as? Number)?.takeIf { actions.kind == TrackingKind.SCALE }
+                val mark = last.value as? Number
+                if (max != null && mark != null) return listOf(mark, max).joinToString(" / ") { app.treelune.core.utils.NumberFormatting.formatForDisplay(it.toDouble(), context = context) }
                 return (last.value?.let { listOfNotNull(actions.valueField?.formatValue(it, context), last.unit).joinToString(" ") } ?: last.name).takeIf { it.isNotBlank() }
             }
 

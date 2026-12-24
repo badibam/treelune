@@ -398,5 +398,8 @@
   "how_me_why_title": "Ce que je voulais",
   "how_me_why": "Je croyais que je dormais mieux les jours où je cours. J'ai posé la question à mes données : l'écart est trop petit, il peut venir du hasard. Pour l'heure du dernier écran, c'est différent : quand je l'éteins tôt, je dors nettement mieux.\n\nMais deux choses qui vont ensemble ne sont pas forcément la cause l'une de l'autre. Alors j'essaie pour de vrai : chaque jour, l'app tire au sort si je me passe d'écran après 22 h. Après vingt soirs, elle me dira ce que ça change.",
   "how_me_parts_title": "Ce que j'ai assemblé",
-  "how_me_parts": "- Un Questionnaire, Le soir. L'app me pose quatre questions à 21 h.\n- Une Tâche, Ranger le soir. Elle écrit chaque réponse dans l'outil qui lui correspond, à la bonne date. Je n'ai rien à recopier.\n- Deux Suivis, Humeur et Nuits. Je peux aussi y noter directement avec le +.\n- Des Statistiques, Ce qui va ensemble. J'ai choisi les données à comparer, puis gardé trois questions.\n- Un Graphique, qui montre douze semaines d'humeur.\n\nLa Tâche est cachée. Le bouton « Tuiles cachées », en haut de la page, l'affiche."
+  "how_me_parts": "- Un Questionnaire, Le soir. L'app me pose quatre questions à 21 h.\n- Une Tâche, Ranger le soir. Elle écrit chaque réponse dans l'outil qui lui correspond, à la bonne date. Je n'ai rien à recopier.\n- Deux Suivis, Humeur et Nuits. Je peux aussi y noter directement avec le +.\n- Des Statistiques, Ce qui va ensemble. J'ai choisi les données à comparer, puis gardé trois questions.\n- Un Graphique, qui montre douze semaines d'humeur.\n\nLa Tâche est cachée. Le bouton « Tuiles cachées », en haut de la page, l'affiche.",
+  "state_kind_side": "Côté",
+  "state_side_sun": "Côté soleil",
+  "state_side_shade": "Côté ombre"
 }

@@ -1723,7 +1723,7 @@
         "description": "@plants_description",
         "icon_name": "leaf",
         "icon_color": "TEAL",
-        "tile_size": "2x2",
+        "tile_size": "2x1",
         "table_columns": 2,
         "show_field_labels": true,
         "extra_fields": [
@@ -1776,8 +1776,7 @@
         "tile_show": {
           "show": [
             "icon",
-            "name",
-            "body"
+            "name"
           ],
           "buttons": [],
           "arrange": "beside"
@@ -1808,6 +1807,13 @@
           {
             "key": "balcony",
             "name": "@state_kind_balcony",
+            "contains": [
+              "side"
+            ]
+          },
+          {
+            "key": "side",
+            "name": "@state_kind_side",
             "contains": [
               "plant"
             ]
@@ -1947,13 +1953,13 @@
         ],
         "tile_show": {
           "show": [
-            "icon",
+            "name",
             "value"
           ],
           "buttons": [
             "free_entry"
           ],
-          "arrange": "under"
+          "arrange": "beside"
         }
       },
       "grid_x": 2,
@@ -2005,7 +2011,7 @@
           "arrange": "beside"
         }
       },
-      "grid_x": 2,
+      "grid_x": 0,
       "grid_y": 3
     },
     {
@@ -2044,8 +2050,8 @@
           "arrange": "beside"
         }
       },
-      "grid_x": 0,
-      "grid_y": 4
+      "grid_x": 2,
+      "grid_y": 3
     },
     {
       "id": "demo-italian-lessons",
@@ -2057,7 +2063,7 @@
         "icon_name": "book-open-text",
         "icon_color": "BROWN",
         "texture": "DOTS",
-        "tile_size": "4x2",
+        "tile_size": "4x3",
         "tile_show": {
           "show": [
             "icon",
@@ -2211,7 +2217,7 @@
         }
       },
       "grid_x": 0,
-      "grid_y": 3
+      "grid_y": 4
     },
     {
       "id": "demo-italian-deck",
@@ -2273,7 +2279,7 @@
         }
       },
       "grid_x": 2,
-      "grid_y": 3
+      "grid_y": 4
     },
     {
       "id": "demo-balcony-how",
@@ -2284,7 +2290,7 @@
         "description": "@how_balcony_description",
         "icon_name": "lightbulb",
         "icon_color": "TEAL",
-        "tile_size": "2x1",
+        "tile_size": "4x1",
         "tile_show": {
           "show": [
             "icon",
@@ -2295,7 +2301,7 @@
         },
         "titles": true
       },
-      "grid_x": 2,
+      "grid_x": 0,
       "grid_y": 4
     },
     {
