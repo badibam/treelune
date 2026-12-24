@@ -193,7 +193,7 @@
     <string name="error_fold_as">Un fold nomme ses deux colonnes dans as, une clé puis une valeur : [\"key\", \"value\"].</string>
     <string name="error_missing">Un graphique demande %1$s.</string>
     <string name="error_option">%1$s : « %2$s » n\'est pas une option. Acceptées : %3$s.</string>
-    <string name="error_transform">Une transformation est un fold, un flatten, une regression ou un loess, un seul des quatre.</string>
+    <string name="error_transform">Une transformation est un filter, un fold, un flatten, une regression ou un loess, un seul des cinq.</string>
     <string name="error_value">%1$s : %2$s n\'est pas une valeur que ce canal prend.</string>
     <string name="format_day">d MMM</string>
     <string name="format_hour">HH:mm</string>
@@ -259,7 +259,7 @@
     <string name="schema_views">Les vues, chacune avec ses couches</string>
     <string name="schema_view">Une vue : son titre et ses couches</string>
     <string name="schema_transform">Des transformations des lignes, dans l\'ordre, avant qu\'elles soient dessinées</string>
-    <string name="schema_transform_element">Une transformation : un fold, un flatten, ou une ligne d\'ajustement (regression ou loess)</string>
+    <string name="schema_transform_element">Une transformation : un filter (les seules lignes où une condition est vraie), un fold, un flatten, ou une ligne d\'ajustement (regression ou loess)</string>
     <string name="schema_fold_list">Les colonnes changées en lignes</string>
     <string name="schema_as_list">Les noms des deux nouvelles colonnes du fold</string>
     <string name="schema_flatten_list">Les colonnes à choix ou à référence multiple étalées en une ligne par option ou par chose</string>
@@ -294,6 +294,10 @@
     <string name="fit_shape_pow">Elle part de zéro et monte de plus en plus vite, ou de moins en moins.</string>
     <string name="fit_add">Ajouter une ligne</string>
     <string name="fit_add_hint">Une droite ou une courbe tracée à travers ces points, pour voir où ils vont.</string>
+    <string name="field_filter">Garder seulement</string>
+    <string name="fit_points">Seulement les points où</string>
+    <string name="fit_points_hint">Pour une ligne sur une partie des points, une période par exemple, choisis lesquels. Une autre période demande une autre ligne, ajoutée depuis les points.</string>
+    <string name="fit_points_all">Prendre tous les points</string>
     <string name="fit_configure">Régler la ligne</string>
     <string name="fit_apart">Cette ligne ne passe pas par les mêmes entrées que les points du graphique : leurs filtres ou leurs réglages sont différents.</string>
     <string name="fit_layer_description">Ligne d\'ajustement</string>
@@ -320,7 +324,7 @@
     <string name="error_fit_extent_loess">Une courbe souple ne se prolonge pas : elle n\'a pas de formule après le dernier point.</string>
     <string name="error_fit_extent">%1$s n\'est pas un nombre ni une échelle : la ligne se prolonge jusqu\'à une date par extent_date, ou pas du tout.</string>
     <string name="error_fit_extent_date">%1$s n\'est pas une date : la ligne se prolonge jusqu\'à un nombre, par extent.</string>
-    <string name="schema_regression">La colonne que suit une ligne d\'ajustement, son y : les lignes du tableau sont remplacées par la ligne, qui n\'a plus que les colonnes on, regression et groupby. La dernière transformation d\'une couche à part, de marque line, avec la source et les filtres des points. La régression de Vega-Lite</string>
+    <string name="schema_regression">La colonne que suit une ligne d\'ajustement, son y : les lignes du tableau sont remplacées par la ligne, qui n\'a plus que les colonnes on, regression et groupby. La dernière transformation d\'une couche à part, de marque line, avec la source et les filtres des points ; un filter juste avant elle la limite à une partie des points (une période : timestamp comparé à une date), une couche par ligne. La régression de Vega-Lite</string>
     <string name="schema_loess">Comme regression, pour une courbe souple sans forme imposée, avec bandwidth. Le loess de Vega-Lite</string>
     <string name="schema_fit_on">La colonne le long de laquelle avance une ligne d\'ajustement, son x : une date ou une quantité. Obligatoire avec regression ou loess</string>
     <string name="schema_fit_groupby">Une colonne dont chaque valeur a sa ligne d\'ajustement</string>

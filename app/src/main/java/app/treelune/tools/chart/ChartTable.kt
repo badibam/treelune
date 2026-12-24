@@ -48,12 +48,21 @@ data class ChartTable(val columns: Map<String, FieldDefinition>, val rows: List<
     fun transformed(transform: Transform): ChartTable = when (transform) {
         is Transform.Fold -> fold(transform)
         is Transform.Flatten -> flatten(transform)
+        // Its rows are judged against the calendar, which ChartSources holds (filtered)
+        is Transform.Filter -> {
+            check(rows.isEmpty()) { "a filter is put on rows by filtered" }
+            this
+        }
         // Its line needs the calendar and the channels of its layer, which ChartFits.fitted takes
         is Transform.Fit -> {
             check(rows.isEmpty()) { "a fitted line is computed by ChartFits" }
             copy(columns = ChartFits.columns(columns, transform))
         }
     }
+
+    /** The table with the rows [filter] holds on alone (ChartConditions). */
+    fun filtered(filter: Transform.Filter, calendar: app.treelune.core.selection.TimeResolver, text: (String) -> String): ChartTable =
+        copy(rows = rows.filter { ChartConditions.holds(filter.test, it, columns, calendar, text) })
 
     /**
      * The folded fields turned into rows: each row gives one per field, its name under the key

@@ -82,6 +82,8 @@ class ChartCheck(private val context: Context) {
                     }
                 }
         }
+        // Its fields are the check of every config's conditions (ConditionCheck)
+        is Transform.Filter -> null
         is Transform.Flatten -> transform.fields.firstOrNull { it !in columns }?.let { unknown(ChartKeys.FLATTEN, it, columns) }
             ?: transform.fields.firstOrNull { f ->
                 val field = columns.getValue(f)

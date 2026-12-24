@@ -54,11 +54,11 @@ object ChartRowFields : RowFields {
         return listOf(layer.withTransforms(transform))
     }
 
-    /** The layer with only what gives its columns: its source, and its transforms before [upTo]. */
+    /** The layer with only what gives its columns: its source, and its transforms before [upTo], but the filters, which change none. */
     private fun JSONObject.withTransforms(upTo: Int?): JSONObject {
         val kept = JSONObject()
         listOf(ChartKeys.SOURCE, ChartKeys.SELECTION, ChartKeys.STEP, ChartKeys.COLUMNS).forEach { key -> opt(key)?.let { kept.put(key, it) } }
-        optJSONArray(ChartKeys.TRANSFORM)?.let { all -> kept.put(ChartKeys.TRANSFORM, JSONArray((0 until (upTo ?: all.length()).coerceAtMost(all.length())).map { all.get(it) })) }
+        optJSONArray(ChartKeys.TRANSFORM)?.let { all -> kept.put(ChartKeys.TRANSFORM, JSONArray((0 until (upTo ?: all.length()).coerceAtMost(all.length())).map { all.get(it) }.filter { (it as? JSONObject)?.has(ChartKeys.FILTER) != true })) }
         return kept
     }
 

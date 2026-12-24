@@ -193,7 +193,7 @@
     <string name="error_fold_as">A fold names its two columns in as, a key then a value: [\"key\", \"value\"].</string>
     <string name="error_missing">A chart needs %1$s.</string>
     <string name="error_option">%1$s: “%2$s” is not an option. Accepted: %3$s.</string>
-    <string name="error_transform">A transform is a fold, a flatten, a regression or a loess, one of the four.</string>
+    <string name="error_transform">A transform is a filter, a fold, a flatten, a regression or a loess, one of the five.</string>
     <string name="error_value">%1$s: %2$s is not a value this channel takes.</string>
     <string name="format_day">MMM d</string>
     <string name="format_hour">HH:mm</string>
@@ -259,7 +259,7 @@
     <string name="schema_views">The views, each with its own layers</string>
     <string name="schema_view">One view: its title and its layers</string>
     <string name="schema_transform">Transformations of the rows, in order, before they are drawn</string>
-    <string name="schema_transform_element">One transformation: a fold, a flatten, or a fitted line (regression or loess)</string>
+    <string name="schema_transform_element">One transformation: a filter (only the rows a condition holds on), a fold, a flatten, or a fitted line (regression or loess)</string>
     <string name="schema_fold_list">The columns turned into rows</string>
     <string name="schema_as_list">The names of the fold\'s two new columns</string>
     <string name="schema_flatten_list">The multiple-choice or multiple-reference columns spread into a row per option or per thing</string>
@@ -294,6 +294,10 @@
     <string name="fit_shape_pow">It starts from zero and rises faster and faster, or less and less.</string>
     <string name="fit_add">Add a line</string>
     <string name="fit_add_hint">A straight line or a curve drawn through these points, to see where they are heading.</string>
+    <string name="field_filter">Keep only</string>
+    <string name="fit_points">Only the points where</string>
+    <string name="fit_points_hint">For a line over some of the points, a period for example, choose which ones. Another period takes another line, added from the points.</string>
+    <string name="fit_points_all">Take all the points</string>
     <string name="fit_configure">Set the line</string>
     <string name="fit_apart">This line does not go through the same entries as the chart\'s points: their filters or settings differ.</string>
     <string name="fit_layer_description">Fitted line</string>
@@ -320,7 +324,7 @@
     <string name="error_fit_extent_loess">A smooth curve cannot be prolonged: it has no formula past the last point.</string>
     <string name="error_fit_extent">%1$s is neither a number nor a scale: the line is prolonged to a date by extent_date, or not at all.</string>
     <string name="error_fit_extent_date">%1$s is not a date: the line is prolonged to a number, by extent.</string>
-    <string name="schema_regression">The column a fitted line follows, its y: the rows are replaced by the line, which has only the columns on, regression and groupby left. The last transform of a layer of its own, its mark line, with the source and the filters of the points. Vega-Lite\'s regression</string>
+    <string name="schema_regression">The column a fitted line follows, its y: the rows are replaced by the line, which has only the columns on, regression and groupby left. The last transform of a layer of its own, its mark line, with the source and the filters of the points; a filter right before it holds it to some of the points (a period: timestamp compared with a date), one layer per line. Vega-Lite\'s regression</string>
     <string name="schema_loess">As regression, for a smooth curve with no set shape, with bandwidth. Vega-Lite\'s loess</string>
     <string name="schema_fit_on">The column a fitted line runs along, its x: a date or a quantity. Required with regression or loess</string>
     <string name="schema_fit_groupby">A column whose values each get their own fitted line</string>

@@ -18,6 +18,7 @@ import app.treelune.core.terms.Term
 import app.treelune.core.themes.TagColor
 import app.treelune.core.tools.ToolTypeContract
 import app.treelune.tools.chart.ui.ChartScreen
+import app.treelune.tools.chart.ui.FilterSettings
 import app.treelune.tools.chart.ui.FitSettings
 import app.treelune.tools.chart.ui.LayerLine
 import app.treelune.tools.chart.ui.rememberChartTile
@@ -158,6 +159,7 @@ object ChartToolType : ToolTypeContract {
                 descriptions = listOf(ChartKeys.GRID, ChartKeys.ENTRIES).associateWith { s.tool("schema_source_$it") }
             ),
             SettingNode.ListOf(ChartKeys.TRANSFORM, s.tool("field_transform"), SettingNode.Item.Of(listOf(
+                SettingNode.Section(s.tool("field_filter"), listOf(filterNode(context)), drawn = FilterSettings),
                 SettingNode.ListOf(ChartKeys.FOLD, s.tool("field_fold"), SettingNode.Item.Value(field(ChartKeys.FOLD, s.tool("field_column"), FieldType.TEXT, s.tool("schema_fold"), short()), rowField = true),
                     description = s.tool("schema_fold_list")),
                 SettingNode.ListOf(ChartKeys.AS, s.tool("field_as"), SettingNode.Item.Value(field(ChartKeys.AS, s.tool("field_column_name"), FieldType.TEXT, s.tool("schema_as"), short())),
@@ -176,6 +178,10 @@ object ChartToolType : ToolTypeContract {
             ))
         )
     }
+
+    /** The rows a filter keeps, a condition on the columns the transforms before it leave. */
+    internal fun filterNode(context: Context) =
+        SettingNode.Condition(ChartKeys.FILTER, s(context).tool("field_filter"), reference = "", emptyPeriod = null, onRow = true)
 
     /** A line fitted to the rows, in Vega-Lite's keys; on screen one choice of a method, with what it takes (FitSettings). */
     internal fun fitNodes(context: Context): List<SettingNode> {

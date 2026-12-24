@@ -100,6 +100,9 @@ sealed interface Transform {
     /** The [fields] turned into rows: a row per row and field, its name under [key], its value under [value]. */
     data class Fold(val fields: List<String>, val key: String, val value: String) : Transform
 
+    /** The rows [test] holds on, a condition of the Condition brick on the row's columns, the others left out: Vega-Lite's `filter`. */
+    data class Filter(val test: JSONObject) : Transform
+
     /** A multiple choice of [fields] spread into a row per option. */
     data class Flatten(val fields: List<String>) : Transform
 
@@ -227,6 +230,7 @@ object ChartKeys {
     const val NAME = "name"
     const val TERM = "term"
     const val TRANSFORM = "transform"
+    const val FILTER = "filter"
     const val FOLD = "fold"
     const val AS = "as"
     const val FLATTEN = "flatten"
@@ -348,8 +352,10 @@ private class ChartReader(private val text: (String) -> String, private val own:
         val flatten = strings(json.optJSONArray(ChartKeys.FLATTEN))
         val regression = json.optString(ChartKeys.REGRESSION)
         val loess = json.optString(ChartKeys.LOESS)
-        if (listOf(fold.isNotEmpty(), flatten.isNotEmpty(), regression.isNotEmpty(), loess.isNotEmpty()).count { it } != 1) refuse("error_transform")
+        val filter = json.optJSONObject(ChartKeys.FILTER)
+        if (listOf(filter != null, fold.isNotEmpty(), flatten.isNotEmpty(), regression.isNotEmpty(), loess.isNotEmpty()).count { it } != 1) refuse("error_transform")
         return when {
+            filter != null -> Transform.Filter(filter)
             fold.isNotEmpty() -> {
                 val names = strings(json.optJSONArray(ChartKeys.AS))
                 if (names.isNotEmpty() && names.size != 2) refuse("error_fold_as")

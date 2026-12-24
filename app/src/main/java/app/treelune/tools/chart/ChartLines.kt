@@ -21,7 +21,23 @@ object ChartLines {
         (0 until all.length()).firstOrNull { i -> all.optJSONObject(i)?.let { methodOf(it) } != null }
     }
 
-    /** The method of the line [transform] is; null for a fold or a flatten. */
+    /** The place of the filter that chooses the points of [layer]'s line, right before it; null when it goes through them all. */
+    private fun choiceOf(layer: JSONObject): Int? = lineOf(layer)?.let { it - 1 }?.takeIf { it >= 0 && layer.getJSONArray(ChartKeys.TRANSFORM).optJSONObject(it)?.has(ChartKeys.FILTER) == true }
+
+    /** The condition that chooses the points of [layer]'s line; null when it goes through them all. */
+    fun pointsOf(layer: JSONObject): JSONObject? = choiceOf(layer)?.let { layer.getJSONArray(ChartKeys.TRANSFORM).getJSONObject(it).optJSONObject(ChartKeys.FILTER) }
+
+    /** [layer] with its line going through the points [condition] holds on, all of them when null. */
+    fun withPoints(layer: JSONObject, condition: JSONObject?): JSONObject {
+        val next = JSONObject(layer.toString())
+        val line = lineOf(next) ?: return next
+        val all = next.getJSONArray(ChartKeys.TRANSFORM).let { a -> (0 until a.length()).map { a.get(it) } }
+        val before = all.take(choiceOf(next) ?: line)
+        val filter = listOfNotNull(condition?.let { JSONObject().put(ChartKeys.FILTER, JSONObject(it.toString())) })
+        return next.put(ChartKeys.TRANSFORM, JSONArray(before + filter + all.drop(line)))
+    }
+
+    /** The method of the line [transform] is; null for any other transform. */
     fun methodOf(transform: JSONObject): FitMethod? = when {
         transform.has(ChartKeys.LOESS) -> FitMethod.LOESS
         transform.has(ChartKeys.REGRESSION) -> FitMethod.of(transform.optString(ChartKeys.METHOD)) ?: FitMethod.LINEAR
@@ -86,6 +102,7 @@ object ChartLines {
     /**
      * Whether the line at [path] goes through other rows than the points drawn under it: a layer
      * of its view shows the same two columns of the same source, and none shows the same rows.
+     * A line that goes through some of the points drawn, by filters of its own, is not apart.
      */
     fun apartFromPoints(root: JSONObject, path: List<Any>): Boolean {
         val layers = list(root, path.dropLast(1))
@@ -93,7 +110,7 @@ object ChartLines {
         val points = (0 until layers.length()).mapNotNull { layers.optJSONObject(it) }.filter { layer ->
             lineOf(layer) == null && columnsOf(layer) == columnsOf(line) && sourceOf(layer) == sourceOf(line)
         }
-        return points.isNotEmpty() && points.none { rowsOf(it) == rowsOf(line) }
+        return points.isNotEmpty() && points.none { drawn -> sameRows(rowsOf(drawn), rowsOf(line)) }
     }
 
     private fun columnsOf(layer: JSONObject) = listOf(Channel.X, Channel.Y).map { layer.optJSONObject(ChartKeys.ENCODING)?.optJSONObject(it.key)?.optString(ChartKeys.FIELD) }
@@ -103,14 +120,20 @@ object ChartLines {
         listOf(layer.optString(ChartKeys.SOURCE), selection?.optJSONObject("target")?.optString("id"), selection?.optString("view"))
     }
 
+    /** Whether [line] reads the rows [points] draws, or some of them: its transforms are theirs, but for filters. */
+    private fun sameRows(points: Rows, line: Rows) = points.read == line.read &&
+        line.transforms.filter { ChartKeys.FILTER !in it || it in points.transforms } == points.transforms
+
+    private data class Rows(val read: List<Any?>, val transforms: List<Map<String, Any?>>)
+
     /** What decides a layer's rows: its selection, or its step and what its vertical column reads, and its transforms but the line. */
-    private fun rowsOf(layer: JSONObject): List<Any?> {
+    private fun rowsOf(layer: JSONObject): Rows {
         val y = columnsOf(layer).last()
         val column = layer.optJSONArray(ChartKeys.COLUMNS)?.let { all -> (0 until all.length()).mapNotNull { all.optJSONObject(it) }.firstOrNull { it.optString(ChartKeys.NAME) == y } }
         val transforms = layer.optJSONArray(ChartKeys.TRANSFORM)?.let { all -> (0 until all.length()).mapNotNull { all.optJSONObject(it) }.filter { methodOf(it) == null } }.orEmpty()
         // No filter and an empty list of them are the same rows; the fields kept change none
         val selection = layer.optJSONObject(ChartKeys.SELECTION)?.let { JsonUtils.toMap(it) }?.filter { (key, value) -> key != "fields" && value != emptyList<Any>() }
-        return listOf(selection, layer.optString(ChartKeys.STEP), column?.let { JsonUtils.toMap(it) }) + transforms.map { JsonUtils.toMap(it) }
+        return Rows(listOf(selection, layer.optString(ChartKeys.STEP), column?.let { JsonUtils.toMap(it) }), transforms.map { JsonUtils.toMap(it) })
     }
 
     /** The color the layer at [path] draws in without one of its own: by its place among all the chart's layers. */

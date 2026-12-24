@@ -117,7 +117,9 @@ class ChartSources(private val context: Context) {
                 is Source.Entries -> entries(source, spec.period, now)
                 is Source.Grid -> grid(source, start ?: throw IllegalStateException(s.tool("error_grid_start")), end ?: now, now, resolver)
             }
-            val table = layer.transforms.filter { it !is Transform.Fit }.fold(read) { t, transform -> t.transformed(transform) }
+            val table = layer.transforms.filter { it !is Transform.Fit }.fold(read) { t, transform ->
+                if (transform is Transform.Filter) t.filtered(transform, resolver) { s.shared(it) } else t.transformed(transform)
+            }
             layer.fit?.let { fit ->
                 val facet = (spec.composition as? Composition.Facet)?.field
                 ChartFits.fitted(table, fit, layer.channel(Channel.X)?.bandPosition, facet, resolver)

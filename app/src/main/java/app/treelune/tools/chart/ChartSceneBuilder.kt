@@ -1,6 +1,5 @@
 package app.treelune.tools.chart
 
-import app.treelune.core.conditions.Condition
 import app.treelune.core.drawing.DrawColor
 import app.treelune.core.drawing.DrawPoint
 import app.treelune.core.drawing.DrawRect
@@ -11,11 +10,9 @@ import app.treelune.core.drawing.PathStep
 import app.treelune.core.drawing.SymbolShape
 import app.treelune.core.drawing.TextAnchor
 import app.treelune.core.drawing.TextBaseline
-import app.treelune.core.conditions.ConditionJudge
 import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.FieldType
 import app.treelune.core.selection.TimeResolver
-import app.treelune.core.terms.Term
 import app.treelune.core.themes.TagColor
 import kotlin.math.abs
 import kotlin.math.max
@@ -1054,18 +1051,7 @@ class ChartSceneBuilder(
      */
     private fun conditioned(p: Prepared, channel: Channel, row: Row): Any? {
         val condition = p.layer.channel(channel)?.condition ?: return null
-        fun side(side: Condition.Side): Any? = when (side) {
-            is Condition.Side.Field -> row.value(side.path)
-            is Condition.Side.Of -> (side.term as? Term.Constant)?.value
-        }
-        // A combination (all, any) judged comparison by comparison
-        val holds = app.treelune.core.conditions.Conditions.holdsNow(condition.test) { comparison ->
-            val read = runCatching { Condition.fromJson(comparison, channel.key, text::shared) }.getOrNull() ?: return@holdsNow null
-            val left = read.left as? Condition.Side.Field ?: return@holdsNow null
-            val field = p.table.columns[left.path] ?: return@holdsNow null
-            runCatching { ConditionJudge.holds(field, read.op, side(read.left), read.right.map { side(it) }, calendar, text::shared) }.getOrNull()
-        }
-        return if (holds == true) condition.value else null
+        return if (ChartConditions.holds(condition.test, row, p.table.columns, calendar, text::shared)) condition.value else null
     }
 
     companion object {

@@ -616,6 +616,29 @@ internal fun PageLine(
 }
 
 /**
+ * A condition put on each row (SettingNode.Condition.onRow), alone or combined: a field of the row
+ * on the left, among [fields], loading while null; a field of the same type or a written value on
+ * the right.
+ */
+@Composable
+fun RowConditionSetting(label: String, condition: JSONObject?, fields: Map<String, app.treelune.core.fields.FieldDefinition>?, context: Context, reference: String = "", onChange: (JSONObject) -> Unit) {
+    if (fields == null) { UI.LoadingIndicator(); return }
+    val s = Strings.`for`(context = context)
+    app.treelune.core.ui.selectors.CombinedConditionSetting(label, condition, onChange, s) { partLabel, part, onPart ->
+        app.treelune.core.ui.selectors.ConditionSetting(
+            label = partLabel,
+            condition = part,
+            entered = null,
+            onChange = onPart,
+            s = s,
+            where = app.treelune.core.ui.selectors.ReadingContext(reference),
+            kinds = setOf(app.treelune.core.terms.Term.Kind.CONSTANT),
+            row = fields
+        )
+    }
+}
+
+/**
  * What each term and selection of entries [config] holds where [nodes] describe it says, in one
  * line: "Meals › Kcal · Sum · Filters: 2", a variable's name, a constant. The names are read, so
  * the lines come once read; a read that fails says so in its line.
@@ -960,22 +983,7 @@ private fun NodeForm(
 
         // Put on each row: its sides are the row's fields or written values
         is SettingNode.Condition -> if (node.onRow) {
-            val fields = rowFields()
-            if (fields == null) UI.LoadingIndicator()
-            else app.treelune.core.ui.selectors.CombinedConditionSetting(node.label, config.optJSONObject(node.name), { set(node.name, it) },
-                Strings.`for`(context = context)) { label, part, onPart ->
-                // Put on each row: a field of the row on the left, a field of the same type or a written value on the right
-                app.treelune.core.ui.selectors.ConditionSetting(
-                    label = label,
-                    condition = part,
-                    entered = null,
-                    onChange = onPart,
-                    s = Strings.`for`(context = context),
-                    where = app.treelune.core.ui.selectors.ReadingContext(node.reference),
-                    kinds = setOf(app.treelune.core.terms.Term.Kind.CONSTANT),
-                    row = fields
-                )
-            }
+            RowConditionSetting(node.label, config.optJSONObject(node.name), rowFields(), context, node.reference) { set(node.name, it) }
         } else WithSelf {
             val self = rememberSelfKeys()
             // Judged on an entry being filled: its fields where it stands beside the terms, a date read by a part
