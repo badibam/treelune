@@ -1,0 +1,104 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Démo — maquette</title>
+<style>
+:root{--bg:#f4f2ee;--tile:#fff;--ink:#23262b;--soft:#6c7078;--line:#dedad2;--ok:#2f8f4e;--todo:#c96a12;--pause:#7d55c7}
+.dark{--bg:#17191d;--tile:#23262c;--ink:#eceae5;--soft:#a2a6ae;--line:#363a42;--ok:#6cc98a;--todo:#f0a050;--pause:#b79af0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+header{padding:20px 24px 4px;max-width:1240px;margin:auto}h1{font-size:21px;margin:0 0 4px}header p{margin:0;color:var(--soft);max-width:75ch}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}button{font:inherit;color:inherit;background:var(--tile);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:28px;padding:12px 24px 60px;max-width:1240px;margin:auto;align-items:start}
+.ph{max-width:376px;width:100%;margin:0 auto}.ph>h2{font-size:16px;margin:0}.ph>p{margin:0 0 10px;color:var(--soft);min-height:40px}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;grid-auto-rows:80px}
+.gt{grid-column:1/-1;align-self:end;font-weight:600;color:var(--soft)}
+.t{--c:#888;position:relative;overflow:hidden;background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.t b{font-weight:600;line-height:1.2}.t small{color:var(--soft);line-height:1.3}.z{background:color-mix(in srgb,var(--c) 16%,var(--tile));border-color:color-mix(in srgb,var(--c) 45%,var(--tile))}
+.dot{display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--c);margin-right:7px}
+.big{font-size:23px;font-weight:650;line-height:1.1}.ok{color:var(--ok)}.todo{color:var(--todo)}.pause{color:var(--pause)}
+.over{position:relative;z-index:2}.plate{background:var(--tile);border-radius:8px;padding:5px 9px;align-self:flex-start}
+.act{position:absolute;right:8px;bottom:8px;width:36px;height:36px;border-radius:10px;background:var(--c);color:#fff;border:0;padding:0;font-size:20px;z-index:3}
+.diag{background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) var(--a,8%),transparent) 0 6px,transparent 6px 14px)}
+.chk{background-image:conic-gradient(color-mix(in srgb,var(--c) var(--a,7%),transparent) 25%,transparent 0 50%,color-mix(in srgb,var(--c) var(--a,7%),transparent) 0 75%,transparent 0);background-size:24px 24px}
+.lin{background-image:linear-gradient(color-mix(in srgb,var(--c) var(--a,8%),transparent) 1px,transparent 1px);background-size:100% 13px}
+.px{position:absolute;image-rendering:pixelated;shape-rendering:crispEdges}
+.row{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:7px;padding:3px 8px;font-size:12.5px;background:var(--tile)}
+.path{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:4px}.path i{font-style:normal;font-size:12px;text-align:center;border-radius:6px;padding:7px 0;border:1.5px solid var(--line);color:var(--soft)}
+.path .o{background:var(--ok);border-color:var(--ok);color:var(--tile)}.path .h{border-color:var(--todo);color:var(--todo)}.path .p{background:var(--pause);border-color:var(--pause);color:var(--tile)}.path .n{border:2.5px solid var(--ink);color:var(--ink);font-weight:700}.path .f{opacity:.38}
+.three{grid-template-columns:repeat(3,1fr)}.bars{display:flex;align-items:flex-end;gap:4px;flex:1;min-height:0;border-bottom:1px solid var(--line)}.bars i{flex:1;background:var(--c);border-radius:3px 3px 0 0}
+.flow{display:flex;align-items:center;gap:5px;font-size:12.5px;margin-top:8px}.flow span{flex:1;text-align:center;border:1.5px solid var(--c);border-radius:7px;padding:7px 2px}
+.cal{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin-top:4px}.cal i{aspect-ratio:1;border-radius:2px;background:var(--c)}
+.hid{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;font-size:12.5px;color:var(--soft)}
+#cat{left:-60px;bottom:5px;animation:walk 14s linear infinite}@keyframes walk{0%,25%{left:-60px}75%,100%{left:105%}}
+@media(prefers-reduced-motion:reduce){#cat{animation:none;left:62%}}
+#say{min-height:22px;font-weight:600}
+.z{--a:15%}.dots{background-image:radial-gradient(color-mix(in srgb,var(--c) calc(var(--a,8%)*2.4),transparent) 3px,transparent 3.5px);background-size:20px 20px}
+.star{background-image:radial-gradient(color-mix(in srgb,var(--c) 34%,transparent) 1.4px,transparent 2px),radial-gradient(color-mix(in srgb,var(--c) 24%,transparent) 2px,transparent 2.6px);background-size:34px 34px,34px 34px;background-position:4px 6px,21px 23px}
+.fill{height:100%;margin:0;grid-auto-rows:1fr}.fill i{display:grid;place-items:center;padding:0}.p3{grid-template-columns:repeat(3,1fr)}
+.do{background:var(--c);color:#fff;border-radius:9px;text-align:center;padding:7px 4px;font-weight:600;margin-top:auto}.mid{align-items:center;text-align:center;justify-content:center}
+.ic{width:26px;height:26px;border-radius:8px;background:var(--c)}.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.two span{border:1px solid var(--line);border-radius:7px;padding:5px 8px;background:var(--tile);font-size:12.5px}
+.ga{height:9px;border-radius:5px;background:var(--line);overflow:hidden}.ga i{display:block;height:100%;background:currentColor}
+.rail{position:absolute;left:0;right:0;bottom:0;height:20px;z-index:4;pointer-events:none;border-top:4px solid #3a3f44;background:repeating-linear-gradient(90deg,#3a3f44 0 4px,transparent 4px 16px)}
+.sceneph{position:relative;overflow:hidden;border-radius:14px;padding-bottom:26px}.sceneph>.px{height:260px!important;bottom:auto!important}.sceneph .g{position:relative;z-index:2}
+.gb{flex:none;width:38px;height:38px;border-radius:10px;background:var(--c);color:#fff;display:grid;place-items:center;font-size:18px}.ln{display:flex;align-items:center;gap:8px}.ln>:first-child{flex:1;min-width:0}.ln.end{margin-top:auto}
+</style>
+<header><h1>La démo de Camille, sept pages</h1><p>Maquette de composition, dans un thème neutre : chaque thème dessinera ses propres tuiles. Les objets en pixels sont des esquisses. Les trois boutons jouent ce qui varie.</p>
+<div class="ctl"><button id="b1" aria-pressed="false">Noter 3 h dans Atelier</button><button id="b2" aria-pressed="false">Finir la valise</button><button id="b3" aria-pressed="false">Faire tomber la nuit</button><button id="b4" aria-pressed="false">Mode sombre</button></div><p id="say" role="status"></p></header><main id="m"></main>
+<script>
+const C={rome:'#c8503c',course:'#2f94c4',cuisine:'#c79a16',balcon:'#1f938c',atelier:'#3b62bd',moi:'#cc5c8f'};let S={h:0,v:0,n:0};
+const px=(rows,pal,s,attr='')=>{const w=Math.max(...rows.map(r=>r.length));let o='';rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(pal[c])o+=`<rect x="${x}" y="${y}" width="1.03" height="1.03" fill="${pal[c]}"/>`}));return `<svg class="px" ${attr} aria-hidden="true" width="${w*s}" height="${rows.length*s}" viewBox="0 0 ${w} ${rows.length}">${o}</svg>`};
+const P={k:'#33261f',b:'#a8673a',l:'#cf8d55',y:'#e9c46a',w:'#f3ead8',r:'#c8503c',t:'#3c9a94',g:'#4a4550',e:'#f5d76e'};
+const cat=["..........k...k","..........kk.kk","k.........kgggk","k.........kegek","kk........kgggk",".kkkkkkkkkkkkk.","..kggggggggggk.","..kggggggggggk.","..kgkkkkkkkgk..","..kgk....kgk...","..kk.....kk...."];
+const shut=[".......kkkk.......","......k....k......","kkkkkkkkkkkkkkkkkk","kblllyllllllyllbbk","kblllyllllllyllbbk","kblllyllllllyllbbk","kblllyllrrllyllbbk","kblllyllrrllyllbbk","kblllyllllllyllbbk","kbbbbybbbbbbybbbbk","kkkkkkkkkkkkkkkkkk"];
+const open=["kkkkkkkkkkkkkkkkkk","kwwwwwwwwwwwwwwwwk","kwwwwwwwwwwwwwwwwk","kwwwwwwwwwwwwwwwwk","kkkkkkkkkkkkkkkkkk","..tttt.rrrr.wwww..",".tttttrrrrrrwwwww.","kkkkkkkkkkkkkkkkkk","kblllyllllllyllbbk","kblllyllrrllyllbbk","kbbbbybbbbbbybbbbk","kkkkkkkkkkkkkkkkkk"];
+const roofs=()=>{const n=S.n,sky=n?'#1d2440':'#bfe0e6',a=n?'#2c3458':'#8fbcc0',b=n?'#39385a':'#c9826a',d=n?'#26263f':'#a9654f',wi=n?'#f5cf6b':'#f0ddc8';let o=`<rect width="90" height="44" fill="${sky}"/>`;const R=(x,y,w,h,f)=>o+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;R(70,5,6,6,n?'#f3ead0':'#f4cf62');
+[[0,20,14],[14,16,10],[24,22,16],[40,17,12],[52,21,18],[70,18,20]].forEach(r=>R(r[0],r[1],r[2],44,a));[[0,29,20],[20,25,16],[36,31,22],[58,27,14],[72,30,18]].forEach((r,i)=>{R(r[0],r[1],r[2],20,b);R(r[0],r[1],r[2],2,d);R(r[0]+3,r[1]-4,2,4,d);for(let x=r[0]+4;x<r[0]+r[2]-3;x+=5)R(x,r[1]+5,2,3,(x+i)%3?wi:(n?d:wi))});R(0,41,90,1,'#3a3f44');for(let x=0;x<90;x+=4)R(x,41,1,3,'#3a3f44');
+return `<svg class="px" style="inset:0;width:100%;height:100%" preserveAspectRatio="xMidYMax slice" viewBox="0 0 90 44" aria-hidden="true">${o}</svg>`};
+const T=(w,h,c,n,b='',cl='')=>`<div class="t ${cl}" style="grid-column:span ${w};grid-row:span ${h};--c:${c}">${b.startsWith('<svg')?b.split('§')[0]:''}<b class="over ${cl.includes('sc')?'plate':''}"><span class="dot"></span>${n}</b>${b.startsWith('<svg')?(b.split('§')[1]||''):b}</div>`;
+const G=n=>`<div class="gt">${n}</div>`,how=c=>T(4,1,c,"Comment c'est fait",'<small>L\'envie de Camille, puis les pièces</small>');
+const chips=a=>`<div class="row">${a.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`,bars=a=>`<div class="bars">${a.map(x=>`<i style="height:${x}%"></i>`).join('')}</div>`;
+const ph=(n,d,g,hid)=>`<section class="ph"><h2>${n}</h2><p>${d}</p><div class="g">${g}</div>${hid?`<div class="hid">Partie cachée : ${hid}</div>`:''}</section>`;
+function draw(){const H=43+3*S.h,E=S.h?15:25,cc=S.h?'ok':'todo',c=C;
+const plan=['o','h','o','p','o','o','n','f','f','f','f','f'].map((k,i)=>`<i class="${k}">S${i+1}</i>`).join('');
+const pl=[['o','Tomate'],['o','Basilic'],['h','Piment'],['o','Menthe'],['o f','Fraisier'],['o f','Romarin']];
+const raw=(w,h,c,b,cl='')=>`<div class="t ${cl}" style="grid-column:span ${w};grid-row:span ${h};--c:${c}">${b}</div>`;
+const ic=(c,n,cl)=>raw(1,1,c,`<span class="ic"></span><small>${n}</small>`,'mid '+cl);
+const gb=(...x)=>x.map(([g,n])=>`<span class="gb" role="img" aria-label="${n}" title="${n}">${g}</span>`).join('');const ln=(t,b,e='')=>`<div class="ln ${e}"><span>${t}</span>${b}</div>`;const hd=(c,n)=>`<b><span class="dot"></span>${n}</b>`;const ADD=['+','Nouvelle entrée'],AGAIN=['↻','Refaire la dernière'],EDIT=['✎','Changer la dernière'],GO=['▸','Commencer'];
+const how2=(c,cl)=>T(2,1,c,"Comment c'est fait",'',cl);
+const L='#96693f';
+m.innerHTML=ph('Accueil','Une information par zone, deux gestes, trois décors.',
+T(4,2,c.rome,'Rome',px(S.v?shut:open,P,5.2,'style="right:22px;bottom:12px"')+'§<span class="big over">dans 38 jours</span>','z')+
+T(2,2,c.course,'Course',`<span class="big ${cc}">18 / ${E} km</span><small>ces 7 jours${S.h?', allégé':''}</small><button class="act" aria-label="Noter une sortie">+</button>`,'z diag')+
+T(2,2,c.cuisine,'Cuisine','<span class="big">640 kcal</span><small>restantes</small><button class="act" aria-label="Noter un repas">+</button>','z chk')+
+raw(4,3,c.balcon,roofs()+`<div class="over" style="display:flex;gap:8px;align-items:flex-start"><b class="plate"><span class="dot"></span>Balcon</b><div class="path three plate" style="flex:1;margin:0;max-width:190px">${pl.map(x=>`<i class="${x[0]}" style="height:17px;padding:0" title="${x[1]}"></i>`).join('')}</div></div>`,'z')+
+T(4,1,c.atelier,'Atelier',`<span class="${S.h?'todo':''}">${H} h sur 45, ces 7 jours</span>`,'z lin')+
+T(4,1,c.moi,'Moi',px(cat,P,3.4,'id="cat"')+'§<small class="over">Le soir est à remplir</small>','z'))+
+ph('Course','La sève, l\'attendu et la pause. Un plan haut à gauche, ses réglages à droite.',
+raw(2,4,c.course,`<div class="path p3 fill">${plan}</div>`,'diag')+
+T(2,2,c.course,'Rythme',`<small>En ce moment : ${S.h?'Allégé':'Plein'}</small><div class="row">${['Plein','Allégé','Pause'].map((x,i)=>`<span class="chip">${i==(S.h?1:0)?`<b>${x}</b>`:x}</span>`).join('')}</div>`,'diag')+
+raw(2,2,c.course,`<small>Ces 7 jours</small><span class="big ${cc}">18 / ${E} km</span><div class="ga ${cc}"><i style="width:${S.h?100:72}%"></i></div>`,'diag')+
+T(4,2,c.course,'Sorties',ln('Hier, 6 km<br><small>Footing, ressenti 4</small>',gb(ADD,AGAIN,EDIT),'end'),'diag')+
+T(4,2,c.course,'Km par semaine',bars([60,38,66,8,72,80,58]),'diag')+raw(2,1,c.course,ln(hd(c,'Fractionné'),gb(GO)),'diag')+how2(c.course,'diag'),'km_7j, attendu_7j, Retour au plein rythme')+
+ph('Atelier','La réaction en chaîne, sans IA. Deux colonnes entre deux bandes.',
+T(4,2,c.atelier,'Heures',chips(['Studio Brume','Le Rameau','Mairie'])+`<small>${H} h ces 7 jours</small>`,'lin')+
+raw(2,3,c.atelier,ln(hd(c,'À faire'),gb(ADD))+'<small>☐ Livrer l\'affiche<br>☐ Maquette du site<br>☐ Envoyer le devis<br>☑ Relire l\'épreuve</small>','lin')+T(2,3,c.atelier,'Par client',bars([62,98,70,58,72,84]),'lin')+
+raw(4,1,c.atelier,'<div class="flow"><span>Heures</span>→<span>&gt; 45 h</span>→<span>Allégé</span>→<span>Course</span></div>','lin')+T(4,1,c.atelier,"Comment c'est fait",'','lin'),'heures_7j, Lever le pied, Repère')+
+ph('Cuisine','Le calcul. Les repas grandissent avec la journée, les réserves sont de petites icônes.',
+raw(4,1,c.cuisine,'<span class="big">640 kcal restantes</span><div class="ga" style="color:var(--c)"><i style="width:72%"></i></div>','chk')+
+raw(4,3,c.cuisine,ln(hd(c,'Repas'),gb(['+','Choisir un raccourci'],AGAIN))+'<div class="two"><span>Pain, 90 g<br><small>240 kcal</small></span><span>Yaourt, 125 g<br><small>75 kcal</small></span><span>Pâtes, 180 g<br><small>280 kcal</small></span><span>Parmesan, 20 g<br><small>80 kcal</small></span></div>','chk')+
+T(4,2,c.cuisine,'14 jours',bars([80,74,90,86,70,95,82,78,88,84,76,91,83,60]),'chk')+ic(c.cuisine,'Aliments','chk')+ic(c.cuisine,'5','chk')+how2(c.cuisine,'chk'),'objectif_kcal, kcal_jour')+
+`<section class="ph"><h2>Balcon</h2><p>Le constat qui s'estompe. Le décor a sa place en haut, la rambarde passe devant.</p><div class="sceneph">${roofs()}<div class="g"><div style="grid-column:1/-1;grid-row:span 2"></div>`+
+raw(4,2,c.balcon,`<div class="path three fill">${pl.map(x=>`<i class="${x[0]}">${x[1]}</i>`).join('')}</div>`)+
+T(2,2,c.balcon,'Plantes','<small>6 fiches, leur photo, leur exposition</small>')+raw(2,1,c.balcon,ln('<span class="ic" style="display:block"></span><small>320 g</small>',gb(ADD)))+T(2,1,c.balcon,'Météo','<small>24 °C</small>')+T(2,1,c.balcon,'Arrosage','<small>Demain, 8 h</small>')+T(2,1,c.balcon,'Notes','<small>Pour Inès, et la recette</small>')+
+`</div><div class="rail"></div></div><div class="hid">Partie cachée : Météo du matin, Canicule, La lumière</div></section>`+
+ph('Rome','L\'IA qui se souvient. Deux groupes, chacun sa couleur et sa texture.',G('La langue')+
+raw(4,1,L,'<div style="display:flex;align-items:center;gap:10px;height:100%"><span class="ic"></span><b style="flex:1">Giulia</b><span class="do" style="margin:0;padding:8px 14px">Parler</span></div>','dots')+T(4,2,L,'Leçons','<small>Dimanche. Le passé composé passe bien. « Vorrei » reste à répéter. La prochaine fois, on commande au restaurant.</small>','dots')+
+T(2,1,L,'Lessico','<small>24 mots</small>','dots')+raw(2,1,L,'<span>8 cartes aujourd\'hui</span><small>Prochaine : lo scontrino</small>','dots')+G('Le voyage')+
+T(4,2,c.rome,'Programme','<div class="two"><span>Vendredi<br><small>Train de nuit</small></span><span>Samedi<br><small>Retrait du dossard</small></span></div>','diag')+
+raw(2,2,c.rome,ln(hd(c,'Valise')+'',gb(ADD))+`<small>${S.v?'☑':'☐'} Chaussures<br>${S.v?'☑':'☐'} Adaptateur</small>`,'diag')+T(2,2,c.rome,"Comment c'est fait",'<small>« Une IA oublie tout d\'une conversation à l\'autre… »</small>','diag'),'Préparer la leçon, Fermer la valise, jours_avant_rome, Repère')+
+ph('Moi','La question posée aux données. Deux gestes étroits à côté du questionnaire.',
+raw(1,2,c.moi,'<span class="ic"></span><small>3 sur 5</small><span class="do" style="width:100%">+</span>','mid star')+raw(1,2,c.moi,'<span class="ic"></span><small>4 sur 5</small><span class="do" style="width:100%">+</span>','mid star')+T(2,2,c.moi,'Le soir','<small>Quatre questions, 21 h</small><span class="do">Remplir</span>','star')+
+T(4,3,c.moi,'Ce qui va ensemble','<small><b class="ok">Net.</b> Écran éteint avant 22 h : nuits à 4,1 au lieu de 2,9<br><br><b>Pas net.</b> Les jours où je cours, je ne dors pas vraiment mieux<br><br><b>En cours.</b> Sans écran après 22 h, soir 6 sur 20</small>','star')+
+raw(4,2,c.moi,'<small>12 semaines d\'humeur</small><div class="cal">'+Array.from({length:84},(_,i)=>`<i style="opacity:${[.3,.5,.75,1,.55][(i*7+(i>>2)*3)%5]}"></i>`).join('')+'</div>','star')+T(4,1,c.moi,"Comment c'est fait",'','star'),'Ranger le soir, Repère')}
+const tog=(b,k,on,off)=>b.onclick=()=>{S[k]=S[k]?0:1;b.setAttribute('aria-pressed',!!S[k]);say.textContent=S[k]?on:off;draw()};
+tog(b1,'h','46 h : Allégé est noté dans Rythme, Course attend 15 km et passe au vert.','');tog(b2,'v','12 sur 12 : la valise se ferme.','');tog(b3,'n','La nuit est sur les toits, des fenêtres sont allumées.','');
+b4.onclick=()=>{const d=document.documentElement.classList.toggle('dark');b4.setAttribute('aria-pressed',d)};draw();if(location.hash=='#all'){b1.click();b2.click();b3.click()}
+</script></html>
