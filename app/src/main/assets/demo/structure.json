@@ -599,6 +599,12 @@
                                         }
                                       }
                                     }
+                                  },
+                                  {
+                                    "left": {
+                                      "field": "data.value"
+                                    },
+                                    "op": "present"
                                   }
                                 ]
                               },
@@ -721,6 +727,12 @@
                                             }
                                           }
                                         }
+                                      },
+                                      {
+                                        "left": {
+                                          "field": "data.value"
+                                        },
+                                        "op": "present"
                                       }
                                     ]
                                   },
@@ -883,7 +895,15 @@
                       "target": {
                         "kind": "TOOL_INSTANCE",
                         "id": "demo-course-runs"
-                      }
+                      },
+                      "filters": [
+                        {
+                          "left": {
+                            "field": "data.value"
+                          },
+                          "op": "present"
+                        }
+                      ]
                     },
                     "reduction": "SUM",
                     "field": "data.value"
@@ -1173,6 +1193,12 @@
                           "right": {
                             "constant": "Studio Brume"
                           }
+                        },
+                        {
+                          "left": {
+                            "field": "data.value"
+                          },
+                          "op": "present"
                         }
                       ]
                     },
@@ -1199,6 +1225,12 @@
                           "right": {
                             "constant": "Librairie Le Rameau"
                           }
+                        },
+                        {
+                          "left": {
+                            "field": "data.value"
+                          },
+                          "op": "present"
                         }
                       ]
                     },
@@ -1225,6 +1257,12 @@
                           "right": {
                             "constant": "Mairie de Villeurbanne"
                           }
+                        },
+                        {
+                          "left": {
+                            "field": "data.value"
+                          },
+                          "op": "present"
                         }
                       ]
                     },
@@ -2524,7 +2562,15 @@
                   "target": {
                     "kind": "TOOL_INSTANCE",
                     "id": "demo-me-nights"
-                  }
+                  },
+                  "filters": [
+                    {
+                      "left": {
+                        "field": "data.value"
+                      },
+                      "op": "present"
+                    }
+                  ]
                 },
                 "reduction": "AVERAGE",
                 "field": "data.value"
@@ -2558,7 +2604,15 @@
                   "target": {
                     "kind": "TOOL_INSTANCE",
                     "id": "demo-course-runs"
-                  }
+                  },
+                  "filters": [
+                    {
+                      "left": {
+                        "field": "data.value"
+                      },
+                      "op": "present"
+                    }
+                  ]
                 },
                 "reduction": "SUM",
                 "field": "data.value"
@@ -2575,7 +2629,15 @@
                   "target": {
                     "kind": "TOOL_INSTANCE",
                     "id": "demo-work-hours"
-                  }
+                  },
+                  "filters": [
+                    {
+                      "left": {
+                        "field": "data.value"
+                      },
+                      "op": "present"
+                    }
+                  ]
                 },
                 "reduction": "SUM",
                 "field": "data.value"
@@ -2658,7 +2720,15 @@
                       "target": {
                         "kind": "TOOL_INSTANCE",
                         "id": "demo-me-mood"
-                      }
+                      },
+                      "filters": [
+                        {
+                          "left": {
+                            "field": "data.value"
+                          },
+                          "op": "present"
+                        }
+                      ]
                     },
                     "reduction": "AVERAGE",
                     "field": "data.value"
@@ -2730,7 +2800,15 @@
                   "end": {
                     "relative": "NOW"
                   }
-                }
+                },
+                "filters": [
+                  {
+                    "left": {
+                      "field": "data.value"
+                    },
+                    "op": "present"
+                  }
+                ]
               },
               "reduction": "SUM",
               "field": "data.value"
@@ -2888,7 +2966,15 @@
                   "end": {
                     "relative": "NOW"
                   }
-                }
+                },
+                "filters": [
+                  {
+                    "left": {
+                      "field": "data.value"
+                    },
+                    "op": "present"
+                  }
+                ]
               },
               "reduction": "SUM",
               "field": "data.value"
@@ -3025,7 +3111,21 @@
                   "end": {
                     "relative": "NOW"
                   }
-                }
+                },
+                "filters": [
+                  {
+                    "left": {
+                      "field": "data.value"
+                    },
+                    "op": "present"
+                  },
+                  {
+                    "left": {
+                      "field": "extra.food"
+                    },
+                    "op": "present"
+                  }
+                ]
               },
               "reduction": "SUM",
               "field": "computed.kcal"

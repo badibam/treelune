@@ -122,4 +122,13 @@ class DemoStoryTest {
         val lessons = AppDatabase.getDatabase(context).toolDataDao().getByToolInstance("demo-italian-lessons")
         assertEquals(5, lessons.size)
     }
+
+    @Test
+    fun `a stopwatch running and a meal without its food leave the totals readable`() = runBlocking {
+        DemoFixture.installed(context)
+        val started = ok("tool_data.create", mapOf("tool_instance_id" to "demo-work-hours", "name" to "Studio Brume", "data" to emptyMap<String, Any>()))["id"] as String
+        ok("tool_data.start_duration", mapOf("id" to started, "container" to "data", "field" to "value"))
+        ok("tool_data.create", mapOf("tool_instance_id" to "demo-kitchen-meals", "name" to "Soup", "data" to mapOf("value" to 300, "unit" to "g")))
+        for (id in listOf("demo-readout-work", "demo-readout-kitchen")) assertEquals(id, emptyList<Any>(), readout(id)["failures"])
+    }
 }
