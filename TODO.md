@@ -24,6 +24,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Un clic sur une ligne de resumé de lecture ou autre d'un message susteme dans une conversation : ouvre le détail ? — UI — Idée
 - Pouvoir placer une marqie sir un outil (via commande/tâche) ? Cohérent avec système actuel ? — Outils — Idée
 - Idée : délai de figeage des données dans un parcours ? Éviterait de tout rejouer depuis le début, garderait état passé figé jusqu'à une certaine durée (exemple : 30jours)... ?? — Core — Idée
+- Dans une zone, : les tuiles en 2x1 permettent un bouton, qui est alors stylisé avec la couleur custom. Je pense que c'est bien, mais dans ce cas ça devrait étre général ? Tous les boutons de tuiles sont colorés suivant l'outil ? Faisons quelque chose de propre. À concevoir — UI — Amélioration (`tmp/inbox/f3de2127-9afa-40f3-ad55-941978c2c4d7.png`)
 
 
 
@@ -31,6 +32,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 - Un Parcours qui a des effets, ou une règle d'état qui lit l'état de sa propre brique, est encore rejugé en entier à chaque mouvement (`PathGrammar.followsHistory`) ; les autres ne le sont plus qu'une fois. À voir avec le délai de figeage d'un Parcours (« En provenance du tel »), et seulement si un vrai Parcours à effets est lent.
 - `UPDATE_TOOL` avec `element` sur un programme d'une Séance (`list: "programs"`) refuse les durées des étapes écrites en ISO 8601 (`"PT5M"` : « string a été trouvé, mais integer est attendu »), alors que la même config envoyée entière par `config` les accepte, et que le schéma `sequence_config` les annonce en ISO 8601 : la conversion des durées manque sur le chemin `element` (vu le 2026-12-20 par le connecteur).
+- Renommer un groupe d'outils d'une zone laisse ses Repères sur l'ancien nom : ils sortent de leur section et passent hors des groupes (vu le 23/12, par `UPDATE_ZONE` et `renames`). `ZoneService` renomme le groupe dans les outils, les routines, les Tâches et les variables, jamais dans les Repères ; le refus de supprimer un groupe encore tenu ne les compte pas non plus. À couvrir d'un test, et les Repères déjà orphelins sont à rattacher à la main.
 
 ## À concevoir
 
