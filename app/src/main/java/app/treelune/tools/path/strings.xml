@@ -281,6 +281,14 @@
     <string name="self_last_move_at">Date of the last move</string>
     <string name="self_run_start">Start of the run</string>
     <string name="self_run_end">End of the run</string>
+    <string name="row_run">Run</string>
+    <string name="row_ancestors">Bricks that contain it</string>
+    <string name="row_marks">Marks</string>
+    <string name="row_stage">Brick</string>
+    <string name="row_note">Note</string>
+    <string name="row_virtual">Changed by the app</string>
+    <string name="row_timestamp">Date</string>
+    <string name="row_run_status">Where the run stands</string>
     <string name="path_fit_kind">%1$s is a %2$s brick, and you are deleting this kind.</string>
     <string name="path_fit_root">The whole is of the kind %1$s, and you chose another.</string>
     <string name="path_fit_contains">%1$s is a %2$s brick, and a %3$s brick can no longer hold it.</string>

@@ -733,7 +733,7 @@
     <string name="period_relative_minutes_after">%1$d minutes après</string>
     <string name="instant_reference">Compté à partir de : %1$s</string>
     <string name="instant_resolved">Soit : %1$s</string>
-    <string name="instant_reference_reading">l\'instant lu</string>
+    <string name="instant_reference_reading">le moment où l\'app calcule</string>
     <string name="instant_reference_scheduled_run">l\'heure prévue de l\'exécution</string>
 
     <!-- Périodes temporelles -->
@@ -787,7 +787,7 @@
 
     <!-- Relative period labels - Current period (offset = 0) -->
     <string name="period_relative_current_hour">L\'heure en cours</string>
-    <string name="period_relative_current_day">Le jour-même</string>
+    <string name="period_relative_current_day">Le jour même</string>
     <string name="period_relative_current_week">La semaine en cours</string>
     <string name="period_relative_current_month">Le mois en cours</string>
     <string name="period_relative_current_year">L\'année en cours</string>
@@ -2054,7 +2054,8 @@
     <string name="variable_no_value">l\'app ne peut pas la calculer : %1$s</string>
     <string name="variable_value_now">Maintenant : %1$s</string>
     <string name="variable_value_now_of">%1$s, en ce moment : %2$s</string>
-    <string name="variable_series">Suivre son évolution avec une valeur par</string>
+    <string name="variable_series">Suivre son évolution</string>
+    <string name="variable_series_per">Une valeur par %1$s</string>
     <string name="variable_series_none">Ne garder que sa valeur du moment</string>
     <string name="variable_series_hint">L\'app calcule aussi cette variable pour chaque %1$s passé(e). Un Graphique, un Parcours ou des Statistiques peuvent alors suivre son évolution. Pour que les anciennes valeurs soient justes, ses lectures doivent porter sur une période qui se compte à partir du moment lu, comme « du début du jour à maintenant ».</string>
     <string name="variable_value">Valeur</string>
@@ -2073,9 +2074,9 @@
     <string name="variable_value_on_tile">Sur la tuile</string>
     <string name="variable_term_value">Valeur</string>
     <string name="variable_term_name">Nom</string>
-    <string name="variable_term_kind">Sorte de terme</string>
-    <string name="variable_term_reading">Une lecture d\'entrées</string>
-    <string name="variable_term_constant">Valeur fixe</string>
+    <string name="variable_term_kind">D\'où vient cette valeur</string>
+    <string name="variable_term_reading">Des entrées d\'un outil</string>
+    <string name="variable_term_constant">Je l\'écris</string>
     <string name="term_error_file_follow">%1$s : un fichier se suit dans le champ d\'une entrée, {\"selection\": {\"target\": {\"kind\": \"ENTRY\", \"id\"}}, \"field\", \"reduction\": \"FIRST\"}.</string>
     <string name="term_error_file_source">%1$s : l\'entrée suivie ne se lit pas : %2$s</string>
     <string name="sort_error_without_selection">%1$s : un tri ordonne les entrées d\'une sélection, qui n\'a pas encore d\'outil.</string>
@@ -2085,7 +2086,7 @@
     <string name="term_follow_pick">Suivre le champ d\'une entrée</string>
     <string name="term_follows">Suit : %1$s</string>
     <string name="term_source_deleted">Source supprimée</string>
-    <string name="variable_term_variable">Autre variable</string>
+    <string name="variable_term_variable">D\'une variable</string>
     <string name="variable_reading_what">Ce que l\'app lit</string>
     <string name="variable_reading_count">Le nombre d\'entrées</string>
     <string name="variable_reading_per_entry">Une formule calculée pour chaque entrée</string>

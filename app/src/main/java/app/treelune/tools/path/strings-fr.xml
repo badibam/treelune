@@ -281,6 +281,14 @@
     <string name="self_last_move_at">Date du dernier mouvement</string>
     <string name="self_run_start">Début du passage</string>
     <string name="self_run_end">Fin du passage</string>
+    <string name="row_run">Passage</string>
+    <string name="row_ancestors">Briques qui la contiennent</string>
+    <string name="row_marks">Marques</string>
+    <string name="row_stage">Brique</string>
+    <string name="row_note">Note</string>
+    <string name="row_virtual">Changé par l\'app</string>
+    <string name="row_timestamp">Date</string>
+    <string name="row_run_status">Où en est le passage</string>
     <string name="path_fit_kind">%1$s est une brique %2$s, et tu supprimes cette sorte.</string>
     <string name="path_fit_root">L\'ensemble est de la sorte %1$s, et tu en as choisi une autre.</string>
     <string name="path_fit_contains">%1$s est une brique %2$s, et une brique %3$s ne peut plus la contenir.</string>

@@ -24,14 +24,14 @@ object PathViews {
 
         override suspend fun open(context: Context, toolInstanceId: String, config: JSONObject, s: StringsContext): View = object : View {
             private val grammar = PathGrammar.fromJson(config)
-            override val fields = PathRows.stageFields(grammar)
+            override val fields = PathRows.named(PathRows.stageFields(grammar), grammar, s)
             override val period = ViewPeriod.NONE
             override suspend fun rows(start: Long?, end: Long?, at: Long): List<ToolDataEntity> =
                 PathRead.of(context, toolInstanceId, config).viewed(at).rows.map { entity(it) }
         }
 
         override suspend fun fields(context: Context, config: JSONObject, s: StringsContext): Map<String, FieldDefinition> =
-            PathRows.stageFields(PathGrammar.fromJson(config))
+            PathGrammar.fromJson(config).let { PathRows.named(PathRows.stageFields(it), it, s) }
     }
 
     /** `moves`: what happened, and when, a period narrowing them by their instant. */
@@ -40,7 +40,7 @@ object PathViews {
         override val defaultSort = listOf(SortKey("timestamp", ascending = false))
 
         override suspend fun open(context: Context, toolInstanceId: String, config: JSONObject, s: StringsContext): View = object : View {
-            override val fields = PathRows.moveFields(PathGrammar.fromJson(config))
+            override val fields = PathGrammar.fromJson(config).let { PathRows.named(PathRows.moveFields(it), it, s) }
             override val period = ViewPeriod.OPTIONAL
             override suspend fun rows(start: Long?, end: Long?, at: Long): List<ToolDataEntity> =
                 PathRead.of(context, toolInstanceId, config).viewed(at).moves
@@ -48,7 +48,8 @@ object PathViews {
                     .map { entity(it) }
         }
 
-        override suspend fun fields(context: Context, config: JSONObject, s: StringsContext): Map<String, FieldDefinition> = PathRows.moveFields(PathGrammar.fromJson(config))
+        override suspend fun fields(context: Context, config: JSONObject, s: StringsContext): Map<String, FieldDefinition> =
+            PathGrammar.fromJson(config).let { PathRows.named(PathRows.moveFields(it), it, s) }
     }
 
     /** A row as an entry, which the core's filters judge in SQL (ViewRows). */

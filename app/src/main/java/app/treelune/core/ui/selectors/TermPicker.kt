@@ -168,7 +168,7 @@ internal fun VariableValuePicker(term: JSONObject, s: StringsContext, onChange: 
         values.singleOrNull()?.let { (key, _) -> if (term.optString(Term.VARIABLE_VALUE) != key) onChange(JSONObject().put(VARIABLE, id).put(Term.VARIABLE_VALUE, key)) }
     }
     FieldInput(
-        FieldDefinition(VARIABLE, s.shared("variable_term_variable"), null, FieldType.REFERENCE, false,
+        FieldDefinition(VARIABLE, s.shared("variable_display_name"), null, FieldType.REFERENCE, false,
             mapOf(ReferenceTarget.TARGET to mapOf(ReferenceTarget.KINDS to listOf(ReferenceKind.VARIABLE.name)))),
         id?.let { mapOf("kind" to ReferenceKind.VARIABLE.name, "id" to it) },
         { value -> onChange(JSONObject().put(VARIABLE, ReferenceTarget.referenceOf(value)?.id ?: "")) },

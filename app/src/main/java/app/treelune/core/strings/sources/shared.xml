@@ -733,7 +733,7 @@
     <string name="period_relative_minutes_after">%1$d minutes after</string>
     <string name="instant_reference">Counted from: %1$s</string>
     <string name="instant_resolved">That is: %1$s</string>
-    <string name="instant_reference_reading">the instant read</string>
+    <string name="instant_reference_reading">the moment the app calculates</string>
     <string name="instant_reference_scheduled_run">the run\'s planned time</string>
 
     <!-- Time periods -->
@@ -2054,7 +2054,8 @@
     <string name="variable_no_value">the app cannot work it out: %1$s</string>
     <string name="variable_value_now">Now: %1$s</string>
     <string name="variable_value_now_of">%1$s, at the moment: %2$s</string>
-    <string name="variable_series">Follow how it changes with one value per</string>
+    <string name="variable_series">Follow how it changes</string>
+    <string name="variable_series_per">One value per %1$s</string>
     <string name="variable_series_none">Only keep its present value</string>
     <string name="variable_series_hint">The app also works out this variable for each past %1$s. A Chart, a Path or Statistics can then follow how it changes. For the old values to be right, its readings must cover a period counted from the moment read, such as “from the start of the day to now”.</string>
     <string name="variable_value">Value</string>
@@ -2073,9 +2074,9 @@
     <string name="variable_value_on_tile">On the tile</string>
     <string name="variable_term_value">Value</string>
     <string name="variable_term_name">Name</string>
-    <string name="variable_term_kind">Kind of term</string>
-    <string name="variable_term_reading">A reading of entries</string>
-    <string name="variable_term_constant">Fixed value</string>
+    <string name="variable_term_kind">Where this value comes from</string>
+    <string name="variable_term_reading">A tool\'s entries</string>
+    <string name="variable_term_constant">I write it</string>
     <string name="term_error_file_follow">%1$s: a file is followed in one entry\'s field, {\"selection\": {\"target\": {\"kind\": \"ENTRY\", \"id\"}}, \"field\", \"reduction\": \"FIRST\"}.</string>
     <string name="term_error_file_source">%1$s: the entry followed cannot be read: %2$s</string>
     <string name="sort_error_without_selection">%1$s: a sort orders the entries of a selection, which has no tool yet.</string>
@@ -2085,7 +2086,7 @@
     <string name="term_follow_pick">Follow the field of an entry</string>
     <string name="term_follows">Follows: %1$s</string>
     <string name="term_source_deleted">Source deleted</string>
-    <string name="variable_term_variable">Other variable</string>
+    <string name="variable_term_variable">A variable</string>
     <string name="variable_reading_what">What the app reads</string>
     <string name="variable_reading_count">The number of entries</string>
     <string name="variable_reading_per_entry">A formula worked out for each entry</string>

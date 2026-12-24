@@ -62,6 +62,32 @@ object PathRows {
         put("data.$STATUS", status)
     }
 
+    /**
+     * [fields] of a view, named as the screen shows them rather than by their keys: a row's own
+     * fields, and the options the grammar does not name itself (a run's status, a move that opens
+     * or closes a run). The kinds' fields keep the names the grammar gives them.
+     */
+    fun named(fields: Map<String, FieldDefinition>, grammar: PathGrammar, s: app.treelune.core.strings.StringsContext): Map<String, FieldDefinition> {
+        // Each state named as the first kind that has it names it, in the grammar's order
+        val states = grammar.kinds.flatMap { it.states }.distinctBy { it.key }.associate { it.key to it.name } +
+            if ("data.$STAGE" in fields) mapOf(Move.START to s.tool("sheet_move_start"), Move.END to s.tool("sheet_move_end")) else emptyMap()
+        val own = grammar.kinds.flatMap { it.fields }.map { it.name }.toSet()
+        return fields.mapValues { (_, field) ->
+            val key = field.name
+            when {
+                key in own -> field
+                key == STATUS -> PathSelf.choice(key, RunStatus.entries.map { it.key }, labels = RunStatus.entries.associate { it.key to s.tool("status_${it.key}") }, label = s.tool("row_$key"))
+                key == PathSelf.STATE || key == PathSelf.LAST_MOVE -> PathSelf.choice(key, states.keys.toList(), labels = states, label = s.tool("self_$key"))
+                key == PathSelf.KIND -> PathSelf.choice(key, grammar.kinds.map { it.key }, labels = grammar.kinds.associate { it.key to it.name }, label = s.tool("self_$key"))
+                key in ROW_KEYS -> field.copy(displayName = s.tool("row_$key"))
+                else -> field.copy(displayName = s.tool("self_$key"))
+            }
+        }
+    }
+
+    /** The fields of a row that `self` does not have. */
+    private val ROW_KEYS = setOf(RUN, ANCESTORS, MARKS, STAGE, NOTE, VIRTUAL, "timestamp")
+
     /** The status of a row's run, a choice among RunStatus. */
     private val status: FieldDefinition get() = PathSelf.choice(STATUS, RunStatus.entries.map { it.key })
 

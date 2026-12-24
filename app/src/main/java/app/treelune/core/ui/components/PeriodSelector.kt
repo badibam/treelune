@@ -411,7 +411,7 @@ private fun generateYearLabel(timestamp: Long, now: Long, s: StringsContext, use
 
 /**
  * Generate truly relative label for RelativePeriod
- * Examples: "Le jour-même", "La veille", "Le lendemain", "2 jours avant", "3 semaines après"
+ * Examples: "Le jour même", "La veille", "Le lendemain", "2 jours avant", "3 semaines après"
  */
 fun generateRelativePeriodLabel(relativePeriod: RelativePeriod, s: app.treelune.core.strings.StringsContext): String {
     val offset = relativePeriod.offset
@@ -421,7 +421,7 @@ fun generateRelativePeriodLabel(relativePeriod: RelativePeriod, s: app.treelune.
         // Current period (offset = 0)
         offset == 0 -> when (type) {
             PeriodType.HOUR -> s.shared("period_relative_current_hour")    // "L'heure en cours"
-            PeriodType.DAY -> s.shared("period_relative_current_day")       // "Le jour-même"
+            PeriodType.DAY -> s.shared("period_relative_current_day")       // "Le jour même"
             PeriodType.WEEK -> s.shared("period_relative_current_week")     // "La semaine en cours"
             PeriodType.MONTH -> s.shared("period_relative_current_month")   // "Le mois en cours"
             PeriodType.YEAR -> s.shared("period_relative_current_year")     // "L'année en cours"

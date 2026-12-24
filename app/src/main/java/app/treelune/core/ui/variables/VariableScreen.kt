@@ -321,7 +321,7 @@ fun VariableScreen(zoneId: String, variableId: String?, onDone: () -> Unit) {
  */
 @Composable
 private fun SeriesEditor(unit: String?, s: StringsContext, onChange: (String?) -> Unit) {
-    val units = app.treelune.core.selection.PeriodType.entries.map { it.name to s.shared("period_type_${it.name.lowercase()}") }
+    val units = app.treelune.core.selection.PeriodType.entries.map { it.name to s.shared("variable_series_per").format(s.shared("period_type_${it.name.lowercase()}").lowercase()) }
     val none = s.shared("variable_series_none")
     app.treelune.core.ui.components.WithHelp(app.treelune.core.fields.settings.SettingNode.Help(s.shared("help_variable_series"))) {
         UI.FormSelection(
@@ -332,7 +332,7 @@ private fun SeriesEditor(unit: String?, s: StringsContext, onChange: (String?) -
             required = false
         )
     }
-    units.firstOrNull { it.first == unit }?.let { (_, name) -> UI.Text(text = s.shared("variable_series_hint").format(name.lowercase()), type = TextType.CAPTION) }
+    units.firstOrNull { it.first == unit }?.let { (key, _) -> UI.Text(text = s.shared("variable_series_hint").format(s.shared("period_type_${key.lowercase()}").lowercase()), type = TextType.CAPTION) }
 }
 
 /**
