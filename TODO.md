@@ -10,6 +10,7 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 
 - À relire par l'auteur, dans l'app : tous les textes réécrits le 2026-12-24 selon `docs/WRITING.md` (les textes partagés, ceux des 14 types d'outils, la démo, le Guide), appliqués sans avoir été montrés.
 - Le titre d'une page du Guide est coupé quand il est long (« Voir si je tiens ce que je … »), l'en-tête d'une page tenant sur une ligne.
+- Dans le thème Rétro, « Récoltes » (démo, zone Balcon) est coupé sur sa tuile de deux cases, à côté de son bouton.
 
 ## Site treelune.app
 
@@ -60,7 +61,6 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 
 - La migration 139 (l'outil Révision), essayée seulement sur une base de test : la passer sur une copie d'une vraie sauvegarde avant la version publiée.
 - Dans le thème Material, une tuile d'une ligne qui écrit son nom ou sa valeur sous l'icône (`arrange` `under`, une case) coupe ce texte : vu sur le téléphone le 2026-12-24, l'icône prenant toute la hauteur. La démo l'évite.
-- L'écran du premier lancement (« Visiter l'app avec Camille », « Commencer avec une app vide ») n'a pas été vu sur un téléphone : il demande une app jamais ouverte.
 - `DemoInstallTest` a échoué dans la suite entière le 2026-12-24 (lancée sur trois processus, arrêtée avant la fin, message d'échec non lu) et réussi relancé à part. Cause non cherchée.
 - Le banc d'essai des modèles gratuits (`scripts/bench_checks.py`) interroge des pièces que la démo refaite n'a plus (poids, sommeil, carnet d'entraînement, objectif de distance, les champs des Sorties) : ses questions sont à réécrire sur les six zones de la démo.
 - Des écrans encore ouverts à l'intérieur d'un lieu, hors de la pile (`Place`, `docs/UI.md`) : la config d'un fournisseur d'IA, les pages d'un formulaire de config, les écrans internes d'un outil (fiche, historique), l'historique des conversations — à passer en lieux (une page d'outil par `Place.ToolPart`, comme la fiche d'une étape du Parcours), au plus tard quand un tutoriel, une notification ou un pointeur doit les viser.
