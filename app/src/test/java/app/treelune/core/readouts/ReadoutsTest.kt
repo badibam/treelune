@@ -242,4 +242,18 @@ class ReadoutsTest {
         assertFalse(migrated.has("text"))
         assertEquals(null, app.treelune.core.versioning.ReadoutCoreAtV110.settings(migrated.toString()))
     }
+
+    @Test
+    fun aGroupRenamed_isRenamedInItsReadouts_andNotRemovedWhileOneHoldsIt() = runBlocking<Unit> {
+        ok("zones.update", mapOf("zone_id" to zoneId, "tool_groups" to listOf("Drinks")))
+        val id = ok("readouts.create", water(mapOf("group" to "Drinks")))["readout_id"] as String
+        suspend fun group() = app.treelune.core.database.AppDatabase.getDatabase(context).readoutDao().get(id)!!.group
+
+        ok("zones.update", mapOf("zone_id" to zoneId, "tool_groups" to listOf("Hydration"), "renames" to mapOf("tool_groups" to mapOf("Drinks" to "Hydration"))))
+        assertEquals("Hydration", group())
+
+        val error = refused("zones.update", mapOf("zone_id" to zoneId, "tool_groups" to emptyList<String>()))
+        assertTrue(error, "Water today" in error)
+        assertEquals("Hydration", group())
+    }
 }

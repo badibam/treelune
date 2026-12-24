@@ -405,7 +405,7 @@ class ZoneService(private val context: Context) : ExecutableService {
 
         checkZone(updatedZone)?.let { return OperationResult.error(it) }
 
-        // The zone's tool groups are held by its tools, routines and variables: a group
+        // The zone's tool groups are held by its tools, routines, Tasks, variables and readouts: a group
         // renamed is renamed in them, a group removed while one holds it is refused
         val toolDao = database.toolInstanceDao()
         val routineDao = database.aiDao()
@@ -415,29 +415,29 @@ class ZoneService(private val context: Context) : ExecutableService {
         val routines = routineDao.getRoutinesByZone(zoneId)
         val variables = variableDao.getByZone(zoneId)
         val tasks = database.taskDao().getByZone(zoneId)
+        val readouts = database.readoutDao().getByZone(zoneId)
         Groups.changeRefusal(change,
             tools.map { JSONObject(it.config_json).optString("name") to Groups.held(JSONObject(it.config_json)) } +
-                routines.map { it.name to it.group } + variables.map { it.name to it.group } + tasks.map { it.name to it.group },
+                routines.map { it.name to it.group } + variables.map { it.name to it.group } + tasks.map { it.name to it.group } +
+                readouts.map { it.name to it.group },
             s
         )?.let { return OperationResult.error(it) }
 
-        // A tool or a variable whose group the zone gains or loses changes section, and so grid:
+        // A tile whose group the zone gains or loses changes section, and so grid:
         // the zone, the names it changes and the places it changes are one write
         val regrouped = database.transaction {
-            val renamedTools = tools.map { tool ->
+            tools.forEach { tool ->
                 val config = JSONObject(tool.config_json)
                 val group = change.held(Groups.held(config))
-                if (group == Groups.held(config)) tool
-                else tool.copy(config_json = config.put("group", group).toString()).also { writes.updateTool(it) }
+                if (group != Groups.held(config)) writes.updateTool(tool.copy(config_json = config.put("group", group).toString()))
             }
             routines.filter { change.held(it.group) != it.group }.forEach { writes.updateRoutine(it.copy(group = change.held(it.group))) }
             tasks.filter { change.held(it.group) != it.group }.forEach { writes.updateTask(it.copy(group = change.held(it.group))) }
-            val renamedVariables = variables.map { variable ->
-                if (change.held(variable.group) == variable.group) variable
-                else variable.copy(group = change.held(variable.group)).also { writes.updateVariable(it) }
-            }
-            val items = renamedTools.map { app.treelune.core.grid.SectionItem.of(it) } + renamedVariables.map { app.treelune.core.grid.SectionItem.of(it) }
-            val moved = if (change.beforeRenamed == change.after) emptyList() else app.treelune.core.grid.SectionGrid(context).regroup(items, change.beforeRenamed, change.after)
+            variables.filter { change.held(it.group) != it.group }.forEach { writes.updateVariable(it.copy(group = change.held(it.group))) }
+            readouts.filter { change.held(it.group) != it.group }.forEach { writes.updateReadout(it.copy(group = change.held(it.group))) }
+            // Every tile of the zone, read under its new group: one left out would be laid over
+            val sections = app.treelune.core.grid.SectionGrid(context)
+            val moved = if (change.beforeRenamed == change.after) emptyList() else sections.regroup(sections.items(zoneId), change.beforeRenamed, change.after)
             writes.updateZone(move(existingZone, updatedZone))
             moved
         }
