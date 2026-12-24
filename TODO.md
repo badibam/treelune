@@ -57,6 +57,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 ## Dette de code
 
 - La migration 139 (l'outil Révision), essayée seulement sur une base de test : la passer sur une copie d'une vraie sauvegarde avant la version publiée.
+- `DemoInstallTest` a échoué dans la suite entière le 2026-12-24 (lancée sur trois processus, arrêtée avant la fin, message d'échec non lu) et réussi relancé à part. Cause non cherchée.
 - La démo n'a ni Parcours, ni outil Statistiques, ni champ « Zone d'image » : `DemoContentTest` échoue tant qu'elle ne les a pas, le seul échec connu de la suite au 2026-12-14. Elle ne montre pas non plus de questions écrites dans l'outil Révision.
 - Des écrans encore ouverts à l'intérieur d'un lieu, hors de la pile (`Place`, `docs/UI.md`) : la config d'un fournisseur d'IA, les pages d'un formulaire de config, les écrans internes d'un outil (fiche, historique), l'historique des conversations — à passer en lieux (une page d'outil par `Place.ToolPart`, comme la fiche d'une étape du Parcours), au plus tard quand un tutoriel, une notification ou un pointeur doit les viser.
 
