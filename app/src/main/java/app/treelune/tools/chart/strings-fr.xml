@@ -295,9 +295,8 @@
     <string name="fit_add">Ajouter une ligne</string>
     <string name="fit_add_hint">Une droite ou une courbe tracée à travers ces points, pour voir où ils vont.</string>
     <string name="field_filter">Garder seulement</string>
-    <string name="fit_points">Seulement les points où</string>
-    <string name="fit_points_hint">Pour une ligne sur une partie des points, une période par exemple, choisis lesquels. Une autre période demande une autre ligne, ajoutée depuis les points.</string>
-    <string name="fit_points_all">Prendre tous les points</string>
+    <string name="filter_hint">Une partie des données seulement : une période, une mesure, les valeurs au-dessus d\'un seuil. Une ligne d\'ajustement ne passe alors que par ces points ; pour une autre période, ajoute une autre ligne.</string>
+    <string name="filter_none">Tout garder</string>
     <string name="fit_configure">Régler la ligne</string>
     <string name="fit_apart">Cette ligne ne passe pas par les mêmes entrées que les points du graphique : leurs filtres ou leurs réglages sont différents.</string>
     <string name="fit_layer_description">Ligne d\'ajustement</string>

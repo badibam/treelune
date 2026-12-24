@@ -21,20 +21,24 @@ object ChartLines {
         (0 until all.length()).firstOrNull { i -> all.optJSONObject(i)?.let { methodOf(it) } != null }
     }
 
-    /** The place of the filter that chooses the points of [layer]'s line, right before it; null when it goes through them all. */
-    private fun choiceOf(layer: JSONObject): Int? = lineOf(layer)?.let { it - 1 }?.takeIf { it >= 0 && layer.getJSONArray(ChartKeys.TRANSFORM).optJSONObject(it)?.has(ChartKeys.FILTER) == true }
+    /** Where [layer]'s own filter stands or would: after the transforms that make its rows, before its line if it draws one. */
+    fun filterPlace(layer: JSONObject): Int = lineOf(layer) ?: layer.optJSONArray(ChartKeys.TRANSFORM)?.length() ?: 0
 
-    /** The condition that chooses the points of [layer]'s line; null when it goes through them all. */
-    fun pointsOf(layer: JSONObject): JSONObject? = choiceOf(layer)?.let { layer.getJSONArray(ChartKeys.TRANSFORM).getJSONObject(it).optJSONObject(ChartKeys.FILTER) }
+    private fun filterAt(layer: JSONObject): Int? =
+        (filterPlace(layer) - 1).takeIf { it >= 0 && layer.getJSONArray(ChartKeys.TRANSFORM).optJSONObject(it)?.has(ChartKeys.FILTER) == true }
 
-    /** [layer] with its line going through the points [condition] holds on, all of them when null. */
-    fun withPoints(layer: JSONObject, condition: JSONObject?): JSONObject {
+    /** The condition on the rows [layer] keeps, those it draws or those its line goes through; null when it keeps them all. */
+    fun filterOf(layer: JSONObject): JSONObject? = filterAt(layer)?.let { layer.getJSONArray(ChartKeys.TRANSFORM).getJSONObject(it).optJSONObject(ChartKeys.FILTER) }
+
+    /** [layer] keeping only the rows [condition] holds on, all of them when null. */
+    fun withFilter(layer: JSONObject, condition: JSONObject?): JSONObject {
         val next = JSONObject(layer.toString())
-        val line = lineOf(next) ?: return next
-        val all = next.getJSONArray(ChartKeys.TRANSFORM).let { a -> (0 until a.length()).map { a.get(it) } }
-        val before = all.take(choiceOf(next) ?: line)
+        val all = next.optJSONArray(ChartKeys.TRANSFORM)?.let { a -> (0 until a.length()).map { a.get(it) } }.orEmpty()
+        val place = filterPlace(next)
         val filter = listOfNotNull(condition?.let { JSONObject().put(ChartKeys.FILTER, JSONObject(it.toString())) })
-        return next.put(ChartKeys.TRANSFORM, JSONArray(before + filter + all.drop(line)))
+        val transforms = all.take(filterAt(next) ?: place) + filter + all.drop(place)
+        if (transforms.isEmpty()) next.remove(ChartKeys.TRANSFORM) else next.put(ChartKeys.TRANSFORM, JSONArray(transforms))
+        return next
     }
 
     /** The method of the line [transform] is; null for any other transform. */

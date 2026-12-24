@@ -295,9 +295,8 @@
     <string name="fit_add">Add a line</string>
     <string name="fit_add_hint">A straight line or a curve drawn through these points, to see where they are heading.</string>
     <string name="field_filter">Keep only</string>
-    <string name="fit_points">Only the points where</string>
-    <string name="fit_points_hint">For a line over some of the points, a period for example, choose which ones. Another period takes another line, added from the points.</string>
-    <string name="fit_points_all">Take all the points</string>
+    <string name="filter_hint">Only some of the data: a period, a measure, the values over a threshold. A fitted line then goes through these points alone; for another period, add another line.</string>
+    <string name="filter_none">Keep everything</string>
     <string name="fit_configure">Set the line</string>
     <string name="fit_apart">This line does not go through the same entries as the chart\'s points: their filters or settings differ.</string>
     <string name="fit_layer_description">Fitted line</string>

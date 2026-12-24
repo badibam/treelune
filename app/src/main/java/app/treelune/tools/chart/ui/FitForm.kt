@@ -1,6 +1,9 @@
 package app.treelune.tools.chart.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.settings.RowConditionSetting
 import app.treelune.core.fields.settings.SectionDrawing
 import app.treelune.core.fields.settings.SectionForm
@@ -14,6 +17,7 @@ import app.treelune.tools.chart.ChartFits
 import app.treelune.tools.chart.ChartKeys
 import app.treelune.tools.chart.ChartLines
 import app.treelune.tools.chart.ChartToolType
+import app.treelune.tools.chart.ChartRowFields
 import org.json.JSONObject
 
 /**
@@ -69,19 +73,46 @@ object FitSettings : SectionDrawing {
 /** Whether [transform] is a fold or a flatten being written. */
 private fun turns(transform: JSONObject) = listOf(ChartKeys.FOLD, ChartKeys.FLATTEN).any { (transform.optJSONArray(it)?.length() ?: 0) > 0 }
 
-/** A transform that keeps some of the rows: its condition, not shown on another transform's page. */
+/**
+ * A transform that keeps some of the rows, on its own page: one written already, the layer's page
+ * being where one is added ([LayerFilter]).
+ */
 object FilterSettings : SectionDrawing {
     @Composable
     override fun Draw(form: SectionForm) {
-        if (turns(form.config) || ChartLines.methodOf(form.config) != null) return
+        if (!form.config.has(ChartKeys.FILTER)) return
         form.Card(Strings.`for`(tool = "chart", context = form.context).tool("field_filter")) { form.Nodes(listOf(ChartToolType.filterNode(form.context))) }
     }
 }
 
 /**
+ * On every layer's page: the rows it keeps, by a condition on the columns it has once its rows
+ * are made, those its line goes through when it draws one. The place among the transforms is the
+ * app's to find (ChartLines.withFilter).
+ */
+object LayerFilter : SectionDrawing {
+    @Composable
+    override fun Draw(form: SectionForm) {
+        val s = Strings.`for`(tool = "chart", context = form.context)
+        // The columns before the line, which leaves only those it joins
+        val at = form.path + ChartKeys.TRANSFORM + ChartLines.filterPlace(form.config)
+        val columns by produceState<Map<String, FieldDefinition>?>(null, ChartRowFields.dependsOn(form.root, at)) {
+            value = ChartRowFields.at(form.root, at, form.context) - ChartKeys.REPEAT
+        }
+        if (columns?.isEmpty() == true) return
+        val kept = ChartLines.filterOf(form.config)
+        form.Card(s.tool("field_filter")) {
+            UI.Text(s.tool("filter_hint"), TextType.CAPTION)
+            RowConditionSetting(s.tool("field_test"), kept, columns, form.context) { form.change(ChartLines.withFilter(form.config, it)) }
+            if (kept != null) UI.Button(type = ButtonType.DEFAULT, onClick = { form.change(ChartLines.withFilter(form.config, null)) }) { UI.Text(s.tool("filter_none"), TextType.LABEL) }
+        }
+    }
+}
+
+/**
  * On a layer's page: a button adding a line over its points, already filled in (ChartLines.withLine),
- * which opens it; on the layer of a line, its method, which opens its settings, the points it goes
- * through when not all of them (a period), and a warning when they are not among the points drawn.
+ * which opens it; on the layer of a line, its method, which opens its settings, and a warning when
+ * the points it goes through are not among those drawn.
  */
 object LayerLine : SectionDrawing {
     @Composable
@@ -94,10 +125,6 @@ object LayerLine : SectionDrawing {
                 UI.Text(s.tool("fit_method_${method.key}"), TextType.BODY)
                 if (ChartLines.apartFromPoints(form.root, form.path)) UI.Text(s.tool("fit_apart"), TextType.WARNING)
                 UI.Button(type = ButtonType.DEFAULT, onClick = { form.open(ChartKeys.TRANSFORM, line) }) { UI.Text(s.tool("fit_configure"), TextType.LABEL) }
-                val chosen = ChartLines.pointsOf(form.config)
-                UI.Text(s.tool("fit_points_hint"), TextType.CAPTION)
-                RowConditionSetting(s.tool("fit_points"), chosen, form.rowFields(), form.context) { form.change(ChartLines.withPoints(form.config, it)) }
-                if (chosen != null) UI.Button(type = ButtonType.DEFAULT, onClick = { form.change(ChartLines.withPoints(form.config, null)) }) { UI.Text(s.tool("fit_points_all"), TextType.LABEL) }
             }
             return
         }

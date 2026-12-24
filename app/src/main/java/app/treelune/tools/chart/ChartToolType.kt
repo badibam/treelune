@@ -20,6 +20,7 @@ import app.treelune.core.tools.ToolTypeContract
 import app.treelune.tools.chart.ui.ChartScreen
 import app.treelune.tools.chart.ui.FilterSettings
 import app.treelune.tools.chart.ui.FitSettings
+import app.treelune.tools.chart.ui.LayerFilter
 import app.treelune.tools.chart.ui.LayerLine
 import app.treelune.tools.chart.ui.rememberChartTile
 import app.treelune.core.database.entities.ToolInstance
@@ -158,6 +159,7 @@ object ChartToolType : ToolTypeContract {
                 ),
                 descriptions = listOf(ChartKeys.GRID, ChartKeys.ENTRIES).associateWith { s.tool("schema_source_$it") }
             ),
+            SettingNode.Section(s.tool("field_filter"), emptyList(), drawn = LayerFilter),
             SettingNode.ListOf(ChartKeys.TRANSFORM, s.tool("field_transform"), SettingNode.Item.Of(listOf(
                 SettingNode.Section(s.tool("field_filter"), listOf(filterNode(context)), drawn = FilterSettings),
                 SettingNode.ListOf(ChartKeys.FOLD, s.tool("field_fold"), SettingNode.Item.Value(field(ChartKeys.FOLD, s.tool("field_column"), FieldType.TEXT, s.tool("schema_fold"), short()), rowField = true),

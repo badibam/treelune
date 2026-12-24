@@ -155,16 +155,24 @@ class ChartFitsTest {
     fun `a line goes through the points chosen for it, without being apart from them`() {
         val (root, at) = ChartLines.withLine(config(points()), listOf("layer", 0), columns, "Line")
         val since = JSONObject("""{"left": {"field": "timestamp"}, "op": ">=", "right": {"constant": ${day(6)}}}""")
-        val chosen = ChartLines.withPoints(root.getJSONArray("layer").getJSONObject(at), since)
+        val chosen = ChartLines.withFilter(root.getJSONArray("layer").getJSONObject(at), since)
         val transforms = spec(config(chosen.toString())).layers.single().transforms
         assertEquals(since.toString(), (transforms.first() as Transform.Filter).test.toString())
         assertEquals(straight, transforms.last())
-        assertEquals(since.toString(), ChartLines.pointsOf(chosen).toString())
+        assertEquals(since.toString(), ChartLines.filterOf(chosen).toString())
         root.getJSONArray("layer").put(at, chosen)
         assertTrue(!ChartLines.apartFromPoints(root, listOf("layer", at)))
         // Changed, one filter still; taken away, all the points again
-        assertEquals(2, ChartLines.withPoints(chosen, JSONObject(since.toString()).put("op", "<")).getJSONArray("transform").length())
-        assertEquals(1, ChartLines.withPoints(chosen, null).getJSONArray("transform").length())
+        assertEquals(2, ChartLines.withFilter(chosen, JSONObject(since.toString()).put("op", "<")).getJSONArray("transform").length())
+        assertEquals(1, ChartLines.withFilter(chosen, null).getJSONArray("transform").length())
+
+        // On the points themselves, the same setting: after what makes their rows, nothing left once taken away
+        val folded = JSONObject(points()).put("transform", org.json.JSONArray("""[{"fold": ["kg", "mood"]}]"""))
+        val drawn = ChartLines.withFilter(folded, since)
+        assertEquals(listOf("fold", "filter"), (0..1).map { drawn.getJSONArray("transform").getJSONObject(it).keys().next() })
+        assertEquals(since.toString(), ChartLines.filterOf(drawn).toString())
+        assertEquals(folded.toString(), ChartLines.withFilter(drawn, null).toString())
+        assertTrue(!ChartLines.withFilter(ChartLines.withFilter(JSONObject(points()), since), null).has("transform"))
 
         // Down ten a day, then up one: the line since the sixth day knows nothing of the fall; a row without a date is left out
         val rows = (1..5).map { row(it, 100.0 - 10 * it) } + (6..10).map { row(it, 50.0 + it) } + Row(mapOf("timestamp" to Cell.Value(null), "kg" to Cell.Value(0.0)))
