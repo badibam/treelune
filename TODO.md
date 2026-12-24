@@ -29,7 +29,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Décidé, à coder
 
-- Les choix d'une tuile (outil, variable, routine, Tâche, repère, pièce d'une zone) : cocher ce qu'on veut voir, plusieurs boutons compris, l'app le plaçant et disant ce qui ne tient pas ; un seul dessin de bouton, dans la couleur de l'outil. Conception : `docs/design/tile-choices.md`.
 - Un Parcours qui a des effets, ou une règle d'état qui lit l'état de sa propre brique, est encore rejugé en entier à chaque mouvement (`PathGrammar.followsHistory`) ; les autres ne le sont plus qu'une fois. À voir avec le délai de figeage d'un Parcours (« En provenance du tel »), et seulement si un vrai Parcours à effets est lent.
 
 ## À concevoir
