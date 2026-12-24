@@ -1,6 +1,8 @@
 package app.treelune.tools.sequence
 
 import android.content.Context
+import app.treelune.core.ai.data.DataCommand
+import app.treelune.core.ai.processing.AICommandProcessor
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.database.AppDatabase
@@ -150,6 +152,28 @@ class SequenceVariantsTest {
         val data = (kept.single() as Map<*, *>)["data"] as Map<*, *>
         assertEquals("seance_2", data[SequenceToolType.PROGRAM])
         assertEquals(listOf("Vases"), SequenceSteps.read(data[SequenceToolType.KEPT_STEPS] as String)!!.map { it.name })
+    }
+
+    @Test
+    fun `a program the AI writes alone gives its steps' durations in ISO 8601, as in a whole config`() = runBlocking {
+        val coordinator = Coordinator(context)
+        val zone = coordinator.processUserAction("zones.create", mapOf("name" to "Stretching"))
+        fun program(name: String, duration: Any) = mapOf(SequenceVariants.PROGRAM_NAME to name,
+            "steps" to listOf(mapOf("kind" to "step", "name" to "Hold", "length" to "fixed", "duration" to duration, "auto_next" to false)))
+        val created = coordinator.processUserAction("tools.create", mapOf("zone_id" to zone.data!!["zone_id"], "tooltype" to "sequence",
+            "config" to mapOf("name" to "Stretching", SequenceVariants.VARIANT to SequenceVariants.PROGRAMS, SequenceVariants.PROGRAMS to listOf(program("Short", 60_000L)))))
+        assertTrue(created.error, created.isSuccess)
+        val sequenceId = created.data!!["tool_instance_id"] as String
+
+        val read = AICommandProcessor(context).processActionCommands(listOf(DataCommand("c", "UPDATE_TOOL", mapOf("tool_instance_id" to sequenceId,
+            "element" to mapOf("list" to SequenceVariants.PROGRAMS, "id" to "short", "value" to program("Short", "PT5M"))))))
+        assertEquals(emptyList<String>(), read.errors)
+        val command = read.executableCommands.single()
+        val written = coordinator.processUserAction("${command.resource}.${command.operation}", command.params)
+        assertTrue(written.error, written.isSuccess)
+
+        val config = JSONObject(AppDatabase.getDatabase(context).toolInstanceDao().getToolInstanceById(sequenceId)!!.config_json)
+        assertEquals(300_000L, SequenceVariants.program(config, "short")!!.getJSONArray("steps").getJSONObject(0).getLong("duration"))
     }
 
     @Test

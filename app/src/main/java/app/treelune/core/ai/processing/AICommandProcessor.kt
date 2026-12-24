@@ -731,12 +731,13 @@ class AICommandProcessor(private val context: Context) {
     private suspend fun configToStoredForm(params: Map<String, Any?>): Map<String, Any?> {
         val tooltype = params["tooltype"] as? String ?: return params
         val toolType = ToolTypeManager.getToolType(tooltype) ?: return params
-        // One element written alone (ConfigElements): its value read as it would be in its list
+        // One element written alone (ConfigElements): its value read as it would be in its list,
+        // beside the settings the tool stores, which say the variant its list belongs to
         val element = params["element"] as? Map<*, *>
         val value = element?.get(app.treelune.core.fields.settings.ConfigElements.VALUE) as? Map<*, *>
         val list = element?.get(app.treelune.core.fields.settings.ConfigElements.LIST) as? String
         if (element != null && value != null && list != null) {
-            val stored = storedForm(mapOf(list to listOf(value)), toolType, tooltype) ?: return params
+            val stored = storedForm(storedChoices(params["tool_instance_id"] as? String) + (list to listOf(value)), toolType, tooltype) ?: return params
             return params + ("element" to element + (app.treelune.core.fields.settings.ConfigElements.VALUE to (stored[list] as? List<*>)?.firstOrNull()))
         }
         val config = params["config"] ?: return params
@@ -752,6 +753,17 @@ class AICommandProcessor(private val context: Context) {
                 put("fill_values", ModelValues.fromModel(fill, entrySchema, AppConfigManager.getDateTimeConfig().getZoneId()))
             }
         }
+    }
+
+    /**
+     * The single values the config of the tool [toolInstanceId] stores at its first level, a
+     * variant's selector among them; its lists and groups are left out, being in their stored
+     * form already, which is not the one the model writes. None for a tool that is not found:
+     * the service refuses the write.
+     */
+    private suspend fun storedChoices(toolInstanceId: String?): Map<String, Any?> {
+        val tool = toolInstanceId?.let { app.treelune.core.database.AppDatabase.getDatabase(context).toolInstanceDao().getToolInstanceById(it) } ?: return emptyMap()
+        return JsonUtils.toMap(JSONObject(tool.config_json)).filterValues { it != null && it !is Map<*, *> && it !is List<*> }
     }
 
     /** [config] as the model wrote it, in its stored form; null when it is not an object. */
