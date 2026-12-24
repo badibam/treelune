@@ -278,6 +278,26 @@ class PathReplayTest {
     }
 
     @Test
+    fun `a day of the stage, a DATE field, starts a relative date at that day's start in the user's calendar`() {
+        val grammar = PathGrammar.fromJson(JSONObject("""{"root_kind": "plan", "kinds": [{"key": "plan", "contains": ["week"]},
+            {"key": "week", "plan_fields": [{"name": "start", "display_name": "Start", "type": "DATE"}], "states": [], "default_state": ""}]}"""))
+        val of = object : PathSelf.Of {
+            override val stage = stage("w1", "week", "root", 0, emptyList()).copy(fields = mapOf("start" to "2026-12-14"))
+            override val kind = grammar.kind("week")!!
+            override fun previous() = null
+            override fun siblings() = emptyList<Stage>()
+            override fun content() = emptyList<Stage>()
+            override fun lastMove() = null
+            override fun state() = null
+            override fun runStart() = t0
+            override fun runEnd() = null
+        }
+        val calendar = app.treelune.core.selection.TimeResolver(t0, java.time.ZoneId.of("Europe/Paris"), 4, "monday")
+        val written = PathSelf.substituted(JSONObject("""{"constant": {"relative": {"unit": "DAY", "offset": 7, "edge": "START"}, "from": {"self": "start"}}}"""), of, calendar) { it } as JSONObject
+        assertEquals(java.time.ZonedDateTime.parse("2026-12-14T04:00+01:00[Europe/Paris]").toInstant().toEpochMilli(), written.getJSONObject("constant").getLong("from"))
+    }
+
+    @Test
     fun `a date of the stage judged becomes the instant a relative date starts from, and its id a filter's written value`() {
         val of = object : PathSelf.Of {
             override val stage = stage("p2", "step", "root", 1, listOf(Move(t0 + day, "current")))
@@ -295,7 +315,7 @@ class PathReplayTest {
             {"left": {"field": "data.level"}, "op": "=", "right": {"self": "id"}},
             {"left": {"field": "id"}, "op": "in", "right": {"self": "previous"}},
             {"left": {"field": "timestamp"}, "op": ">=", "right": {"self": "run_start"}}]""")
-        val written = PathSelf.substituted(filters, of) { it } as org.json.JSONArray
+        val written = PathSelf.substituted(filters, of, app.treelune.core.selection.TimeResolver(t0, java.time.ZoneId.of("Europe/Paris"), 4, "monday")) { it } as org.json.JSONArray
         assertEquals(t0 + day, written.getJSONObject(0).getJSONObject("right").getJSONObject("constant").getLong("from"))
         assertEquals("p2", written.getJSONObject(1).getJSONObject("right").getString("constant"))
         // No stage before: a list of nothing, against which no row is kept

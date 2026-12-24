@@ -2,9 +2,11 @@ package app.treelune.tools.path
 
 import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.FieldType
+import app.treelune.core.selection.TimeResolver
 import app.treelune.core.terms.SelfTerms
 import app.treelune.core.terms.Term
 import org.json.JSONObject
+import java.time.LocalDate
 
 /**
  * What `self` reaches on the stage a rule judges (docs/TOOLS.md, « Path »): its facts (its id, name, kind,
@@ -87,12 +89,13 @@ object PathSelf {
     }
 
     /**
-     * [json] with each `self` it holds put in its place, read on [of] (SelfTerms.substituted).
+     * [json] with each `self` it holds put in its place, read on [of] (SelfTerms.substituted); a
+     * relative date starting from a DATE field of the stage starts from that day's start in [calendar].
      *
      * @throws IllegalArgumentException on a key `self` does not reach, or a `from` or an `offset` the stage has no value for
      */
-    fun substituted(json: Any?, of: Of, text: (String) -> String): Any? =
-        SelfTerms.substituted(json, { value(it, of, text).value }) { key, offset -> text(if (offset) "path_error_self_offset" else "path_error_self_from").format(key) }
+    fun substituted(json: Any?, of: Of, calendar: TimeResolver, text: (String) -> String): Any? =
+        SelfTerms.substituted(json, { value(it, of, text).value }, { if (it is String) calendar.startOf(LocalDate.parse(it)) else it }) { key, offset -> text(if (offset) "path_error_self_offset" else "path_error_self_from").format(key) }
 
     /** Whether [json], a rule or any part of a kind, reads the fact [key] of `self`, anywhere in it. */
     fun reads(json: Any?, key: String): Boolean = when (json) {

@@ -53,25 +53,26 @@ object SelfTerms {
      * against nothing keeps nothing, which is what an absent previous stage means.
      *
      * @param value The value of the `self` a JSON object names, on the element
+     * @param instant The instant of a `from`'s value: itself, or for a day without a time (a DATE field) its start in the user's calendar
      * @param missing The words of [Missing] for the key of a `from` without a value, or of an `offset` (true), as the context names its element
      * @throws IllegalArgumentException from [value], or [Missing] for a `from` or an `offset` the element has no value for
      */
-    fun substituted(json: Any?, value: (JSONObject) -> Any?, missing: (String, Boolean) -> String): Any? = when (json) {
+    fun substituted(json: Any?, value: (JSONObject) -> Any?, instant: (Any) -> Any, missing: (String, Boolean) -> String): Any? = when (json) {
         is JSONObject -> if (json.has(Term.SELF)) JSONObject().put(Term.Kind.CONSTANT.key, written(value(json)))
             else JSONObject().also { out ->
                 json.keys().forEach { key ->
                     val inner = json.opt(key)
                     out.put(key, when {
-                        inner !is JSONObject || !inner.has(Term.SELF) -> substituted(inner, value, missing)
-                        key == TimePoint.FROM -> value(inner)
+                        inner !is JSONObject || !inner.has(Term.SELF) -> substituted(inner, value, instant, missing)
+                        key == TimePoint.FROM -> value(inner)?.let(instant)
                             ?: throw Missing(missing(inner.optString(Term.SELF), false))
                         key == OFFSET -> value(inner)
                             ?: throw Missing(missing(inner.optString(Term.SELF), true))
-                        else -> substituted(inner, value, missing)
+                        else -> substituted(inner, value, instant, missing)
                     })
                 }
             }
-        is JSONArray -> JSONArray((0 until json.length()).map { substituted(json.opt(it), value, missing) })
+        is JSONArray -> JSONArray((0 until json.length()).map { substituted(json.opt(it), value, instant, missing) })
         else -> json
     }
 

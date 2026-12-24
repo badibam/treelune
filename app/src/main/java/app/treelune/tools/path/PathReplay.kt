@@ -286,7 +286,7 @@ class PathReplay(
 
         /** The stages of this run [effect]'s filters keep, judged on `stages` with `self` the stage it went off on. */
         private fun targets(effect: EffectRule, stage: Stage, at: Long): List<Stage> = try {
-            val filters = PathSelf.substituted(effect.setFilters, self(stage), own) as JSONArray
+            val filters = PathSelf.substituted(effect.setFilters, self(stage), calendar(at), own) as JSONArray
             val selection = EntrySelection(Reference(ReferenceKind.TOOL_INSTANCE, pathId), filters = filters, view = PathRows.STAGES)
             RowsReading.selected(rows.values.toList(), selection, fields, calendar(at), shared).mapNotNull { byId[it["id"]] }
         } catch (e: IllegalArgumentException) {
