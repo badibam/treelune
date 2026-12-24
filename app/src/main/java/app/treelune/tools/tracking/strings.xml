@@ -13,16 +13,29 @@
     <string name="tagline">Numbers, ratings, choices or timed durations, noted as they come, such as weight, sleep, mood or glasses of water</string>
 
     <!-- CONFIG - Labels of specific settings -->
-    <string name="config_label_tracking_type">Value type</string>
+    <string name="config_section_value">What you note</string>
+    <string name="tile_word_value">Last value</string>
+    <string name="tile_word_summary">Last entry</string>
+    <string name="tile_word_item_width">Width of the shortcuts</string>
+    <string name="tile_word_item_lines">Lines per shortcut</string>
+    <string name="help_item_width">You can show them in two columns, to see more of them, or across the whole width, to read long names.</string>
+    <string name="help_item_lines">If you raise this number, you read long names in full, but the tile shows fewer shortcuts.</string>
+    <string name="help_type">Choose carefully: you will not be able to change it once the tool is created.</string>
+    <string name="help_type_occurrence">You have nothing to fill in: the app records the name of the shortcut and the moment you touched it. Example: you touch “Watering”, and the app notes “Watering, today at 8:00”.</string>
+    <string name="help_units">When you note a value in a new unit, the app adds it to this list.</string>
+    <string name="help_items">A shortcut lets you note in a single touch what you note often. Example: “A glass of water”, 25 cl.</string>
+    <string name="help_item_value">If you leave it empty, the app asks you for the value each time you touch the shortcut.</string>
+    <string name="help_item_extra">When you touch this shortcut, the app fills in these fields with the values you choose here.</string>
+    <string name="config_label_tracking_type">What an entry holds</string>
     
     <!-- CONFIG - Tracking type options -->
-    <string name="config_option_numeric">Number</string>
-    <string name="config_option_text">Text</string>
-    <string name="config_option_scale">Scale</string>
+    <string name="config_option_numeric">A number</string>
+    <string name="config_option_text">A text</string>
+    <string name="config_option_scale">A rating</string>
     <string name="config_option_boolean">Yes or no</string>
-    <string name="config_option_timer">Stopwatch</string>
-    <string name="config_option_choice">Choice</string>
-    <string name="config_option_occurrence">Occurrence</string>
+    <string name="config_option_timer">A duration</string>
+    <string name="config_option_choice">A choice from a list</string>
+    <string name="config_option_occurrence">Just the date and time</string>
     
     <!-- CONFIG - Sections -->
 
@@ -90,7 +103,7 @@
     <string name="schema_config_item_value">Value the shortcut enters at a touch; without one, the touch opens the entry dialog</string>
     <string name="schema_config_item_unit">Unit of the value the shortcut enters, one of the units</string>
     <string name="schema_config_item_extra">Values of the tool\'s own fields the shortcut\'s entries take (a food designated in a reference field); a field left out takes its default value</string>
-    <string name="config_label_item_extra">Its fields</string>
+    <string name="config_label_item_extra">Fields filled in automatically</string>
     
     <!-- SCHEMAS DATA - Display names for schema identification -->
     <string name="schema_data_value">The value recorded</string>

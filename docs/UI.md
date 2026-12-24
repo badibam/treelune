@@ -199,6 +199,11 @@ A touch beside a window, or back, asks before closing it when something was ente
 
 **ChoiceGrid** - choices of a same size (colours, icons): as many columns as the width holds at the size of a sample cell, each line shared in equal parts; never a number per line written in a screen. Elements of different sizes (pills, values) wrap through `FlowRow`.
 
+### Help
+**What it is** - what a setting's name does not say, for the user, written after `docs/WRITING.md`: what they do, then what the app does in return. A better name is looked for first; a setting whose name is enough has none. It is declared on the setting (`SettingNode.Help`: a field, a list, the values of a shortcut's fields), apart from its `description`, which the AI alone reads in the schema
+**Shown** - by the form, behind a « ? » at the setting's right (`WithHelp`, `ButtonAction.HELP`), whose touch unfolds the text under it, never in a window, so that the setting stays in sight. What has a consequence to know beforehand (entries sent to the AI, a choice that cannot be taken back) is `shown`: always there, without a button. An option of a choice explains itself once chosen (`SettingNode.Variant.caseHelps`)
+**A tool type's words** - what its tile shows bears its own names in its config (`ToolTypeContract.getTileWords`): a Tracking's body is its « Shortcuts », not « Content »
+
 ### State/Controller pattern
 **RecordingController** - the business logic exposes an observable `StateFlow<RecordingState>`. Actions through methods (start, pause, resume, validate).
 

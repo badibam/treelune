@@ -53,6 +53,13 @@ object TrackingToolType : ToolTypeContract {
     override fun getItemSpec(): app.treelune.core.look.ItemSpec? = app.treelune.core.look.ItemSpec(listOf(app.treelune.core.look.ItemWidth.HALVES, app.treelune.core.look.ItemWidth.FULL), app.treelune.core.look.ItemWidth.HALVES, 2..app.treelune.core.look.ItemLayout.MAX_LINES, 2)
 
 
+    override fun getTileWords(context: Context): app.treelune.core.look.TileWords {
+        val s = Strings.`for`(tool = "tracking", context = context)
+        return app.treelune.core.look.TileWords(value = s.tool("tile_word_value"), summary = s.tool("tile_word_summary"), body = s.tool("field_items"),
+            itemWidth = s.tool("tile_word_item_width"), itemWidthHelp = s.tool("help_item_width"),
+            itemLines = s.tool("tile_word_item_lines"), itemLinesHelp = s.tool("help_item_lines"))
+    }
+
     override fun getDefaultShowFieldLabels(): Boolean = true
 
     /**
@@ -66,24 +73,26 @@ object TrackingToolType : ToolTypeContract {
         val s = Strings.`for`(tool = "tracking", context = context)
         val shared = Strings.`for`(context = context)
         fun field(name: String, label: String, description: String, type: FieldType, required: Boolean = false,
-                  default: Any? = null, config: Map<String, Any>? = null) =
-            SettingNode.Field(FieldDefinition(name, label, description, type, false, config), required = required, default = default)
+                  default: Any? = null, config: Map<String, Any>? = null, help: SettingNode.Help? = null) =
+            SettingNode.Field(FieldDefinition(name, label, description, type, false, config), required = required, default = default, help = help)
         val short = mapOf("length" to TextLength.SHORT.name)
         val kinds = TrackingKind.entries.map { it.key }
 
-        return listOf(SettingNode.Variant(
+        return listOf(SettingNode.Section(s.tool("config_section_value"), listOf(SettingNode.Variant(
             selector = field("type", s.tool("config_label_tracking_type"), s.tool("schema_config_type"), FieldType.CHOICE,
-                default = TrackingKind.NUMERIC.key, config = mapOf("options" to ChoiceSettings.storedOptions(kinds, kinds.associateWith { s.tool("config_option_$it") }))),
+                default = TrackingKind.NUMERIC.key, config = mapOf("options" to ChoiceSettings.storedOptions(kinds, kinds.associateWith { s.tool("config_option_$it") })),
+                help = SettingNode.Help(s.tool("help_type"), shown = true)),
             cases = TrackingKind.entries.associate { kind ->
                 val item = listOfNotNull(
                     field("name", shared.shared("label_name"), s.tool("schema_config_item_name"), FieldType.TEXT, required = true, config = short),
                     if (kind == TrackingKind.NUMERIC)
-                        field("value", s.tool("field_value"), s.tool("schema_config_item_value"), FieldType.NUMERIC, config = mapOf("decimals" to 2))
+                        field("value", s.tool("field_value"), s.tool("schema_config_item_value"), FieldType.NUMERIC, config = mapOf("decimals" to 2),
+                            help = SettingNode.Help(s.tool("help_item_value")))
                     else null,
                     if (kind == TrackingKind.NUMERIC)
                         field("unit", s.tool("field_unit"), s.tool("schema_config_item_unit"), FieldType.TEXT, config = short)
                     else null,
-                    SettingNode.FieldValues(TrackingConfig.EXTRA, s.tool("config_label_item_extra"), "extra_fields", s.tool("schema_config_item_extra"))
+                    SettingNode.FieldValues(TrackingConfig.EXTRA, s.tool("config_label_item_extra"), "extra_fields", s.tool("schema_config_item_extra"), help = SettingNode.Help(s.tool("help_item_extra")))
                 )
                 kind.key to listOfNotNull(
                     // A number needs its decimals, a scale its bounds and a choice its options:
@@ -97,14 +106,16 @@ object TrackingToolType : ToolTypeContract {
                     if (kind == TrackingKind.NUMERIC)
                         SettingNode.ListOf("units", s.tool("field_units"),
                             SettingNode.Item.Value(FieldDefinition("unit", s.tool("field_unit"), s.tool("schema_config_units"), FieldType.TEXT, false, short)),
-                            distinct = true, description = s.tool("schema_config_units_list"))
+                            distinct = true, description = s.tool("schema_config_units_list"), help = SettingNode.Help(s.tool("help_units")))
                     else null,
                     SettingNode.ListOf("items", s.tool("field_items"), SettingNode.Item.Of(item, description = s.tool("schema_config_item")),
-                        summary = item.filterIsInstance<SettingNode.Field>().map { it.definition.name }, description = s.tool("schema_config_items"))
+                        summary = item.filterIsInstance<SettingNode.Field>().map { it.definition.name }, description = s.tool("schema_config_items"),
+                        help = SettingNode.Help(s.tool("help_items")))
                 )
             },
-            descriptions = TrackingKind.entries.associate { it.key to s.tool("schema_config_type_${it.key}") }
-        ))
+            descriptions = TrackingKind.entries.associate { it.key to s.tool("schema_config_type_${it.key}") },
+            caseHelps = mapOf(TrackingKind.OCCURRENCE.key to s.tool("help_type_occurrence"))
+        ))))
     }
 
     /**

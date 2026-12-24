@@ -103,7 +103,7 @@ object FieldTypeSettings {
      * enters: the AI's writes that hold it are refused, the rest of the app's are not.
      */
     private fun aiReadOnly(text: (String) -> String) = field(AI_READ_ONLY, "field_ai_read_only", FieldType.BOOLEAN, text,
-        default = false, description = "field_ai_read_only_description")
+        default = false, description = "field_ai_read_only_description").helped("help_ai_read_only", text)
 
     /** What a value of each of [types] is, by type: the options of a field's type. */
     private fun typeMeanings(types: List<FieldType>, text: (String) -> String): Map<String, String> =
@@ -156,11 +156,11 @@ object FieldTypeSettings {
             wholeNumber("decimals", "field_config_decimals", text, default = 0, required = true)
         )
         FieldType.SCALE -> listOf(
-            number("min", "field_config_min", text, required = true, description = "field_type_scale_min_description"),
-            number("max", "field_config_max", text, required = true, description = "field_type_scale_max_description"),
-            label("min_label", "field_config_min_label", text, labels, "field_type_scale_min_label_description"),
-            label("max_label", "field_config_max_label", text, labels, "field_type_scale_max_label_description"),
-            number("step", "field_config_step", text, default = 1, description = "field_type_scale_step_description")
+            number("min", "field_config_scale_min", text, required = true, description = "field_type_scale_min_description"),
+            number("max", "field_config_scale_max", text, required = true, description = "field_type_scale_max_description"),
+            label("min_label", "field_config_min_label", text, labels, "field_type_scale_min_label_description").helped("help_scale_labels", text),
+            label("max_label", "field_config_max_label", text, labels, "field_type_scale_max_label_description").helped("help_scale_labels", text),
+            number("step", "field_config_step", text, default = 1, description = "field_type_scale_step_description").helped("help_scale_step", text)
         )
         FieldType.CHOICE -> listOf(
             SettingNode.ListOf(
@@ -181,9 +181,9 @@ object FieldTypeSettings {
                 distinct = true,
                 summary = listOf("value", "label", "color")
             ),
-            flag("multiple", "field_config_multiple", "field_type_choice_multiple_description", text),
-            flag("ordered", "field_config_ordered", "field_type_choice_ordered_description", text),
-            flag("open", "field_config_open", "field_type_choice_open_description", text)
+            flag("multiple", "field_config_choice_multiple", "field_type_choice_multiple_description", text),
+            flag("ordered", "field_config_ordered", "field_type_choice_ordered_description", text).helped("help_choice_ordered", text),
+            flag("open", "field_config_open", "field_type_choice_open_description", text).helped("help_choice_open", text)
         )
         FieldType.BOOLEAN -> listOf(
             label("true_label", "field_config_true_label", text, labels, "field_type_true_label_description"),
@@ -316,6 +316,9 @@ object FieldTypeSettings {
      * a unit; a value whose unit changes from one entry to the next records it with the entry.
      */
     private fun unit(text: (String) -> String) = label("unit", "field_config_unit", text, description = "field_type_unit_description")
+
+    /** This setting with its help on screen, the text [key]. */
+    private fun SettingNode.Field.helped(key: String, text: (String) -> String) = copy(help = SettingNode.Help(text(key)))
 
     private fun flag(name: String, labelKey: String, descriptionKey: String, text: (String) -> String) =
         field(name, labelKey, FieldType.BOOLEAN, text, default = false, description = descriptionKey)

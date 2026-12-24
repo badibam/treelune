@@ -60,6 +60,9 @@ interface ToolTypeContract {
      */
     fun getItemSpec(): app.treelune.core.look.ItemSpec?
 
+    /** What the type calls what its tile shows, in its config: a Tracking's body is its shortcuts; null, the app's words. */
+    fun getTileWords(context: Context): app.treelune.core.look.TileWords? = null
+
     /**
      * Whether the user's fields show their names beside their values, until the tool's config
      * says otherwise (show_field_labels): where values speak for themselves, a list item's, no.

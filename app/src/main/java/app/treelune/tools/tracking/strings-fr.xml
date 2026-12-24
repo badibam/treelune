@@ -13,16 +13,29 @@
     <string name="tagline">Des chiffres, des notes sur une échelle, des choix ou des durées chronométrées, notés au fil des jours, comme le poids, le sommeil, l\'humeur ou les verres d\'eau</string>
 
     <!-- CONFIG - Labels de paramètres spécifiques -->
-    <string name="config_label_tracking_type">Type de valeur</string>
+    <string name="config_section_value">Ce que tu notes</string>
+    <string name="tile_word_value">Dernière valeur</string>
+    <string name="tile_word_summary">Dernière entrée</string>
+    <string name="tile_word_item_width">Largeur des raccourcis</string>
+    <string name="tile_word_item_lines">Lignes par raccourci</string>
+    <string name="help_item_width">Tu peux les afficher sur deux colonnes, pour en voir plus, ou sur toute la largeur, pour lire les noms longs.</string>
+    <string name="help_item_lines">Si tu augmentes ce nombre, tu lis les noms longs en entier, mais la tuile montre moins de raccourcis.</string>
+    <string name="help_type">Choisis bien : tu ne pourras plus le changer une fois l\'outil créé.</string>
+    <string name="help_type_occurrence">Tu n\'as rien à remplir : l\'app enregistre le nom du raccourci et le moment où tu l\'as touché. Exemple : tu touches « Arrosage », et l\'app note « Arrosage, aujourd\'hui à 8 h ».</string>
+    <string name="help_units">Quand tu notes une valeur dans une nouvelle unité, l\'app l\'ajoute à cette liste.</string>
+    <string name="help_items">Un raccourci te permet de noter d\'un seul toucher ce que tu notes souvent. Exemple : « Un verre d\'eau », 25 cl.</string>
+    <string name="help_item_value">Si tu ne mets rien, l\'app te demande la valeur chaque fois que tu touches le raccourci.</string>
+    <string name="help_item_extra">Quand tu touches ce raccourci, l\'app remplit ces champs avec les valeurs que tu choisis ici.</string>
+    <string name="config_label_tracking_type">Ce que contient une entrée</string>
     
     <!-- CONFIG - Options de types de tracking -->
-    <string name="config_option_numeric">Nombre</string>
-    <string name="config_option_text">Texte</string>
-    <string name="config_option_scale">Échelle</string>
+    <string name="config_option_numeric">Un nombre</string>
+    <string name="config_option_text">Un texte</string>
+    <string name="config_option_scale">Une note</string>
     <string name="config_option_boolean">Oui ou non</string>
-    <string name="config_option_timer">Chrono</string>
-    <string name="config_option_choice">Choix</string>
-    <string name="config_option_occurrence">Occurrence</string>
+    <string name="config_option_timer">Une durée</string>
+    <string name="config_option_choice">Un choix dans une liste</string>
+    <string name="config_option_occurrence">Juste la date et l\'heure</string>
     
     <!-- CONFIG - Sections -->
 
@@ -90,7 +103,7 @@
     <string name="schema_config_item_value">Valeur que le raccourci saisit d\'un toucher ; sans elle, le toucher ouvre la saisie</string>
     <string name="schema_config_item_unit">Unité de la valeur que saisit le raccourci, l\'une des unités</string>
     <string name="schema_config_item_extra">Valeurs des champs propres à l\'outil que prennent les entrées du raccourci (un aliment désigné dans un champ référence) ; un champ laissé de côté prend sa valeur par défaut</string>
-    <string name="config_label_item_extra">Ses champs</string>
+    <string name="config_label_item_extra">Champs remplis automatiquement</string>
     
     <!-- SCHEMAS DATA - Display names for schema identification -->
     <string name="schema_data_value">La valeur enregistrée</string>

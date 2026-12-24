@@ -39,6 +39,7 @@ import app.treelune.core.look.TileParts.Part
 import app.treelune.core.look.TileParts.Words
 import app.treelune.core.look.TileShow
 import app.treelune.core.look.TileSize
+import app.treelune.core.look.TileWords
 import app.treelune.core.strings.StringsContext
 import app.treelune.core.themes.CurrentTheme
 import app.treelune.core.ui.ButtonAction
@@ -57,10 +58,11 @@ import app.treelune.core.ui.components.SectionTile
  * those of a variable of several values, by their key and their name.
  */
 @Composable
-fun ThingTileEditor(size: TileSize, show: TileShow.Show, offer: TileOffer, gestures: PieceGestures, s: StringsContext, values: List<Pair<String, String>> = emptyList(), onChange: (TileShow.Show) -> Unit) {
+fun ThingTileEditor(size: TileSize, show: TileShow.Show, offer: TileOffer, gestures: PieceGestures, s: StringsContext, values: List<Pair<String, String>> = emptyList(), words: TileWords? = null, onChange: (TileShow.Show) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-        LaidDrawing(size.width, size.height, TileLay.lay(show, size.width, size.height, offer, piece = false).parts, gestures, s)
-        ShowSettings(show, size.width, size.height, false, offer, gestures, s, values, onChange)
+        app.treelune.core.ui.components.WithHelp(app.treelune.core.fields.settings.SettingNode.Help(s.shared("tile_show_help"))) { UI.Text(s.shared("tile_zone_shows"), TextType.LABEL) }
+        LaidDrawing(size.width, size.height, TileLay.lay(show, size.width, size.height, offer, piece = false).parts, gestures, s, words)
+        ShowSettings(show, size.width, size.height, false, offer, gestures, s, values, words, onChange)
     }
 }
 
@@ -76,7 +78,7 @@ fun ThingTileEditor(size: TileSize, show: TileShow.Show, offer: TileOffer, gestu
  */
 @Composable
 private fun ShowSettings(show: TileShow.Show, width: Int, height: Int?, piece: Boolean, offer: TileOffer, gestures: PieceGestures, s: StringsContext,
-                         values: List<Pair<String, String>> = emptyList(), onChange: (TileShow.Show) -> Unit) {
+                         values: List<Pair<String, String>> = emptyList(), words: TileWords? = null, onChange: (TileShow.Show) -> Unit) {
     fun left(tried: TileShow.Show) = TileLay.lay(tried, width, height, offer, piece).left
     val leftNow = left(show)
     val last = show.items.size + show.buttons.size == 1
@@ -95,7 +97,7 @@ private fun ShowSettings(show: TileShow.Show, width: Int, height: Int?, piece: B
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
         TileShow.offered(offer).forEach { item ->
             val ticked = item in show.items
-            Tick(item.key, s.shared("tile_show_${item.key}"), ticked, show.copy(items = if (ticked) show.items - item else show.items + item))
+            Tick(item.key, words?.of(item) ?: s.shared("tile_show_${item.key}"), ticked, show.copy(items = if (ticked) show.items - item else show.items + item))
         }
         val offered = gestures.offered.map { it.name to it.label }
         val names = offered.map { it.first }
@@ -136,21 +138,22 @@ private const val TICK_OFF_ALPHA = 0.38f
 
 /** A thing's tile of [width] × [rows] cells (null: as tall as its content) on the page's grid, each of its [parts] a frame where the app lays it, named by what it shows. */
 @Composable
-private fun LaidDrawing(width: Int, rows: Int?, parts: List<Part>, gestures: PieceGestures, s: StringsContext) {
+private fun LaidDrawing(width: Int, rows: Int?, parts: List<Part>, gestures: PieceGestures, s: StringsContext, words: TileWords? = null) {
     val height = rows ?: parts.maxOf { it.y + it.height }
     fun name(part: Part): String {
-        val words = when (part.words) {
+        fun word(item: TileShow.Item) = words?.of(item) ?: s.shared("tile_show_${item.key}")
+        val written = when (part.words) {
             Words.NONE -> emptyList()
-            Words.NAME -> listOf("name")
-            Words.VALUE -> listOf("value")
-            Words.BOTH -> listOf("name", "value")
-        }.map { s.shared("tile_show_$it") }
+            Words.NAME -> listOf(TileShow.Item.NAME)
+            Words.VALUE -> listOf(TileShow.Item.VALUE)
+            Words.BOTH -> listOf(TileShow.Item.NAME, TileShow.Item.VALUE)
+        }.map { word(it) }
         return when (part.kind) {
             Kind.BUTTON -> gestures.offered.firstOrNull { it.name == part.gesture }?.label ?: s.shared("tile_show_button_gone")
-            Kind.ICON, Kind.HEADER -> (listOf(s.shared("tile_show_icon")) + words).joinToString(" + ")
-            Kind.NAME -> words.joinToString(" + ")
-            Kind.SUMMARY -> s.shared("tile_show_summary")
-            else -> s.shared("tile_show_body")
+            Kind.ICON, Kind.HEADER -> (listOf(s.shared("tile_show_icon")) + written).joinToString(" + ")
+            Kind.NAME -> written.joinToString(" + ")
+            Kind.SUMMARY -> word(TileShow.Item.SUMMARY)
+            else -> word(TileShow.Item.BODY)
         }
     }
     val theme = CurrentTheme.current

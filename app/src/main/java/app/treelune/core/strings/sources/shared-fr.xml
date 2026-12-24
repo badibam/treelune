@@ -570,7 +570,7 @@
     <string name="label_icon">Icône</string>
     <string name="label_icon_color">Couleur de l\'icône</string>
     <string name="icon_color_none">Sans couleur</string>
-    <string name="label_texture">Texture</string>
+    <string name="label_texture">Motif</string>
     <string name="texture_lines">Rayures</string>
     <string name="texture_diagonals">Biais</string>
     <string name="texture_grid">Quadrillage</string>
@@ -586,15 +586,15 @@
     <string name="texture_bricks">Briques</string>
     <string name="texture_scales">Écailles</string>
     <string name="texture_icon">Son icône</string>
-    <string name="texture_none">Sans texture</string>
+    <string name="texture_none">Sans motif</string>
     <string name="tools_base_schema_config_texture">Motif posé sur la tuile de l\'outil et en tête de sa page, parmi LINES, DIAGONALS, GRID, ZIGZAG, WAVES, DOTS, CROSSES, STARS, RINGS, DIAMONDS, CONFETTI, CHECKER, BRICKS, SCALES, ICON (ICON répète l\'icône de l\'outil) ; null ou absent pour aucun. Chaque thème le dessine à sa façon. Une affaire de goût : le poser quand la personne le demande</string>
     <string name="zone_schema_texture">Motif posé sur la tuile de la zone et en tête de sa page, parmi LINES, DIAGONALS, GRID, ZIGZAG, WAVES, DOTS, CROSSES, STARS, RINGS, DIAMONDS, CONFETTI, CHECKER, BRICKS, SCALES, ICON (ICON répète l\'icône de la zone, et en demande une) ; null ou absent pour aucun. Les outils de la zone ne le prennent pas. Une affaire de goût : le poser quand la personne le demande</string>
     <string name="service_error_texture_unknown">Texture inconnue : \'%1$s\'. Une parmi %2$s, ou null pour aucune</string>
     <string name="service_error_texture_icon_without_icon">La texture ICON répète l\'icône, et il n\'y en aurait plus : garde une icône, ou retire la texture ou choisis-en une autre</string>
-    <string name="settings_ui_texture_intensity">Textures</string>
+    <string name="settings_ui_texture_intensity">Motifs</string>
     <string name="settings_ui_texture_intensity_help">La force des motifs choisis pour les zones et les outils, sur leurs tuiles et sur tout le fond de leurs pages.</string>
-    <string name="settings_ui_texture_intensity_subtle">Discrètes</string>
-    <string name="settings_ui_texture_intensity_marked">Marquées</string>
+    <string name="settings_ui_texture_intensity_subtle">Discrets</string>
+    <string name="settings_ui_texture_intensity_marked">Marqués</string>
     <string name="label_page_info">Page %1$d sur %2$d</string>
     <string name="label_disabled">Désactivé</string>
     <string name="label_field_generic">Champ</string>
@@ -844,7 +844,7 @@
     <string name="no_value">Aucune valeur</string>
 
     <!-- Custom Fields -->
-    <string name="custom_fields_section_title">Champs supplémentaires</string>
+    <string name="custom_fields_section_title">Tes champs</string>
     <string name="group_by_label">Regrouper par</string>
     <string name="group_by_description">Le nom d\'un champ de l\'utilisateur de l\'outil, un choix à réponse unique, par lequel ses entrées sont regroupées : une section par option, dans l\'ordre des options, celles sans valeur en dernier ; absent, aucun regroupement. Dans une section, l\'ordre manuel tient (position reste unique pour tout l\'outil)</string>
     <string name="group_by_none">Aucun regroupement</string>
@@ -874,24 +874,43 @@
     <string name="custom_fields_display_name">Nom du champ</string>
     <string name="custom_fields_description">Description (optionnel)</string>
     <string name="custom_fields_type">Type de champ</string>
-    <string name="custom_fields_always_visible">Toujours afficher (même si vide)</string>
-    <string name="field_ai_read_only">Lecture seule pour l\'IA</string>
+    <string name="custom_fields_always_visible">Afficher ce champ même s\'il est vide</string>
+    <string name="field_ai_read_only">Empêcher l\'IA de modifier ce champ</string>
     <string name="field_ai_read_only_description">L\'IA le lit, mais ne l\'écrit jamais : ni en conversation, ni par une routine, ni par le connecteur.</string>
 
     <!-- Custom Fields Configuration - Field-specific config labels -->
+    <string name="action_help">Aide</string>
+    <string name="tools_config_section_tile">Tuile</string>
+    <string name="tools_config_section_ai">L\'IA et cet outil</string>
+    <string name="field_config_scale_min">Note la plus basse</string>
+    <string name="field_config_scale_max">Note la plus haute</string>
+    <string name="field_config_choice_multiple">Permettre plusieurs réponses</string>
+    <string name="tile_show_help">Coche ce que tu veux voir, et l\'app le place toute seule. Si quelque chose ne tient pas, elle te le dit ici.</string>
+    <string name="help_texture">Un dessin répété sur la tuile et sur le fond de la page de l\'outil. Exemple : des rayures ou des vagues.</string>
+    <string name="help_texture_zone">Un dessin répété sur la tuile et sur le fond de la page de la zone. Exemple : des rayures ou des vagues.</string>
+    <string name="help_tool_group">Les groupes rangent les outils sur la page de la zone. Pour en créer un, ouvre la configuration de la zone.</string>
+    <string name="help_validate_data">Dans une conversation, l\'IA te montre ce qu\'elle veut ajouter, modifier ou supprimer, et attend ton accord. Quand une routine travaille toute seule, elle modifie les entrées sans te le demander, même si cette case est cochée.</string>
+    <string name="help_always_send">Les entrées de cet outil sont envoyées à l\'IA au début de chaque conversation, même quand tu parles d\'autre chose. Chaque conversation coûte donc plus cher.</string>
+    <string name="help_extra_fields">Ajoute ici ce que tu veux noter en plus à chaque entrée. Exemple : un lieu ou un commentaire.</string>
+    <string name="help_computed_fields">L\'app remplit ces champs elle-même, avec une formule que tu écris. Exemple : la distance divisée par la durée, pour obtenir une vitesse.</string>
+    <string name="help_ai_read_only">L\'IA peut lire ce que tu y écris, mais tu es la seule personne à pouvoir le remplir ou le changer.</string>
+    <string name="help_scale_labels">Ces mots s\'affichent aux deux bouts du curseur. Exemple : « Épuisé » et « En pleine forme ».</string>
+    <string name="help_scale_step">De combien la note augmente à chaque cran du curseur. Exemple : si tu mets 0,5, tu pourras noter 3, puis 3,5, puis 4.</string>
+    <string name="help_choice_open">Tu peux taper une réponse qui n\'est pas dans la liste, et l\'app l\'y ajoute pour la prochaine fois.</string>
+    <string name="help_choice_ordered">Au lieu de choisir une réponse, tu les ranges toutes dans l\'ordre que tu veux. Exemple : classer trois activités, de la préférée à la moins aimée.</string>
     <string name="field_config_section_title">Réglages du type %1$s</string>
     <string name="field_config_default_value">Valeur par défaut</string>
     <string name="field_config_unit">Unité</string>
     <string name="field_config_min">Minimum</string>
     <string name="field_config_max">Maximum</string>
-    <string name="field_config_decimals">Nombre de décimales</string>
-    <string name="field_config_step">Pas</string>
-    <string name="field_config_min_label">Label minimum</string>
-    <string name="field_config_max_label">Label maximum</string>
-    <string name="field_config_options">Options</string>
+    <string name="field_config_decimals">Chiffres après la virgule</string>
+    <string name="field_config_step">Écart entre deux notes</string>
+    <string name="field_config_min_label">Ce que veut dire la note la plus basse</string>
+    <string name="field_config_max_label">Ce que veut dire la note la plus haute</string>
+    <string name="field_config_options">Réponses possibles</string>
     <string name="field_config_multiple">Sélection multiple</string>
-    <string name="field_config_ordered">Classement (les options dans un ordre choisi)</string>
-    <string name="field_config_open">Ouvert (une valeur nouvelle rejoint les options)</string>
+    <string name="field_config_ordered">Faire classer les réponses</string>
+    <string name="field_config_open">Permettre d\'autres réponses</string>
     <string name="field_choice_rank">%1$s. %2$s</string>
     <string name="entry_text_field">%1$s : %2$s</string>
     <string name="field_scale_line">%1$s : %2$s</string>
@@ -904,15 +923,15 @@
     <string name="field_choice_none">Aucun</string>
     <string name="field_choice_search">Filtrer la liste</string>
     <string name="field_length_count">%1$d / %2$d</string>
-    <string name="field_choice_new_value">Nouvelle option</string>
-    <string name="field_config_option_value">Option</string>
+    <string name="field_choice_new_value">Nouvelle réponse</string>
+    <string name="field_config_option_value">Réponse</string>
     <string name="field_config_option_label">Libellé affiché</string>
     <string name="field_config_option_color">Couleur</string>
     <string name="field_config_option_add">Ajouter une option</string>
     <string name="field_config_option_delete">Supprimer l\'option</string>
     <string name="field_config_option_placeholder">Nouvelle option</string>
-    <string name="field_config_true_label">Label pour vrai</string>
-    <string name="field_config_false_label">Label pour faux</string>
+    <string name="field_config_true_label">Ce qui s\'affiche pour oui</string>
+    <string name="field_config_false_label">Ce qui s\'affiche pour non</string>
     <string name="field_config_time_format">Format d\'heure</string>
     <string name="field_config_text_length">Longueur du texte</string>
     <string name="field_config_no_config_required">Ce type de champ ne nécessite aucune configuration</string>
@@ -936,13 +955,13 @@
     <string name="tools_base_schema_custom_field_type">Type de champ</string>
     <string name="tools_base_schema_custom_field_always_visible">Toujours afficher le champ même s\'il est vide</string>
     <string name="tools_base_schema_custom_field_config">Configuration spécifique au type de champ</string>
-    <string name="tools_config_label_data_validation">Protéger les données de cet outil</string>
-    <string name="tools_config_label_always_send">Toujours envoyer à l\'IA</string>
-    <string name="tools_config_label_show_field_labels">Afficher le nom des champs</string>
+    <string name="tools_config_label_data_validation">Demander mon accord avant de modifier les entrées</string>
+    <string name="tools_config_label_always_send">Toujours envoyer les entrées à l\'IA</string>
+    <string name="tools_config_label_show_field_labels">Afficher le nom des champs à côté de leur valeur</string>
     <string name="tools_config_label_validate_data">Validation données</string>
 
     
-    <string name="tools_config_section_general_params">Paramètres généraux</string>
+    <string name="tools_config_section_general_params">Nom et apparence</string>
     
     <!-- Tools CONFIG - Messages d'erreur -->
     <string name="tools_config_error_validation">Erreur de validation</string>
@@ -979,7 +998,7 @@
     <string name="label_tile_show">Sur la tuile</string>
     <string name="label_tile_show_show">Montré</string>
     <string name="label_tile_show_buttons">Boutons</string>
-    <string name="label_tile_show_arrange">Le texte et l\'icône</string>
+    <string name="label_tile_show_arrange">Où écrire le nom</string>
     <string name="label_tile_show_value">Valeur</string>
     <string name="tile_schema_show">Ce que la tuile montre, que l\'app pose sur ses cases : ses éléments (`show`), ses boutons (`buttons`), la place de son texte par rapport à son icône (`arrange`). Ce que sa taille ne tient pas reste demandé et n\'est pas dessiné : le résultat le nomme sous `not_shown`. Absent, son icône, son nom, son résumé, son corps et son premier bouton</string>
     <string name="tile_schema_show_show">Ce qu\'elle montre, parmi `icon`, `name`, `value` (sa valeur courte, quand elle en a une : la valeur d\'une variable, le cœur d\'un repère, celle d\'un outil quand son type en donne une), `summary` (un texte) et `body` (son contenu), selon ce que la chose a. L\'icône et chaque bouton prennent une case, le nom et la valeur une à eux deux, le résumé une case au moins, le corps deux cases de large et une rangée</string>
@@ -992,9 +1011,9 @@
     <string name="tile_show_value">Valeur</string>
     <string name="tile_show_summary">Résumé</string>
     <string name="tile_show_body">Contenu</string>
-    <string name="tile_show_arrange_beside">Côte à côte</string>
-    <string name="tile_show_arrange_under">Sous l\'icône</string>
-    <string name="tile_show_does_not_hold">Ne tient pas à cette taille avec le reste.</string>
+    <string name="tile_show_arrange_beside">À côté de l\'icône</string>
+    <string name="tile_show_arrange_under">En dessous de l\'icône</string>
+    <string name="tile_show_does_not_hold">La tuile est trop petite pour l\'afficher. Agrandis-la, ou décoche autre chose.</string>
     <string name="tile_show_button_gone">Un bouton qui n\'est plus disponible</string>
     <string name="tile_error_show">Ce que montre la tuile ne se lit pas : %1$s. C\'est {"show": [...], "buttons": [...], "arrange"}, et "value" pour une variable à plusieurs valeurs.</string>
     <string name="tile_error_show_nothing">Une tuile montre au moins une chose.</string>
@@ -1022,8 +1041,8 @@
     <string name="tile_height_label">Hauteur</string>
     <string name="tile_height_content">Selon le contenu</string>
     <string name="tools_config_label_item_width">Éléments</string>
-    <string name="item_width_halves">Par moitiés</string>
-    <string name="item_width_full">Pleine largeur</string>
+    <string name="item_width_halves">Sur deux colonnes</string>
+    <string name="item_width_full">Sur toute la largeur</string>
     <string name="tools_config_label_item_lines">Lignes par élément</string>
     <string name="tools_base_schema_config_item_width">La largeur de chaque élément que sa tuile liste : `halves` (deux côte à côte dans une tuile de 4 de large, un seul dans une tuile de 2) ou `full` (toute la largeur)</string>
     <string name="tools_base_schema_config_item_lines">Le nombre de lignes de texte de chaque élément que sa tuile liste, de 1 à 10 : plus de lignes montrent plus de chacun, moins en montrent davantage</string>
@@ -1533,7 +1552,7 @@
     <string name="json_reader_keys">%1$d clés</string>
     <string name="json_reader_items">%1$d éléments</string>
 
-    <string name="field_type_numeric_display_name">Numérique</string>
+    <string name="field_type_numeric_display_name">Nombre</string>
     <string name="field_type_numeric_description">Valeur numérique avec unité et contraintes optionnelles</string>
     <string name="field_type_scale_display_name">Échelle</string>
     <string name="field_scale_value">%1$s (%2$s à %3$s)</string>
@@ -1545,7 +1564,7 @@
     <string name="field_type_reference_multiple_description">La valeur est une liste de références, chacune une fois, dans l\'ordre où elles ont été ajoutées</string>
     <string name="field_type_choice_ordered_description">La valeur est la liste des options dans l\'ordre choisi, un classement. Exclut multiple et open.</string>
     <string name="field_type_choice_open_description">Une valeur hors des options y est ajoutée par l\'écriture qui l\'apporte ; fermé, elle est refusée. Des tags sont un choix multiple ouvert.</string>
-    <string name="field_type_boolean_display_name">Booléen</string>
+    <string name="field_type_boolean_display_name">Oui ou non</string>
     <string name="field_type_boolean_description">Valeur vrai/faux (oui/non)</string>
     <string name="field_type_range_display_name">Intervalle</string>
     <string name="field_type_range_description">Intervalle entre deux valeurs numériques</string>
@@ -2602,7 +2621,7 @@
     <string name="routine_unknown">Une routine qui n\'existe plus</string>
     <string name="routine_access_title">Accès de cette routine</string>
     <string name="routine_access_help">Vide : elle peut tout faire. Sinon, elle ne touche qu\'à ce qui est listé.</string>
-    <string name="access_always_sent">Les outils marqués « Toujours envoyer à l\'IA » qui ne sont pas présents dans la liste des autorisations lui parviennent quand même, en lecture.</string>
+    <string name="access_always_sent">Les outils marqués « Toujours envoyer les entrées à l\'IA » qui ne sont pas présents dans la liste des autorisations lui parviennent quand même, en lecture.</string>
     <string name="access_add">Ajouter une zone ou un outil</string>
     <string name="access_level">Accès</string>
     <string name="access_choice_read">Lecture</string>
@@ -2627,7 +2646,7 @@
     <string name="access_widening_open">%1$s ne peut pas donner à une routine l\'accès à tout : liste ce qu\'elle atteint, dans son propre accès</string>
     <string name="service_error_protection_user_only">« %1$s » ne se change que dans l\'app, par l\'utilisateur</string>
     <string name="service_error_ai_read_only">Lecture seule pour l\'IA : %1$s. L\'IA lit ces champs mais ne les écrit jamais, l\'utilisateur les remplit. Rien n\'a été écrit : renvoie la commande sans eux.</string>
-    <string name="service_error_ai_read_only_unmarked">« Lecture seule pour l\'IA » ne se retire de %1$s que dans l\'app, par l\'utilisateur. Rien n\'a été changé : renvoie la config avec ces champs toujours marqués.</string>
+    <string name="service_error_ai_read_only_unmarked">« Empêcher l\'IA de modifier ce champ » est coché pour %1$s, et seul l\'utilisateur peut le décocher, dans l\'app. Rien n\'a été changé : renvoie la config avec ces champs toujours marqués.</string>
     <string name="service_error_icon_color_unknown">Couleur d\'icône inconnue : \'%1$s\'. Une parmi %2$s, ou null pour aucune</string>
     <string name="action_verbalize_icons_overview">Vue d\'ensemble des icônes</string>
     <string name="action_verbalize_icons_search">Recherche d\'icônes</string>

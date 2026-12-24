@@ -19,6 +19,29 @@ data class TileOffer(
 )
 
 /**
+ * What a tool type calls, in its config, what its tile shows: its [value], its [summary], its
+ * [body], and the width and the lines of the elements its body lists, each with what the « ? »
+ * says; null, the words every type shares.
+ */
+data class TileWords(
+    val value: String? = null,
+    val summary: String? = null,
+    val body: String? = null,
+    val itemWidth: String? = null,
+    val itemWidthHelp: String? = null,
+    val itemLines: String? = null,
+    val itemLinesHelp: String? = null
+) {
+    /** Its word for [item]; null where it has none. */
+    fun of(item: TileShow.Item): String? = when (item) {
+        TileShow.Item.VALUE -> value
+        TileShow.Item.SUMMARY -> summary
+        TileShow.Item.BODY -> body
+        else -> null
+    }
+}
+
+/**
  * The rules of tiles, pure: the sizes a thing's tile takes, the check a zone's blocks pass, a
  * zone's first blocks, and the parts laid in one column.
  */

@@ -16,7 +16,7 @@ import org.json.JSONObject
  * first; the colour and the texture each on a page of the form, shown on the icon the owner will
  * have; the size by its width and its height (TileSizeSelector), the owner's default until one is
  * chosen; what the tile shows (TileEditors), [gestures] the owner's own, [tileValues] a variable's
- * values by their key and their name, [zoneId] a
+ * values by their key and their name, [words] what a tool's type calls what its tile shows, [zoneId] a
  * zone's, whose things give its pieces; [background], whose background this is and the zone it
  * stands in, its line under the texture once the owner exists (BackgroundLine). [values] holds the form's settings, [onValues] replaces them.
  *
@@ -25,7 +25,7 @@ import org.json.JSONObject
  * name alone, and an ICON texture with it, having nothing left to repeat.
  */
 fun lookEditors(spec: LookSpec, values: JSONObject, s: StringsContext, gestures: app.treelune.core.gestures.PieceGestures = app.treelune.core.gestures.PieceGestures.NONE,
-                zoneId: String? = null, background: Pair<String?, String?> = null to null, tileValues: List<Pair<String, String>> = emptyList(), onValues: (JSONObject) -> Unit): Map<String, SettingEditor> {
+                zoneId: String? = null, background: Pair<String?, String?> = null to null, tileValues: List<Pair<String, String>> = emptyList(), words: app.treelune.core.look.TileWords? = null, onValues: (JSONObject) -> Unit): Map<String, SettingEditor> {
     val shown = values.optString(Looks.ICON).ifBlank { spec.defaultIcon.orEmpty() }
     val color = values.optString(IconColor.KEY).ifBlank { null }
     val texture = values.optString(Texture.KEY).ifBlank { null }
@@ -71,7 +71,7 @@ fun lookEditors(spec: LookSpec, values: JSONObject, s: StringsContext, gestures:
                     ZoneTileEditor(size, parts, zoneId, s, background) { next -> onChange(org.json.JSONArray(app.treelune.core.look.TileParts.write(next))) }
                 } else {
                     val show = Looks.show(values) ?: spec.defaultShow
-                    ThingTileEditor(size, show, spec.offer, gestures, s, tileValues) { next -> onChange(app.treelune.core.look.TileShow.json(next)) }
+                    ThingTileEditor(size, show, spec.offer, gestures, s, tileValues, words) { next -> onChange(app.treelune.core.look.TileShow.json(next)) }
                 }
             }
         }

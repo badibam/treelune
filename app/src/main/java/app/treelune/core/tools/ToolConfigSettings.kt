@@ -14,7 +14,7 @@ import app.treelune.core.validation.SchemaCategory
 
 /**
  * The config of a tool instance, declared with the fields: the settings every tool has, then
- * the ones its tool type declares (ToolTypeContract.getConfigSettings), side by side in one
+ * the ones its tool type declares (ToolTypeContract.getConfigSettings), then what the AI does with it, side by side in one
  * object. Its schema is generated from here, and the service checks every config write against it.
  */
 object ToolConfigSettings {
@@ -44,18 +44,29 @@ object ToolConfigSettings {
     private fun generalNodes(toolType: ToolTypeContract, context: Context): List<SettingNode> {
         val s = Strings.`for`(context = context)
         val text: (String) -> String = s::shared
+        val look = app.treelune.core.look.Looks.nodes(look(toolType), text)
+        // The tile's settings apart from the rest of the look: its size, what it shows, then how
+        // it lays its elements when it lists some (ItemSpec)
+        val (tile, named) = look.partition { (it as? SettingNode.Field)?.definition?.name == app.treelune.core.look.Looks.TILE_SIZE || it is SettingNode.Group }
         return listOf(
-            // The look, then how its tile lays its elements when it lists some (ItemSpec)
-            SettingNode.Section(text("tools_config_section_general_params"), app.treelune.core.look.Looks.nodes(look(toolType), text) +
-                toolType.getItemSpec()?.nodes(text).orEmpty() + listOf(
+            SettingNode.Section(text("tools_config_section_general_params"), named +
                 field("group", text("label_group"), FieldType.TEXT, text("tools_base_schema_config_group"),
-                    config = mapOf("length" to TextLength.SHORT.name)),
-                // Whether the AI asks before writing the tool's entries; a person alone changes it
-                // (Protections). Its config is guarded by its zone's protection
-                field(VALIDATE_DATA, text("tools_config_label_data_validation"), FieldType.BOOLEAN, text("tools_base_schema_config_validate_data"), default = false),
-                field("always_send", text("tools_config_label_always_send"), FieldType.BOOLEAN, text("tools_base_schema_config_always_send"), default = false)
-            ))
+                    config = mapOf("length" to TextLength.SHORT.name), help = SettingNode.Help(text("help_tool_group")))),
+            SettingNode.Section(text("tools_config_section_tile"), tile + toolType.getItemSpec()?.nodes(text, toolType.getTileWords(context)).orEmpty())
         )
+    }
+
+    /** What the AI does with every tool's entries, whatever its type: what each changes is always shown. */
+    private fun aiNodes(context: Context): List<SettingNode> {
+        val text: (String) -> String = Strings.`for`(context = context)::shared
+        return listOf(SettingNode.Section(text("tools_config_section_ai"), listOf(
+            // Whether the AI asks before writing the tool's entries; a person alone changes it
+            // (Protections). Its config is guarded by its zone's protection
+            field(VALIDATE_DATA, text("tools_config_label_data_validation"), FieldType.BOOLEAN, text("tools_base_schema_config_validate_data"), default = false,
+                help = SettingNode.Help(text("help_validate_data"), shown = true)),
+            field("always_send", text("tools_config_label_always_send"), FieldType.BOOLEAN, text("tools_base_schema_config_always_send"), default = false,
+                help = SettingNode.Help(text("help_always_send"), shown = true))
+        )))
     }
 
     /**
@@ -72,7 +83,9 @@ object ToolConfigSettings {
             // What they are for in the type is the entry's first level (EntryDescription), which comes with this schema
             SettingNode.ListOf(EXTRA_FIELDS, ownLabel ?: text("custom_fields_list"),
                 SettingNode.Item.Of(FieldTypeSettings.definitionNodes(text) + toolType.userFieldNodes(context)), fieldDefinitions = true,
-                summary = listOf("display_name", "type"), description = text("tools_base_schema_config_extra_fields"))
+                summary = listOf("display_name", "type"), description = text("tools_base_schema_config_extra_fields"),
+                // A type with a word of its own for them says what they are itself
+                help = if (ownLabel == null) SettingNode.Help(text("help_extra_fields")) else null)
         ), shownWith = toolType.userFieldsShownWith()))
     }
 
@@ -81,7 +94,8 @@ object ToolConfigSettings {
         val text: (String) -> String = Strings.`for`(context = context)::shared
         return listOf(SettingNode.Section(text("computed_fields_title"), listOf(
             SettingNode.ListOf(app.treelune.core.fields.ComputedFields.LIST, text("computed_fields_title"), SettingNode.Item.Of(FieldTypeSettings.computedNodes(text), description = text("computed_field_element_description")),
-                summary = listOf("display_name", "formula"), description = text("computed_fields_description")))))
+                summary = listOf("display_name", "formula"), description = text("computed_fields_description"),
+                help = SettingNode.Help(text("help_computed_fields"))))))
     }
 
     /** The list of the user's fields every tool's entries can have. */
@@ -122,7 +136,7 @@ object ToolConfigSettings {
         declarations.getOrPut(toolType to context.resources.configuration.locales[0]) {
             generalNodes(toolType, context) + typeNodes(toolType, context) +
                 (if (toolType.takesUserFields()) extraFieldsNodes(toolType, context) else emptyList()) +
-                (if (toolType.showsComputedFields()) computedFieldsNodes(context) else emptyList())
+                (if (toolType.showsComputedFields()) computedFieldsNodes(context) else emptyList()) + aiNodes(context)
         }
 
     /**
@@ -178,8 +192,8 @@ object ToolConfigSettings {
     }
 
     private fun field(name: String, label: String, type: FieldType, description: String?, required: Boolean = false,
-                      default: Any? = null, config: Map<String, Any>? = null) =
-        SettingNode.Field(FieldDefinition(name, label, description, type, false, config), required = required, default = default)
+                      default: Any? = null, config: Map<String, Any>? = null, help: SettingNode.Help? = null) =
+        SettingNode.Field(FieldDefinition(name, label, description, type, false, config), required = required, default = default, help = help)
 
     private fun choice(values: List<String>, labels: Map<String, String>): Map<String, Any> =
         mapOf("options" to ChoiceSettings.storedOptions(values, labels))

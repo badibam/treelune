@@ -806,79 +806,81 @@ private fun NodeForm(
             val name = node.definition.name
             val stored = config.opt(name)?.takeIf { it != JSONObject.NULL }
             val editor = editors[name]
-            when {
-                // A setting with its own page: its line here, which opens it
-                editor is SettingPageEditor -> UI.Card(type = CardType.DEFAULT) {
-                    val pages = requireNotNull(LocalPages.current) { "A setting's page is opened from a SettingsForm" }
-                    PageLine(
-                        title = { UI.Text(editor.label, TextType.LABEL) },
-                        summary = { editor.Summary(stored) },
-                        nodes = emptyList(),
-                        config = JSONObject(),
-                        context = context,
-                        onOpen = { pages.open(Step.Setting(name)) },
-                        trailing = {}
+            app.treelune.core.ui.components.WithHelp(node.help) {
+                when {
+                    // A setting with its own page: its line here, which opens it
+                    editor is SettingPageEditor -> UI.Card(type = CardType.DEFAULT) {
+                        val pages = requireNotNull(LocalPages.current) { "A setting's page is opened from a SettingsForm" }
+                        PageLine(
+                            title = { UI.Text(editor.label, TextType.LABEL) },
+                            summary = { editor.Summary(stored) },
+                            nodes = emptyList(),
+                            config = JSONObject(),
+                            context = context,
+                            onOpen = { pages.open(Step.Setting(name)) },
+                            trailing = {}
+                        )
+                    }
+                    editor != null -> editor.Edit(stored) { set(name, it) }
+                    // A field of the rows where the setting stands, chosen among them
+                    node.rowField -> RowFieldChoice(node.definition.displayName, stored as? String, node.required) { set(name, it) }
+                    // An element of a list of the config, chosen by its name among those there now
+                    node.keyOf != null -> KeyChoice(node.definition.displayName, node.keyOf, config, stored as? String, node.required) { set(name, it) }
+                    // A field of the tool the setting beside it designates, chosen among its fields
+                    node.fieldOf != null -> ToolFieldChoice(node, config.opt(node.fieldOf), stored as? String, context) { set(name, it) }
+                    // A value of the field this object defines, entered as that field: its type, and
+                    // the options or bounds set above it, read from the object as it is being edited
+                    node.valueOfDefined -> {
+                        val defined = node.definition.copy(
+                            description = null,
+                            config = config.optJSONObject("config")?.toFieldConfig()
+                        )
+                        // A choice without options yet has nothing to offer
+                        val hasValues = defined.type != app.treelune.core.fields.FieldType.CHOICE ||
+                            app.treelune.core.fields.ChoiceSettings.fromConfig(defined.config).options.isNotEmpty()
+                        if (hasValues) FieldInput(defined, JsonUtils.toValue(stored), { set(name, it) }, context, required = false)
+                    }
+                    // A secret is entered masked, whatever its field type says of its length
+                    node.secret -> UI.FormField(
+                        label = node.definition.displayName,
+                        value = stored?.toString() ?: "",
+                        onChange = { set(name, it.ifEmpty { null }) },
+                        fieldType = app.treelune.core.ui.FieldType.PASSWORD,
+                        required = node.required
                     )
-                }
-                editor != null -> editor.Edit(stored) { set(name, it) }
-                // A field of the rows where the setting stands, chosen among them
-                node.rowField -> RowFieldChoice(node.definition.displayName, stored as? String, node.required) { set(name, it) }
-                // An element of a list of the config, chosen by its name among those there now
-                node.keyOf != null -> KeyChoice(node.definition.displayName, node.keyOf, config, stored as? String, node.required) { set(name, it) }
-                // A field of the tool the setting beside it designates, chosen among its fields
-                node.fieldOf != null -> ToolFieldChoice(node, config.opt(node.fieldOf), stored as? String, context) { set(name, it) }
-                // A value of the field this object defines, entered as that field: its type, and
-                // the options or bounds set above it, read from the object as it is being edited
-                node.valueOfDefined -> {
-                    val defined = node.definition.copy(
-                        description = null,
-                        config = config.optJSONObject("config")?.toFieldConfig()
+                    node.icon -> (stored as? String)?.takeIf { it.isNotBlank() }.let { current ->
+                        app.treelune.core.ui.components.IconSelector(current = current, label = node.definition.displayName,
+                            onChange = { set(name, it) }, onClear = current?.let { { set(name, null) } })
+                    }
+                    node.withVariable && !readsVariable(config.optString(app.treelune.core.fields.ComputedFields.FORMULA)) -> Unit
+                    node.entryFormula -> EntryFormulaInput(node.definition.displayName, stored?.toString() ?: "", node.required) { set(name, it.ifEmpty { null }) }
+                    node.address -> UI.FormField(
+                        label = node.definition.displayName,
+                        value = stored?.toString() ?: "",
+                        onChange = { set(name, it.ifEmpty { null }) },
+                        fieldType = app.treelune.core.ui.FieldType.URL,
+                        required = node.required
                     )
-                    // A choice without options yet has nothing to offer
-                    val hasValues = defined.type != app.treelune.core.fields.FieldType.CHOICE ||
-                        app.treelune.core.fields.ChoiceSettings.fromConfig(defined.config).options.isNotEmpty()
-                    if (hasValues) FieldInput(defined, JsonUtils.toValue(stored), { set(name, it) }, context, required = false)
+                    // A typed setting (a number, a text) with a default shows it until the user types in
+                    // it; from then on it shows what is typed, empty included, the label saying what
+                    // empty means. Shown again once emptied, the default would come back at once, and
+                    // the input could never be emptied to type another value.
+                    node.default != null &&
+                        (node.definition.type == app.treelune.core.fields.FieldType.NUMERIC || node.definition.type == app.treelune.core.fields.FieldType.TEXT) -> {
+                        var typed by rememberSaveable { mutableStateOf(false) }
+                        val shown = if (stored == null && !typed) node.default else JsonUtils.toValue(stored)
+                        val definition = if (stored == null && typed) {
+                            val shownDefault = (node.default as? Number)?.let { java.math.BigDecimal(it.toString()).stripTrailingZeros().toPlainString() } ?: node.default.toString()
+                            node.definition.copy(displayName = Strings.`for`(context = context).shared("label_with_default").format(node.definition.displayName, shownDefault))
+                        } else node.definition
+                        FieldInput(definition, shown, { typed = true; set(name, it) }, context, required = node.required)
+                    }
+                    // An absent setting shows the value its absence means. The input takes the Kotlin
+                    // form of a value: a list of options, not the JSONArray they are stored as. A choice
+                    // with a default offers no « None »: emptied, it would stand for its default anyway
+                    else -> FieldInput(node.definition, JsonUtils.toValue(stored) ?: node.default, { set(name, it) }, context,
+                        required = node.required || (node.default != null && node.definition.type == app.treelune.core.fields.FieldType.CHOICE))
                 }
-                // A secret is entered masked, whatever its field type says of its length
-                node.secret -> UI.FormField(
-                    label = node.definition.displayName,
-                    value = stored?.toString() ?: "",
-                    onChange = { set(name, it.ifEmpty { null }) },
-                    fieldType = app.treelune.core.ui.FieldType.PASSWORD,
-                    required = node.required
-                )
-                node.icon -> (stored as? String)?.takeIf { it.isNotBlank() }.let { current ->
-                    app.treelune.core.ui.components.IconSelector(current = current, label = node.definition.displayName,
-                        onChange = { set(name, it) }, onClear = current?.let { { set(name, null) } })
-                }
-                node.withVariable && !readsVariable(config.optString(app.treelune.core.fields.ComputedFields.FORMULA)) -> Unit
-                node.entryFormula -> EntryFormulaInput(node.definition.displayName, stored?.toString() ?: "", node.required) { set(name, it.ifEmpty { null }) }
-                node.address -> UI.FormField(
-                    label = node.definition.displayName,
-                    value = stored?.toString() ?: "",
-                    onChange = { set(name, it.ifEmpty { null }) },
-                    fieldType = app.treelune.core.ui.FieldType.URL,
-                    required = node.required
-                )
-                // A typed setting (a number, a text) with a default shows it until the user types in
-                // it; from then on it shows what is typed, empty included, the label saying what
-                // empty means. Shown again once emptied, the default would come back at once, and
-                // the input could never be emptied to type another value.
-                node.default != null &&
-                    (node.definition.type == app.treelune.core.fields.FieldType.NUMERIC || node.definition.type == app.treelune.core.fields.FieldType.TEXT) -> {
-                    var typed by rememberSaveable { mutableStateOf(false) }
-                    val shown = if (stored == null && !typed) node.default else JsonUtils.toValue(stored)
-                    val definition = if (stored == null && typed) {
-                        val shownDefault = (node.default as? Number)?.let { java.math.BigDecimal(it.toString()).stripTrailingZeros().toPlainString() } ?: node.default.toString()
-                        node.definition.copy(displayName = Strings.`for`(context = context).shared("label_with_default").format(node.definition.displayName, shownDefault))
-                    } else node.definition
-                    FieldInput(definition, shown, { typed = true; set(name, it) }, context, required = node.required)
-                }
-                // An absent setting shows the value its absence means. The input takes the Kotlin
-                // form of a value: a list of options, not the JSONArray they are stored as. A choice
-                // with a default offers no « None »: emptied, it would stand for its default anyway
-                else -> FieldInput(node.definition, JsonUtils.toValue(stored) ?: node.default, { set(name, it) }, context,
-                    required = node.required || (node.default != null && node.definition.type == app.treelune.core.fields.FieldType.CHOICE))
             }
         }
 
@@ -925,7 +927,7 @@ private fun NodeForm(
                     ListForm(node, config.optJSONArray(node.name) ?: JSONArray(), { set(node.name, it) }, context, config)
                 }
             }
-            else Titled(node.label) {
+            else Titled(node.label, help = node.help) {
                 Into(node.name) {
                     ListForm(node, config.optJSONArray(node.name) ?: JSONArray(), { set(node.name, it.takeIf { a -> a.length() > 0 }) }, context, config)
                 }
@@ -935,9 +937,13 @@ private fun NodeForm(
         is SettingNode.Variant -> {
             val selector = node.selector.definition.name
             val chosen = config.optString(selector).ifEmpty { node.selector.default?.toString() }
-            FieldInput(node.selector.definition, chosen, { option ->
-                if (option != null && option != chosen) onChange(SettingVariants.switched(config, level, node, option.toString()))
-            }, context, required = true)
+            app.treelune.core.ui.components.WithHelp(node.selector.help) {
+                FieldInput(node.selector.definition, chosen, { option ->
+                    if (option != null && option != chosen) onChange(SettingVariants.switched(config, level, node, option.toString()))
+                }, context, required = true)
+            }
+            // What the option chosen is, where its name does not say it whole
+            node.caseHelps[chosen]?.let { UI.Text(it, TextType.CAPTION) }
             node.cases[chosen]?.let { NodesForm(it, level, config, onChange, context, editors) }
         }
 
@@ -1074,7 +1080,7 @@ private fun NodeForm(
         is SettingNode.FieldValues -> {
             val root = requireNotNull(LocalPlace.current) { "A setting's values of fields are drawn inside a SettingsForm" }.root
             val fields = definedFields(node, root)
-            if (fields.isNotEmpty()) Titled(node.label) {
+            if (fields.isNotEmpty()) Titled(node.label, help = node.help) {
                 val values = config.optJSONObject(node.name) ?: JSONObject()
                 fields.forEach { field ->
                     // Each left empty by default: the entry then takes the field's default value
@@ -1400,15 +1406,15 @@ private fun KeyChoice(label: String, keyOf: SettingNode.KeyOf, holder: JSONObjec
     )
 }
 
-/** A card with [label] as its title, over [content]; with [onRemove], a button removing what it holds. */
+/** A card with [label] as its title, over [content]; with [onRemove], a button removing what it holds; with [help], a « ? » beside its title. */
 @Composable
-private fun Titled(label: String, onRemove: (() -> Unit)? = null, content: @Composable () -> Unit) {
+private fun Titled(label: String, onRemove: (() -> Unit)? = null, help: SettingNode.Help? = null, content: @Composable () -> Unit) {
     UI.Card(type = CardType.DEFAULT) {
         Column(modifier = Modifier.padding(UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            app.treelune.core.ui.components.WithHelp(help) { Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.weight(1f)) { UI.Text(label, TextType.SUBTITLE) }
                 onRemove?.let { UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = it) }
-            }
+            } }
             content()
         }
     }

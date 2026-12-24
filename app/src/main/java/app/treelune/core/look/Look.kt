@@ -97,15 +97,15 @@ object Looks {
      * their names, by [check].
      */
     fun nodes(spec: LookSpec, text: (String) -> String): List<SettingNode> {
-        fun field(name: String, label: String, type: FieldType, config: Map<String, Any>, required: Boolean = false, default: Any? = null) =
-            SettingNode.Field(FieldDefinition(name, label, text("${spec.schemaPrefix}$name"), type, false, config), required = required, default = default)
+        fun field(name: String, label: String, type: FieldType, config: Map<String, Any>, required: Boolean = false, default: Any? = null, help: String? = null) =
+            SettingNode.Field(FieldDefinition(name, label, text("${spec.schemaPrefix}$name"), type, false, config), required = required, default = default, help = help?.let { SettingNode.Help(text(it)) })
         val sizes = spec.sizes
         return listOf(
             field(spec.nameKey, text(spec.nameLabel), FieldType.TEXT, mapOf("length" to TextLength.SHORT.name), required = true),
             field(DESCRIPTION, text("label_description"), FieldType.TEXT, mapOf("length" to TextLength.MEDIUM.name)),
             field(ICON, text("label_icon"), FieldType.TEXT, mapOf("length" to TextLength.SHORT.name), default = spec.defaultIcon),
             field(IconColor.KEY, text("label_color"), FieldType.CHOICE, mapOf("options" to IconColor.options(text))),
-            field(Texture.KEY, text("label_texture"), FieldType.CHOICE, mapOf("options" to Texture.options(text))),
+            field(Texture.KEY, text("label_texture"), FieldType.CHOICE, mapOf("options" to Texture.options(text)), help = if (spec.zone) "help_texture_zone" else "help_texture"),
             field(TILE_SIZE, text("tools_config_label_tile_size"), FieldType.CHOICE,
                 mapOf("options" to ChoiceSettings.storedOptions(sizes.map { it.stored }, sizes.associate { it.stored to sizeLabel(it, text) })),
                 default = spec.defaultSize.stored),

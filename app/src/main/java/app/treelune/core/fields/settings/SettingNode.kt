@@ -50,6 +50,7 @@ sealed class SettingNode {
      * @property anyValue A value of the field the setting beside it holds whole ([definition]'s
      *   name says which value, `field` which field): a question's right answer, a value of what is
      *   filled in. Its schema takes any field type's form, its owner checks it against the field
+     * @property help What the screen says of it to the user ([Help]); its definition's description is the AI's
      * @property withVariable Shown only while the formula beside it reads a variable; the screen's alone
      */
     data class Field(
@@ -69,7 +70,8 @@ sealed class SettingNode {
         val shownWith: ShownWith? = null,
         val entryFormula: Boolean = false,
         val withVariable: Boolean = false,
-        val anyValue: Boolean = false
+        val anyValue: Boolean = false,
+        val help: Help? = null
     ) : SettingNode() {
         init {
             require(!newId || systemWritten) { "The id '${definition.name}' given by the form is written by the app: systemWritten" }
@@ -117,6 +119,7 @@ sealed class SettingNode {
      *   empty included
      * @property drawnOn For a list of zones (ImageZone), the FILE setting beside it that holds the
      *   image they are on: the form has them drawn on it with a finger, an element removed there too
+     * @property help What the screen says of it to the user ([Help])
      */
     data class ListOf(
         val name: String,
@@ -131,7 +134,8 @@ sealed class SettingNode {
         val description: String? = null,
         val hides: String? = null,
         val allWhenAbsent: String? = null,
-        val drawnOn: String? = null
+        val drawnOn: String? = null,
+        val help: Help? = null
     ) : SettingNode() {
         init {
             if (item is Item.Of) {
@@ -146,6 +150,15 @@ sealed class SettingNode {
             }
         }
     }
+
+    /**
+     * What a setting's name does not say, for the user (docs/WRITING.md): what they do, then what
+     * the app does in return. The form keeps it behind a « ? » beside the setting, and unfolds it
+     * under the setting; [shown], it is always there: what has a consequence to know beforehand
+     * (data sent, a choice that cannot be taken back). The screen's alone: the AI reads the
+     * setting's description.
+     */
+    data class Help(val text: String, val shown: Boolean = false)
 
     /**
      * Options of the setting [setting], beside the node that names them: chosen when the setting
@@ -216,14 +229,18 @@ sealed class SettingNode {
      * @property definitions The name an option's settings are written under once, at the end of
      *   the schema the AI reads, by option, where the same settings stand in several places (a
      *   step in a block, inside a block in a block too), as Group.definition (SchemaNotation)
+     * @property caseHelps What an option is, for the user, where its name does not say it whole:
+     *   the form shows it under the selector while that option is chosen
      */
     data class Variant(
         val selector: Field,
         val cases: Map<String, List<SettingNode>>,
         val descriptions: Map<String, String> = emptyMap(),
-        val definitions: Map<String, String> = emptyMap()
+        val definitions: Map<String, String> = emptyMap(),
+        val caseHelps: Map<String, String> = emptyMap()
     ) : SettingNode() {
         init {
+            require(cases.keys.containsAll(caseHelps.keys)) { "The variant '${selector.definition.name}' explains options it does not have: ${caseHelps.keys - cases.keys}" }
             require(cases.keys.containsAll(descriptions.keys)) { "The variant '${selector.definition.name}' describes options it does not have: ${descriptions.keys - cases.keys}" }
             require(cases.keys.containsAll(definitions.keys)) { "The variant '${selector.definition.name}' names options it does not have: ${definitions.keys - cases.keys}" }
         }
@@ -387,7 +404,8 @@ sealed class SettingNode {
         val name: String,
         val label: String,
         val fields: String,
-        val description: String? = null
+        val description: String? = null,
+        val help: Help? = null
     ) : SettingNode()
 
     /**

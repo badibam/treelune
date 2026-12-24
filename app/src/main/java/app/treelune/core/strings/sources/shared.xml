@@ -570,7 +570,7 @@
     <string name="label_icon">Icon</string>
     <string name="label_icon_color">Icon colour</string>
     <string name="icon_color_none">No colour</string>
-    <string name="label_texture">Texture</string>
+    <string name="label_texture">Pattern</string>
     <string name="texture_lines">Stripes</string>
     <string name="texture_diagonals">Diagonals</string>
     <string name="texture_grid">Grid</string>
@@ -586,12 +586,12 @@
     <string name="texture_bricks">Bricks</string>
     <string name="texture_scales">Scales</string>
     <string name="texture_icon">Its icon</string>
-    <string name="texture_none">No texture</string>
+    <string name="texture_none">No pattern</string>
     <string name="tools_base_schema_config_texture">Motif laid on the tool\'s tile and at the top of its page, one of LINES, DIAGONALS, GRID, ZIGZAG, WAVES, DOTS, CROSSES, STARS, RINGS, DIAMONDS, CONFETTI, CHECKER, BRICKS, SCALES, ICON (ICON repeats the tool\'s icon); null or absent for none. Each theme draws it its own way. A matter of taste: set it when the person asks</string>
     <string name="zone_schema_texture">Motif laid on the zone\'s tile and at the top of its page, one of LINES, DIAGONALS, GRID, ZIGZAG, WAVES, DOTS, CROSSES, STARS, RINGS, DIAMONDS, CONFETTI, CHECKER, BRICKS, SCALES, ICON (ICON repeats the zone\'s icon, and needs one); null or absent for none. A zone\'s tools do not take it. A matter of taste: set it when the person asks</string>
     <string name="service_error_texture_unknown">Unknown texture: \'%1$s\'. One of %2$s, or null for none</string>
     <string name="service_error_texture_icon_without_icon">The ICON texture repeats the icon, and there would be none: keep an icon, or remove the texture or choose another</string>
-    <string name="settings_ui_texture_intensity">Textures</string>
+    <string name="settings_ui_texture_intensity">Patterns</string>
     <string name="settings_ui_texture_intensity_help">How strongly the motifs chosen for zones and tools show, on their tiles and over the whole ground of their pages.</string>
     <string name="settings_ui_texture_intensity_subtle">Subtle</string>
     <string name="settings_ui_texture_intensity_marked">Marked</string>
@@ -844,7 +844,7 @@
     <string name="no_value">No value</string>
 
     <!-- Custom Fields -->
-    <string name="custom_fields_section_title">Extra fields</string>
+    <string name="custom_fields_section_title">Your fields</string>
     <string name="group_by_label">Group by</string>
     <string name="group_by_description">The name of a user\'s field of the tool, a choice of a single answer, its entries grouped by: a section per option, in the order of the options, those without a value last; absent, no grouping. Within a section, the manual order holds (position stays one for the whole tool)</string>
     <string name="group_by_none">No grouping</string>
@@ -874,24 +874,43 @@
     <string name="custom_fields_display_name">Name of the field</string>
     <string name="custom_fields_description">Description (optional)</string>
     <string name="custom_fields_type">Field type</string>
-    <string name="custom_fields_always_visible">Always show (even when empty)</string>
-    <string name="field_ai_read_only">Read-only for the AI</string>
+    <string name="custom_fields_always_visible">Show this field even when it is empty</string>
+    <string name="field_ai_read_only">Prevent the AI from changing this field</string>
     <string name="field_ai_read_only_description">The AI reads it but never writes it: not in a chat, not by a routine, not through the connector.</string>
 
     <!-- Custom Fields Configuration - Field-specific config labels -->
+    <string name="action_help">Help</string>
+    <string name="tools_config_section_tile">Tile</string>
+    <string name="tools_config_section_ai">The AI and this tool</string>
+    <string name="field_config_scale_min">Lowest rating</string>
+    <string name="field_config_scale_max">Highest rating</string>
+    <string name="field_config_choice_multiple">Allow several answers</string>
+    <string name="tile_show_help">Tick what you want to see, and the app places it by itself. If something does not fit, it tells you here.</string>
+    <string name="help_texture">A drawing repeated on the tile and on the background of the tool\'s page. Example: stripes or waves.</string>
+    <string name="help_texture_zone">A drawing repeated on the tile and on the background of the zone\'s page. Example: stripes or waves.</string>
+    <string name="help_tool_group">Groups sort the tools on the zone\'s page. To create one, open the zone\'s configuration.</string>
+    <string name="help_validate_data">In a conversation, the AI shows you what it wants to add, change or delete, and waits for your approval. When a routine works by itself, it changes the entries without asking you, even if this box is ticked.</string>
+    <string name="help_always_send">The entries of this tool are sent to the AI at the start of every conversation, even when you talk about something else. Each conversation therefore costs more.</string>
+    <string name="help_extra_fields">Add here what else you want to note with each entry. Example: a place or a comment.</string>
+    <string name="help_computed_fields">The app fills in these fields itself, with a formula you write. Example: the distance divided by the duration, to get a speed.</string>
+    <string name="help_ai_read_only">The AI can read what you write there, but you are the only person who can fill it in or change it.</string>
+    <string name="help_scale_labels">These words are shown at both ends of the slider. Example: “Exhausted” and “In great shape”.</string>
+    <string name="help_scale_step">How much the rating goes up at each notch of the slider. Example: if you set 0.5, you can note 3, then 3.5, then 4.</string>
+    <string name="help_choice_open">You can type an answer that is not in the list, and the app adds it there for next time.</string>
+    <string name="help_choice_ordered">Instead of choosing one answer, you put them all in the order you want. Example: ranking three activities, from the favourite to the least liked.</string>
     <string name="field_config_section_title">%1$s type settings</string>
     <string name="field_config_default_value">Default value</string>
     <string name="field_config_unit">Unit</string>
     <string name="field_config_min">Minimum</string>
     <string name="field_config_max">Maximum</string>
-    <string name="field_config_decimals">Number of decimals</string>
-    <string name="field_config_step">Step</string>
-    <string name="field_config_min_label">Minimum label</string>
-    <string name="field_config_max_label">Maximum label</string>
-    <string name="field_config_options">Options</string>
+    <string name="field_config_decimals">Digits after the decimal point</string>
+    <string name="field_config_step">Gap between two ratings</string>
+    <string name="field_config_min_label">What the lowest rating means</string>
+    <string name="field_config_max_label">What the highest rating means</string>
+    <string name="field_config_options">Possible answers</string>
     <string name="field_config_multiple">Multiple selection</string>
-    <string name="field_config_ordered">Ranking (the options in a chosen order)</string>
-    <string name="field_config_open">Open (a new value is added to the options)</string>
+    <string name="field_config_ordered">Have the answers ranked</string>
+    <string name="field_config_open">Allow other answers</string>
     <string name="field_choice_rank">%1$s. %2$s</string>
     <string name="entry_text_field">%1$s: %2$s</string>
     <string name="field_scale_line">%1$s: %2$s</string>
@@ -904,15 +923,15 @@
     <string name="field_choice_none">None</string>
     <string name="field_choice_search">Filter the list</string>
     <string name="field_length_count">%1$d / %2$d</string>
-    <string name="field_choice_new_value">New option</string>
-    <string name="field_config_option_value">Option</string>
+    <string name="field_choice_new_value">New answer</string>
+    <string name="field_config_option_value">Answer</string>
     <string name="field_config_option_label">Label shown</string>
     <string name="field_config_option_color">Color</string>
     <string name="field_config_option_add">Add an option</string>
     <string name="field_config_option_delete">Delete the option</string>
     <string name="field_config_option_placeholder">New option</string>
-    <string name="field_config_true_label">Label for true</string>
-    <string name="field_config_false_label">Label for false</string>
+    <string name="field_config_true_label">What is shown for yes</string>
+    <string name="field_config_false_label">What is shown for no</string>
     <string name="field_config_time_format">Time format</string>
     <string name="field_config_text_length">Text length</string>
     <string name="field_config_no_config_required">This field type needs no configuration</string>
@@ -936,13 +955,13 @@
     <string name="tools_base_schema_custom_field_type">Field type</string>
     <string name="tools_base_schema_custom_field_always_visible">Always show the field even when it is empty</string>
     <string name="tools_base_schema_custom_field_config">Configuration specific to the field type</string>
-    <string name="tools_config_label_data_validation">Protect this tool\'s data</string>
-    <string name="tools_config_label_always_send">Always send to the AI</string>
-    <string name="tools_config_label_show_field_labels">Show field names</string>
+    <string name="tools_config_label_data_validation">Ask for my approval before changing the entries</string>
+    <string name="tools_config_label_always_send">Always send the entries to the AI</string>
+    <string name="tools_config_label_show_field_labels">Show the name of the fields beside their value</string>
     <string name="tools_config_label_validate_data">Data validation</string>
 
     
-    <string name="tools_config_section_general_params">General settings</string>
+    <string name="tools_config_section_general_params">Name and appearance</string>
     
     <!-- Tools CONFIG - Error messages -->
     <string name="tools_config_error_validation">Validation error</string>
@@ -979,7 +998,7 @@
     <string name="label_tile_show">On the tile</string>
     <string name="label_tile_show_show">Shown</string>
     <string name="label_tile_show_buttons">Buttons</string>
-    <string name="label_tile_show_arrange">Text and icon</string>
+    <string name="label_tile_show_arrange">Where to write the name</string>
     <string name="label_tile_show_value">Value</string>
     <string name="tile_schema_show">What the tile shows, which the app lays on its cells: its items (`show`), its buttons (`buttons`), how its text stands against its icon (`arrange`). What its size does not hold stays asked for and is not drawn: the result names it under `not_shown`. Left out, its icon, its name, its summary, its body and its first button</string>
     <string name="tile_schema_show_show">What it shows, among `icon`, `name`, `value` (its short value, where it has one: a variable\'s value, a readout\'s core, a tool\'s when its type gives one), `summary` (a text) and `body` (its content), as the thing has them. The icon and each button take a cell, the name and the value one together, the summary a cell at least, the body two cells wide and a row</string>
@@ -992,9 +1011,9 @@
     <string name="tile_show_value">Value</string>
     <string name="tile_show_summary">Summary</string>
     <string name="tile_show_body">Content</string>
-    <string name="tile_show_arrange_beside">Side by side</string>
+    <string name="tile_show_arrange_beside">Beside the icon</string>
     <string name="tile_show_arrange_under">Under the icon</string>
-    <string name="tile_show_does_not_hold">Does not fit at this size with the rest.</string>
+    <string name="tile_show_does_not_hold">The tile is too small to show it. Make it larger, or untick something else.</string>
     <string name="tile_show_button_gone">A button no longer available</string>
     <string name="tile_error_show">What the tile shows does not read: %1$s. It is {"show": [...], "buttons": [...], "arrange"}, and "value" for a variable of several values.</string>
     <string name="tile_error_show_nothing">A tile shows at least one thing.</string>
@@ -1022,8 +1041,8 @@
     <string name="tile_height_label">Height</string>
     <string name="tile_height_content">As tall as its content</string>
     <string name="tools_config_label_item_width">Elements</string>
-    <string name="item_width_halves">By halves</string>
-    <string name="item_width_full">Whole width</string>
+    <string name="item_width_halves">In two columns</string>
+    <string name="item_width_full">Across the whole width</string>
     <string name="tools_config_label_item_lines">Lines per element</string>
     <string name="tools_base_schema_config_item_width">How wide each element its tile lists is: `halves` (two side by side in a tile 4 wide, one in a tile 2 wide) or `full` (the whole width)</string>
     <string name="tools_base_schema_config_item_lines">How many lines of text each element its tile lists has, 1 to 10: more lines show more of each, fewer show more of them</string>
@@ -1533,7 +1552,7 @@
     <string name="json_reader_keys">%1$d keys</string>
     <string name="json_reader_items">%1$d items</string>
 
-    <string name="field_type_numeric_display_name">Numeric</string>
+    <string name="field_type_numeric_display_name">Number</string>
     <string name="field_type_numeric_description">Numeric value with a unit and optional constraints</string>
     <string name="field_type_scale_display_name">Scale</string>
     <string name="field_scale_value">%1$s (%2$s to %3$s)</string>
@@ -1545,7 +1564,7 @@
     <string name="field_type_reference_multiple_description">The value is a list of references, each once, in the order they were added</string>
     <string name="field_type_choice_ordered_description">The value is a list of options in the order chosen, a ranking. Excludes multiple and open.</string>
     <string name="field_type_choice_open_description">A value outside the options is added to them by the write that brings it; closed, it is refused. Tags are a multiple open choice.</string>
-    <string name="field_type_boolean_display_name">Boolean</string>
+    <string name="field_type_boolean_display_name">Yes or no</string>
     <string name="field_type_boolean_description">True/false value (yes/no)</string>
     <string name="field_type_range_display_name">Range</string>
     <string name="field_type_range_description">Range between two numeric values</string>
@@ -2602,7 +2621,7 @@
     <string name="routine_unknown">A routine that no longer exists</string>
     <string name="routine_access_title">Access of this routine</string>
     <string name="routine_access_help">Empty: it may do anything. Otherwise it reaches only what is listed.</string>
-    <string name="access_always_sent">The tools marked “Always send to the AI” that are not in the list of permissions reach it all the same, to read.</string>
+    <string name="access_always_sent">The tools marked “Always send the entries to the AI” that are not in the list of permissions reach it all the same, to read.</string>
     <string name="access_add">Add a zone or a tool</string>
     <string name="access_level">Access</string>
     <string name="access_choice_read">Read</string>
@@ -2627,7 +2646,7 @@
     <string name="access_widening_open">%1$s cannot give a routine access to everything: list what it reaches, within its own access</string>
     <string name="service_error_protection_user_only">“%1$s” can only be changed in the app, by the user</string>
     <string name="service_error_ai_read_only">Read-only for the AI: %1$s. The AI reads these fields but never writes them, the user enters them. Nothing was written: send the command again without them.</string>
-    <string name="service_error_ai_read_only_unmarked">“Read-only for the AI” can only be lifted from %1$s in the app, by the user. Nothing was changed: send the config again with these fields still marked.</string>
+    <string name="service_error_ai_read_only_unmarked">“Prevent the AI from changing this field” is ticked for %1$s, and only the user can untick it, in the app. Nothing was changed: send the config again with these fields still marked.</string>
     <string name="service_error_icon_color_unknown">Unknown icon colour: \'%1$s\'. One of %2$s, or null for none</string>
     <string name="action_verbalize_icons_overview">Overview of the icons</string>
     <string name="action_verbalize_icons_search">Search of the icons</string>

@@ -54,15 +54,17 @@ data class ItemSpec(val widths: List<ItemWidth>, val defaultWidth: ItemWidth, va
     )
 
     /** The settings a person chooses them with, each with its default present: only those with more than one value. */
-    fun nodes(text: (String) -> String): List<SettingNode> = buildList {
+    fun nodes(text: (String) -> String, words: TileWords? = null): List<SettingNode> = buildList {
         if (widths.size > 1) {
             val stored = widths.map { it.stored }
-            add(SettingNode.Field(FieldDefinition(ItemLayout.WIDTH, text("tools_config_label_item_width"), text("tools_base_schema_config_item_width"), FieldType.CHOICE, false,
-                mapOf("options" to ChoiceSettings.storedOptions(stored, widths.associate { it.stored to text("item_width_${it.stored}") }))), default = defaultWidth.stored))
+            add(SettingNode.Field(FieldDefinition(ItemLayout.WIDTH, words?.itemWidth ?: text("tools_config_label_item_width"), text("tools_base_schema_config_item_width"), FieldType.CHOICE, false,
+                mapOf("options" to ChoiceSettings.storedOptions(stored, widths.associate { it.stored to text("item_width_${it.stored}") }))), default = defaultWidth.stored,
+                help = words?.itemWidthHelp?.let { SettingNode.Help(it) }))
         }
         if (lines.first != lines.last) {
-            add(SettingNode.Field(FieldDefinition(ItemLayout.LINES, text("tools_config_label_item_lines"), text("tools_base_schema_config_item_lines"), FieldType.NUMERIC, false,
-                mapOf("min" to lines.first, "max" to lines.last, "decimals" to 0)), default = defaultLines))
+            add(SettingNode.Field(FieldDefinition(ItemLayout.LINES, words?.itemLines ?: text("tools_config_label_item_lines"), text("tools_base_schema_config_item_lines"), FieldType.NUMERIC, false,
+                mapOf("min" to lines.first, "max" to lines.last, "decimals" to 0)), default = defaultLines,
+                help = words?.itemLinesHelp?.let { SettingNode.Help(it) }))
         }
     }
 
