@@ -2,6 +2,7 @@ package app.treelune.core.triggers
 
 import android.content.Context
 import app.treelune.core.coordinator.Coordinator
+import app.treelune.core.coordinator.Source
 import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.database.AppDatabase
 import app.treelune.core.tasks.TaskRun
@@ -9,9 +10,11 @@ import app.treelune.core.variables.VariableTools
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -76,6 +79,33 @@ class AfterWritesTest {
             AfterWrites.follow(context, byScreen) { delay(50); followed = true; emptyList() }
             assertTrue(followed)
         }
+    }
+
+    @Test
+    fun `behind the app's own write that asks for it, off screen too, done once settled`() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        var followed = false
+        withTimeout(5_000) { withContext(AfterWrites.Behind) { AfterWrites.follow(context, byScreen = false) { gate.await(); followed = true; emptyList() } } }
+        assertFalse(followed)
+        gate.complete(Unit)
+        withTimeout(5_000) { AfterWrites.settled() }
+        assertTrue(followed)
+    }
+
+    @Test
+    fun `an operation of the app gives back before what listens to it, slow as it is`() = runBlocking {
+        val runs = AppDatabase.getDatabase(context).taskDao()
+        val task = runs.getAll().last { it.name == "Listener" && it.zoneId == zoneId }
+        val note = ok("tool_data.create", mapOf("tool_instance_id" to notesId, "data" to mapOf("content" to "x")))["id"]
+        val gate = CompletableDeferred<Unit>()
+        withContext(AfterWrites.Behind) {
+            AfterWrites.follow(context, byScreen = false) { gate.await(); emptyList() }
+            withTimeout(5_000) { assertTrue(coordinator.process(Source.SYSTEM, "tool_data.delete", mapOf("id" to note)).isSuccess) }
+        }
+        assertEquals(0, runs.getRuns(task.id, 10).size)
+        gate.complete(Unit)
+        withTimeout(10_000) { AfterWrites.settled() }
+        assertEquals(1, runs.getRuns(task.id, 10).size)
     }
 
     @Test

@@ -63,12 +63,14 @@ fun rememberSequenceTile(tool: ToolInstance): ToolTile {
     }
 
     LaunchedEffect(tool.id, version) {
-        val result = coordinator.processUserAction("tool_data.get", mapOf("tool_instance_id" to tool.id))
+        val (result, read) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            coordinator.processUserAction("tool_data.get", mapOf("tool_instance_id" to tool.id)).let { it to sequenceEntries(it.data) }
+        }
         if (!result.isSuccess) {
             LogManager.ui("Session tile ${tool.id}: entries not read: ${result.error}", "ERROR")
             return@LaunchedEffect
         }
-        entries = sequenceEntries(result.data)
+        entries = read
     }
     LaunchedEffect(tool.id) {
         DataChangeNotifier.changes.collect { event -> if (event is DataChangeEvent.ToolDataChanged && event.toolInstanceId == tool.id) version++ }

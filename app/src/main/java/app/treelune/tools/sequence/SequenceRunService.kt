@@ -19,6 +19,7 @@ import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.database.AppDatabase
 import app.treelune.core.icons.Icons
 import app.treelune.core.strings.Strings
+import app.treelune.core.triggers.AfterWrites
 import app.treelune.core.utils.JsonUtils
 import app.treelune.core.utils.LogManager
 import kotlinx.coroutines.CoroutineScope
@@ -81,7 +82,7 @@ class SequenceRunService : Service() {
             ACTION_GESTURE -> {
                 val id = entryId ?: return START_NOT_STICKY
                 val operation = intent.getStringExtra(EXTRA_OPERATION) ?: return START_NOT_STICKY
-                scope.launch {
+                scope.launch(AfterWrites.Behind) {
                     val result = Coordinator(applicationContext).processUserAction("sequence.$operation", mapOf("tool_instance_id" to toolInstanceId, "id" to id))
                     if (!result.isSuccess) LogManager.service("SequenceRunService: $operation refused: ${result.error}", "WARN")
                 }
@@ -116,6 +117,9 @@ class SequenceRunService : Service() {
                 follow(id)
                 // The end's sound plays out before the service, and its sounds, go
                 delay(END_LINGER)
+                // What its last writes started is done before the service, which keeps the process up, goes
+                withTimeoutOrNull(SETTLE_WAIT) { AfterWrites.settled() }
+                    ?: LogManager.service("SequenceRunService: what follows the session $id still runs after $SETTLE_WAIT ms", "WARN")
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -180,7 +184,8 @@ class SequenceRunService : Service() {
                 }
                 // A timed step run out passes: the operation writes it, and its change sounds
                 if (run.current.end == StepEnd.TIMED && end != null && end <= now) {
-                    val passed = coordinator.process(Source.SYSTEM, "sequence.${SequenceService.ADVANCE}", mapOf("id" to id))
+                    // What listens to the entry comes behind: waited for here, it would hold the next signals back
+                    val passed = withContext(AfterWrites.Behind) { coordinator.process(Source.SYSTEM, "sequence.${SequenceService.ADVANCE}", mapOf("id" to id)) }
                     if (!passed.isSuccess) throw IllegalStateException(passed.error ?: "advance")
                     cursor = now
                     continue
@@ -192,7 +197,8 @@ class SequenceRunService : Service() {
                 if (run.isPaused) releaseWakeLock() else acquireWakeLock()
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(run))
                 val next = (SequenceSignals.beeps(run, now) + listOfNotNull(end, run.stepBegins(now))).filter { it > now }.minOrNull()
-                val wait = next?.let { it - now } ?: IDLE_WAIT
+                // From the time it is once the sound is opened and the notification drawn, not from the top of the turn
+                val wait = next?.let { it - System.currentTimeMillis() } ?: IDLE_WAIT
                 withTimeoutOrNull(wait.coerceIn(1L, IDLE_WAIT)) { wake.receive() }
             }
         } finally {
@@ -330,6 +336,9 @@ class SequenceRunService : Service() {
 
         /** How long the service stays once the session is over, for the end's sound. */
         private const val END_LINGER = 4_000L
+
+        /** The longest the service waits, the session over, for what its writes started. */
+        private const val SETTLE_WAIT = 60_000L
 
         /** The longest the service sleeps without a signal due: the notification is redrawn then. */
         private const val IDLE_WAIT = 60_000L

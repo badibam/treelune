@@ -67,10 +67,13 @@ import app.treelune.tools.sequence.SequenceService
 import app.treelune.tools.sequence.SequenceSteps
 import app.treelune.tools.sequence.SequenceToolType
 import app.treelune.tools.sequence.SequenceVariants
+import app.treelune.tools.sequence.Step
 import app.treelune.tools.sequence.StepEnd
 import app.treelune.tools.sequence.StepLength
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -122,6 +125,12 @@ internal fun sequenceEntries(result: Map<String, Any?>?): List<SequenceEntry> =
             program = (data?.get(SequenceToolType.PROGRAM) as? String)?.takeIf { it.isNotEmpty() }
         )
     }
+
+/** [entries] with the run [change] made in the entry it changed; a session over is left to the reading of its entry. */
+internal fun withRun(entries: List<SequenceEntry>, change: SequenceLive.Change): List<SequenceEntry> {
+    val step = change.step as? Step.Running ?: return entries
+    return entries.map { if (it.id == change.id) it.copy(run = step.run) else it }
+}
 
 /** A clock reading: « 1:05 », « 1:02:03 » past the hour. */
 internal fun clockText(ms: Long): String {
@@ -179,9 +188,17 @@ fun SequenceScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigu
         @Suppress("UNCHECKED_CAST")
         config = ((tool.data?.get("tool_instance") as? Map<*, *>)?.get("config") as? Map<String, Any?>)?.let { JsonUtils.toJSONObject(it) }
         if (config == null) { errorMessage = tool.error; return@LaunchedEffect }
-        val result = coordinator.processUserAction("tool_data.get", mapOf("tool_instance_id" to toolInstanceId))
+        // The whole history, read off the screen's thread, which draws the session running meanwhile
+        val (result, read) = withContext(Dispatchers.Default) {
+            coordinator.processUserAction("tool_data.get", mapOf("tool_instance_id" to toolInstanceId)).let { it to sequenceEntries(it.data) }
+        }
         if (!result.isSuccess) { errorMessage = result.error; return@LaunchedEffect }
-        entries = sequenceEntries(result.data)
+        entries = read
+    }
+    // The session running, shown as each gesture and each step passed leaves it: the reading above,
+    // of the whole history, comes after
+    LaunchedEffect(toolInstanceId) {
+        SequenceLive.changes.collect { change -> entries = entries?.let { withRun(it, change) } }
     }
     LaunchedEffect(toolInstanceId) {
         DataChangeNotifier.changes.collect { event ->
