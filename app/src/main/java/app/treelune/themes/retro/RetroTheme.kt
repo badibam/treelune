@@ -946,8 +946,7 @@ object RetroTheme : ThemeContract {
                 // The app's mark in its own pixels and colours (app-mark.txt), in an icon's box
                 if (appMark) Image(painter = painterResource(app.treelune.R.drawable.app_mark_retro), contentDescription = null, modifier = Modifier.size(up.dp(RetroGrid.ICON)))
                 else icon?.let { NamedIcon(it, null, up, iconColor?.takeIf { color -> color != TagColor.GREY }?.let { color -> retroColors.icon(color, retroSurface).srgb }) }
-                // One line: the header keeps its height
-                Line(title, up.text, LocalRetroInk.current ?: retroSurface.strong.srgb, align = TextAlign.Center, maxLines = 1)
+                Line(title, up.text, LocalRetroInk.current ?: retroSurface.strong.srgb, align = TextAlign.Center, maxLines = 2)
             }
             subtitle?.let { Text(it, TextType.CAPTION, false, TextAlign.Center) }
         }

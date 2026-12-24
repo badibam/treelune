@@ -1725,8 +1725,7 @@ object DefaultTheme : ThemeContract {
                 else icon?.let { iconName ->
                     app.treelune.core.ui.UI.ItemIcon(iconName, iconColor, 24.dp)
                 }
-                // One line: the header keeps its height
-                Text(title, TextType.TITLE, false, TextAlign.Center, maxLines = 1)
+                Text(title, TextType.TITLE, false, TextAlign.Center, maxLines = 2)
             }
 
             // Line 2: Subtitle (forced centered)
