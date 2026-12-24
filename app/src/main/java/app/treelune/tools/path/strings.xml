@@ -368,7 +368,7 @@
     <string name="window_by_rule">worked out by the app</string>
     <string name="window_by_default">starting state</string>
     <string name="window_last_note">Last time, you recorded: %1$s, %2$s</string>
-    <string name="window_note">Note</string>
+    <string name="window_note">Record</string>
     <string name="window_noted">Recorded: “%1$s”.</string>
     <string name="window_noted_state">Recorded: “%1$s”. State: %2$s</string>
     <string name="help_manual">You touch the brick and choose this state. Example: “Done”.</string>

@@ -97,6 +97,8 @@
     <!-- The chapters, in the order of chapters.json -->
 
     <!-- The chapters, in the order of chapters.json -->
+
+    <!-- The chapters, in the order of chapters.json -->
     <string name="guide_visit_meal_title">Note un repas de Camille</string>
     <string name="guide_visit_meal_intro">Camille prépare un semi-marathon et note sa vie dans cette app. Tu vas noter un repas à sa place, et l\'app va compter les calories.</string>
     <string name="guide_visit_meal_outro">Tu as noté un repas, et l\'app a ajouté ses calories au total de la journée.</string>
@@ -134,7 +136,7 @@
     <string name="guide_visit_plants_1_goal">Ouvre la zone Balcon</string>
     <string name="guide_visit_plants_1_text">En haut de la page, chaque plant a une couleur : vert s\'il est en forme, orange s\'il faut le surveiller, violet s\'il se repose.</string>
     <string name="guide_visit_plants_2_goal">Touche un plant pâle, et dis comment il va</string>
-    <string name="guide_visit_plants_2_text">Deux plants sont plus pâles que les autres. Camille n\'en a rien dit depuis plus de 5 jours.\n\nTouche le dessin pour l\'ouvrir, puis touche un plant pâle. Touche Noter, et choisis comment il va.</string>
+    <string name="guide_visit_plants_2_text">Deux plants sont plus pâles que les autres. Camille n\'en a rien dit depuis plus de 5 jours.\n\nTouche le dessin pour l\'ouvrir, puis touche un plant pâle. Sous Noter, touche ce qui lui correspond, puis OK.</string>
     <string name="guide_visit_plants_3_goal">Regarde sa couleur</string>
     <string name="guide_visit_plants_3_text">Le plant a repris une couleur vive. Dans 5 jours, il pâlira de nouveau si personne n\'en dit rien.</string>
     <string name="guide_visit_sleep_title">Cherche ce qui l\'aide à dormir</string>

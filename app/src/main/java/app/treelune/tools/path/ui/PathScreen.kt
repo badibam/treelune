@@ -81,6 +81,7 @@ fun PathScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureCl
             title = settings?.string("name") ?: PathToolType.getDisplayName(context),
             subtitle = PathToolType.pageSubtitle(context, settings?.string("description")),
             icon = settings?.string("icon_name"),
+            iconColor = app.treelune.core.themes.IconColor.of(settings?.string(app.treelune.core.themes.IconColor.KEY)),
             leftButton = ButtonAction.BACK,
             rightButton = ButtonAction.CONFIGURE,
             onLeftClick = onNavigateBack,

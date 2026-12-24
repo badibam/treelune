@@ -182,12 +182,12 @@ fun ChapterScreen(id: String, demoInstalled: Boolean) {
             app.treelune.core.ui.components.ButtonRow {
                 if (at?.done != true) {
                     UI.Button(type = ButtonType.PRIMARY, state = if (inProgress && Guide.progress?.bandHidden != true) ComponentState.DISABLED else ComponentState.NORMAL,
-                        onClick = { Guide.begin(chapter, demoInstalled); Navigator.pop() }) {
+                        onClick = { leave(chapter); Guide.begin(chapter, demoInstalled) }) {
                         UI.Text(s.shared(if (at != null) "guide_resume" else "guide_do_interactive"), TextType.LABEL)
                     }
                 }
                 if (at != null) {
-                    UI.Button(type = ButtonType.DEFAULT, onClick = { Guide.restart(chapter, demoInstalled); Navigator.pop() }) {
+                    UI.Button(type = ButtonType.DEFAULT, onClick = { leave(chapter); Guide.restart(chapter, demoInstalled) }) {
                         UI.Text(s.shared("guide_restart"), TextType.LABEL)
                     }
                 }
@@ -232,6 +232,11 @@ private fun PartTile(icon: String, title: String) {
             UI.Text(title, TextType.HEADING)
         }
     }
+}
+
+/** Off to do [chapter]: an episode of the visit starts from the home screen, where its first step begins; another tutorial, from where the Guide was opened. */
+private fun leave(chapter: GuideChapter) {
+    if (chapter.part.ordered) Navigator.popTo(0) else Navigator.pop()
 }
 
 /** A tutorial that uses the demo, while it is not installed: said, with its reinstall. */
@@ -333,7 +338,7 @@ fun GuideEndDialog(chapter: GuideChapter, demoInstalled: Boolean) {
         cancelText = s.shared("guide_end_later"),
         onConfirm = {
             close()
-            if (next != null) Guide.begin(next, demoInstalled)
+            if (next != null) { leave(next); Guide.begin(next, demoInstalled) }
             else {
                 Guide.openAfterJourney = true
                 if (Navigator.top != Place.Guide) Navigator.push(Place.Guide)

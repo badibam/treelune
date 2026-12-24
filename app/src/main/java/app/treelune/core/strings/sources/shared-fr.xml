@@ -2204,7 +2204,7 @@
     <string name="routine_message">Message</string>
     <string name="routine_new_name">Nouvelle routine</string>
     <string name="routine_none_configured">Aucune routine configurée</string>
-    <string name="routine_triggers_count">%1$d déclencheur(s)</string>
+    <string name="routine_triggers_count">%1$d chose(s) peuvent la lancer</string>
 
     <!-- ROUTINES - Actions -->
     <string name="routine_execute_now">Déclencher maintenant</string>
@@ -2673,8 +2673,8 @@
     <string name="selection_read">Lire</string>
     <string name="selection_read_entries">Ses entrées</string>
     <string name="selection_limit_hint">Combien d\'entrées garder, en commençant par la première. Si tu ne mets rien, l\'app les garde toutes.</string>
-    <string name="label_on">On</string>
-    <string name="label_off">Off</string>
+    <string name="label_on">Oui</string>
+    <string name="label_off">Non</string>
     <string name="label_no">Non</string>
     <string name="label_start">Début</string>
     <string name="label_end">Fin</string>
@@ -3427,7 +3427,7 @@
     <string name="trigger_condition_failed">L\'app n\'arrive pas à vérifier la condition : %1$s</string>
     <string name="trigger_condition_left">la valeur lue</string>
     <string name="trigger_condition_right">ce avec quoi l\'app la compare</string>
-    <string name="trigger_condition_line">Condition (déclencheur %1$d) : %2$s</string>
+    <string name="trigger_condition_line">Condition %1$d : %2$s</string>
     <string name="trigger_condition_true">vraie</string>
     <string name="trigger_condition_false">fausse</string>
     <string name="trigger_condition_unknown">l\'app ne sait pas, car il manque une valeur</string>

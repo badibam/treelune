@@ -209,7 +209,7 @@
     <string name="around_nothing">The app cannot compare anything yet. Record at least two things on the same days.</string>
     <string name="around_explained">The app compared %1$d pairs of data, and shows the strongest links first. The more it compares, the more it risks finding a link by chance. So it is stricter here before writing “clear”. If a link is strong but not clear, run an experiment to check it.</string>
     <string name="around_left_out">The app could not compare anything with: %1$s.</string>
-    <string name="lines_count">%1$d lines</string>
+    <string name="lines_count">%1$d values</string>
     <string name="lines_used">The app used %1$d values.</string>
     <string name="lines_without">It ignored %1$d, because something was missing.</string>
     <string name="link_no_line">You have never recorded both at the same time.</string>

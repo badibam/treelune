@@ -209,7 +209,7 @@
     <string name="around_nothing">L\'app ne peut encore rien comparer. Note au moins deux choses les mêmes jours.</string>
     <string name="around_explained">L\'app a comparé %1$d paires de données, et montre d\'abord les liens les plus forts. Plus elle compare, plus elle risque de trouver un lien par hasard. Elle est donc plus sévère ici avant d\'écrire « net ». Si un lien est fort mais pas net, fais une expérience pour le vérifier.</string>
     <string name="around_left_out">L\'app n\'a rien pu comparer avec : %1$s.</string>
-    <string name="lines_count">%1$d lignes</string>
+    <string name="lines_count">%1$d valeurs</string>
     <string name="lines_used">L\'app a utilisé %1$d valeurs.</string>
     <string name="lines_without">Elle en a ignoré %1$d, car il manquait quelque chose.</string>
     <string name="link_no_line">Tu n\'as jamais noté les deux en même temps.</string>

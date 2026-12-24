@@ -97,6 +97,8 @@
     <!-- The chapters, in the order of chapters.json -->
 
     <!-- The chapters, in the order of chapters.json -->
+
+    <!-- The chapters, in the order of chapters.json -->
     <string name="guide_visit_meal_title">Record one of Camille\'s meals</string>
     <string name="guide_visit_meal_intro">Camille is training for a half marathon and records daily life in this app. You will record a meal in Camille\'s place, and the app will count the calories.</string>
     <string name="guide_visit_meal_outro">You recorded a meal, and the app added its calories to the day\'s total.</string>
@@ -134,7 +136,7 @@
     <string name="guide_visit_plants_1_goal">Open the zone Balcony</string>
     <string name="guide_visit_plants_1_text">At the top of the page, each plant has a colour: green if it is fine, orange if it needs watching, purple if it is resting.</string>
     <string name="guide_visit_plants_2_goal">Touch a pale plant, and say how it is doing</string>
-    <string name="guide_visit_plants_2_text">Two plants are paler than the others. Camille has said nothing about them for more than 5 days.\n\nTouch the drawing to open it, then touch a pale plant. Touch Record, and choose how it is doing.</string>
+    <string name="guide_visit_plants_2_text">Two plants are paler than the others. Camille has said nothing about them for more than 5 days.\n\nTouch the drawing to open it, then touch a pale plant. Under Record, touch what fits it, then OK.</string>
     <string name="guide_visit_plants_3_goal">Look at its colour</string>
     <string name="guide_visit_plants_3_text">The plant has a bright colour again. In 5 days, it will fade again if nobody says anything about it.</string>
     <string name="guide_visit_sleep_title">Look for what helps Camille sleep</string>

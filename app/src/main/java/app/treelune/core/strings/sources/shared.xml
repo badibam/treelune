@@ -2204,7 +2204,7 @@
     <string name="routine_message">Message</string>
     <string name="routine_new_name">New routine</string>
     <string name="routine_none_configured">No routine configured</string>
-    <string name="routine_triggers_count">%1$d trigger(s)</string>
+    <string name="routine_triggers_count">%1$d thing(s) can start it</string>
 
     <!-- ROUTINES - Actions -->
     <string name="routine_execute_now">Trigger now</string>
@@ -2673,8 +2673,8 @@
     <string name="selection_read">Read</string>
     <string name="selection_read_entries">Its entries</string>
     <string name="selection_limit_hint">How many entries to keep, starting from the first. If you leave it empty, the app keeps them all.</string>
-    <string name="label_on">On</string>
-    <string name="label_off">Off</string>
+    <string name="label_on">Yes</string>
+    <string name="label_off">No</string>
     <string name="label_no">No</string>
     <string name="label_start">Start</string>
     <string name="label_end">End</string>
@@ -3427,7 +3427,7 @@
     <string name="trigger_condition_failed">The app cannot check the condition: %1$s</string>
     <string name="trigger_condition_left">the value read</string>
     <string name="trigger_condition_right">what the app compares it with</string>
-    <string name="trigger_condition_line">Condition (trigger %1$d): %2$s</string>
+    <string name="trigger_condition_line">Condition %1$d: %2$s</string>
     <string name="trigger_condition_true">true</string>
     <string name="trigger_condition_false">false</string>
     <string name="trigger_condition_unknown">the app does not know, because a value is missing</string>
