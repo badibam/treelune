@@ -146,7 +146,7 @@ class OwnedFiles private constructor(
          */
         fun configSlots(nodes: List<SettingNode>, config: JSONObject): List<Slot> = nodes.flatMap { node ->
             when (node) {
-                is SettingNode.Field -> if (node.definition.type == FieldType.FILE) listOf(Slot(config, node.definition.name, FileField.kinds(node.definition.config))) else emptyList()
+                is SettingNode.Field -> if (node.definition.type == FieldType.FILE) listOf(Slot(config, node.definition.name, FileField.kinds(node.definition.config), FileField.linked(node.definition.config))) else emptyList()
                 is SettingNode.Group -> config.optJSONObject(node.name)?.let { configSlots(node.nodes, it) }.orEmpty()
                 is SettingNode.ListOf -> (node.item as? SettingNode.Item.Of)?.let { item ->
                     config.optJSONArray(node.name)?.let { list ->
@@ -158,7 +158,7 @@ class OwnedFiles private constructor(
                 // A file's term holds its fixed files as its constant, the tool's own
                 is SettingNode.Term -> node.value?.takeIf { it.type == FieldType.FILE }?.let { value ->
                     config.optJSONObject(node.name)?.takeIf { it.has(app.treelune.core.terms.Term.Kind.CONSTANT.key) }
-                        ?.let { listOf(Slot(it, app.treelune.core.terms.Term.Kind.CONSTANT.key, FileField.kinds(value.config))) }
+                        ?.let { listOf(Slot(it, app.treelune.core.terms.Term.Kind.CONSTANT.key, FileField.kinds(value.config), FileField.linked(value.config))) }
                 }.orEmpty()
                 // A file field takes no value there (ConfigFieldValues.fieldsOf)
                 is SettingNode.Condition, is SettingNode.Selection, is SettingNode.Sort, is SettingNode.Period, is SettingNode.Instant, is SettingNode.Instants,

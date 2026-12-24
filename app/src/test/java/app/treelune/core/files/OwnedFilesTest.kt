@@ -241,4 +241,29 @@ class OwnedFilesTest {
         assertFalse(refused.isSuccess)
         assertTrue(refused.error, refused.error!!.contains("nowhere"))
     }
+
+    /** A session with [files] as its background's default sounds, a setting in linked mode. */
+    private suspend fun background(files: List<String>) = coordinator.processUserAction("tools.create", mapOf(
+        "zone_id" to AppDatabase.getDatabase(context).toolInstanceDao().getToolInstanceById(toolId)!!.zone_id,
+        "tooltype" to "sequence",
+        "config" to mapOf(
+            "name" to "Workout", "background_enabled" to true, "background_files" to files,
+            "steps" to listOf(mapOf("kind" to "step", "name" to "Squat", "length" to "none", "auto_next" to false))
+        )
+    ))
+
+    @Test
+    fun `a setting in linked mode takes a link, and refuses a file of the app`() = runBlocking {
+        val sound = FileDescription(FileFormat.MP3, "music.mp3", 1000L)
+        val link = LinkedFiles.expect(context, listOf(sound)).single().first
+        val created = background(listOf(link))
+        assertTrue(created.error, created.isSuccess)
+        val row = dao.getById(link)!!
+        assertEquals(created.data!!["tool_instance_id"], row.toolInstanceId)
+        assertTrue(row.isLinked)
+
+        val copied = File(Files.pendingDir(context), FileFormat.MP3.fileName("m1")).also { Files.write(it, byteArrayOf(1, 2, 3)) }
+        assertFalse("a copy in a linked setting", background(listOf("m1")).isSuccess)
+        assertTrue(copied.exists())
+    }
 }
