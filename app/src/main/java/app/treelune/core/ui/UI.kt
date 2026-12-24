@@ -108,10 +108,10 @@ object UI {
     }
 
     /**
-     * A gesture's button on a tile's second cell (docs/BRICKS.md, « Gesture »), in the tool's
-     * [color] as the theme draws it (ThemeContract.GestureButton): at the size of the icon it pairs
-     * with ([tileIconSize]), the two halves of a pair alike; the whole cell answering the touch, a
-     * finger's target whatever the drawing's size.
+     * A gesture's button on a tile's cell (docs/BRICKS.md, « Gesture »), in the tool's [color] as
+     * the theme draws it (ThemeContract.GestureButton), « cancel » in the alert's: at the size of
+     * the tile's icon ([tileIconSize]); the whole cell answering the touch, a finger's target
+     * whatever the drawing's size.
      */
     @Composable
     fun GestureButton(play: app.treelune.core.gestures.GesturePlay, color: TagColor?) {
@@ -123,9 +123,32 @@ object UI {
                     .clickable(enabled = play.enabled) { play.action.signal()?.let(sound); play.onTouch() }
                     .semantics { contentDescription = label },
                 contentAlignment = Alignment.Center
-            ) { app.treelune.core.background.ui.OnIcon { CurrentTheme.current.GestureButton(play.action, color, play.enabled, tileIconSize()) } }
+            ) { app.treelune.core.background.ui.OnIcon { CurrentTheme.current.GestureButton(play.action, inkOf(play.action, color), play.enabled, tileIconSize()) } }
         }
     }
+
+    /** The colour a tile's button of [action] is drawn in: the tile's own [color], « cancel » in the alert's. */
+    private fun inkOf(action: ButtonAction, color: TagColor?): TagColor? = if (action == ButtonAction.CANCEL) TagColor.RED else color
+
+    /** A button on a line of a tile's body, drawn as the tile's own ([GestureButton]) in its ink (LocalTileInk), on a finger's target. */
+    @Composable
+    fun TileButton(action: ButtonAction, enabled: Boolean, onClick: () -> Unit) {
+        val sound = rememberUISound()
+        val label = action.label()
+        val color = app.treelune.core.ui.components.LocalTileInk.current?.color
+        RefusedWhenDisabled(enabled) {
+            Box(
+                modifier = Modifier.size(LINE_BUTTON_TARGET)
+                    .clickable(enabled = enabled) { action.signal()?.let(sound); onClick() }
+                    .semantics { contentDescription = label },
+                contentAlignment = Alignment.Center
+            ) { CurrentTheme.current.GestureButton(action, inkOf(action, color), enabled, LINE_BUTTON_SIZE) }
+        }
+    }
+
+    /** The side of a line's button in a tile, and of what is drawn of it. */
+    private val LINE_BUTTON_TARGET = 40.dp
+    private val LINE_BUTTON_SIZE = 24.dp
 
     /** A button floating over the content, on a fill of its own (ThemeContract.FloatingButton). */
     @Composable
@@ -996,7 +1019,7 @@ object UI {
                 things[part.thing]?.let { tile ->
                     val show = part.show ?: app.treelune.core.look.TileShow.PIECE
                     val laid = remember(show, part.width, part.height, tile.id) {
-                        app.treelune.core.look.TileShow.lay(show, part.width, part.height, tile.offer, piece = true)
+                        app.treelune.core.look.TileLay.lay(show, part.width, part.height, tile.offer, piece = true).parts
                     }
                     androidx.compose.runtime.CompositionLocalProvider(
                         app.treelune.core.ui.components.LocalInnerParts provides app.treelune.core.ui.components.InnerParts(part.width, part.height, laid),
@@ -1065,7 +1088,7 @@ object UI {
     /**
      * A tool's tile, its look read from its config (ToolConfigSettings.look): its parts as the
      * core draws them (LookCard), its type's name under its name, its summary, its glance, its
-     * body, its second cell, its gesture and its short value drawn by its tool type (ToolTile).
+     * body, its gestures and its short value drawn by its tool type (ToolTile).
      *
      * @param onOpenEntry Opens the tool on one of its entries, touched on the tile
      */
@@ -1083,8 +1106,6 @@ object UI {
         val look = app.treelune.core.look.Looks.read(app.treelune.core.tools.ToolConfigSettings.look(toolType), config)
         // How its body lays its elements, which TileGrid reads
         val items = remember(tool.config_json) { app.treelune.core.tools.ToolConfigSettings.itemLayout(toolType, config) }
-        // The gesture a part that shows one plays when it names none: the first its type offers
-        val firstGesture = remember(tool.config_json) { toolType.gestures(config, context).firstOrNull()?.name }
         // Something waiting among its entries, or a stopwatch running on one, is marked on its icon
         LookCard(
             look = look,
@@ -1100,14 +1121,9 @@ object UI {
             body = { room ->
                 androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.components.LocalItemLayout provides items) { tile.Body(room) }
             },
-            // Beside its icon in a pair: its state, or what waits counted; a gesture is drawn by the core
-            second = when (toolType.tileSecond) {
-                app.treelune.core.tools.IconSecond.STATE, app.treelune.core.tools.IconSecond.WAITING -> ({ tile.Second() })
-                else -> null
-            },
-            secondWaits = toolType.tileSecond == app.treelune.core.tools.IconSecond.WAITING,
+            valueWaits = toolType.tileValueWaits,
             value = if (!toolType.tileValue) null else ({ _ -> tile.Value()?.let { Text(it, TextType.CAPTION, maxLines = 1, fillMaxWidth = true, textAlign = TextAlign.Center) } }),
-            gesture = if (toolType.tileSecond != app.treelune.core.tools.IconSecond.GESTURE) null else ({ name -> (name ?: firstGesture)?.let { tile.Gesture(it) } })
+            gesture = if (toolType.tileButton == null) null else ({ name -> tile.Gesture(name) })
         )
     }
 
@@ -1121,13 +1137,13 @@ object UI {
      * those outside its frame not shown. In one column, its parts as one column lays them
      * (TileLayouts.oneColumn). [frame] picks the theme's frame.
      *
-     * - The icon, centred, its marks on it ([waiting], [running]), or its name small in its place
-     *   without one; under it its name or its [value].
-     * - The pair: the icon and its second cell, side by side or stacked, [second] — a state, what
-     *   waits counted, its icon then losing its mark ([secondWaits]) — or its gesture's button,
-     *   drawn in its colour (UI.GestureButton).
-     * - The header, its icon and its name with [subtitle] under it, or its icon and its [value];
-     *   side by side, or stacked. The name alone.
+     * - The icon, centred, its marks on it ([waiting], [running]; the first not where its value
+     *   shows, when that counts what waits, [valueWaits]), or its name small in its place without
+     *   one; under it its name or its [value].
+     * - A button, its gesture's, drawn in its colour (UI.GestureButton), as every button of its
+     *   body (LocalTileInk).
+     * - The header, its icon and its name with [subtitle] under it, or its [value] in its place, or
+     *   its icon and its value; side by side, or stacked. The same without the icon.
      * - The summary: [summary] where the tile shows a body, [glance] where it does not, what its
      *   body shows where its owner has no summary now (a variable of several values).
      * - The body, in the room of its cells, as tall as its content where it grows.
@@ -1137,9 +1153,8 @@ object UI {
      * lay in the piece's block, without a frame: a touch still answers on the whole of it, a long
      * touch the zone's (LocalPieceLongClick).
      *
-     * [gesture] gives what a gesture does (docs/BRICKS.md, « Gesture »), by the name the part
-     * holds, null for the owner's first; asked only where it shows, so that a window it opens is
-     * composed once.
+     * [gesture] gives what a gesture does (docs/BRICKS.md, « Gesture »), by the name the button
+     * holds; asked only where it shows, so that a window it opens is composed once.
      */
     @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
     @Composable
@@ -1155,10 +1170,9 @@ object UI {
         glance: @Composable () -> Unit,
         body: @Composable (app.treelune.core.look.TileSize.Room) -> Unit,
         frame: LookFrame = LookFrame.SECTION,
-        second: (@Composable () -> Unit)? = null,
-        secondWaits: Boolean = false,
+        valueWaits: Boolean = false,
         value: (@Composable (key: String?) -> Unit)? = null,
-        gesture: (@Composable (name: String?) -> app.treelune.core.gestures.GesturePlay?)? = null,
+        gesture: (@Composable (name: String) -> app.treelune.core.gestures.GesturePlay?)? = null,
         piece: (@Composable (app.treelune.core.look.TileParts.Part) -> Unit)? = null,
         ground: String? = null
     ) {
@@ -1170,6 +1184,9 @@ object UI {
         // Its summary is the full one beside a body, its glance where it shows none
         val withBody = shown.any { it.kind == app.treelune.core.look.TileParts.Kind.BODY }
         val oneColumn = CurrentTheme.oneColumn
+        // What waits, marked on its icon but where its value counts it
+        val marked = waiting && !(valueWaits && shown.any { it.words == app.treelune.core.look.TileParts.Words.VALUE || it.words == app.treelune.core.look.TileParts.Words.BOTH })
+        val ink = remember(color) { app.treelune.core.ui.components.TileInk(color) }
 
         /** Its icon, centered where it stands, marked as [marked] says, and with its gesture's mark when it acts. */
         @Composable
@@ -1188,36 +1205,45 @@ object UI {
             }
         }
 
+        /** Its name on one line, its value [key] under it. */
+        @Composable
+        fun NameOverValue(key: String?, centred: Boolean) = Column(horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start) {
+            val wide = app.treelune.core.background.ui.LocalDecor.current == null
+            Text(look.name, TextType.HEADING, maxLines = 1, fillMaxWidth = wide, textAlign = if (centred) TextAlign.Center else CurrentTheme.current.tileNameAlign())
+            value?.invoke(key)
+        }
+
         /** One part, over the cells it spans; [laidWidth], its width as laid (doubled in one column). */
         @Composable
         fun PartContent(part: app.treelune.core.look.TileParts.Part, laidWidth: Int) {
             when (part.kind) {
                 // The icon, alone or with its name or its value under it, the two together
-                app.treelune.core.look.TileParts.Kind.ICON -> when (part.below) {
-                    app.treelune.core.look.TileParts.Below.NONE -> OwnIcon(waiting)
-                    app.treelune.core.look.TileParts.Below.NAME -> IconWithText(look.iconName, color, waiting, running, stacked = true) {
+                app.treelune.core.look.TileParts.Kind.ICON -> when (part.words) {
+                    app.treelune.core.look.TileParts.Words.NONE -> OwnIcon(marked)
+                    app.treelune.core.look.TileParts.Words.VALUE -> IconWithText(look.iconName, color, marked, running, stacked = true) { value?.invoke(part.value) }
+                    else -> IconWithText(look.iconName, color, marked, running, stacked = true) {
                         Text(look.name, TextType.CAPTION, maxLines = 1, textAlign = TextAlign.Center)
                     }
-                    app.treelune.core.look.TileParts.Below.VALUE -> IconWithText(look.iconName, color, waiting, running, stacked = true) { value?.invoke(part.value) }
                 }
-                app.treelune.core.look.TileParts.Kind.PAIR -> {
-                    // Its cell kept while the gesture loads, the tile not changing shape when it comes
-                    val cell: (@Composable () -> Unit)? = second ?: gesture?.let { { gesture(part.gesture)?.let { play -> GestureButton(play, color) } } }
-                    if (cell == null) OwnIcon(waiting)
-                    else app.treelune.core.ui.components.IconPair(part.stacked, { OwnIcon(waiting && !secondWaits) }, cell)
-                }
-                app.treelune.core.look.TileParts.Kind.HEADER -> if (part.below == app.treelune.core.look.TileParts.Below.VALUE) {
+                // Its cell kept while the gesture loads, the tile not changing shape when it comes
+                app.treelune.core.look.TileParts.Kind.BUTTON -> part.gesture?.let { name -> gesture?.invoke(name) }?.let { play -> GestureButton(play, color) }
+                app.treelune.core.look.TileParts.Kind.HEADER -> when (part.words) {
                     // The icon and its value, as a header lays its icon and its name
-                    IconWithText(look.iconName, color, waiting, running, stacked = part.stacked) { value?.invoke(part.value) }
-                } else Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                    TileHeader(look.iconName, color, look.name, waiting, running, TextType.HEADING, subtitle = subtitle, stacked = part.stacked)
+                    app.treelune.core.look.TileParts.Words.VALUE -> IconWithText(look.iconName, color, marked, running, stacked = part.stacked) { value?.invoke(part.value) }
+                    app.treelune.core.look.TileParts.Words.BOTH -> IconWithText(look.iconName, color, marked, running, stacked = part.stacked) { NameOverValue(part.value, centred = part.stacked) }
+                    else -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                        TileHeader(look.iconName, color, look.name, marked, running, TextType.HEADING, subtitle = subtitle, stacked = part.stacked)
+                    }
                 }
-                // The name alone, or the short value alone in its place
+                // The text alone: the name, the short value, or the one over the other
                 app.treelune.core.look.TileParts.Kind.NAME -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
                     val wide = app.treelune.core.background.ui.LocalDecor.current == null
                     app.treelune.core.background.ui.OnGround {
-                        if (part.below == app.treelune.core.look.TileParts.Below.VALUE) value?.invoke(part.value)
-                        else Text(look.name, TextType.HEADING, maxLines = 2, fillMaxWidth = wide, textAlign = CurrentTheme.current.tileNameAlign())
+                        when (part.words) {
+                            app.treelune.core.look.TileParts.Words.VALUE -> value?.invoke(part.value)
+                            app.treelune.core.look.TileParts.Words.BOTH -> NameOverValue(part.value, centred = false)
+                            else -> Text(look.name, TextType.HEADING, maxLines = 2, fillMaxWidth = wide, textAlign = CurrentTheme.current.tileNameAlign())
+                        }
                     }
                 }
                 app.treelune.core.look.TileParts.Kind.SUMMARY -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1227,7 +1253,9 @@ object UI {
                         else -> glance()
                     }
                 }
-                app.treelune.core.look.TileParts.Kind.BODY -> body(app.treelune.core.look.TileSize.Room(roomWidth(laidWidth, oneColumn), if (part.grows) null else part.height))
+                app.treelune.core.look.TileParts.Kind.BODY -> androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.components.LocalTileInk provides ink) {
+                    body(app.treelune.core.look.TileSize.Room(roomWidth(laidWidth, oneColumn), if (part.grows) null else part.height))
+                }
                 // A zone's title: its icon and its name together, centred in the block; without an icon, its name
                 app.treelune.core.look.TileParts.Kind.TITLE -> {
                     val iconShown = !look.iconName.isNullOrBlank()

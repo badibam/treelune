@@ -53,12 +53,12 @@ class PageArrangeTest {
     @Test
     fun thePlan_tellsATileWithTextFromATileInIcons_andSaysItsParts() = runBlocking {
         val zone = ok("zones.create", mapOf("name" to "Plan", "tool_groups" to listOf("A")))["zone_id"] as String
-        tool(zone, "Half", "A")
+        tool(zone, "Half", "A", "2x1", mapOf("show" to listOf("icon", "name", "summary", "body")))
         tool(zone, "Strip", "A", "2x1", ICON_AND_BUTTON)
 
         val read = plan(zone)
-        assertTrue(read, Regex("""^T1 tool «Half» 2x1 .* tile_show=icon=alone with=name beside content=summary_body$""", RegexOption.MULTILINE).containsMatchIn(read))
-        assertTrue(read, Regex("""^t2 tool «Strip» 2x1 .* tile_show=icon=alone with=action beside content=none$""", RegexOption.MULTILINE).containsMatchIn(read))
+        assertTrue(read, Regex("""^T1 tool «Half» 2x1 .* tile_show=icon,name,summary,body beside not_shown=body$""", RegexOption.MULTILINE).containsMatchIn(read))
+        assertTrue(read, Regex("""^t2 tool «Strip» 2x1 .* tile_show=icon buttons=add beside$""", RegexOption.MULTILINE).containsMatchIn(read))
         assertTrue(read, read.contains(" T1  T1  t2  t2") || read.contains(" T1  T1   .   .\n t2  t2"))
     }
 
@@ -127,7 +127,7 @@ class PageArrangeTest {
             mapOf("plan" to print, "sections" to listOf(section("A", mapOf("tile" to one, "tile_size" to "5x1"), two))),
             // A thing's tile set by blocks, which only a zone's takes; a choice its thing does not have
             mapOf("plan" to print, "sections" to listOf(section("A", mapOf("tile" to one, "tile_parts" to listOf(mapOf("part" to "icon", "x" to 0, "y" to 0, "width" to 1, "height" to 1))), two))),
-            mapOf("plan" to print, "sections" to listOf(section("A", mapOf("tile" to one, "tile_show" to mapOf("icon" to "value_under")), two))),
+            mapOf("plan" to print, "sections" to listOf(section("A", mapOf("tile" to one, "tile_show" to mapOf("show" to listOf("icon", "value"))), two))),
             // A size a thing's tile does not take
             mapOf("plan" to print, "sections" to listOf(section("A", mapOf("tile" to one, "tile_size" to "3x1"), two))),
             // A colour that does not exist, after a change that would have been valid
@@ -179,6 +179,6 @@ class PageArrangeTest {
 
     private companion object {
         /** A thing's icon and its button beside it, nothing else. */
-        val ICON_AND_BUTTON = mapOf("icon" to "alone", "with" to "action", "with_place" to "beside", "content" to "none")
+        val ICON_AND_BUTTON = mapOf("show" to listOf("icon"), "buttons" to listOf("add"))
     }
 }

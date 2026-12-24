@@ -481,7 +481,7 @@ object SequenceToolType : ToolTypeContract {
         SequenceScreen(toolInstanceId = toolInstanceId, onNavigateBack = onNavigateBack, onConfigureClick = onLongClick, openAt = openAt)
     }
 
-    override val tileSecond = app.treelune.core.tools.IconSecond.GESTURE
+    override val tileButton = app.treelune.core.gestures.Gestures.START
 
     override fun gestures(config: JSONObject, context: Context) =
         listOf(app.treelune.core.gestures.Gestures.start(context, app.treelune.core.ui.ButtonAction.START, opens = true))

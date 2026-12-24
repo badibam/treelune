@@ -24,13 +24,15 @@ data class PageTile(
     val parts: List<TileParts.Part> = emptyList(),
     /** A thing's choices (TileShow), null for a zone */
     val show: TileShow.Show? = null,
+    /** What its choices ask for and its size does not hold (TileLay) */
+    val notShown: List<String> = emptyList(),
     /** Hidden from the page: in its section's hidden part, its place counted there */
     val hidden: Boolean = false
 ) {
     /** Its cells, with those it takes in one column, its parts stacked there (TileLayouts.oneColumn). */
     val gridTile: Grid.Tile get() = size.cells.let { Grid.Tile(id, column, row, it.width, it.height, TileLayouts.oneColumn(parts, size).second) }
 
-    /** Whether its tile is in icons alone, every part it shows an icon or a pair (TileForm). */
+    /** Whether its tile is in icons alone, every part it shows an icon or a button (TileForm). */
     val inIcons: Boolean get() = TileForm.of(size, TileLayouts.shown(parts, size)) == TileForm.ICONS
 }
 
@@ -102,14 +104,14 @@ object PagePlan {
     private fun line(tile: PageTile, page: Page): String = buildString {
         append("${mark(tile.id, tile.inIcons, page)} ${tile.kind} «${tile.name}» ${tile.size.stored} ${tile.iconName ?: "-"} ${tile.iconColor ?: "-"} ${tile.texture ?: "-"}")
         if (tile.parts.any { it.kind == TileParts.Kind.BODY } && tile.itemWidth != null) append(" item_width=${tile.itemWidth} item_lines=${tile.itemLines}")
-        if (tile.show != null) append(" tile_show=${TileShow.short(tile.show)}") else append(" tile_parts=${parts(tile.parts, page)}")
+        if (tile.show != null) append(" tile_show=${TileShow.short(tile.show, tile.notShown)}") else append(" tile_parts=${parts(tile.parts, page)}")
         if (tile.hidden) append(" hidden")
     }
 
     /**
      * A zone's blocks in short, one after the other: its kind, its column and row, its cells; a
      * piece led by its thing's mark and followed by its choices in parentheses
-     * (« T3:piece@1,0 2x1 (icon=alone with=action beside content=none) »), one whose thing is no
+     * (« T3:piece@1,0 2x1 (icon buttons=add beside) »), one whose thing is no
      * longer in the zone by « - ».
      */
     private fun parts(parts: List<TileParts.Part>, page: Page): String = if (parts.isEmpty()) "[]" else parts.joinToString("; ") { part ->

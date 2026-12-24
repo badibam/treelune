@@ -87,14 +87,6 @@ fun rememberMessagesTile(tool: ToolInstance, open: (OpenAt) -> Unit): ToolTile {
                 }
             }
 
-            // In icons: the unread messages, counted; a touch opens the tool, on « Unread »
-
-            @Composable
-            override fun Second() {
-                val loaded = inbox?.entries ?: return
-                app.treelune.core.ui.components.IconCount(loaded.unread.size)
-            }
-
             // Under its icon: the unread messages, none when there are none
             @Composable
             override fun Value(): String? = inbox?.entries?.unread?.size?.takeIf { it > 0 }?.toString()

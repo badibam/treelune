@@ -234,7 +234,7 @@ object ListToolType : ToolTypeContract {
         )
     }
 
-    override val tileSecond = app.treelune.core.tools.IconSecond.GESTURE
+    override val tileButton = app.treelune.core.gestures.Gestures.ADD
 
     override val tileValue = true
 

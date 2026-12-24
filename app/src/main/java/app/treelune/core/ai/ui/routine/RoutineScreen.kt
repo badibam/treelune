@@ -307,9 +307,9 @@ fun RoutineScreen(
             val state = rememberRoutineState(routine)
             UI.Card(type = CardType.DEFAULT) {
                 Column(modifier = Modifier.fillMaxWidth().padding(UI.Space.M), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-                    RoutineStateLine(routine, state, actions, withProblem = true)
+                    RoutineStateLine(routine, state, actions)
                     app.treelune.core.triggers.ui.ConditionJudgementLines(app.treelune.core.triggers.ui.ConditionJudgementLine.list(routineMap?.get("condition_judgements")))
-                    RoutineButtons(routine, state, actions, toPage = false)
+                    RoutineButtons(routine, state, actions)
                 }
             }
         }

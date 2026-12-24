@@ -5,18 +5,19 @@ import app.treelune.core.strings.Strings
 import app.treelune.core.ui.ButtonAction
 
 /**
- * The Gesture brick (docs/BRICKS.md, « Gesture »): the one action a piece of a tile shows, on its
- * second cell or on its icon. Each type declares its closed list (ToolTypeContract.gestures, and
- * [Gestures.START] for a Task and a routine), as its config makes it; a piece stores its name
- * alone (TilePieces), read again against that list.
+ * The Gesture brick (docs/BRICKS.md, « Gesture »): an action a tile shows as a button, or a
+ * widget's piece on its second cell or on its icon. Each type declares its closed list
+ * (ToolTypeContract.gestures, PieceGestures for a Task and a routine), as its config makes it; a
+ * tile (TileShow) and a piece (TilePieces) store its name alone, read again against that list.
  *
  * @property name Its stored name, in snake_case, one of its type's
  * @property action The button it is drawn as, its icon the mark on an icon that acts
  * @property label What it is called where it is chosen (the piece's config)
  * @property opens Whether it opens something (a form, a window, a conversation) rather than doing
  *   its work at once: a widget, which acts outside the app, plays at once only what opens nothing
+ * @property tileOnly Whether only the app's tiles offer it, never a widget
  */
-data class Gesture(val name: String, val action: ButtonAction, val label: String, val opens: Boolean)
+data class Gesture(val name: String, val action: ButtonAction, val label: String, val opens: Boolean, val tileOnly: Boolean = false)
 
 /**
  * What a gesture does on one tile, as its type's tile computes it now: the button it shows (which
@@ -36,6 +37,12 @@ object Gestures {
 
     /** Start: a Session through its launch window, a Task run, a routine run or its conversation opened, as its use says. */
     const val START = "start"
+
+    /** Open the conversation of a routine whose [START] runs it. */
+    const val CHAT = "chat"
+
+    /** Run now a routine whose [START] opens its conversation. */
+    const val RUN = "run"
 
     /** [name] among [gestures], or null when it is none of them. */
     fun find(gestures: List<Gesture>, name: String?): Gesture? = gestures.firstOrNull { it.name == name }

@@ -143,7 +143,7 @@ fun configure(readout: ReadoutRow) = Navigator.push(Place.ReadoutConfig(readout.
  * (nothing for a readout that is its gauge alone);
  * under it, its gauge across the width in the same colour (UI.Gauge), or « ? » where a gauge
  * computes nothing, as a value that gave nothing shows in the sentence. [centred] centres the
- * sentence over its gauge, as a second cell in icons shows it.
+ * sentence over its gauge, as a short value shows it.
  */
 @Composable
 fun ReadoutSentence(shown: ReadoutShown?, maxLines: Int = 2, short: Boolean = false, centred: Boolean = false) {
@@ -195,8 +195,7 @@ fun ReadoutCard(readout: ReadoutRow) {
         summary = { ReadoutSentence(shown, maxLines = Int.MAX_VALUE, short = true) },
         glance = { ReadoutSentence(shown, maxLines = Int.MAX_VALUE, short = true) },
         body = { ReadoutSentence(shown, maxLines = Int.MAX_VALUE) },
-        // Beside its icon in a pair, or under it: its core in the colour of its state; a touch opens its target
-        second = { ReadoutSentence(shown, maxLines = 1, short = true, centred = true) },
+        // Its short value: its core in the colour of its state; a touch opens its target
         value = { ReadoutSentence(shown, maxLines = 1, short = true, centred = true) }
     )
 }

@@ -13,6 +13,7 @@ import app.treelune.core.look.ItemWidth
 import app.treelune.core.look.LookSpec
 import app.treelune.core.look.Looks
 import app.treelune.core.gestures.PieceGestures
+import app.treelune.core.look.TileLay
 import app.treelune.core.look.TileParts
 import app.treelune.core.look.TileShow
 import app.treelune.core.look.TileSize
@@ -85,27 +86,27 @@ class PageLayout(private val context: Context) {
             val items = ToolConfigSettings.itemLayout(type, config)
             val look = Looks.read(ToolConfigSettings.look(type), config)
             at(config.text("group")) to PageTile(tool.id, "tool", config.optString("name"), size(config.getString(Looks.TILE_SIZE)), config.text(Looks.ICON), config.text(IconColor.KEY), config.text(Texture.KEY),
-                tool.grid_x, tool.grid_y, items?.width?.stored, items?.lines, look.parts, look.show, hidden = tool.hidden)
+                tool.grid_x, tool.grid_y, items?.width?.stored, items?.lines, look.parts, look.show, look.notShown, hidden = tool.hidden)
         }
         /** A thing's choices kept as [stored], and the parts they lay at [size] for [spec]. */
-        fun shown(spec: LookSpec, stored: String, size: TileSize): Pair<List<TileParts.Part>, TileShow.Show> =
+        fun shown(spec: LookSpec, stored: String, size: TileSize): Pair<TileLay.Laid, TileShow.Show> =
             (TileShow.read(stored) ?: spec.defaultShow).let { spec.laid(it, size) to it }
         val variables = database.variableDao().getByZone(zoneId).map {
-            val (parts, show) = shown(VariableLook.SPEC, it.tileShow, size(it.tileSize))
+            val (laid, show) = shown(VariableLook.SPEC, it.tileShow, size(it.tileSize))
             at(it.group) to PageTile(it.id, "variable", it.label, size(it.tileSize), it.iconName, it.iconColor, it.texture, it.gridX, it.gridY,
-                VariableLook.items(it.itemWidth).width.stored, VariableLook.items(it.itemWidth).lines, parts, show, hidden = it.hidden)
+                VariableLook.items(it.itemWidth).width.stored, VariableLook.items(it.itemWidth).lines, laid.parts, show, laid.left, hidden = it.hidden)
         }
         val routines = database.aiDao().getRoutinesByZone(zoneId).map {
-            val (parts, show) = shown(RoutineSettings.LOOK, it.tileShow, size(it.tileSize))
-            at(it.group) to PageTile(it.id, "routine", it.name, size(it.tileSize), it.iconName, it.iconColor, it.texture, it.gridX, it.gridY, parts = parts, show = show, hidden = it.hidden)
+            val (laid, show) = shown(RoutineSettings.LOOK, it.tileShow, size(it.tileSize))
+            at(it.group) to PageTile(it.id, "routine", it.name, size(it.tileSize), it.iconName, it.iconColor, it.texture, it.gridX, it.gridY, parts = laid.parts, show = show, notShown = laid.left, hidden = it.hidden)
         }
         val tasks = database.taskDao().getByZone(zoneId).map {
-            val (parts, show) = shown(TaskSettings.LOOK, it.tileShow, size(it.tileSize))
-            at(it.group) to PageTile(it.id, "task", it.name, size(it.tileSize), it.iconName, it.iconColor, it.texture, it.gridX, it.gridY, parts = parts, show = show, hidden = it.hidden)
+            val (laid, show) = shown(TaskSettings.LOOK, it.tileShow, size(it.tileSize))
+            at(it.group) to PageTile(it.id, "task", it.name, size(it.tileSize), it.iconName, it.iconColor, it.texture, it.gridX, it.gridY, parts = laid.parts, show = show, notShown = laid.left, hidden = it.hidden)
         }
         val readouts = database.readoutDao().getByZone(zoneId).map {
-            val (parts, show) = shown(ReadoutSettings.LOOK, it.tileShow, size(it.tileSize))
-            at(it.group) to PageTile(it.id, "readout", it.name, size(it.tileSize), it.iconName, it.iconColor, it.texture, it.gridX, it.gridY, parts = parts, show = show, hidden = it.hidden)
+            val (laid, show) = shown(ReadoutSettings.LOOK, it.tileShow, size(it.tileSize))
+            at(it.group) to PageTile(it.id, "readout", it.name, size(it.tileSize), it.iconName, it.iconColor, it.texture, it.gridX, it.gridY, parts = laid.parts, show = show, notShown = laid.left, hidden = it.hidden)
         }
         return tools + variables + routines + tasks + readouts
     }

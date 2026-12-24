@@ -38,6 +38,6 @@ object VariableLook {
         defaultIcon = DEFAULT_ICON,
         suggestedIcons = SUGGESTED_ICONS,
         // Its value for summary, its values for body, a value beside or under its icon
-        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.SUMMARY_FIRST, body = true, second = true, gesture = false, value = true)
+        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.SUMMARY_FIRST, body = true, value = true, button = null)
     )
 }

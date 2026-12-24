@@ -13,8 +13,8 @@ import app.treelune.core.look.TileSize
 interface ToolTile {
 
     /**
-     * Its summary part, two lines high, its actions included, where the tile shows a body; the
-     * glance ([Glance]) stands in its place where it shows none.
+     * Its summary part, text alone, on a cell or more, where the tile shows a body; the glance
+     * ([Glance]) stands in its place where it shows none. What it lets do is a gesture ([Gesture]).
      */
     @Composable
     fun Summary()
@@ -36,17 +36,8 @@ interface ToolTile {
     fun Glance() = Summary()
 
     /**
-     * The second cell of its pair (TileParts.Kind.PAIR), one cell, without a word, for a type whose second cell is a state ([IconSecond.STATE],
-     * [IconSecond.WAITING], IconCount), which a touch passes to the tile, opening the tool.
-     * Composed only for those: a gesture's cell is drawn by the core from [Gesture].
-     */
-    @Composable
-    fun Second() {}
-
-    /**
      * What the gesture [name] does on this tile now (docs/BRICKS.md, « Gesture »): its button and
-     * its touch, which the core draws on the second cell or as the mark of an icon that acts, in
-     * the tool's colour; null while the tile loads what it needs. A window the gesture opens (a
+     * its touch, which the core draws as a button, in the tool's colour; null while the tile loads what it needs. A window the gesture opens (a
      * Session's launch window, an entry's form) is composed here. A name its type no longer
      * offers (a shortcut gone since) gives a touch that says so.
      */
@@ -68,10 +59,3 @@ interface ToolTile {
  * says more than a line), or none.
  */
 enum class TileSummary { SUMMARY_FIRST, BODY_FIRST, NONE }
-
-/**
- * What a pair's second cell is (TileParts.Kind.PAIR): nothing, the pair not offered; a gesture (ToolTypeContract.gestures), which does something else than opening;
- * a state, which opens the tool as the icon does; or what waits, counted, which takes the place of
- * the icon's waiting mark — the same thing is not read twice.
- */
-enum class IconSecond { NONE, GESTURE, STATE, WAITING }

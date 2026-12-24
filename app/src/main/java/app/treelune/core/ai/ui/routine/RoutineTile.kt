@@ -135,38 +135,33 @@ fun rememberRoutineState(routine: Routine): RoutineState {
 }
 
 /**
- * A routine's state and its switch, on one line: the state takes what the switch leaves; with
- * [buttons] (a tile in LINE or CONDENSED, which shows nothing else) its buttons to run it now (to
- * take back its run while it waits in the queue) and to open a conversation with its message,
- * instead of the switch — its page opens by a touch on the tile. When
- * something keeps it from running, its page says it in full under a warning icon
- * ([withProblem]); a tile, too narrow to lose an icon's width beside its switch (« Toutes /
- * s les… »), writes its state in the warning's colour instead, the problem its description.
+ * A routine's state and its switch, on one line of its page: the state takes what the switch
+ * leaves; when something keeps it from running, said in full above under a warning icon.
  */
 @Composable
-fun RoutineStateLine(routine: Routine, state: RoutineState, actions: RoutineActions, withProblem: Boolean = false, buttons: Boolean = false) {
-    if (withProblem && state.problem != null) UI.Text(state.problem, TextType.CAPTION)
+fun RoutineStateLine(routine: Routine, state: RoutineState, actions: RoutineActions) {
+    if (state.problem != null) UI.Text(state.problem, TextType.CAPTION)
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
-        if (withProblem && state.problem != null) UI.Icon(iconName = "triangle-alert", size = 16.dp, contentDescription = state.problem, tint = UI.statusColor(app.treelune.core.ui.StatusColor.WARNING))
-        Box(modifier = Modifier.weight(1f).then(if (state.problem != null) Modifier.semantics { contentDescription = state.problem } else Modifier)) {
-            UI.Text(state.line, if (!withProblem && state.problem != null) TextType.WARNING else TextType.CAPTION, maxLines = 2)
-        }
-        if (buttons) {
-            val queued = state.queuedSessionId
-            if (queued != null) UI.ActionButton(action = ButtonAction.CANCEL, display = ButtonDisplay.ICON, size = Size.S, onClick = { actions.cancel(queued) })
-            else if (routine.runsAlone) UI.ActionButton(action = ButtonAction.START, display = ButtonDisplay.ICON, size = Size.S, onClick = { actions.run(routine) })
-            if (routine.opensAsConversation) UI.ActionButton(action = ButtonAction.AI_CHAT, display = ButtonDisplay.ICON, size = Size.S, onClick = { actions.chat(routine) })
-        } else UI.BooleanField(label = "", value = routine.isEnabled, onValueChange = { actions.toggle(routine, it) })
+        if (state.problem != null) UI.Icon(iconName = "triangle-alert", size = 16.dp, contentDescription = state.problem, tint = UI.statusColor(app.treelune.core.ui.StatusColor.WARNING))
+        Box(modifier = Modifier.weight(1f)) { UI.Text(state.line, TextType.CAPTION, maxLines = 2) }
+        UI.BooleanField(label = "", value = routine.isEnabled, onValueChange = { actions.toggle(routine, it) })
+    }
+}
+
+/** A routine's state in words, its tile's summary: in the warning's colour when something keeps it from running, the problem its description. */
+@Composable
+private fun RoutineStateText(state: RoutineState) {
+    Box(modifier = if (state.problem != null) Modifier.semantics { contentDescription = state.problem } else Modifier) {
+        UI.Text(state.line, if (state.problem != null) TextType.WARNING else TextType.CAPTION, maxLines = 2)
     }
 }
 
 /**
- * A routine's buttons across the whole width: run it now (Cancel while its run waits in the
- * queue), a conversation started with its message, and on its tile its page, the history
- * ([toPage]); its page opens its config from its header.
+ * A routine's buttons across the whole width of its page: run it now (Cancel while its run waits
+ * in the queue), a conversation started with its message.
  */
 @Composable
-fun RoutineButtons(routine: Routine, state: RoutineState, actions: RoutineActions, toPage: Boolean = true) {
+fun RoutineButtons(routine: Routine, state: RoutineState, actions: RoutineActions) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -179,17 +174,15 @@ fun RoutineButtons(routine: Routine, state: RoutineState, actions: RoutineAction
             UI.ActionButton(action = ButtonAction.START, display = ButtonDisplay.ICON, size = Size.S, onClick = { actions.run(routine) })
         }
         if (routine.opensAsConversation) UI.ActionButton(action = ButtonAction.AI_CHAT, display = ButtonDisplay.ICON, size = Size.S, onClick = { actions.chat(routine) })
-        if (toPage) UI.ActionButton(action = ButtonAction.VIEW, display = ButtonDisplay.ICON, size = Size.S, onClick = { actions.history(routine) })
     }
 }
 
 /**
- * A routine's tile among its section's tools (UI.LookCard), « Routine » under its name: its
- * state with its buttons to run it and open it beside its header (LINE) or under it (CONDENSED),
- * its state and its switch beside its header (EXTENDED, SQUARE); its
- * buttons on a line of their own (EXTENDED, SQUARE); its last three runs under them (SQUARE), each
- * opening. A touch opens its page, its history; a long touch its config, as a tool's. A run of it
- * that waits to be read is marked on its icon, and its run going on now (LocalRunning).
+ * A routine's tile among its section's tools (UI.LookCard), « Routine » under its name: its state
+ * for summary, its switch then its last three runs for body, each opening, and its buttons
+ * (PieceGestures.ofRoutine). A touch opens its page, its history; a long touch its config, as a
+ * tool's. A run of it that waits to be read is marked on its icon, and its run going on now
+ * (LocalRunning).
  */
 @Composable
 fun RoutineTile(routine: Routine, actions: RoutineActions) {
@@ -205,18 +198,27 @@ fun RoutineTile(routine: Routine, actions: RoutineActions) {
         running = LocalRunning.current.routine(routine.id),
         onClick = { actions.history(routine) },
         onLongClick = { actions.configure(routine) },
-        summary = { RoutineStateLine(routine, state, actions) },
-        glance = { RoutineStateLine(routine, state, actions, buttons = true) },
+        summary = { RoutineStateText(state) },
+        glance = { RoutineStateText(state) },
         body = { room ->
             Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
-                RoutineButtons(routine, state, actions)
+                UI.BooleanField(label = s.shared("routine_is_enabled"), value = routine.isEnabled, onValueChange = { actions.toggle(routine, it) })
                 if (room.rows == null || room.rows > 1) LastRuns(routine)
             }
         },
-        // Its one gesture, start: what its schedule does, by hand — play when it runs it, the bubble when it invites
-        gesture = {
-            if (routine.invites) app.treelune.core.gestures.GesturePlay(app.treelune.core.ui.ButtonAction.AI_CHAT) { actions.chat(routine) }
-            else app.treelune.core.gestures.GesturePlay(app.treelune.core.ui.ButtonAction.START) { actions.run(routine) }
+        // Start, what its schedule does, by hand: play when it runs it, the bubble when it invites; and the
+        // other of the two. A run waiting in the queue is taken back by the button that starts one
+        gesture = { name ->
+            val queued = state.queuedSessionId
+            val chats = name == app.treelune.core.gestures.Gestures.CHAT || name == app.treelune.core.gestures.Gestures.START && routine.invites
+            when {
+                // Its usage changed since its button was chosen: a touch says so
+                if (chats) !routine.opensAsConversation else !routine.runsAlone ->
+                    app.treelune.core.gestures.GesturePlay(if (chats) ButtonAction.AI_CHAT else ButtonAction.START) { UI.Toast(s.shared("routine_gesture_gone"), app.treelune.core.ui.Duration.LONG) }
+                chats -> app.treelune.core.gestures.GesturePlay(ButtonAction.AI_CHAT) { actions.chat(routine) }
+                queued != null -> app.treelune.core.gestures.GesturePlay(ButtonAction.CANCEL) { actions.cancel(queued) }
+                else -> app.treelune.core.gestures.GesturePlay(ButtonAction.START) { actions.run(routine) }
+            }
         }
     )
 }

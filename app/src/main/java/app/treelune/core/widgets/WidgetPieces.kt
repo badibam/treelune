@@ -7,7 +7,6 @@ import app.treelune.core.gestures.Gestures
 import app.treelune.core.gestures.PieceGestures
 import app.treelune.core.look.TilePieces
 import app.treelune.core.navigation.Place
-import app.treelune.core.tools.IconSecond
 import app.treelune.core.tools.ToolTypeManager
 import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.components.SectionTile
@@ -36,7 +35,7 @@ object WidgetPieces {
     sealed interface Second {
         /** Its gesture's button, which [touch] plays. */
         data class Gesture(val action: ButtonAction, val touch: Touch) : Second
-        /** What waits, counted (IconCount): a check for none. */
+        /** What waits, counted: a check for none. */
         data class Count(val count: Int) : Second
         /** A readout's core or a variable's first value, in the readout's state colour. */
         data class Value(val text: String, val color: app.treelune.core.themes.TagColor?) : Second
@@ -77,7 +76,7 @@ object WidgetPieces {
     private suspend fun piece(stored: TilePieces.Piece, tile: SectionTile, zoneId: String, waiting: Map<String, Int>, context: Context): Piece {
         val open = Touch.Open(placeOf(tile, zoneId).address)
         val gesture = gestureOf(stored, tile, zoneId, context)
-        val counted = tile is SectionTile.Tool && ToolTypeManager.getToolType(tile.tool.tooltype)?.tileSecond == IconSecond.WAITING
+        val counted = tile is SectionTile.Tool && ToolTypeManager.getToolType(tile.tool.tooltype)?.tileValueWaits == true
         val second: Second? = when (stored.form) {
             TilePieces.Form.ICON -> null
             TilePieces.Form.ACTS -> null

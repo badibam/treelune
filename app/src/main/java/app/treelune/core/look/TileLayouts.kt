@@ -7,16 +7,15 @@ import app.treelune.core.tools.TileSummary
 
 /**
  * What a thing's tile can show (docs/TOOLS.md « Tiles »): its [summary] where it has one, and
- * which of its summary and its body it keeps where a row is left for one only
- * ([TileSummary.BODY_FIRST]); its [body]; its second cell beside its icon ([second]); a gesture
- * its button plays ([gesture]); a short value under its icon ([value]).
+ * which of its summary and its body it keeps where they do not both hold
+ * ([TileSummary.BODY_FIRST]); its [body]; a short [value]; and buttons, where it has gestures, its
+ * [button] the gesture a new tile shows.
  */
 data class TileOffer(
     val summary: TileSummary,
     val body: Boolean,
-    val second: Boolean,
-    val gesture: Boolean,
-    val value: Boolean
+    val value: Boolean,
+    val button: String?
 )
 
 /**

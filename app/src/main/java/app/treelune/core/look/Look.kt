@@ -27,7 +27,9 @@ data class Look(
     val texture: String?,
     val tileSize: TileSize,
     val parts: List<TileParts.Part>,
-    val show: TileShow.Show? = null
+    val show: TileShow.Show? = null,
+    /** What a thing's choices ask for and its size does not hold (TileLay), items by their key, buttons by their gesture. */
+    val notShown: List<String> = emptyList()
 ) {
     /** The parts its tile shows: those in its frame. */
     val shownParts: List<TileParts.Part> get() = TileLayouts.shown(parts, tileSize)
@@ -68,11 +70,11 @@ data class LookSpec(
     /** The sizes its tile takes: a zone's all, a thing's those of TileLayouts.thingTakes. */
     val sizes: List<TileSize> get() = if (zone) TileSize.ALL else TileLayouts.THING_SIZES
 
-    /** A new thing's choices: the default, as far as it has what it shows (TileShow.fit). */
-    val defaultShow: TileShow.Show get() = TileShow.fit(TileShow.DEFAULT, offer)
+    /** A new thing's choices: the default, as far as it has what it shows. */
+    val defaultShow: TileShow.Show get() = TileShow.default(offer)
 
-    /** A thing's parts at [size], laid from [show]; a zone's are its own. */
-    fun laid(show: TileShow.Show, size: TileSize): List<TileParts.Part> = TileShow.lay(show, size.width, size.height, offer, piece = false)
+    /** A thing's parts at [size], laid from [show], and what does not hold; a zone's are its own. */
+    fun laid(show: TileShow.Show, size: TileSize): TileLay.Laid = TileLay.lay(show, size.width, size.height, offer, piece = false)
 }
 
 /** The look's settings, read and checked the same way for every owner. */
@@ -115,6 +117,7 @@ object Looks {
     fun read(spec: LookSpec, values: JSONObject): Look {
         val size = values.text(TILE_SIZE)?.let { requireNotNull(TileSize.parse(it)) { "No tile size '$it'" } } ?: spec.defaultSize
         val show = if (spec.zone) null else show(values) ?: spec.defaultShow
+        val laid = show?.let { spec.laid(it, size) }
         return Look(
             name = values.optString(spec.nameKey),
             description = values.text(DESCRIPTION),
@@ -122,8 +125,9 @@ object Looks {
             iconColor = values.text(IconColor.KEY),
             texture = values.text(Texture.KEY),
             tileSize = size,
-            parts = if (show != null) spec.laid(show, size) else parts(values) ?: TileLayouts.zoneDefault(size),
-            show = show
+            parts = laid?.parts ?: parts(values) ?: TileLayouts.zoneDefault(size),
+            show = show,
+            notShown = laid?.left.orEmpty()
         )
     }
 
@@ -139,12 +143,14 @@ object Looks {
         else -> TileShow.read(kept.toString())
     }
 
-    /** What checking a look comes to: kept, its icon maybe stored under its current name, or refused. */
+    /** What checking a look comes to: kept, its icon maybe stored under its current name, what its tile's size leaves out named, or refused. */
     sealed interface Checked {
-        data class Kept(val renamedFrom: String? = null, val renamedTo: String? = null) : Checked {
-            /** Said in a write's result when a former icon name was stored under the current one. */
-            fun report(): Map<String, Any> =
-                if (renamedFrom != null && renamedTo != null) mapOf("icon_renamed" to mapOf("from" to renamedFrom, "to" to renamedTo)) else emptyMap()
+        data class Kept(val renamedFrom: String? = null, val renamedTo: String? = null, val notShown: List<String> = emptyList()) : Checked {
+            /** Said in a write's result: a former icon name stored under the current one, what the tile is asked to show and its size does not hold. */
+            fun report(): Map<String, Any> = buildMap {
+                if (renamedFrom != null && renamedTo != null) put("icon_renamed", mapOf("from" to renamedFrom, "to" to renamedTo))
+                if (notShown.isNotEmpty()) put(TileShow.NOT_SHOWN, notShown)
+            }
         }
         data class Refused(val message: String) : Checked
     }
@@ -157,13 +163,13 @@ object Looks {
      * repeat, the owner's or its default; the size is one the owner takes ([LookSpec.sizes]).
      *
      * A thing's choices (TileShow) are given as an object; left out, they stay [before]'s, or
-     * none (its default, LookSpec.defaultShow); checked against what it offers, the gesture its button names by
+     * none (its default, LookSpec.defaultShow); checked against what it offers, the gesture each of its buttons names by
      * [gestureHeld] (null for the thing, and the name). A zone's blocks (TileParts) are given as
      * a list, the whole of them; left out, they stay [before]'s — following the size when they
      * were its first ones, so that a size changed alone keeps a tile nobody laid by hand as it
      * was —, a new zone's taking its size's first ones (TileLayouts.zoneDefault); checked by TileLayouts.check, its pieces' choices
      * against their things' offers in [pieces], by id, a piece new to the tile naming a thing
-     * there, the gesture a piece names by [gestureHeld] (its thing's id, and the name).
+     * there, the gestures a piece names by [gestureHeld] (its thing's id, and the name).
      *
      * A name and a description hold within what their inputs take, whoever writes. Only an icon, a
      * name or a description that changes from [before]'s is checked: a thing saved again with the
@@ -201,10 +207,10 @@ object Looks {
             } else before?.let { show(it) }
             show?.let { given ->
                 TileShow.check(given, spec.offer)?.let { problem -> return Checked.Refused(s.shared(problem.key).format(*problem.args.toTypedArray())) }
-                given.gesture?.let { if (!gestureHeld(null, it)) return Checked.Refused(s.shared("tile_error_show_gesture").format(it)) }
+                given.buttons.firstOrNull { !gestureHeld(null, it) }?.let { return Checked.Refused(s.shared("tile_error_show_gesture").format(it)) }
                 values.put(TileShow.KEY, TileShow.json(given))
             } ?: values.remove(TileShow.KEY)
-            return kept
+            return kept.copy(notShown = spec.laid(show ?: spec.defaultShow, size).left)
         }
         // A zone's blocks: given, or those it had — its size's first ones following its size —, or its size's first ones
         val parts = when (val given = if (values.has(TileParts.KEY) && !values.isNull(TileParts.KEY)) values.get(TileParts.KEY) else null) {
@@ -225,10 +231,15 @@ object Looks {
         val heldBefore = before?.let { parts(it) }.orEmpty().mapNotNull { it.thing }.toSet()
         parts.forEachIndexed { i, part ->
             if (part.thing != null && part.thing !in pieces.orEmpty() && part.thing !in heldBefore) return Checked.Refused(s.shared("tile_error_piece_unknown").format(i + 1, part.thing))
-            part.show?.gesture?.let { if (!gestureHeld(part.thing, it)) return Checked.Refused(s.shared("tile_error_part_gesture").format(i + 1, it)) }
+            part.show?.buttons?.firstOrNull { !gestureHeld(part.thing, it) }?.let { return Checked.Refused(s.shared("tile_error_part_gesture").format(i + 1, it)) }
         }
         values.put(TileParts.KEY, org.json.JSONArray(TileParts.write(parts)))
-        return kept
+        // What each piece in the frame asks for and its block does not hold, led by its block's number
+        val left = parts.withIndex().filter { (_, part) -> TileLayouts.inFrame(part, size) }.flatMap { (i, part) ->
+            val offer = pieces.orEmpty()[part.thing]
+            if (part.show == null || offer == null) emptyList() else TileLay.lay(part.show, part.width, part.height, offer, piece = true).left.map { "${i + 1}:$it" }
+        }
+        return kept.copy(notShown = left)
     }
 
     /** Parts given by a command, a list or its text; null when they do not read. */

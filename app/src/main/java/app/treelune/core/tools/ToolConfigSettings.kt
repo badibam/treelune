@@ -33,9 +33,9 @@ object ToolConfigSettings {
         offer = offer(toolType)
     )
 
-    /** What a tool's tile can show, as its type declares: its summary, its body, its second cell, its gestures, its short value. */
+    /** What a tool's tile can show, as its type declares: its summary, its body, its short value, the button of a new one. */
     fun offer(toolType: ToolTypeContract): app.treelune.core.look.TileOffer = app.treelune.core.look.TileOffer(toolType.tileSummary, body = true,
-        second = toolType.tileSecond != IconSecond.NONE, gesture = toolType.tileSecond == IconSecond.GESTURE, value = toolType.tileValue)
+        value = toolType.tileValue, button = toolType.tileButton)
 
     /** How [toolType]'s tile lays the elements of its body, as [config] chooses; null for a type that lists none (a Chart). */
     fun itemLayout(toolType: ToolTypeContract, config: org.json.JSONObject): app.treelune.core.look.ItemLayout? = toolType.getItemSpec()?.read(config)

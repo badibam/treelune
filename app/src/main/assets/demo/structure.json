@@ -60,7 +60,7 @@
       "tile_size": "4x1",
       "tile_parts": [
         {"part": "title", "x": 0, "y": 0, "width": 3, "height": 1, "layout": "icon_name_beside"},
-        {"part": "piece", "x": 3, "y": 0, "width": 1, "height": 1, "thing": "demo-readout-water", "show": {"icon": "value_under", "with": "none", "content": "none"}}
+        {"part": "piece", "x": 3, "y": 0, "width": 1, "height": 1, "thing": "demo-readout-water", "show": {"show": ["icon", "value"], "arrange": "under"}}
       ],
       "group": "@zone_group",
       "tool_groups": [

@@ -25,7 +25,6 @@ import app.treelune.core.strings.StringsContext
 import app.treelune.core.tasks.Task
 import app.treelune.core.tasks.TaskRun
 import app.treelune.core.ui.ButtonAction
-import app.treelune.core.ui.ButtonDisplay
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
@@ -52,11 +51,19 @@ internal fun stateLabel(state: TaskRun.State, s: StringsContext) = s.shared("tas
 
 /**
  * Where a Task stands, in one line: its last run going on or waiting, off, its next run, its
- * triggers, run on demand alone; and its switch, or with [onRun] and [onOpen] (a tile in LINE or
- * CONDENSED, which shows nothing else) its buttons to run it now and open its page instead.
+ * triggers, run on demand alone; and its switch.
  */
 @Composable
-internal fun TaskStateLine(task: Task, last: RunLine?, onRun: (() -> Unit)? = null, onOpen: (() -> Unit)? = null, onToggle: (Boolean) -> Unit) {
+internal fun TaskStateLine(task: Task, last: RunLine?, onToggle: (Boolean) -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.weight(1f)) { TaskStateText(task, last) }
+        UI.BooleanField(label = "", value = task.isEnabled, onValueChange = onToggle)
+    }
+}
+
+/** A Task's state in words, as [TaskStateLine] says it: its tile's summary. */
+@Composable
+internal fun TaskStateText(task: Task, last: RunLine?) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     var next by remember { mutableStateOf<Long?>(null) }
@@ -73,13 +80,7 @@ internal fun TaskStateLine(task: Task, last: RunLine?, onRun: (() -> Unit)? = nu
         triggers > 0 -> s.shared("routine_triggers_count").format(triggers)
         else -> s.shared("routine_status_manual")
     }
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
-        Box(modifier = Modifier.weight(1f)) { UI.Text(line, TextType.CAPTION, maxLines = 2) }
-        if (onRun != null && onOpen != null) {
-            UI.ActionButton(action = ButtonAction.START, display = ButtonDisplay.ICON, size = Size.S, onClick = onRun)
-            UI.ActionButton(action = ButtonAction.VIEW, display = ButtonDisplay.ICON, size = Size.S, onClick = onOpen)
-        } else UI.BooleanField(label = "", value = task.isEnabled, onValueChange = onToggle)
-    }
+    UI.Text(line, TextType.CAPTION, maxLines = 2)
 }
 
 /** What a Task's tile and its page do: run it now, switch it on or off. A refusal or a run asked is said by a toast. */
@@ -148,10 +149,9 @@ internal fun RunRow(run: RunLine, task: Task, onSeen: (() -> Unit)? = null) {
 }
 
 /**
- * A Task's tile among its section's tools (UI.LookCard), « Task » under its name: its state with
- * its buttons to run it and open it (LINE, CONDENSED), or with its switch and those buttons under
- * it (EXTENDED on), its last three runs in SQUARE. A
- * touch opens its page, a long one its config, as a tool's.
+ * A Task's tile among its section's tools (UI.LookCard), « Task » under its name: its state for
+ * summary, its switch then its last three runs for body, a button that runs it. A touch opens
+ * its page, a long one its config, as a tool's.
  */
 @Composable
 fun TaskTile(task: Task) {
@@ -170,14 +170,11 @@ fun TaskTile(task: Task) {
         running = last != null && !last.state.ended,
         onClick = open,
         onLongClick = { Navigator.push(Place.TaskConfig(task.zoneId, task.id)) },
-        summary = { TaskStateLine(task, last) { actions.toggle(task, it) } },
-        glance = { TaskStateLine(task, last, onRun = { actions.run(task) }, onOpen = open) { actions.toggle(task, it) } },
+        summary = { TaskStateText(task, last) },
+        glance = { TaskStateText(task, last) },
         body = { room ->
             Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    UI.ActionButton(action = ButtonAction.START, display = ButtonDisplay.ICON, size = Size.S, onClick = { actions.run(task) })
-                    UI.ActionButton(action = ButtonAction.VIEW, display = ButtonDisplay.ICON, size = Size.S, onClick = open)
-                }
+                UI.BooleanField(label = s.shared("routine_is_enabled"), value = task.isEnabled, onValueChange = { actions.toggle(task, it) })
                 if (room.rows == null || room.rows > 1) runs.forEach { RunRow(it, task) }
             }
         },

@@ -187,8 +187,8 @@ interface ThemeContract {
     )
 
     /**
-     * A gesture's button on a tile's second cell (docs/BRICKS.md, « Gesture »), [size] across, the
-     * size of the icon it pairs with, in the tool's [color]: only its look, the whole cell around it
+     * A gesture's button on a tile (docs/BRICKS.md, « Gesture »), [size] across, the size of the
+     * tile's icon, or smaller on a line of its body, in the tool's [color]: only its look, the whole cell around it
      * answering the touch (UI.GestureButton). By default the mark of an icon that acts
      * ([ActionMark]), the same gesture shown the same way, dimmed when not [enabled].
      */

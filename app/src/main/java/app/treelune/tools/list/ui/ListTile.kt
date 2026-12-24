@@ -1,7 +1,6 @@
 package app.treelune.tools.list.ui
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,9 +22,7 @@ import app.treelune.core.fields.toFieldDefinitions
 import app.treelune.core.tools.ToolConfigSettings
 import app.treelune.core.tools.ToolTile
 import app.treelune.core.ui.ButtonAction
-import app.treelune.core.ui.ButtonDisplay
 import app.treelune.core.ui.Duration
-import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import app.treelune.core.ui.components.TileLine
@@ -119,28 +116,25 @@ fun rememberListTile(tool: ToolInstance): ToolTile {
                 val left = loaded.count { !it.isChecked }
                 val now = System.currentTimeMillis()
                 val late = if (dueDates) loaded.count { DueNotice.isLate(it, now) } else 0
-                Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        UI.Text(
-                            text = when {
-                                loaded.isEmpty() -> s.tool("tile_empty")
-                                late == 1 -> s.tool("tile_late_one")
-                                late > 1 -> s.tool("tile_late_many").format(late.toString())
-                                left == 0 -> s.tool("tile_all_checked")
-                                left == 1 -> s.tool("tile_left_one")
-                                else -> s.tool("tile_left_many").format(left.toString())
-                            },
-                            type = TextType.BODY,
-                            fillMaxWidth = true,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2
-                        )
-                    }
-                    UI.ActionButton(action = ButtonAction.ADD, display = ButtonDisplay.ICON, size = Size.S, onClick = { adding = true })
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    UI.Text(
+                        text = when {
+                            loaded.isEmpty() -> s.tool("tile_empty")
+                            late == 1 -> s.tool("tile_late_one")
+                            late > 1 -> s.tool("tile_late_many").format(late.toString())
+                            left == 0 -> s.tool("tile_all_checked")
+                            left == 1 -> s.tool("tile_left_one")
+                            else -> s.tool("tile_left_many").format(left.toString())
+                        },
+                        type = TextType.BODY,
+                        fillMaxWidth = true,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2
+                    )
                 }
             }
 
-            // Its one gesture, add: an item, as the summary's button does
+            // Its one gesture, add: an item
 
             @Composable
             override fun Gesture(name: String) = app.treelune.core.gestures.GesturePlay(ButtonAction.ADD) { adding = true }

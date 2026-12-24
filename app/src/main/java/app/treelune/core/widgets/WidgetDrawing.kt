@@ -97,7 +97,7 @@ object WidgetDrawing {
         return bitmap
     }
 
-    /** What waits, counted, [sidePx] square: the number on the badge's fill in its ink, a check for none (IconCount). */
+    /** What waits, counted, [sidePx] square: the number on the badge's fill in its ink, a check for none. */
     fun count(context: Context, count: Int, color: TagColor?, mode: PaletteMode, sidePx: Int): Bitmap {
         val bitmap = Bitmap.createBitmap(sidePx, sidePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)

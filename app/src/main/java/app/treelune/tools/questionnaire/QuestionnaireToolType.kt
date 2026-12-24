@@ -159,7 +159,7 @@ object QuestionnaireToolType : ToolTypeContract {
             fillNow = openAt == app.treelune.core.tools.OpenAt.New)
     }
 
-    override val tileSecond = app.treelune.core.tools.IconSecond.GESTURE
+    override val tileButton = app.treelune.core.gestures.Gestures.FILL
 
     override val tileValue = true
 

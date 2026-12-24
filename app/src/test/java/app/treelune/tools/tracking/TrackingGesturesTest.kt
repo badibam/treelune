@@ -24,7 +24,8 @@ class TrackingGesturesTest {
     private fun config(type: String, vararg shortcuts: JSONObject) =
         JSONObject().put("type", type).put("items", JSONArray(shortcuts.toList()))
 
-    private fun names(config: JSONObject) = TrackingGestures.of(config, context).map { it.name }
+    /** Those a widget offers: the tiles' own two are the same for every kind. */
+    private fun names(config: JSONObject) = TrackingGestures.of(config, context).filter { !it.tileOnly }.map { it.name }
 
     private val free = TrackingGestures.FREE_ENTRY
     private val add = TrackingGestures.SHORTCUT_ADD
@@ -51,6 +52,14 @@ class TrackingGesturesTest {
     }
 
     @Test
+    fun `the last entry, again or changed, is offered by the tiles of every kind, never by a widget`() {
+        listOf("numeric", "occurrence", "timer", "scale", "choice", "text", "boolean").forEach { kind ->
+            val gestures = TrackingGestures.of(config(kind), context).filter { it.tileOnly }.map { it.name }
+            assertEquals(kind, listOf(TrackingGestures.REPEAT_LAST, TrackingGestures.EDIT_LAST), gestures)
+        }
+    }
+
+    @Test
     fun `a piece receives the first shortcut's plus when it has one`() {
         val named = JSONObject().put("name", "Coffee")
         assertEquals(add, TrackingGestures.default(config("occurrence", named), context).name)
@@ -59,7 +68,7 @@ class TrackingGesturesTest {
 
     @Test
     fun `what opens something is said, for a widget`() {
-        val gestures = TrackingGestures.of(config("numeric", JSONObject().put("name", "Coffee").put("value", 1)), context).associate { it.name to it.opens }
+        val gestures = TrackingGestures.of(config("numeric", JSONObject().put("name", "Coffee").put("value", 1)), context).filter { !it.tileOnly }.associate { it.name to it.opens }
         assertEquals(mapOf(free to true, choose to true, add to false, edit to true), gestures)
     }
 }

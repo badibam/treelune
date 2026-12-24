@@ -351,7 +351,8 @@ fun OptionLabel(choice: ChoiceSettings, option: String) {
 
 @Composable
 internal fun QuickButton(action: ButtonAction, enabled: Boolean, onClick: () -> Unit) =
-    UI.ActionButton(action = action, display = ButtonDisplay.ICON, size = Size.S, enabled = enabled, onClick = onClick)
+    if (app.treelune.core.ui.components.LocalTileInk.current != null) UI.TileButton(action, enabled, onClick)
+    else UI.ActionButton(action = action, display = ButtonDisplay.ICON, size = Size.S, enabled = enabled, onClick = onClick)
 
 @Composable
 private fun TextButton(text: String, enabled: Boolean, onClick: () -> Unit) =

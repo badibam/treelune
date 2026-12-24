@@ -102,26 +102,13 @@ fun rememberSequenceTile(tool: ToolInstance): ToolTile {
                         }
                     }
                 }
-                androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(UI.Space.S),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    // Its button first: a session started, or the one going on, or waiting to be finished, opened
-                    if (running != null || toFinish != null) UI.ActionButton(action = app.treelune.core.ui.ButtonAction.VIEW,
-                        display = app.treelune.core.ui.ButtonDisplay.ICON, size = app.treelune.core.ui.Size.S, onClick = open)
-                    else UI.ActionButton(action = app.treelune.core.ui.ButtonAction.START, display = app.treelune.core.ui.ButtonDisplay.ICON,
-                        size = app.treelune.core.ui.Size.S, onClick = {
-                            if (!SequenceVariants.asksAtLaunch(config)) start(emptyMap()) else asking = true
-                        })
-                    Column(modifier = Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
-                        UI.Text(first, TextType.BODY, maxLines = 1)
-                        if (second.isNotEmpty()) UI.Text(second, TextType.CAPTION, maxLines = 1)
-                    }
+                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
+                    UI.Text(first, TextType.BODY, maxLines = 1)
+                    if (second.isNotEmpty()) UI.Text(second, TextType.CAPTION, maxLines = 1)
                 }
-                if (asking) LaunchDialog(config, loaded.filter { it.status != SequenceToolType.Status.PLANNED && it.status != SequenceToolType.Status.TO_FINISH }, s,
-                    onAnswer = { answer -> asking = false; start(answer) }, onCancel = { asking = false })
             }
 
-            // Its one gesture, start, as its summary's button: a session started through its
-            // launch window, or the one going on opened
+            // Its one gesture, start: a session started through its launch window, or the one going on opened
 
             @Composable
             override fun Gesture(name: String): app.treelune.core.gestures.GesturePlay? {

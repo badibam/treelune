@@ -252,7 +252,7 @@ object AgendaToolType : ToolTypeContract {
             openEntryId = (openAt as? app.treelune.core.tools.OpenAt.Entry)?.id, createNow = openAt == app.treelune.core.tools.OpenAt.New)
     }
 
-    override val tileSecond = app.treelune.core.tools.IconSecond.GESTURE
+    override val tileButton = app.treelune.core.gestures.Gestures.ADD
 
     override fun gestures(config: JSONObject, context: Context) = listOf(app.treelune.core.gestures.Gestures.add(context))
 

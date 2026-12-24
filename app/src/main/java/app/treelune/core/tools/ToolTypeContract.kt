@@ -126,23 +126,24 @@ interface ToolTypeContract {
         throw IllegalStateException("${this::class.simpleName} has no page inside it: '$part'")
 
     /**
-     * What the second cell of its pair is (TileParts.Kind.PAIR): what its summary says without
-     * words — a gesture, a state, what waits counted —, drawn by its tile's Second;
-     * [IconSecond.NONE] by default, no pair offered. Known without the tile (ToolConfigSettings.offer).
+     * The gesture a new tile's button plays (TileOffer), one of its closed list whatever its config
+     * ([holdsGesture]); null for a type without gestures ([gestures]), whose tile takes no button.
      */
-    val tileSecond: IconSecond get() = IconSecond.NONE
+    val tileButton: String? get() = null
 
     /**
-     * Whether its tile has a short value to stand under its icon (ToolTile.Value,
-     * docs/TOOLS.md « Tiles »): none by default, and « the value »
-     * is then not offered under its icon.
+     * Whether its tile has a short value (ToolTile.Value, docs/TOOLS.md « Tiles »): none by
+     * default, and « the value » is then not offered.
      */
     val tileValue: Boolean get() = false
 
+    /** Whether its short value counts what waits: its icon then loses its waiting mark beside it, the same thing not read twice. */
+    val tileValueWaits: Boolean get() = false
+
     /**
      * The gestures a piece of it may show (docs/BRICKS.md, « Gesture »), as [config] makes them,
-     * each doing something different: none by default. A type with gestures has [tileSecond]
-     * [IconSecond.GESTURE], and its tile plays them (ToolTile.Gesture).
+     * each doing something different: none by default. A type with gestures has a [tileButton],
+     * and its tile plays them (ToolTile.Gesture).
      */
     fun gestures(config: JSONObject, context: Context): List<app.treelune.core.gestures.Gesture> = emptyList()
 
@@ -178,7 +179,7 @@ interface ToolTypeContract {
 
     /**
      * Whether its tile has a summary (ToolTile.Summary), and which of its summary and its body its
-     * tile keeps where a row is left for one only (TileShow.lay): its summary (SUMMARY_FIRST), its
+     * tile keeps where a row is left for one only (TileLay.lay): its summary (SUMMARY_FIRST), its
      * body (BODY_FIRST, a drawing that says more than a line: a chart, a path), or no summary at
      * all (NONE, a tool whose body says it all, a schema).
      */

@@ -19,7 +19,7 @@ import app.treelune.core.themes.CurrentTheme
 import app.treelune.core.themes.TileRuleEnd
 import app.treelune.core.ui.UI
 
-/** A piece's block, [width] × [height] cells, and the parts its choices lay in it (TileShow.lay). */
+/** A piece's block, [width] × [height] cells, and the parts its choices lay in it (TileLay.lay). */
 data class InnerParts(val width: Int, val height: Int, val parts: List<TileParts.Part>)
 
 /**

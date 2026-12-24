@@ -1,6 +1,7 @@
 package app.treelune.core.gestures
 
 import android.content.Context
+import app.treelune.core.ai.data.RoutineSettings
 import app.treelune.core.database.AppDatabase
 import app.treelune.core.look.TilePieces
 import app.treelune.core.strings.StringsContext
@@ -19,7 +20,7 @@ import org.json.JSONObject
 class PieceGestures(val offered: List<Gesture>, val default: Gesture?, val held: (String) -> Boolean) {
 
     companion object {
-        /** A thing without gestures: a variable, a readout, a tool whose second cell is a state or a count. */
+        /** A thing without gestures: a variable, a readout, a tool whose type has none. */
         val NONE = PieceGestures(emptyList(), null) { false }
 
         private fun single(gesture: Gesture) = PieceGestures(listOf(gesture), gesture) { it == gesture.name }
@@ -31,23 +32,44 @@ class PieceGestures(val offered: List<Gesture>, val default: Gesture?, val held:
 
         fun ofTask(context: Context) = single(Gestures.start(context, ButtonAction.START, opens = false))
 
-        /** A routine's: run, or its conversation opened when it invites to one. */
-        fun ofRoutine(invites: Boolean, context: Context) =
-            single(Gestures.start(context, if (invites) ButtonAction.AI_CHAT else ButtonAction.START, opens = invites))
+        /**
+         * A routine's of [usage] (RoutineSettings): run, or its conversation opened when it invites to
+         * one; then, on the app's tiles, the other of the two where its usage allows both.
+         */
+        fun ofRoutine(usage: String, context: Context): PieceGestures {
+            val s = app.treelune.core.strings.Strings.`for`(context = context)
+            val invites = RoutineSettings.invites(usage)
+            val start = Gestures.start(context, if (invites) ButtonAction.AI_CHAT else ButtonAction.START, opens = invites)
+            val other = when {
+                invites && RoutineSettings.runsAlone(usage) -> Gesture(Gestures.RUN, ButtonAction.START, s.shared("gesture_run"), opens = false, tileOnly = true)
+                !invites && RoutineSettings.opensAsConversation(usage) -> Gesture(Gestures.CHAT, ButtonAction.AI_CHAT, s.shared("gesture_chat"), opens = true, tileOnly = true)
+                else -> null
+            }
+            return PieceGestures(listOfNotNull(start, other), start) { it in ROUTINE }
+        }
+
+        /** The closed list of a routine's gestures, whatever its usage. */
+        private val ROUTINE = setOf(Gestures.START, Gestures.CHAT, Gestures.RUN)
 
         /** The gestures of each piece of [zoneId], by id: its tools, variables, routines, Tasks and readouts. */
         suspend fun ofZone(zoneId: String, database: AppDatabase, context: Context): Map<String, PieceGestures> = buildMap {
             database.toolInstanceDao().getToolInstancesByZone(zoneId).forEach { put(it.id, ofTool(it.tooltype, JSONObject(it.config_json), context)) }
             database.variableDao().getByZone(zoneId).forEach { put(it.id, NONE) }
-            database.aiDao().getRoutinesByZone(zoneId).forEach { put(it.id, ofRoutine(false, context)) }
+            database.aiDao().getRoutinesByZone(zoneId).forEach { put(it.id, ofRoutine(it.usage, context)) }
             database.taskDao().getByZone(zoneId).forEach { put(it.id, ofTask(context)) }
             database.readoutDao().getByZone(zoneId).forEach { put(it.id, NONE) }
         }
 
         /** The gestures of every piece of the app, by id: what a widget may list. */
         suspend fun ofApp(database: AppDatabase, context: Context): Map<String, PieceGestures> = buildMap {
-            database.zoneDao().getAllZones().forEach { putAll(ofZone(it.id, database, context)) }
+            database.zoneDao().getAllZones().forEach { zone -> ofZone(zone.id, database, context).forEach { (id, gestures) -> put(id, gestures.outside()) } }
         }
+    }
+
+    /** Those a widget may show: all but the tiles' own ([Gesture.tileOnly]). */
+    fun outside(): PieceGestures {
+        val tiles = offered.filter { it.tileOnly }.map { it.name }.toSet()
+        return PieceGestures(offered.filter { !it.tileOnly }, default) { it !in tiles && held(it) }
     }
 }
 

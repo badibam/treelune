@@ -59,10 +59,14 @@ class ZoneContents(private val context: Context) {
         val described: Map<String, Any?> = if (hidden) described + ("hidden" to true) else described
     }
 
-    private fun look(kind: String, id: String, name: String, mode: String, icon: String?, color: String?, texture: String?, show: String, more: Map<String, Any?> = emptyMap()) =
-        linkedMapOf<String, Any?>("kind" to kind, "id" to id, "name" to name) + more +
+    private fun look(kind: String, id: String, name: String, mode: String, icon: String?, color: String?, texture: String?, show: String, spec: app.treelune.core.look.LookSpec, more: Map<String, Any?> = emptyMap()): Map<String, Any?> {
+        val shown = app.treelune.core.look.TileShow.read(show) ?: spec.defaultShow
+        val left = spec.laid(shown, app.treelune.core.look.TileSize.ofStored(mode)).left
+        return linkedMapOf<String, Any?>("kind" to kind, "id" to id, "name" to name) + more +
             mapOf("tile_size" to mode, "icon_name" to icon, IconColor.KEY to color, Texture.KEY to texture,
-                app.treelune.core.look.TileShow.KEY to app.treelune.core.look.TileShow.toMap(app.treelune.core.look.TileShow.read(show) ?: app.treelune.core.look.TileShow.DEFAULT))
+                app.treelune.core.look.TileShow.KEY to app.treelune.core.look.TileShow.toMap(shown)) +
+            (if (left.isEmpty()) emptyMap() else mapOf(app.treelune.core.look.TileShow.NOT_SHOWN to left))
+    }
 
     private suspend fun tiles(zoneId: String): List<Tile> {
         val tools = database.toolInstanceDao().getToolInstancesByZone(zoneId).map { tool ->
@@ -74,6 +78,7 @@ class ZoneContents(private val context: Context) {
             Tile(config.optString("group").takeIf { it.isNotEmpty() }, tool.hidden, tool.grid_x, tool.grid_y, look("tool", tool.id, config.optString("name"), config.optString("tile_size"),
                 config.optString("icon_name").takeIf { it.isNotEmpty() }, config.optString(IconColor.KEY).takeIf { it.isNotEmpty() }, config.optString(Texture.KEY).takeIf { it.isNotEmpty() },
                 app.treelune.core.look.TileShow.stored(app.treelune.core.look.Looks.read(app.treelune.core.tools.ToolConfigSettings.look(ToolTypeManager.getToolType(tool.tooltype)!!), config)),
+                app.treelune.core.tools.ToolConfigSettings.look(ToolTypeManager.getToolType(tool.tooltype)!!),
                 buildMap<String, Any?> {
                     put("tooltype", tool.tooltype)
                     config.optString("description").takeIf { it.isNotEmpty() }?.let { put("description", it) }
@@ -81,23 +86,23 @@ class ZoneContents(private val context: Context) {
                 }))
         }
         val variables = database.variableDao().getByZone(zoneId).map {
-            Tile(it.group, it.hidden, it.gridX, it.gridY, look("variable", it.id, it.label, it.tileSize, it.iconName, it.iconColor, it.texture, it.tileShow, mapOf("variable_name" to it.name)))
+            Tile(it.group, it.hidden, it.gridX, it.gridY, look("variable", it.id, it.label, it.tileSize, it.iconName, it.iconColor, it.texture, it.tileShow, app.treelune.core.variables.VariableLook.SPEC, mapOf("variable_name" to it.name)))
         }
         val routines = database.aiDao().getRoutinesByZone(zoneId).map {
-            Tile(it.group, it.hidden, it.gridX, it.gridY, look("routine", it.id, it.name, it.tileSize, it.iconName, it.iconColor, it.texture, it.tileShow, mapOf("is_enabled" to it.isEnabled)))
+            Tile(it.group, it.hidden, it.gridX, it.gridY, look("routine", it.id, it.name, it.tileSize, it.iconName, it.iconColor, it.texture, it.tileShow, app.treelune.core.ai.data.RoutineSettings.LOOK, mapOf("is_enabled" to it.isEnabled)))
         }
         val tasks = database.taskDao().getByZone(zoneId).map {
-            Tile(it.group, it.hidden, it.gridX, it.gridY, look("task", it.id, it.name, it.tileSize, it.iconName, it.iconColor, it.texture, it.tileShow, mapOf("is_enabled" to it.isEnabled)))
+            Tile(it.group, it.hidden, it.gridX, it.gridY, look("task", it.id, it.name, it.tileSize, it.iconName, it.iconColor, it.texture, it.tileShow, app.treelune.core.tasks.TaskSettings.LOOK, mapOf("is_enabled" to it.isEnabled)))
         }
         val readouts = database.readoutDao().getByZone(zoneId).map {
-            Tile(it.group, it.hidden, it.gridX, it.gridY, look("readout", it.id, it.name, it.tileSize, it.iconName, it.iconColor, it.texture, it.tileShow))
+            Tile(it.group, it.hidden, it.gridX, it.gridY, look("readout", it.id, it.name, it.tileSize, it.iconName, it.iconColor, it.texture, it.tileShow, app.treelune.core.readouts.ReadoutSettings.LOOK))
         }
         return tools + variables + routines + tasks + readouts
     }
 
     companion object {
         /** What says how a zone or a tile looks: its size, icon, colour, texture, and its blocks or its choices. */
-        private val LOOK = setOf("tile_size", "icon_name", IconColor.KEY, Texture.KEY, app.treelune.core.look.TileParts.KEY, app.treelune.core.look.TileShow.KEY)
+        private val LOOK = setOf("tile_size", "icon_name", IconColor.KEY, Texture.KEY, app.treelune.core.look.TileParts.KEY, app.treelune.core.look.TileShow.KEY, app.treelune.core.look.TileShow.NOT_SHOWN)
 
         /**
          * A zone as [read] gives it for the snapshot the AI gets at the start: its own look, what

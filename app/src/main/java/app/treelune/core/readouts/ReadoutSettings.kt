@@ -69,7 +69,7 @@ object ReadoutSettings {
         defaultIcon = DEFAULT_ICON,
         suggestedIcons = listOf("gauge", "eye", "bell", "flag", "list-checks", "circle-check", "target", "hourglass"),
         // Its core for summary, beside or under its icon; its whole sentence for body
-        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.SUMMARY_FIRST, body = true, second = true, gesture = false, value = true)
+        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.SUMMARY_FIRST, body = true, value = true, button = null)
     )
 
     fun nodes(context: Context): List<SettingNode> = head(context) + body(context)

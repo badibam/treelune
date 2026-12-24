@@ -63,13 +63,6 @@ fun rememberStudyTile(tool: ToolInstance): ToolTile {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { UI.Text(text, TextType.BODY, maxLines = 2) }
             }
 
-            // In icons: what is left for today, counted; a touch opens the tool, where what to review is chosen
-            @Composable
-            override fun Second() {
-                val loaded = counts ?: return
-                app.treelune.core.ui.components.IconCount(loaded.offered)
-            }
-
             // Under its icon: the cards left for today, none when there are none
             @Composable
             override fun Value(): String? = counts?.offered?.takeIf { it > 0 }?.toString()

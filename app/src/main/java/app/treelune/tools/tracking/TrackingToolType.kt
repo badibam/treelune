@@ -216,7 +216,7 @@ object TrackingToolType : ToolTypeContract {
      * settings (value: a scale's bounds, a choice's options...), the units a numeric value can
      * be in, the shortcuts, and the user's fields.
      */
-    override val tileSecond = app.treelune.core.tools.IconSecond.GESTURE
+    override val tileButton = TrackingGestures.REPEAT_LAST
     override val tileValue = true
 
     override fun gestures(config: JSONObject, context: Context) = TrackingGestures.of(config, context)

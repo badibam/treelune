@@ -73,8 +73,8 @@ object RoutineSettings {
 
     /**
      * A routine's look (Looks): an icon always, `bot` until one is chosen; its tile among its
-     * section's tools, its state, its switch and its buttons beside or under its name, its last
-     * runs in its body (RoutineTile).
+     * section's tools, its state and its buttons, its switch and its last runs in its body
+     * (RoutineTile).
      */
     val LOOK = app.treelune.core.look.LookSpec(
         nameKey = "name",
@@ -83,8 +83,8 @@ object RoutineSettings {
         defaultSize = DEFAULT_SIZE,
         defaultIcon = DEFAULT_ICON,
         suggestedIcons = SUGGESTED_ICONS,
-        // Its state for summary, its buttons and its last runs for body, its start or its conversation for gesture
-        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.SUMMARY_FIRST, body = true, second = true, gesture = true, value = false)
+        // Its state for summary, its switch and its last runs for body, its start or its conversation for buttons
+        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.SUMMARY_FIRST, body = true, value = false, button = app.treelune.core.gestures.Gestures.START)
     )
 
     /** The provider its runs call first (AIProviderConfigEntity.id); absent for the settings' first choice. */

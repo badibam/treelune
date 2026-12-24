@@ -12,7 +12,7 @@ import org.json.JSONObject
 /**
  * The parts of a tile: the blocks drawn on whole cells of its frame (TileSize).
  *
- * A thing's tile computes its parts from its choices (TileShow.lay): they are never stored. A
+ * A thing's tile computes its parts from its choices (TileLay.lay): they are never stored. A
  * zone's tile lays its blocks by hand (docs/TOOLS.md « Tiles »): its
  * title, its icon and its name laid together as [Part.layout] says, and its pieces, one per thing
  * it shows, each set as a thing's tile is ([Part.show]) and laid inside its block by the same
@@ -48,13 +48,13 @@ object TileParts {
 
     /** What a part shows. */
     enum class Kind(val key: String) {
-        /** The icon, centred on its cells at the size of every tile's icon, with its name or its value under it. */
+        /** The icon, centred on its cells at the size of every tile's icon, with its name or its value small under it ([Part.words]). */
         ICON("icon"),
-        /** The icon and its second cell (its gesture's button, its state, what waits counted), side by side or [Part.stacked]. */
-        PAIR("pair"),
-        /** The small icon and the name (or the short value, [Part.below]) on a band, or the one over the other when [Part.stacked]. */
+        /** The button of a gesture ([Part.gesture]), in its thing's colour. */
+        BUTTON("button"),
+        /** The small icon and its text ([Part.words]) on a band, or the one over the other when [Part.stacked]. */
         HEADER("header"),
-        /** The name alone. */
+        /** The text alone ([Part.words]), without its icon. */
         NAME("name"),
         /** A thing's summary: a tool's, a variable's value, a readout's core. */
         SUMMARY("summary"),
@@ -73,17 +73,14 @@ object TileParts {
         }
     }
 
-    /** What stands under an icon, or beside it in a header. */
-    enum class Below(val key: String) {
-        NONE("none"), NAME("name"), VALUE("value");
-    }
+    /** What is written under an icon, in a header, or alone: the name, the short value, or the name over the value. */
+    enum class Words { NONE, NAME, VALUE, BOTH }
 
     /**
      * One part: its [kind], its column [x] and row [y] in the frame, its [width] and [height] in
-     * cells. Computed for a thing's tile: a body that [grows] as tall as its content; an icon's
-     * [below], a header's text when it is the value; a pair's or a header's [stacked] form; the
-     * [gesture] a pair's button plays (the thing's first when null); the [value] of a variable
-     * shown (its first when null). Laid by hand on a zone's: its title's [layout]; a piece's
+     * cells. Computed for a thing's tile: a body that [grows] as tall as its content; the [words]
+     * of an icon, a header or a text alone; a header's [stacked] form; the [gesture] a button
+     * plays; the [value] of a variable shown (its first when null). Laid by hand on a zone's: its title's [layout]; a piece's
      * [thing], its id, and its choices [show].
      */
     data class Part(
@@ -93,7 +90,7 @@ object TileParts {
         val width: Int,
         val height: Int,
         val grows: Boolean = false,
-        val below: Below = Below.NONE,
+        val words: Words = Words.NONE,
         val gesture: String? = null,
         val value: String? = null,
         val stacked: Boolean = false,

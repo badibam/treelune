@@ -235,7 +235,7 @@ object MessageToolType : ToolTypeContract {
     // UI
     // ========================================
 
-    override val tileSecond = app.treelune.core.tools.IconSecond.WAITING
+    override val tileValueWaits = true
 
     override val tileValue = true
 

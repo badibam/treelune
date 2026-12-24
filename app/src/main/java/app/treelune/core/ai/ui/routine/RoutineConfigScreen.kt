@@ -178,7 +178,7 @@ fun RoutineConfigScreen(place: Place.RoutineConfig, onDone: () -> Unit, onDelete
 
         if (sectionPages.atRoot) {
             val editors = app.treelune.core.look.ui.lookEditors(RoutineSettings.LOOK, settings, s,
-                app.treelune.core.gestures.PieceGestures.ofRoutine(RoutineSettings.invites(settings.optString(RoutineSettings.USAGE)), context),
+                app.treelune.core.gestures.PieceGestures.ofRoutine(settings.optString(RoutineSettings.USAGE), context),
                 background = place.routineId?.let { app.treelune.core.background.BackgroundOwner.of("routine", it) } to place.zoneId) { settings = it } + mapOf(
                 "group" to app.treelune.core.tools.ui.groupEditor(groups, s.shared("label_group"))
             )

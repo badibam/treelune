@@ -142,7 +142,7 @@ object NotesToolType : ToolTypeContract {
         return listOf(ToolDataEntity::class.java)
     }
 
-    override val tileSecond = app.treelune.core.tools.IconSecond.GESTURE
+    override val tileButton = app.treelune.core.gestures.Gestures.ADD
 
     override fun gestures(config: JSONObject, context: Context) = listOf(app.treelune.core.gestures.Gestures.add(context))
 

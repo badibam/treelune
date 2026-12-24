@@ -265,7 +265,7 @@ object StatisticsToolType : ToolTypeContract {
         StatisticsScreen(toolInstanceId = toolInstanceId, onNavigateBack = onNavigateBack, onConfigureClick = onLongClick, openAt = openAt)
     }
 
-    override val tileSecond = app.treelune.core.tools.IconSecond.GESTURE
+    override val tileButton = DRAW
 
     /** The draw of an occasion, asked just before it: done at once, its side said. */
     override fun gestures(config: JSONObject, context: Context) = listOf(app.treelune.core.gestures.Gesture(DRAW, app.treelune.core.ui.ButtonAction.START, s(context).tool("gesture_draw"), opens = false))

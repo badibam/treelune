@@ -60,6 +60,8 @@
     <string name="usage_entry_saved">Entrée sauvegardée</string>
     <string name="gesture_free_entry">Saisie libre</string>
     <string name="gesture_choose">Choisir un raccourci</string>
+    <string name="gesture_repeat_last">Refaire la dernière saisie, ou arrêter le chronomètre</string>
+    <string name="gesture_edit_last">Modifier la dernière saisie avant de la refaire</string>
     <string name="gesture_shortcut_add">« %1$s », son +</string>
     <string name="gesture_shortcut_timer">« %1$s », démarré ou arrêté</string>
     <string name="gesture_shortcut_edit">« %1$s », son crayon</string>

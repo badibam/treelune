@@ -62,7 +62,7 @@ fun PiecesEditor(title: String, pieces: List<TilePieces.Piece>, held: List<Secti
                         when {
                             tile == null -> UI.Text(s.shared("zone_tile_pieces_gone"), TextType.CAPTION, maxLines = 1)
                             else -> {
-                                val gestures = gesturesOf(tile, context)
+                                val gestures = gesturesOf(tile, context).outside()
                                 fun change(next: TilePieces.Piece) = set(pieces.map { if (it.id == piece.id) next else it })
                                 PieceForm(piece, gestures, s, ::change)
                                 // Its summary shows with text alone: in icons it keeps one cell
@@ -87,14 +87,14 @@ fun PiecesEditor(title: String, pieces: List<TilePieces.Piece>, held: List<Secti
     }
 }
 
-/** Whether [tile] has a second cell beside its icon: a tool as its type declares (ToolTypeContract.tileSecond); a variable, a routine, a Task and a readout always. */
-private fun hasSecond(tile: SectionTile): Boolean = tile.offer.second
+/** Whether [tile] has a second cell beside its icon: a tool with a button or a short value (ToolTypeContract); a variable, a routine, a Task and a readout always. */
+private fun hasSecond(tile: SectionTile): Boolean = tile.offer.button != null || tile.offer.value
 
 /** The gestures of [tile]'s thing. */
 fun gesturesOf(tile: SectionTile, context: android.content.Context): PieceGestures = when (tile) {
     is SectionTile.Tool -> PieceGestures.ofTool(tile.tool.tooltype, org.json.JSONObject(tile.tool.config_json), context)
     is SectionTile.TaskTile -> PieceGestures.ofTask(context)
-    is SectionTile.Routine -> PieceGestures.ofRoutine(tile.routine.invites, context)
+    is SectionTile.Routine -> PieceGestures.ofRoutine(tile.routine.usage, context)
     is SectionTile.Variable, is SectionTile.Readout -> PieceGestures.NONE
 }
 

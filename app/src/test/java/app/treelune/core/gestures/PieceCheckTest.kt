@@ -66,12 +66,13 @@ class PieceCheckTest {
     }
 
     @Test
-    fun everyToolTypesGestures_areOfItsList_andSaidByItsSecondCell() {
+    fun everyToolTypesGestures_areOfItsList_andSaidByItsButton() {
         app.treelune.core.tools.ToolTypeManager.getAllToolTypes().forEach { (id, type) ->
             if (id == "tracking") return@forEach
             val config = JSONObject()
             val gestures = type.gestures(config, context)
-            assertEquals(id, type.tileSecond == app.treelune.core.tools.IconSecond.GESTURE, gestures.isNotEmpty())
+            assertEquals(id, type.tileButton != null, gestures.isNotEmpty())
+            type.tileButton?.let { assertTrue(id, type.holdsGesture(config, it)) }
             gestures.forEach { assertTrue(id, type.holdsGesture(config, it.name)) }
         }
         val tracking = app.treelune.core.tools.ToolTypeManager.getToolType("tracking")!!
@@ -79,6 +80,18 @@ class PieceCheckTest {
             val config = JSONObject().put("type", kind).put("items", JSONArray("""[{"name": "Coffee"}]"""))
             tracking.gestures(config, context).forEach { assertTrue("$kind ${it.name}", tracking.holdsGesture(config, it.name)) }
         }
+    }
+
+    @Test
+    fun aRoutine_offersBothItsButtonsWhereItsUsageAllowsThem_aWidgetTheFirstAlone() {
+        fun names(usage: String) = PieceGestures.ofRoutine(usage, context).offered.map { it.name to it.action }
+        assertEquals(listOf("start" to ButtonAction.START), names("alone"))
+        assertEquals(listOf("start" to ButtonAction.START, "chat" to ButtonAction.AI_CHAT), names("alone_or_conversation"))
+        assertEquals(listOf("start" to ButtonAction.AI_CHAT, "run" to ButtonAction.START), names("conversation_or_alone"))
+        assertEquals(listOf("start" to ButtonAction.AI_CHAT), names("conversation"))
+        val outside = PieceGestures.ofRoutine("alone_or_conversation", context).outside()
+        assertEquals(listOf("start"), outside.offered.map { it.name })
+        assertTrue(!outside.held("chat"))
     }
 
     @Test

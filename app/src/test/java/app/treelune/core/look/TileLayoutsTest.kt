@@ -10,69 +10,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * What docs/TOOLS.md « Tiles » promises: a thing's choices laid by one rule (the head in a
- * row or a column, the summary beside it where two cells are left, the body under it, a type's
- * priority where a row is left for one only, what stays empty shared, a thing's tile one cell
- * wide ignoring the choices); a zone's blocks checked (nothing astride the frame, nothing
- * overlapping, its icon or its name in the frame, a piece's choices its thing's); the arrows that
- * jump over blocks and open rows; one column stacking the parts.
+ * What docs/TOOLS.md « Tiles » promises of a zone's blocks: checked (nothing astride the frame,
+ * nothing overlapping, its title in the frame, a piece's choices its thing's); the arrows that
+ * jump over blocks and open rows; one column stacking the parts. What a thing's tile lays is
+ * TileLayTest's.
  */
 class TileLayoutsTest {
 
-    private val tool = TileOffer(TileSummary.SUMMARY_FIRST, body = true, second = true, gesture = true, value = true)
-    private val chart = TileOffer(TileSummary.BODY_FIRST, body = true, second = false, gesture = false, value = false)
-    private val variable = TileOffer(TileSummary.SUMMARY_FIRST, body = true, second = true, gesture = false, value = true)
+    private val tool = TileOffer(TileSummary.SUMMARY_FIRST, body = true, value = true, button = "add")
+    private val variable = TileOffer(TileSummary.SUMMARY_FIRST, body = true, value = true, button = null)
 
-    private fun lay(show: TileShow.Show, w: Int, h: Int?, offer: TileOffer = tool, piece: Boolean = false) = TileShow.lay(show, w, h, offer, piece)
-    private fun cells(parts: List<Part>) = parts.map { "${it.kind.key}@${it.x},${it.y} ${it.width}x${it.height}" + (if (it.stacked) " stacked" else "") + (if (it.grows) " grows" else "") }
-
-    @Test
-    fun theDefault_laysTheTilesOfBefore_header_summaryBesideOrUnder_bodyOnTheRowsLeft() {
-        assertEquals(listOf("header@0,0 2x1", "summary@2,0 2x1"), cells(lay(TileShow.DEFAULT, 4, 1)))
-        assertEquals(listOf("header@0,0 2x1", "summary@2,0 2x1", "body@0,1 4x2"), cells(lay(TileShow.DEFAULT, 4, 3)))
-        assertEquals(listOf("header@0,0 2x1"), cells(lay(TileShow.DEFAULT, 2, 1)))
-        assertEquals(listOf("header@0,0 2x1", "summary@0,1 2x1", "body@0,2 2x2"), cells(lay(TileShow.DEFAULT, 2, 4)))
-        assertEquals(listOf("header@0,0 2x1", "summary@2,0 2x1", "body@0,1 4x1 grows"), cells(lay(TileShow.DEFAULT, 4, null)))
-    }
-
-    @Test
-    fun whereOneRowIsLeft_aTypeKeepsItsSummaryOrItsBody_asItDeclares() {
-        assertEquals(listOf("header@0,0 2x1", "summary@0,1 2x1"), cells(lay(TileShow.DEFAULT, 2, 2)))
-        assertEquals(listOf("header@0,0 2x1", "body@0,1 2x1"), cells(lay(TileShow.DEFAULT, 2, 2, chart)))
-    }
-
-    @Test
-    fun theIconAlone_leavesItsSummaryTheRestOfTheRow_andAloneTakesTheWholeTile() {
-        val icon = TileShow.Show(TileShow.Icon.ALONE, TileShow.With.NONE, TileShow.Place.BESIDE, TileShow.Content.SUMMARY)
-        assertEquals(listOf("icon@0,0 1x1", "summary@1,0 3x1"), cells(lay(icon, 4, 1)))
-        assertEquals(listOf("icon@0,0 4x2"), cells(lay(icon.copy(content = TileShow.Content.NONE), 4, 2)))
-    }
-
-    @Test
-    fun aColumn_leavesTheContentTheWholeRight_whenTwoColumnsAreLeft_elseItGoesUnder() {
-        val column = TileShow.Show(TileShow.Icon.ALONE, TileShow.With.SECOND, TileShow.Place.UNDER, TileShow.Content.SUMMARY_BODY)
-        assertEquals(listOf("pair@0,0 1x2 stacked", "summary@1,0 3x1", "body@1,1 3x1"), cells(lay(column, 4, 2)))
-        assertEquals(listOf("pair@0,0 1x2 stacked", "summary@1,0 3x1", "body@1,1 3x2"), cells(lay(column, 4, 3)))
-        assertEquals(listOf("pair@0,0 2x2 stacked", "summary@0,2 2x1", "body@0,3 2x1"), cells(lay(column, 2, 4)))
-        // A piece one cell wide: the icon, its button under it, its body under them
-        assertEquals(listOf("pair@0,0 1x2 stacked", "body@0,2 1x2"), cells(lay(column.copy(content = TileShow.Content.BODY), 1, 4, piece = true)))
-    }
-
-    @Test
-    fun aThingsTileOneCellWide_ignoresItsChoices() {
-        assertEquals(listOf("icon@0,0 1x1"), cells(lay(TileShow.DEFAULT, 1, 1)))
-        assertEquals(listOf("pair@0,0 1x2 stacked"), cells(lay(TileShow.DEFAULT, 1, 2)))
-    }
-
-    @Test
-    fun theValueBesideTheIcon_isABand_andAThingWithoutAGestureHasNoButton() {
-        val value = TileShow.Show(TileShow.Icon.ALONE, TileShow.With.VALUE, TileShow.Place.BESIDE, TileShow.Content.NONE)
-        val laid = lay(value, 2, 1, variable)
-        assertEquals(listOf("header@0,0 2x1"), cells(laid))
-        assertEquals(TileParts.Below.VALUE, laid.single().below)
-        assertTrue(TileShow.With.SECOND !in TileShow.withOffered(variable, iconShown = true))
-        assertTrue(TileShow.With.SECOND in TileShow.withOffered(tool, iconShown = true))
-    }
+    private fun cells(parts: List<Part>) = parts.map { "${it.kind.key}@${it.x},${it.y} ${it.width}x${it.height}" }
 
     @Test
     fun aThingsSizes_areAQuarterHalfOrWholeWidth_aQuarterTwoRowsAtMost() {
@@ -101,7 +49,7 @@ class TileLayoutsTest {
     fun aPiece_takesItsThingsChoicesOnly() {
         val size = TileSize.of(4, 1)
         val title = Part(Kind.TITLE, 0, 0, 1, 1, layout = TileParts.Layout.ICON)
-        val piece = Part(Kind.PIECE, 1, 0, 1, 1, thing = "v", show = TileShow.PIECE.copy(with = TileShow.With.SECOND))
+        val piece = Part(Kind.PIECE, 1, 0, 1, 1, thing = "v", show = TileShow.PIECE.copy(buttons = listOf("add")))
         assertEquals("tile_error_piece_show", TileLayouts.check(listOf(title, piece), size, mapOf("v" to variable))?.key)
         assertNull(TileLayouts.check(listOf(title, piece), size, mapOf("v" to tool)))
     }
@@ -138,39 +86,12 @@ class TileLayoutsTest {
     }
 
     @Test
-    fun withoutAnIcon_theSecondPlaceTakesTheNameOrTheValue() {
-        assertEquals(listOf(TileShow.With.NONE, TileShow.With.NAME, TileShow.With.VALUE), TileShow.withOffered(variable, iconShown = false))
-        val value = TileShow.Show(TileShow.Icon.NONE, TileShow.With.VALUE, TileShow.Place.BESIDE, TileShow.Content.NONE)
-        val laid = lay(value, 2, 1, variable).single()
-        assertEquals(Kind.NAME, laid.kind)
-        assertEquals(TileParts.Below.VALUE, laid.below)
-    }
-
-    @Test
     fun oneColumn_stacksAWideTilesParts_andDoublesANarrowOne() {
         val parts = listOf(Part(Kind.HEADER, 0, 0, 2, 1), Part(Kind.SUMMARY, 2, 0, 2, 1))
         val (laid, cells) = TileLayouts.oneColumn(parts, TileSize.of(4, 1))
         assertEquals(Grid.Size(4, 2), cells)
         assertEquals(listOf(0, 1), laid.map { it.y })
         assertEquals(Grid.Size(4, 2), TileLayouts.oneColumn(listOf(Part(Kind.ICON, 0, 0, 2, 2)), TileSize.of(2, 2)).second)
-    }
-
-    @Test
-    fun aNewTile_takesWhatItsThingHas_itsIconItsNameItsSummaryAndItsBody() {
-        assertEquals(TileShow.DEFAULT, TileShow.fit(TileShow.DEFAULT, tool))
-        val withoutBody = TileOffer(TileSummary.SUMMARY_FIRST, body = false, second = true, gesture = false, value = false)
-        assertEquals(TileShow.DEFAULT.copy(content = TileShow.Content.SUMMARY), TileShow.fit(TileShow.DEFAULT, withoutBody))
-        val drawing = TileOffer(TileSummary.NONE, body = true, second = false, gesture = false, value = false)
-        assertEquals(TileShow.DEFAULT.copy(content = TileShow.Content.BODY), TileShow.fit(TileShow.DEFAULT, drawing))
-    }
-
-    @Test
-    fun whatStandsUnderTheIcon_isDrawnOnlyWhenNothingGoesWithIt() {
-        val named = TileShow.Show(TileShow.Icon.NAME_UNDER, TileShow.With.NONE, TileShow.Place.BESIDE, TileShow.Content.NONE)
-        assertEquals(TileParts.Below.NAME, lay(named, 2, 2).single().below)
-        val pair = lay(named.copy(with = TileShow.With.SECOND), 2, 1).single()
-        assertEquals(Kind.PAIR, pair.kind)
-        assertEquals(TileParts.Below.NONE, pair.below)
     }
 
     @Test

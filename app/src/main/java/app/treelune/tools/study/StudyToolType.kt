@@ -351,7 +351,7 @@ object StudyToolType : ToolTypeContract {
         StudyScreen(toolInstanceId = toolInstanceId, onNavigateBack = onNavigateBack, onConfigureClick = onLongClick, openAt = openAt)
     }
 
-    override val tileSecond = app.treelune.core.tools.IconSecond.WAITING
+    override val tileValueWaits = true
 
     override val tileValue = true
 

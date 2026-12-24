@@ -12,7 +12,8 @@ import org.json.JSONObject
  * offered only when it does something the others do not, as the kind and the first shortcut make
  * it —, and « Choose », a window listing its shortcuts and its options, each with its buttons, where
  * it has some. The first shortcut rather than one named: a name changes, the order shows in the config, so
- * reordering the shortcuts changes what a piece does.
+ * reordering the shortcuts changes what a piece does. On the app's tiles alone, its last entry
+ * again and its last entry's form.
  */
 object TrackingGestures {
 
@@ -27,6 +28,12 @@ object TrackingGestures {
 
     /** A window listing its shortcuts and a choice's options, each with its buttons (docs/BRICKS.md « Gesture »). */
     const val CHOOSE = "choose"
+
+    /** The last entry again, now: a timer started again; the running stopwatch stopped while one runs; the free entry while nothing is noted. */
+    const val REPEAT_LAST = "repeat_last"
+
+    /** The form prefilled with the last entry's name and value, to note it with a change. */
+    const val EDIT_LAST = "edit_last"
 
     /**
      * Whether [shortcut]'s « + » opens its form (true) or does its work at once (false); null when
@@ -53,7 +60,7 @@ object TrackingGestures {
 
     /** Whether [name] is a gesture of a tracking of [kind], whatever its shortcuts are now. */
     fun held(kind: TrackingKind, name: String): Boolean = when (name) {
-        FREE_ENTRY, CHOOSE -> true
+        FREE_ENTRY, CHOOSE, REPEAT_LAST, EDIT_LAST -> true
         SHORTCUT_ADD -> kind != TrackingKind.BOOLEAN
         SHORTCUT_EDIT -> kind == TrackingKind.NUMERIC || kind == TrackingKind.OCCURRENCE || kind == TrackingKind.BOOLEAN
         else -> false
@@ -67,6 +74,8 @@ object TrackingGestures {
         return buildList {
             add(Gesture(FREE_ENTRY, ButtonAction.ADD, s.tool("gesture_free_entry"), opens = true))
             if (first != null || kind == TrackingKind.CHOICE) add(Gesture(CHOOSE, ButtonAction.ADD, s.tool("gesture_choose"), opens = true))
+            add(Gesture(REPEAT_LAST, ButtonAction.REPEAT, s.tool("gesture_repeat_last"), opens = false, tileOnly = true))
+            add(Gesture(EDIT_LAST, ButtonAction.EDIT, s.tool("gesture_edit_last"), opens = true, tileOnly = true))
             if (first == null) return@buildList
             addOpens(kind, first)?.let { opens ->
                 val action = if (kind == TrackingKind.TIMER) ButtonAction.START else ButtonAction.ADD

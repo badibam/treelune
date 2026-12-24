@@ -1,7 +1,5 @@
 package app.treelune.core.versioning
 
-import app.treelune.core.look.TileParts
-import app.treelune.core.look.TileShow
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -17,7 +15,10 @@ class TileShowAtV136Test {
     private val v = TileShowAtV136
     private fun part(kind: String, x: Int, y: Int, w: Int, h: Int, extra: JSONObject.() -> Unit = {}) =
         JSONObject().put("part", kind).put("x", x).put("y", y).put("width", w).put("height", h).apply(extra)
-    private fun show(json: JSONObject) = TileShow.read(json.toString())!!
+    /** The v136 choices as they were stored: `icon with place content`, and the gesture. */
+    private fun show(json: JSONObject) = listOf("icon", "with", "with_place", "content").joinToString(" ") { json.getString(it) } + json.optString("gesture").let { if (it.isEmpty()) "" else " $it" }
+    private fun blocks(parts: JSONArray) = (0 until parts.length()).map { parts.getJSONObject(it) }
+    private fun cells(part: JSONObject) = "${part.getString("part")}@${part.getInt("x")},${part.getInt("y")} ${part.getInt("width")}x${part.getInt("height")}"
 
     @Test
     fun aThingsSize_isOneAThingTakes() {
@@ -31,27 +32,21 @@ class TileShowAtV136Test {
     fun theHeaderSummaryAndBody_becomeTheDefault() {
         val (size, json) = v.thing("4x3", JSONArray(listOf(part("header", 0, 0, 2, 1), part("summary", 2, 0, 2, 1), part("body", 0, 1, 4, 2))), valueSecond = false)
         assertEquals("4x3", size)
-        assertEquals(TileShow.DEFAULT, show(json))
+        assertEquals("alone name beside summary_body", show(json))
     }
 
     @Test
     fun aPair_isTheIconWithItsButton_orItsValue_besideOrUnder() {
         val button = show(v.show(listOf(part("pair", 0, 0, 1, 2) { put("gesture", "add") }), valueSecond = false))
-        assertEquals(TileShow.With.SECOND, button.with)
-        assertEquals(TileShow.Place.UNDER, button.place)
-        assertEquals("add", button.gesture)
+        assertEquals("alone action under none add", button)
         val value = show(v.show(listOf(part("pair", 0, 0, 2, 1)), valueSecond = true))
-        assertEquals(TileShow.With.VALUE, value.with)
-        assertEquals(TileShow.Place.BESIDE, value.place)
-        assertEquals(TileShow.Content.NONE, value.content)
+        assertEquals("alone value beside none", value)
     }
 
     @Test
     fun anIcon_keepsWhatStoodUnderIt_andAPartOutsideTheFrame_isNotRead() {
         val (_, json) = v.thing("1x1", JSONArray(listOf(part("icon", 0, 0, 1, 1) { put("below", "value") }, part("body", 0, 1, 4, 2))), valueSecond = true)
-        val read = show(json)
-        assertEquals(TileShow.Icon.VALUE_UNDER, read.icon)
-        assertEquals(TileShow.Content.NONE, read.content)
+        assertEquals("value_under none beside none", show(json))
     }
 
     @Test
@@ -62,18 +57,18 @@ class TileShowAtV136Test {
             part("header", 0, 1, 2, 1) { put("thing", "u") },
             part("summary", 2, 1, 2, 1) { put("thing", "u") }
         ))) { false }
-        val read = TileParts.read(parts.toString())
-        assertEquals(listOf("title@0,0 2x1", "piece@2,0 2x1", "piece@0,1 4x1"), read.map { "${it.kind.key}@${it.x},${it.y} ${it.width}x${it.height}" })
-        assertEquals(TileParts.Layout.ICON_NAME_BESIDE, read[0].layout)
-        assertEquals(TileShow.With.SECOND, read[1].show!!.with)
-        assertEquals(TileShow.Content.SUMMARY, read[2].show!!.content)
+        val read = blocks(parts)
+        assertEquals(listOf("title@0,0 2x1", "piece@2,0 2x1", "piece@0,1 4x1"), read.map { cells(it) })
+        assertEquals("icon_name_beside", read[0].getString("layout"))
+        assertEquals("action", read[1].getJSONObject("show").getString("with"))
+        assertEquals("summary", read[2].getJSONObject("show").getString("content"))
     }
 
     @Test
     fun aZonesIconAndName_becomeOneTitle_underWhereTheNameStoodUnder() {
-        val read = TileParts.read(v.zone("2x2", JSONArray(listOf(part("icon", 0, 0, 2, 1), part("name", 0, 1, 2, 1)))) { false }.toString())
-        assertEquals(listOf("title@0,0 2x2"), read.map { "${it.kind.key}@${it.x},${it.y} ${it.width}x${it.height}" })
-        assertEquals(TileParts.Layout.ICON_NAME_UNDER, read.single().layout)
+        val read = blocks(v.zone("2x2", JSONArray(listOf(part("icon", 0, 0, 2, 1), part("name", 0, 1, 2, 1)))) { false })
+        assertEquals(listOf("title@0,0 2x2"), read.map { cells(it) })
+        assertEquals("icon_name_under", read.single().getString("layout"))
     }
 
     @Test

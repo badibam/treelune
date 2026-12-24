@@ -103,8 +103,7 @@ fun rememberVariableValues(variable: VariableRow): List<ShownValue>? {
  * its body (TileGrid, its ItemLayout): by halves its label over its value, on the whole width side
  * by side, the tile never growing by itself, « +N » saying what does not fit. Each value at the
  * largest of the theme's text sizes that holds in its place (UI.FittedText), its label small.
- * Beside its icon in a pair, its first value, without its label; under its icon, the value its
- * part names by its key, the first by default. Touching it opens the variable.
+ * Its short value is the one its tile names by its key, the first by default, without its label. Touching it opens the variable.
  */
 @Composable
 fun VariableCard(variable: VariableRow, onOpen: () -> Unit, onLongClick: () -> Unit) {
@@ -144,9 +143,7 @@ fun VariableCard(variable: VariableRow, onOpen: () -> Unit, onLongClick: () -> U
                 }
             }
         },
-        // Beside its icon in a pair: the first value, alone
-        second = values?.firstOrNull()?.let { first -> { UI.FittedText(first.text) } },
-        // Under its icon: the value its part names, the first by default
+        // Its short value: the one its tile names, the first by default
         value = { key -> values?.let { all -> (all.firstOrNull { key != null && it.key == key } ?: all.firstOrNull())?.let { UI.FittedText(it.text) } } }
     )
 }

@@ -34,7 +34,7 @@ object ZoneSettings {
         defaultIcon = null,
         suggestedIcons = SUGGESTED_ICONS,
         // Its tile is laid by hand: no choices to offer
-        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.NONE, body = false, second = false, gesture = false, value = false),
+        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.NONE, body = false, value = false, button = null),
         zone = true
     )
 

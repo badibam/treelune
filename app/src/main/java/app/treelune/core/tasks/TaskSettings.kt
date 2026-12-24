@@ -29,7 +29,7 @@ object TaskSettings {
     const val DEFAULT_ICON = "list-ordered"
     val DEFAULT_SIZE = app.treelune.core.look.TileSize.of(4, 2)
 
-    /** A Task's look: an icon always; its state beside or under its name, its buttons under them, its last runs in its body (TaskTile). */
+    /** A Task's look: an icon always; its state and its button to run it, its switch and its last runs in its body (TaskTile). */
     val LOOK = LookSpec(
         nameKey = "name",
         nameLabel = "label_name",
@@ -37,8 +37,8 @@ object TaskSettings {
         defaultSize = DEFAULT_SIZE,
         defaultIcon = DEFAULT_ICON,
         suggestedIcons = listOf("list-ordered", "workflow", "webhook", "cloud-download", "calendar-clock", "moon", "repeat", "plug"),
-        // Its state for summary, its buttons and its last runs for body, start for gesture
-        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.SUMMARY_FIRST, body = true, second = true, gesture = true, value = false)
+        // Its state for summary, its switch and its last runs for body, start for button
+        offer = app.treelune.core.look.TileOffer(app.treelune.core.tools.TileSummary.SUMMARY_FIRST, body = true, value = false, button = app.treelune.core.gestures.Gestures.START)
     )
 
     fun nodes(context: Context): List<SettingNode> = head(context) + whenNodes(context) + endNodes(context) + advancedNodes(context)

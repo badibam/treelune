@@ -1,8 +1,7 @@
 package app.treelune.tools.journal.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,8 +19,6 @@ import app.treelune.core.database.entities.ToolInstance
 import app.treelune.core.strings.Strings
 import app.treelune.core.tools.OpenAt
 import app.treelune.core.tools.ToolTile
-import app.treelune.core.ui.ButtonType
-import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import app.treelune.core.ui.components.TileLine
@@ -78,18 +75,15 @@ fun rememberJournalTile(tool: ToolInstance, open: (OpenAt) -> Unit): ToolTile {
             @Composable
             override fun Summary() {
                 val loaded = entries?.entries ?: return
-                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
-                    UI.Button(type = ButtonType.PRIMARY, size = Size.S, onClick = { open(OpenAt.New) }) {
-                        UI.Text(s.tool("tile_write"), TextType.LABEL, maxLines = 1)
-                    }
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     UI.Text(
                         loaded.firstOrNull()?.let { DateFormatUtils.formatJournalDate(it.timestamp, context) } ?: s.tool("no_entries"),
-                        TextType.CAPTION, maxLines = 1
+                        TextType.BODY, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                 }
             }
 
-            // Its one gesture, add: a new entry, as the summary's button does
+            // Its one gesture, add: a new entry
 
             @Composable
             override fun Gesture(name: String) = app.treelune.core.gestures.GesturePlay(app.treelune.core.ui.ButtonAction.ADD) { open(OpenAt.New) }

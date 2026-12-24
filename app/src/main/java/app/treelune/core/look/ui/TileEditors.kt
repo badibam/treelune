@@ -31,10 +31,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import app.treelune.core.gestures.PieceGestures
+import app.treelune.core.look.TileLay
 import app.treelune.core.look.TileLayouts
 import app.treelune.core.look.TileOffer
 import app.treelune.core.look.TileParts.Kind
 import app.treelune.core.look.TileParts.Part
+import app.treelune.core.look.TileParts.Words
 import app.treelune.core.look.TileShow
 import app.treelune.core.look.TileSize
 import app.treelune.core.strings.StringsContext
@@ -50,60 +52,134 @@ import app.treelune.core.ui.UI
 import app.treelune.core.ui.components.SectionTile
 
 /**
- * What a thing's tile shows, in its config (docs/TOOLS.md « Tiles »): its icon, what goes with it and where, its content, and the gesture of its button
- * when it has several. One cell wide, the tile shows its icon alone, or its icon and its button
- * on two rows: nothing to choose, which a line says.
+ * What a thing's tile shows, in its config (docs/TOOLS.md « Tiles »): the tile drawn on its cells,
+ * each part named where the app lays it, then what it shows ticked ([ShowSettings]). [values],
+ * those of a variable of several values, by their key and their name.
  */
 @Composable
-fun ThingTileEditor(size: TileSize, show: TileShow.Show, offer: TileOffer, gestures: PieceGestures, s: StringsContext, onChange: (TileShow.Show) -> Unit) {
-    if (size.width == 1) {
-        UI.Text(s.shared("tile_show_quarter"), TextType.CAPTION)
-        return
+fun ThingTileEditor(size: TileSize, show: TileShow.Show, offer: TileOffer, gestures: PieceGestures, s: StringsContext, values: List<Pair<String, String>> = emptyList(), onChange: (TileShow.Show) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+        LaidDrawing(size.width, size.height, TileLay.lay(show, size.width, size.height, offer, piece = false).parts, gestures, s)
+        ShowSettings(show, size.width, size.height, false, offer, gestures, s, values, onChange)
     }
-    ShowSettings(show, offer, gestures, s, onChange)
 }
 
 /**
- * The choices of a thing's tile or of a piece, each in a list of what [offer] holds: its icon;
- * what goes with it, its place beside or under it when there is something; its content; the
- * gesture of its button among [gestures] when it has several.
+ * The choices of a thing's tile or of a [piece], [width] cells wide and [height] rows high (null:
+ * as tall as its content): a box to tick for each item [offer] holds, then for each of its
+ * [gestures], then its text beside its icon or under it where both are ticked, and the value shown
+ * among [values] when it has several.
+ *
+ * What does not hold at this size (TileLay) says so: a box ticked keeps its tick; one that would
+ * not hold, or would push another out, cannot be ticked. A gesture its config no longer offers
+ * keeps its box while it is ticked. The last box ticked cannot be unticked: a tile shows something.
  */
 @Composable
-private fun ShowSettings(show: TileShow.Show, offer: TileOffer, gestures: PieceGestures, s: StringsContext, onChange: (TileShow.Show) -> Unit) {
+private fun ShowSettings(show: TileShow.Show, width: Int, height: Int?, piece: Boolean, offer: TileOffer, gestures: PieceGestures, s: StringsContext,
+                         values: List<Pair<String, String>> = emptyList(), onChange: (TileShow.Show) -> Unit) {
+    fun left(tried: TileShow.Show) = TileLay.lay(tried, width, height, offer, piece).left
+    val leftNow = left(show)
+    val last = show.items.size + show.buttons.size == 1
+
+    /** One box: [key], what the rule names it by; [next], the choices once it is touched. */
+    @Composable
+    fun Tick(key: String, label: String, ticked: Boolean, next: TileShow.Show) {
+        val holds = if (ticked) key !in leftNow else left(next).size <= leftNow.size
+        val enabled = if (ticked) !last else holds
+        Column(modifier = Modifier.alpha(if (enabled || ticked) 1f else TICK_OFF_ALPHA)) {
+            UI.Checkbox(checked = ticked, onCheckedChange = { if (enabled) onChange(next) }, label = label)
+            if (!holds) UI.Text(s.shared("tile_show_does_not_hold"), TextType.CAPTION)
+        }
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-        val icons = TileShow.iconOffered(offer)
-        fun icon(i: TileShow.Icon) = s.shared("tile_show_icon_${i.key}")
-        UI.FormSelection(label = s.shared("label_tile_show_icon"), options = icons.map { icon(it) }, selected = icon(show.icon), required = true, onSelect = { chosen ->
-            val next = icons.first { icon(it) == chosen }
-            // Without an icon, only its name can stand at the top
-            val with = if (next == TileShow.Icon.NONE && show.with !in TileShow.withOffered(offer, false)) TileShow.With.NONE else show.with
-            onChange(show.copy(icon = next, with = with))
-        })
-        val iconShown = show.icon != TileShow.Icon.NONE
-        val withs = TileShow.withOffered(offer, iconShown)
-        fun with(w: TileShow.With) = when (w) {
-            TileShow.With.SECOND -> s.shared(if (offer.gesture) "tile_show_with_button" else "tile_show_with_state")
-            else -> s.shared("tile_show_with_${w.key}")
+        TileShow.offered(offer).forEach { item ->
+            val ticked = item in show.items
+            Tick(item.key, s.shared("tile_show_${item.key}"), ticked, show.copy(items = if (ticked) show.items - item else show.items + item))
         }
-        UI.FormSelection(label = s.shared("label_tile_show_with"), options = withs.map { with(it) },
-            selected = with(show.with.takeIf { it in withs } ?: TileShow.With.NONE), required = true,
-            onSelect = { chosen -> onChange(show.copy(with = withs.first { with(it) == chosen })) })
-        if (iconShown && show.with != TileShow.With.NONE) {
-            fun place(p: TileShow.Place) = s.shared("tile_show_with_place_${p.key}")
-            UI.FormSelection(label = s.shared("label_tile_show_with_place"), options = TileShow.Place.entries.map { place(it) }, selected = place(show.place), required = true,
-                onSelect = { chosen -> onChange(show.copy(place = TileShow.Place.entries.first { place(it) == chosen })) })
+        val offered = gestures.offered.map { it.name to it.label }
+        val names = offered.map { it.first }
+        val gone = show.buttons.filter { it !in names }.map { it to s.shared("tile_show_button_gone") }
+        if (offer.button != null && (offered + gone).isNotEmpty()) {
+            UI.Text(s.shared("label_tile_show_buttons"), TextType.LABEL)
+            (offered + gone).forEach { (name, label) ->
+                val ticked = name in show.buttons
+                // In the order its type gives them, whatever the order they are ticked in
+                val next = if (ticked) show.buttons - name else (show.buttons + name).sortedBy { names.indexOf(it) }
+                Tick(name, label, ticked, show.copy(buttons = next))
+            }
         }
-        if (show.with == TileShow.With.SECOND && offer.gesture && gestures.offered.size > 1) {
-            val selected = show.gesture?.let { name -> gestures.offered.firstOrNull { it.name == name } } ?: gestures.default ?: gestures.offered.first()
-            UI.FormSelection(label = s.shared("label_tile_show_gesture"), options = gestures.offered.map { it.label }, selected = selected.label, required = true,
-                onSelect = { chosen -> onChange(show.copy(gesture = gestures.offered.first { it.label == chosen }.name)) })
+        if (TileShow.Item.ICON in show.items && (TileShow.Item.NAME in show.items || TileShow.Item.VALUE in show.items || show.buttons.isNotEmpty())) {
+            fun arrange(a: TileShow.Arrange) = s.shared("tile_show_arrange_${a.key}")
+            UI.FormSelection(label = s.shared("label_tile_show_arrange"), options = TileShow.Arrange.entries.map { arrange(it) }, selected = arrange(show.arrange), required = true,
+                onSelect = { chosen -> onChange(show.copy(arrange = TileShow.Arrange.entries.first { arrange(it) == chosen })) })
         }
-        val contents = TileShow.contentOffered(offer)
-        if (contents.size > 1) {
-            fun content(c: TileShow.Content) = s.shared("tile_show_content_${c.key}")
-            UI.FormSelection(label = s.shared("label_tile_show_content"), options = contents.map { content(it) },
-                selected = content(show.content.takeIf { it in contents } ?: TileShow.Content.NONE), required = true,
-                onSelect = { chosen -> onChange(show.copy(content = contents.first { content(it) == chosen })) })
+        if (TileShow.Item.VALUE in show.items && values.size > 1) {
+            val selected = values.firstOrNull { it.first == show.value } ?: values.first()
+            UI.FormSelection(label = s.shared("label_tile_show_value"), options = values.map { it.second }, selected = selected.second, required = true,
+                onSelect = { chosen -> onChange(show.copy(value = values.first { it.second == chosen }.first)) })
+        }
+    }
+}
+
+/** The values of a variable's [tile], by their key and their name; none for another thing. */
+private fun valuesOf(tile: SectionTile): List<Pair<String, String>> {
+    val values = (tile as? SectionTile.Variable)?.variable?.definition?.get(app.treelune.core.variables.VariableDefinition.VALUES) as? List<*> ?: return emptyList()
+    return values.filterIsInstance<Map<*, *>>().map { value ->
+        val key = value[app.treelune.core.variables.VariableDefinition.KEY].toString()
+        key to ((value[app.treelune.core.variables.VariableDefinition.LABEL] as? String)?.ifBlank { null } ?: key)
+    }
+}
+
+/** How visible a box that cannot be ticked is. */
+private const val TICK_OFF_ALPHA = 0.38f
+
+/** A thing's tile of [width] × [rows] cells (null: as tall as its content) on the page's grid, each of its [parts] a frame where the app lays it, named by what it shows. */
+@Composable
+private fun LaidDrawing(width: Int, rows: Int?, parts: List<Part>, gestures: PieceGestures, s: StringsContext) {
+    val height = rows ?: parts.maxOf { it.y + it.height }
+    fun name(part: Part): String {
+        val words = when (part.words) {
+            Words.NONE -> emptyList()
+            Words.NAME -> listOf("name")
+            Words.VALUE -> listOf("value")
+            Words.BOTH -> listOf("name", "value")
+        }.map { s.shared("tile_show_$it") }
+        return when (part.kind) {
+            Kind.BUTTON -> gestures.offered.firstOrNull { it.name == part.gesture }?.label ?: s.shared("tile_show_button_gone")
+            Kind.ICON, Kind.HEADER -> (listOf(s.shared("tile_show_icon")) + words).joinToString(" + ")
+            Kind.NAME -> words.joinToString(" + ")
+            Kind.SUMMARY -> s.shared("tile_show_summary")
+            else -> s.shared("tile_show_body")
+        }
+    }
+    val theme = CurrentTheme.current
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        // The page's grid, its own cells
+        val cellPx = theme.gridCellPx(constraints.maxWidth)
+        val rowPx = theme.gridRowPx(cellPx)
+        val gapPx = theme.gridColumnGapPx()
+        val rowGapPx = theme.gridRowGapPx()
+        fun x(columns: Int) = with(density) { (columns * (cellPx + gapPx)).toDp() }
+        fun y(count: Int) = with(density) { (count * (rowPx + rowGapPx)).toDp() }
+        fun wide(count: Int) = with(density) { (count * cellPx + (count - 1) * gapPx).toDp() }
+        fun tall(count: Int) = with(density) { (count * rowPx + (count - 1) * rowGapPx).toDp() }
+        Box(modifier = Modifier.width(wide(width)).height(tall(height))) {
+            for (row in 0 until height) for (column in 0 until width) {
+                Box(modifier = Modifier.offset(x(column), y(row)).width(wide(1)).height(tall(1)).alpha(0.6f)) { theme.GridCell() }
+            }
+            parts.forEachIndexed { i, part ->
+                Box(modifier = Modifier.offset(x(part.x), y(part.y)).width(wide(part.width)).height(tall(part.height))) {
+                    theme.GridTile(GridTileState.PLAIN) {
+                        theme.ToolCardContainer(form = app.treelune.core.look.TileForm.TEXT, texture = null, color = null, seed = "$i", onClick = {}, onLongClick = {}) {
+                            Box(modifier = Modifier.fillMaxSize().padding(UI.Space.XS), contentAlignment = Alignment.Center) {
+                                UI.Text(name(part), TextType.CAPTION, maxLines = 3, fillMaxWidth = true, textAlign = TextAlign.Center)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -194,7 +270,7 @@ fun ZoneTileEditor(size: TileSize, parts: List<Part>, zoneId: String?, s: String
                 val tile = part.thing?.let { things[it] }
                 BlockLine(letterOf(index), nameOf(part), kindOf(part), cells(part), open == key, onToggle = { open = if (open == key) null else key }) {
                     CellsSelector(part, s) { next -> resize(index, next.width, next.height) }
-                    if (tile != null) ShowSettings(part.show ?: TileShow.PIECE, tile.offer, app.treelune.core.ui.components.gesturesOf(tile, context), s) { show ->
+                    if (tile != null) ShowSettings(part.show ?: TileShow.PIECE, part.width, part.height, true, tile.offer, app.treelune.core.ui.components.gesturesOf(tile, context), s, valuesOf(tile)) { show ->
                         set(parts.mapIndexed { i, p -> if (i == index) p.copy(show = show) else p })
                     }
                     UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.LABEL, size = Size.S, onClick = {

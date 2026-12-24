@@ -173,7 +173,8 @@ fun VariableScreen(zoneId: String, variableId: String?, onDone: () -> Unit) {
             UI.FormField(label = s.shared("label_name"), value = name, onChange = { name = it }, required = true)
         }
         app.treelune.core.fields.settings.SettingsForm(lookNodes, look, { look = it }, context,
-            app.treelune.core.look.ui.lookEditors(app.treelune.core.variables.VariableLook.SPEC, look, s, background = variableId?.let { app.treelune.core.background.BackgroundOwner.of("variable", it) } to zoneId) { look = it }, pages = pages)
+            app.treelune.core.look.ui.lookEditors(app.treelune.core.variables.VariableLook.SPEC, look, s, background = variableId?.let { app.treelune.core.background.BackgroundOwner.of("variable", it) } to zoneId,
+                tileValues = (0 until values.length()).mapNotNull { values.optJSONObject(it) }.map { it.optString(Def.KEY) to it.optString(Def.LABEL).ifBlank { it.optString(Def.KEY) } }) { look = it }, pages = pages)
         // A page of the look open, the rest waits for its return
         if (!pages.atRoot) return@Column
         if (groups.isNotEmpty()) app.treelune.core.ui.components.GroupSelector(groups, group, { group = it }, s.shared("label_group"))
