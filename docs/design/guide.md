@@ -44,10 +44,19 @@ Première liste, encore ouverte :
 
 ### Le manuel
 
-Complet sur les sujets, pas sur les réglages : il dit ce qu'aucun écran ne dit seul. Un réglage s'explique sous lui-même, à l'écran. `scripts/check_guide.py`, qui exige aujourd'hui que le Guide cite chaque réglage de quatre formulaires (`covers`), vérifierait à la place que chaque réglage a son explication ; combien en manquent n'est pas compté.
+Complet sur les sujets, pas sur les réglages : il dit ce qu'aucun écran ne dit seul. Un réglage s'explique à l'écran, derrière un « ? » à côté de son nom (`TODO.md`, « Textes »). `scripts/check_guide.py`, qui exige aujourd'hui que le Guide cite chaque réglage de quatre formulaires (`covers`), vérifierait à la place que chaque réglage a son explication ; combien en manquent n'est pas compté.
+
+Ce que deviennent les chapitres d'aujourd'hui, tout étant écrit :
+
+- Premiers pas, Les Tâches : remplacés par la visite.
+- Relier des outils, Les Repères, Construire avec l'IA, Les routines : remplacés par les envies.
+- Configurer un outil, Organiser, Apparence : leurs réglages s'expliquent à l'écran, le reste va dans l'envie « Avoir une page qui me ressemble ».
+- Brancher une IA, Parler à l'IA, Les identités : un seul chapitre, « Utiliser une IA ».
+- Tes données, Accès externe, En cas de problème : gardés, raccourcis.
+- Les 7 chapitres d'approfondissement : gardés, réécrits.
+- Les 14 chapitres d'outils : gardés, réduits à trois questions, à quoi sert cet outil, quand en choisir un autre, où le voir chez Camille.
 
 ## À décider
 
-- Ce que deviennent les 22 chapitres actuels et les 14 des outils.
 - Le premier écran de l'app.
 - Une envie dont l'exemple est dans la démo, quand la démo est retirée.
