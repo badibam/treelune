@@ -77,6 +77,9 @@ class DemoService(private val context: Context) : ExecutableService {
             fill(texts, data)
             tasks(content)
             automate(content)
+            arrange(content)
+            // Judged a first time now, which starts nothing: the first entry the visitor writes may already make one true
+            app.treelune.core.triggers.ConditionTriggers.dispatch(context, null)
             LogManager.service("Demo installed: ${content.identities.size} identities, ${content.zones.size} zones, ${content.tools.size} tools, ${content.variables.size} variables", "INFO")
             OperationResult.success(mapOf("zones" to content.zones.size, "tools" to content.tools.size, "variables" to content.variables.size))
         } catch (e: Refused) {
@@ -89,7 +92,7 @@ class DemoService(private val context: Context) : ExecutableService {
 
     /**
      * The identities, which the zones and the routines name, each created then written; the zones, placed; the tools that read no variable; the variables, which read those tools;
-     * the tools that read a variable (a chart); then every tool and variable placed, section by section.
+     * the tools that read a variable (a chart).
      * A tool's moments are put in [data]'s weeks.
      */
     private suspend fun build(content: DemoContent, data: DemoData) {
@@ -113,15 +116,29 @@ class DemoService(private val context: Context) : ExecutableService {
             run("tools.create", DemoContent.paramsOf(tool))
         }
         others.forEach { create(it) }
-        content.variables.forEach { run("variables.create", it) }
+        content.variables.forEach { run("variables.create", DemoContent.paramsOf(it)) }
         readingVariables.forEach { create(it) }
-        val tiles = content.tools.map { it to it.getJSONObject("config").optString("group") } + content.variables.map { it to it.optString("group") }
-        tiles.groupBy({ (item, group) -> item.getString("zone_id") to group.takeIf { it.isNotEmpty() } }, { it.first })
-            .forEach { (section, items) ->
-                run("zones.place_section", JSONObject()
-                    .put("zone_id", section.first)
-                    .put("sections", org.json.JSONArray().put(JSONObject().apply { section.second?.let { put("group", it) } }.put("places", places(items)))))
+    }
+
+    /**
+     * Every tile put in its place once all of them exist — tools, variables, readouts, Tasks,
+     * routines —, zone by zone: each section of the zone, its visible part and its hidden one
+     * (`hidden`), at once. A tile without a place of its own stands at the end of its section.
+     */
+    private suspend fun arrange(content: DemoContent) {
+        val grid = app.treelune.core.grid.SectionGrid(context)
+        for ((zone, items) in content.tiles.groupBy { it.getString("zone_id") }) {
+            val sizes = grid.items(zone).associate { it.id to it.size }
+            val sections = items.groupBy { DemoContent.groupOf(it) to it.optBoolean(DemoContent.HIDDEN) }.map { (section, tiles) ->
+                val (placed, others) = tiles.partition { it.has("grid_x") }
+                var laid = placed.map { Grid.Tile(it.getString("id"), it.getInt("grid_x"), it.getInt("grid_y"), sizes.getValue(it.getString("id")).width, sizes.getValue(it.getString("id")).height) }
+                others.forEach { laid = Grid.arrive(laid, it.getString("id"), sizes.getValue(it.getString("id"))) }
+                val places = JSONObject()
+                laid.forEach { places.put(it.id, JSONObject().put("grid_x", it.column).put("grid_y", it.row)) }
+                JSONObject().apply { section.first?.let { put("group", it) } }.put("hidden", section.second).put("places", places)
             }
+            run("zones.place_section", JSONObject().put("zone_id", zone).put("sections", org.json.JSONArray(sections)))
+        }
     }
 
     /**
@@ -139,14 +156,12 @@ class DemoService(private val context: Context) : ExecutableService {
     }
 
     /**
-     * The Tasks, once the entries are written, each at the end of its section as a routine: none
-     * has a past, and a condition one listens to is judged a first time at the next tick, which
-     * starts nothing.
+     * The Tasks, once the entries are written: none has a past.
      */
     private suspend fun tasks(content: DemoContent) {
-        content.tasks.forEach { run("tasks.create", it) }
-        // The readouts, at the end of their section as the Tasks, once what they read is there
-        content.readouts.forEach { run("readouts.create", it) }
+        content.tasks.forEach { run("tasks.create", DemoContent.paramsOf(it)) }
+        // The readouts, once what they read is there
+        content.readouts.forEach { run("readouts.create", DemoContent.paramsOf(it)) }
         // Then the zones' tile parts with their pieces, the readouts among them
         content.zones.filter { it.has(app.treelune.core.look.TileParts.KEY) }.forEach { zone ->
             run("zones.update", JSONObject().put("zone_id", zone.getString("id")).put(app.treelune.core.look.TileParts.KEY, zone.getJSONArray(app.treelune.core.look.TileParts.KEY)))
@@ -168,7 +183,7 @@ class DemoService(private val context: Context) : ExecutableService {
                 (0 until pointers.length()).forEach { message.put(JSONObject().put("type", app.treelune.core.ai.data.RoutineMessage.POINTER).put("pointer", pointers.getJSONObject(it))) }
             }
             val identity = routine.opt(app.treelune.core.ai.data.RoutineSettings.IDENTITY_ID) ?: JSONObject.NULL
-            run("routines.create", JSONObject(routine.toString()).apply { remove("seed"); remove("pointers") }.put(app.treelune.core.ai.data.RoutineSettings.IDENTITY_ID, identity).put("message", message))
+            run("routines.create", DemoContent.paramsOf(routine).apply { remove("seed"); remove("pointers") }.put(app.treelune.core.ai.data.RoutineSettings.IDENTITY_ID, identity).put("message", message))
         }
     }
 
@@ -232,10 +247,6 @@ class DemoService(private val context: Context) : ExecutableService {
         val places = JSONObject()
         tiles.forEach { places.put(it.id, JSONObject().put("grid_x", it.column).put("grid_y", it.row)) }
         run("zones.place", JSONObject().put("sections", org.json.JSONArray().put(JSONObject().put("group", content.group).put("places", places))))
-    }
-
-    private fun places(items: List<JSONObject>): JSONObject = JSONObject().also { places ->
-        items.forEach { places.put(it.getString("id"), JSONObject().put("grid_x", it.getInt("grid_x")).put("grid_y", it.getInt("grid_y"))) }
     }
 
     /** Runs [action] as the app itself, its data on success; a refusal stops the install, naming the step. */

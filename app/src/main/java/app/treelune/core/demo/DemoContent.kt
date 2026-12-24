@@ -10,8 +10,9 @@ import org.json.JSONObject
  * `assets/demo/texts-<lang>.json` in the phone's language. Pure: the service reads the files and
  * hands them here, and runs what comes back through the services.
  *
- * A zone or a tool carries its place in its grid section beside its parameters, as `grid_x` and
- * `grid_y`; the installer places them once the section is built.
+ * A zone, or any tile of one, may carry its place in its grid section beside its parameters, as
+ * `grid_x` and `grid_y`, and `hidden` when it stands in the section's hidden part; the installer
+ * places them once everything is built, those without a place at the end of their section.
  *
  * @property group The name of the home screen's zone group the demo's zones stand in
  * @property identities The `identities.create` parameters of each identity, with `texts`, the
@@ -41,6 +42,9 @@ class DemoContent(
     val readouts: List<JSONObject> = emptyList()
 ) {
 
+    /** What stands on the zones' pages, in the order each is created. */
+    val tiles: List<JSONObject> get() = tools + variables + tasks + readouts + routines
+
     companion object {
 
         /** What every id the demo writes starts with, and how a reinstall finds what to remove. */
@@ -49,8 +53,14 @@ class DemoContent(
         /** What every variable name of the demo ends with: a variable's name is unique in the app. */
         const val VARIABLE_SUFFIX = "_demo"
 
-        /** The keys of a zone's or a tool's place, which are no parameter of its create. */
-        val PLACE = listOf("grid_x", "grid_y")
+        /** The keys of a tile's place, which are no parameter of its create. */
+        val PLACE = listOf("grid_x", "grid_y", "hidden")
+
+        /** On a tile that stands in its section's hidden part: what works behind the page. */
+        const val HIDDEN = "hidden"
+
+        /** The group of a zone [item] stands in, a tool's in its config; null for none. */
+        fun groupOf(item: JSONObject): String? = (item.optJSONObject("config")?.takeIf { item.has("tooltype") } ?: item).optString("group").takeIf { it.isNotEmpty() }
 
         /** The key of an image shipped in assets/demo/images, by its file's name, in an entry's IMAGE field. */
         const val IMAGE = "demo_image"

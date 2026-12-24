@@ -36,6 +36,16 @@ class DemoInstallTest {
         assertEquals(setOf("demo-t-weather", "demo-t-heat", "demo-t-busy-week"), database.taskDao().getAll().map { it.id }.toSet())
         assertTrue("no demo event", database.eventDao().get("demo-event-busy-week") != null)
         assertTrue("no demo API", database.apiDao().get("demo-api-weather") != null)
+        // Its Task's conditions judged at the install: the first entry that makes one true starts it
+        val judged = database.conditionJudgementDao().getAll().associate { it.ownerId to it.verdict }
+        assertEquals("the busy week, judged false at the install", false, judged["demo-t-busy-week"])
+        // Every tile in its place, on a page without a hole left by one created after it
+        for (zone in zones) {
+            val items = app.treelune.core.grid.SectionGrid(context).items(zone.id)
+            items.groupBy { it.group to it.hidden }.forEach { (section, tiles) ->
+                assertTrue("${zone.id} $section", app.treelune.core.grid.Grid.isLaidOut(tiles.map { it.tile }))
+            }
+        }
         assertEquals("the start installs it once", null, DemoStartup.run(context))
     }
 }
