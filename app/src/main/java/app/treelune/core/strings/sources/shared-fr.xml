@@ -1444,7 +1444,7 @@
     <string name="routine_conversation_only">Cette routine sert à converser : elle ne peut pas travailler toute seule. Ouvre plutôt sa conversation.</string>
     <string name="routine_provider_none_enabled">Pour allumer une routine, il faut une IA. Choisis un fournisseur pour elle, ou un premier choix dans Réglages › Fournisseurs IA.</string>
     <string name="routine_status_no_provider">Sans fournisseur d\'IA</string>
-    <string name="routine_no_provider_yet">La routine est créée, mais éteinte, car l\'app n\'a pas encore d\'IA à appeler. Ajoute un fournisseur dans Réglages › Fournisseurs IA, puis allume-la.</string>
+    <string name="routine_no_provider_yet">La routine est créée, mais désactivée, car l\'app n\'a pas encore d\'IA à appeler. Ajoute un fournisseur dans Réglages › Fournisseurs IA, puis active-la.</string>
     <string name="session_provider_title">Fournisseur d\'IA</string>
     <string name="session_provider_help">Choisis l\'IA qui répondra à partir de ton prochain message.</string>
     <string name="ai_providers_empty">Pour parler à une IA, l\'app a besoin d\'un fournisseur. C\'est un service comme Claude, OpenAI ou DeepSeek, avec ta clé, ou un serveur chez toi.</string>

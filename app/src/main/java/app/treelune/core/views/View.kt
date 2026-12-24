@@ -76,7 +76,7 @@ interface ToolView {
     val defaultSort: List<SortKey>
 
     /**
-     * The view of the tool [toolInstanceId], whose config is [config].
+     * The view of the tool [toolInstanceId], whose config is [config]; [s] reads its tool type's texts.
      *
      * @throws IllegalStateException when it cannot be opened, with what to say
      */

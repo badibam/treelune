@@ -191,7 +191,7 @@ fun ToolConfigScreen(
         "group" to groupEditor(groups, s.shared("label_group")),
         // Among the fields of this draft, for a tool type that groups its entries
         app.treelune.core.tools.EntryGrouping.KEY to app.treelune.core.tools.EntryGrouping.editor(config, s::shared)
-    ) + ownSortEditors(nodes, toolType, config, s)
+    ) + ownSortEditors(nodes, tooltype, toolType, config, s)
 
     val scroll = rememberScrollState()
     Column(
@@ -367,7 +367,7 @@ internal fun groupEditor(groups: List<String>, label: String) = object : Setting
  * (SettingNode.Sort.view) offers its rows' fields as the config being edited makes them, none
  * chosen keeping the view's own order.
  */
-private fun ownSortEditors(nodes: List<app.treelune.core.fields.settings.SettingNode>, toolType: app.treelune.core.tools.ToolTypeContract,
+private fun ownSortEditors(nodes: List<app.treelune.core.fields.settings.SettingNode>, tooltype: String, toolType: app.treelune.core.tools.ToolTypeContract,
                            config: JSONObject, s: app.treelune.core.strings.StringsContext): Map<String, app.treelune.core.fields.settings.SettingEditor> {
     fun sorts(list: List<app.treelune.core.fields.settings.SettingNode>): List<app.treelune.core.fields.settings.SettingNode.Sort> = list.flatMap { node ->
         when (node) {
@@ -396,7 +396,7 @@ private fun ownSortEditors(nodes: List<app.treelune.core.fields.settings.Setting
                     // Its rows' fields as this draft makes them; one that does not read yet offers none, the save naming why
                     val fields by androidx.compose.runtime.produceState<Map<String, app.treelune.core.fields.FieldDefinition>>(emptyMap(), config.toString()) {
                         this.value = try {
-                            toolType.views().firstOrNull { it.name == name }?.fields(context, config, s).orEmpty()
+                            toolType.views().firstOrNull { it.name == name }?.fields(context, config, Strings.`for`(tool = tooltype, context = context)).orEmpty()
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             throw e
                         } catch (e: IllegalStateException) {

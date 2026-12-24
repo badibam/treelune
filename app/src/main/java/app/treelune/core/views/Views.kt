@@ -46,7 +46,8 @@ object Views {
             val declared = ToolTypeManager.getToolType(tool.tooltype)?.views().orEmpty()
             val view = declared.firstOrNull { it.name == name }
                 ?: throw IllegalStateException(s.shared("selection_problem_view_unknown").format(name, declared.joinToString(", ") { it.name }.ifEmpty { "-" }))
-            view.open(context, tool.id, JSONObject(tool.config_json), s)
+            // Its fields are named in its own tool type's words, whoever reads it
+            view.open(context, tool.id, JSONObject(tool.config_json), app.treelune.core.strings.Strings.`for`(tool = tool.tooltype, context = context))
         }
         else -> throw IllegalStateException(s.shared("selection_problem_view_target").format(target.kind.name))
     }

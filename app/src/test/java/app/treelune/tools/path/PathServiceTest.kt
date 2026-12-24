@@ -65,6 +65,15 @@ class PathServiceTest {
                 {"key": "locked", "name": "Locked"}], "default_state": "locked"}]}""")
         val path = ok("tools.create", mapOf("zone_id" to zone, "tooltype" to PathRows.TOOLTYPE, "config" to config))["tool_instance_id"] as String
 
+        // The fields of its views are named in words, read from another place than the Path's screens
+        for (view in listOf(PathRows.STAGES, PathRows.MOVES)) {
+            val target = app.treelune.core.selection.Reference(app.treelune.core.selection.ReferenceKind.TOOL_INSTANCE, path)
+            val fields = app.treelune.core.views.Views.of(target, view, context, app.treelune.core.strings.Strings.`for`(context = context)).fields
+            fields.filterKeys { it != "data.threshold" }.forEach { (key, field) ->
+                assertFalse("$view, $key: ${field.displayName}", field.displayName == field.name || field.displayName.startsWith("["))
+            }
+        }
+
         // A rule reading `self` where the kind has no such field is refused when written
         val wrong = JSONObject(JSONObject(config).toString())
         wrong.getJSONArray("kinds").getJSONObject(1).getJSONArray("states").getJSONObject(1).getJSONObject("when").getJSONArray("all")
