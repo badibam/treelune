@@ -13,7 +13,7 @@ import java.time.ZonedDateTime
 
 /**
  * Covers the demo's entries, generated at fixed moments: the same demo from
- * the same moment, nothing dated after the install but due dates, every
+ * the same moment, nothing dated after the install but due dates and the trip, every
  * text given in both languages and every text used, every reference landing on a card, the rush
  * week showing across the zones, and what the free models' bench reads (docs/AI.md, « Free models and the bench »).
  */
@@ -39,9 +39,10 @@ class DemoDataTest {
     }
 
     @Test
-    fun `nothing is dated after the install, no stopwatch running`() {
+    fun `nothing is dated after the install but the trip, no stopwatch running`() {
         for (now in moments) {
-            all(now).forEach { e -> if (e.has("timestamp")) assertTrue(e.toString(), e.getLong("timestamp") <= now) }
+            data(now).entries().filterKeys { it != "demo-italian-agenda" }.values.flatten()
+                .forEach { e -> if (e.has("timestamp")) assertTrue(e.toString(), e.getLong("timestamp") <= now) }
             assertTrue(all(now).none { it.optJSONObject("state")?.has("running") == true })
         }
     }
@@ -112,7 +113,7 @@ class DemoDataTest {
     }
 
     @Test
-    fun `the rush week shows, one short run, evenings ignored, the town hall's hours`() {
+    fun `the rush week shows, one short run, the town hall's hours`() {
         val now = moments[0]
         val d = data(now)
         val entries = d.entries()
@@ -120,8 +121,33 @@ class DemoDataTest {
         val rushEnd = d.at(d.day(DemoData.RUSH - 1, 1), 0, 0)
         fun inRush(e: JSONObject) = e.optLong("timestamp") in rushStart until rushEnd
         assertEquals(1, entries.getValue("demo-course-runs").count(::inRush))
-        assertTrue(entries.getValue("demo-italian-evening").filter(::inRush).count { it.getJSONObject("state").getString("status") == "ignored" } >= 6)
         assertTrue(entries.getValue("demo-work-hours").filter(::inRush).all { it.getString("name") == "Mairie de Villeurbanne" })
+    }
+
+    @Test
+    fun `the trip leads to the race, on the plan's last day, some five weeks away`() {
+        for (now in moments) {
+            val entries = data(now).entries()
+            val trip = entries.getValue("demo-italian-agenda").map { it.getLong("timestamp") }
+            assertTrue(trip.all { it > now })
+            val days = (entries.getValue("demo-italian-agenda").single { it.getString("id") == "demo-e-trip-race" }.getLong("timestamp") - now) / 86_400_000.0
+            assertTrue("$days days", days in 34.0..42.0)
+        }
+    }
+
+    @Test
+    fun `one evening waits to be filled, yesterday's, and an experiment's evening is lived as it was drawn`() {
+        for (now in moments) {
+            val time = TimeResolver(now, zone, 4, "monday")
+            val entries = data(now).entries()
+            val waiting = entries.getValue("demo-me-evening").single { it.getJSONObject("state").getString("status") == "to_fill" }
+            assertEquals(time.dateOf(now).minusDays(1), time.dateOf(waiting.getLong("timestamp")))
+            val draws = entries.getValue("demo-me-links").single { it.getString("id") == "demo-e-link-try" }.getJSONObject("state").getJSONArray("draws")
+            val screens = entries.getValue("demo-me-nights").associate { time.dateOf(it.getLong("timestamp")) to it.getJSONObject("extra").getString("screen") }
+            (0 until draws.length()).map { draws.getJSONObject(it) }.forEach { draw ->
+                screens[time.dateOf(draw.getLong("at"))]?.let { assertEquals(draw.toString(), draw.getString("side") == "a", it < "22:00") }
+            }
+        }
     }
 
     @Test
@@ -161,10 +187,10 @@ class DemoDataTest {
     }
 
     @Test
-    fun `with weeks starting on Sunday, nothing but due dates is dated ahead`() {
+    fun `with weeks starting on Sunday, nothing but due dates and the trip is dated ahead`() {
         // A Sunday afternoon, the week's first day; a Monday just past midnight, still Sunday for the app
         for (now in listOf(at("2026-10-04T15:30"), at("2026-10-05T00:30"))) {
-            data(now, weekStart = "sunday").entries().values.flatten()
+            data(now, weekStart = "sunday").entries().filterKeys { it != "demo-italian-agenda" }.values.flatten()
                 .forEach { e -> if (e.has("timestamp")) assertTrue(e.toString(), e.getLong("timestamp") <= now) }
         }
     }

@@ -24,8 +24,6 @@ class DemoContentTest {
     private fun asset(name: String) = JSONObject(File("src/main/assets/demo/$name").readText(Charsets.UTF_8))
 
     private val structure = asset("structure.json")
-    /** The zones made anew (docs/design/demo.md), whose tiles of every kind are placed by hand. */
-    private val rebuilt = setOf("demo-course", "demo-work", "demo-kitchen")
     private val languages = listOf("texts-en.json", "texts-fr.json")
 
     private fun read(language: String = "texts-en.json") = DemoContent.read(structure, asset(language))
@@ -55,17 +53,17 @@ class DemoContentTest {
     @Test
     fun `the zones take the four sizes without a body, and lie on the grid without overlapping`() {
         val zones = read().zones
-        assertEquals(setOf("4x1", "4x2", "4x3", "2x2"), zones.map { it.getString("tile_size") }.toSet())
+        assertEquals(setOf("4x1", "4x2", "4x3", "2x3"), zones.map { it.getString("tile_size") }.toSet())
         assertTrue(Grid.isLaidOut(zones.map { tile(it, it.getString("tile_size")) }))
     }
 
     @Test
-    fun `each section of tools lies on its grid, in a group its zone has`() {
+    fun `each tile stands in a group its zone has, placed by hand in its section, the hidden ones apart, none over another`() {
         val content = read()
         val groups = content.zones.associate { it.getString("id") to it.getJSONArray("tool_groups").strings() }
-        content.tools.groupBy { it.getString("zone_id") to it.getJSONObject("config").optString("group") }.forEach { (section, tools) ->
-            if (section.second.isNotEmpty()) assertTrue(section.toString(), section.second in groups.getValue(section.first))
-            if (section.first !in rebuilt) assertTrue(section.toString(), Grid.isLaidOut(tools.map { tile(it, it.getJSONObject("config").getString("tile_size")) }))
+        content.tiles.groupBy { Triple(it.getString("zone_id"), DemoContent.groupOf(it), it.optBoolean(DemoContent.HIDDEN)) }.forEach { (section, tiles) ->
+            section.second?.let { assertTrue(section.toString(), it in groups.getValue(section.first)) }
+            assertTrue(section.toString(), Grid.isLaidOut(tiles.map { tile(it, it.optString("tile_size").ifEmpty { it.getJSONObject("config").getString("tile_size") }) }))
         }
     }
 
@@ -104,15 +102,6 @@ class DemoContentTest {
     @Test
     fun `the demo shows every tool type`() {
         assertEquals(app.treelune.core.tools.ToolTypeScanner.scanForToolTypes().keys, read().tools.map { it.getString("tooltype") }.toSet())
-    }
-
-    @Test
-    fun `each tile is placed by hand in its section, the hidden ones apart, none over another`() {
-        val content = read()
-        content.tiles.filter { it.getString("zone_id") in rebuilt }
-            .groupBy { Triple(it.getString("zone_id"), DemoContent.groupOf(it), it.optBoolean(DemoContent.HIDDEN)) }.forEach { (section, tiles) ->
-                assertTrue(section.toString(), Grid.isLaidOut(tiles.map { tile(it, it.optString("tile_size").ifEmpty { it.getJSONObject("config").getString("tile_size") }) }))
-            }
     }
 
     @Test

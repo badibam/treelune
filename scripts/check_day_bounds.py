@@ -35,8 +35,6 @@ ALLOWED_DIRS = ("app/treelune/core/versioning/",)
 ALLOWED_LINES = [
     ("app/treelune/core/demo/DemoData.kt", "fun day(weeksBack: Int, weekday: Int)",
      "an entry written by hand names its ISO weekday, placed within the week of the app"),
-    ("app/treelune/core/demo/DemoData.kt", '"next_saturday" ->',
-     "a task of the demo due next Saturday, a content of the demo"),
 ]
 
 # Each cuts a day or a week by hand, or reads a calendar the user did not set.

@@ -125,7 +125,8 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
     /** The entries of each tool, in the order the tools take them: a card before the entries pointing to it. */
     fun entries(): Map<String, List<JSONObject>> = linkedMapOf<String, List<JSONObject>>().apply {
         put("demo-kitchen-foods", cards("demo-kitchen-foods"))
-        put("demo-balcony-plants", plants())
+        put("demo-balcony-plants", cards("demo-balcony-plants"))
+        put("demo-balcony-state", plantStates())
         putAll(running())
         put("demo-course-pace", pace())
         put("demo-course-plan", plan())
@@ -133,26 +134,35 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
         put("demo-work-hours", hours())
         put("demo-balcony-harvests", harvests())
         put("demo-balcony-weather", weather())
-        put("demo-balcony-fed", fed())
-        put("demo-italian-evening", evenings())
         put("demo-italian-lexicon", cards("demo-italian-lexicon"))
         put("demo-italian-deck", deckReviews())
         put("demo-balcony-watering", sends("demo-balcony-watering", "watering", weekdays = setOf(1, 3, 5, 7), hour = 19, weeks = 3, unreadLast = false))
-        put("demo-balcony-feeding", monthlySends())
-        for (tool in listOf("demo-kitchen-shopping", "demo-work-tasks", "demo-balcony-todo", "demo-italian-suitcase")) put(tool, listItems(tool))
-        for (tool in listOf("demo-italian-phrases", "demo-course-how", "demo-work-how", "demo-kitchen-how")) put(tool, notes(tool))
-        for (tool in listOf("demo-balcony-notebook", "demo-balcony-observations")) put(tool, placed(tool))
+        for (tool in listOf("demo-kitchen-shopping", "demo-work-tasks", "demo-italian-suitcase")) put(tool, listItems(tool))
+        for (zone in listOf("course", "work", "kitchen", "balcony", "italian", "me")) put("demo-$zone-how", notes("demo-$zone-how"))
+        put("demo-italian-lessons", placed("demo-italian-lessons"))
+        put("demo-italian-agenda", trip())
+        putAll(evenings())
+        put("demo-me-links", questions())
     }
 
     private fun handOf(tool: String): List<JSONObject> = hand.optJSONArray(tool)?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
 
     private fun cards(tool: String) = handOf(tool).map { entry(it.getString("id"), it.getString("name"), extra = it.getJSONObject("extra")) }
 
-    private fun plants() = handOf("demo-balcony-plants").map { card ->
-        val extra = JSONObject(card.getJSONObject("extra").toString())
-        extra.put("sown_on", day(card.getInt("sown_weeks_ago"), card.getInt("sown_weekday")).toString())
-        card.optJSONArray("repotted")?.let { extra.put("repotted_at", place(it)) }
-        entry(card.getString("id"), card.getString("name"), extra = extra)
+    /**
+     * What Camille last said of each plant, how many days ago: a run of the Path, its plants under
+     * it. Two were said too long ago, more than the five days after which a plant fades.
+     */
+    private fun plantStates(): List<JSONObject> {
+        val root = "demo-e-balcony"
+        fun state(kind: String, position: Int, parent: String?, move: JSONObject) =
+            json("kind" to kind, "parent" to parent, "position" to position, "links" to JSONArray(), "moves" to JSONArray().put(move))
+        val said = listOf(Triple("tomato", "fine", 1), Triple("basil", "fine", 2), Triple("chilli", "rest", 3), Triple("mint", "watch", 1), Triple("strawberry", "fine", 9), Triple("chives", "fine", 12))
+        return listOf(entry(root, text("state_run"), state = state("balcony", 0, null, json("at" to at(today.minusDays(60), 10, 0), "state" to "start")))) +
+            said.mapIndexed { i, (plant, how, days) ->
+                entry("demo-e-balcony-$plant", text("plant_$plant"), data = json("card" to ref("demo-plant-$plant")),
+                    state = state("plant", i, root, json("at" to at(today.minusDays(days.toLong()), 9, 30), "state" to how)))
+            }
     }
 
     private enum class Run(val key: String, val weekday: Int) { FOOTING("footing", 2), INTERVALS("intervals", 4), LONG("long", 7) }
@@ -207,16 +217,20 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
     private fun pace(): List<JSONObject> = listOf(Triple(PLAN_BEHIND, "full", 100), Triple(ILL, "pause", 0), Triple(ILL - 1, "full", 100))
         .mapIndexed { i, (back, key, share) -> entry("demo-e-pace-$i", text("pace_$key"), at(weekFirst(back), 8, 0), json("value" to share, "unit" to "%")) }
 
-    /** The plan, a run of the Path under way since its first week: a stage per week, its state left to the rules. */
+    /** The plan, a run of the Path under way since its first week: three blocks one after another, of four weeks each, a week's state left to the rules. */
     private fun plan(): List<JSONObject> {
         val root = "demo-e-plan"
-        fun state(kind: String, position: Int, parent: String?, moves: JSONArray) =
-            json("kind" to kind, "parent" to parent, "position" to position, "links" to JSONArray(), "moves" to moves)
+        fun state(kind: String, position: Int, parent: String?, moves: JSONArray = JSONArray(), links: JSONArray = JSONArray()) =
+            json("kind" to kind, "parent" to parent, "position" to position, "links" to links, "moves" to moves)
         val started = JSONArray().put(json("at" to time.startOf(weekFirst(PLAN_BEHIND)), "state" to "start"))
-        return listOf(entry(root, text("plan_run"), state = state("plan", 0, null, started))) + PLAN.mapIndexed { i, km ->
+        val blocks = (1..PLAN.size / 4).map { block ->
+            val after = JSONArray().apply { if (block > 1) put(json("from" to "demo-e-plan-block-${block - 1}", "type" to "next")) }
+            entry("demo-e-plan-block-$block", text("plan_block_$block"), state = state("block", block - 1, root, links = after))
+        }
+        return listOf(entry(root, text("plan_run"), state = state("plan", 0, null, started))) + blocks + PLAN.mapIndexed { i, km ->
             entry("demo-e-plan-${i + 1}", if (i == PLAN.lastIndex) text("plan_race") else text("plan_week", i + 1),
                 data = json("start" to weekFirst(PLAN_BEHIND - i).toString(), "km" to km, "light_km" to (km * 0.6).roundToInt()),
-                state = state("week", i, root, JSONArray()))
+                state = state("week", i % 4, "demo-e-plan-block-${i / 4 + 1}"))
         }
     }
 
@@ -383,28 +397,71 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
         entry("demo-e-weather-$i", text("weather_entry_name"), time, json("value" to max, "unit" to "°C"), json("rain" to rain))
     }
 
-    private fun firstOfMonths(): List<LocalDate> = days.filter { it.dayOfMonth == 1 }
+    /** The evenings' own draws, so that they move none of the other numbers. */
+    private val eveningRandom = java.util.Random(SEED + 3)
 
-    private fun fed() = firstOfMonths().mapIndexedNotNull { i, date ->
-        at(date, 10, 20).takeIf(::past)?.let { entry("demo-e-fed-$i", text("fed_entry_name"), it) }
+    /** How many evenings of the experiment are drawn, up to yesterday's. */
+    private val drawn = listOf("a", "b", "b", "a", "b", "a")
+
+    /** The side drawn for the evening of [date] in the experiment; null before it. */
+    private fun sideOf(date: LocalDate): String? = drawn.getOrNull(drawn.size - (today.toEpochDay() - date.toEpochDay()).toInt()).takeIf { date < today }
+
+    /**
+     * The evenings, a line per day: the mood at 21:00, and the night begun that evening, dated 23:00 on it, with the time the last
+     * screen went off. A screen off before 22:00 makes a better night, clearly; a run that day changes nothing. The questionnaire
+     * asks each evening about the night before: filled over the last 30 days, but for yesterday's, which waits for the visitor and
+     * leaves yesterday's mood and the last night unrecorded.
+     */
+    private fun evenings(): Map<String, List<JSONObject>> {
+        fun between(from: Int, to: Int) = from + eveningRandom.nextInt(to - from + 1)
+        val moods = linkedMapOf<LocalDate, Int>()
+        val nights = linkedMapOf<LocalDate, Pair<Int, String>>()
+        for (date in days.filter { it < today.minusDays(1) }) {
+            // The experiment's evenings follow what was drawn
+            val early = when (sideOf(date)) { "a" -> true; "b" -> false; else -> eveningRandom.nextInt(100) < 45 }
+            val minute = if (early) between(20 * 60 + 45, 21 * 60 + 50) else between(22 * 60 + 15, 23 * 60 + 45)
+            val rush = isRush(date)
+            val night = (if (early) between(3, 5) else between(2, 4)) - if (rush) 1 else 0
+            nights[date] = night to "%02d:%02d".format(minute / 60, minute % 60)
+            val before = nights[date.minusDays(1)]?.first ?: 3
+            moods[date] = (between(2, 4) + (if (before >= 4) 1 else 0) - (if (rush) 1 else 0)).coerceIn(1, 5)
+        }
+        val filled = (30 downTo 1).map { today.minusDays(it.toLong()) }.mapNotNull { date ->
+            val planned = at(date, 21, 0)
+            val before = nights[date.minusDays(1)] ?: return@mapNotNull null
+            val mood = moods[date] ?: return@mapNotNull entry("demo-e-evening-waiting", timestamp = planned, state = json("status" to "to_fill"))
+            entry("demo-e-evening-${date.toEpochDay() - today.toEpochDay() + 30}", timestamp = planned,
+                extra = json("night" to before.first, "screen" to before.second, "mood" to mood,
+                    "line" to if (date.toEpochDay() % 3 == 0L) text("evening_line_${date.toEpochDay() / 3 % 5}") else null),
+                state = json("status" to "filled", "filled_at" to planned + between(5, 40) * MINUTE))
+        }
+        return linkedMapOf(
+            "demo-me-mood" to moods.entries.mapIndexed { i, (date, mood) -> entry("demo-e-mood-$i", text("mood_name"), at(date, 21, 0), json("value" to mood)) },
+            "demo-me-nights" to nights.entries.mapIndexed { i, (date, night) -> entry("demo-e-night-$i", text("nights_name"), at(date, 23, 0), json("value" to night.first), json("screen" to night.second)) },
+            "demo-me-evening" to filled)
     }
 
-    private fun evenings(): List<JSONObject> {
-        val phrases = hand.getJSONArray("_evening_phrases")
-        val filled = mutableListOf<JSONObject>()
-        // Up to yesterday: tonight's invitation is the questionnaire's own, at 20:00
-        days.dropLast(1).forEachIndexed { i, date ->
-            val time = at(date, 20, 0)
-            filled.add(if (isRush(date) && date.dayOfWeek.value <= 6) {
-                entry("demo-e-evening-$i", timestamp = time, state = json("status" to "ignored"))
-            } else {
-                entry("demo-e-evening-$i", timestamp = time,
-                    extra = json("words" to between(4, 12), "difficulty" to between(2, 4), "phrase" to phrases.getString(i % phrases.length()),
-                        "hardest" to hardest(i)),
-                    state = json("status" to "filled", "filled_at" to time + between(15, 40) * MINUTE))
-            })
-        }
-        return filled
+    /** The three questions kept: a clear link, one that is not, and the experiment under way, six evenings drawn of twenty. */
+    private fun questions(): List<JSONObject> {
+        val byDay = json("unit" to "day")
+        fun link(id: String, name: String, varies: String, threshold: Any) =
+            entry(id, text(name), data = json("type" to "link", "varies" to varies, "threshold" to threshold, "measured" to "d_night", "lines" to byDay, "on_tile" to true))
+        fun screen(op: String) = json("left" to json("field" to "d_screen"), "op" to op, "right" to json("constant" to "22:00"))
+        val draws = JSONArray(drawn.mapIndexed { i, side -> json("number" to i + 1, "at" to at(today.minusDays((drawn.size - i).toLong()), 18, 0), "side" to side) })
+        return listOf(
+            link("demo-e-link-screen", "links_q_screen", "d_screen", "22:00"),
+            link("demo-e-link-run", "links_q_run", "d_km", 1),
+            entry("demo-e-link-try", text("links_q_try"), data = json("type" to "experiment", "label_a" to text("links_side_a"), "label_b" to text("links_side_b"),
+                "followed_a" to screen("<"), "followed_b" to screen(">="), "measured" to "d_night", "draw_by" to "day", "draws" to 20, "time" to "18:00"),
+                state = json("status" to "running", "draws" to draws)))
+    }
+
+    /** The trip: the night train two days before the race, which is the plan's last day. */
+    private fun trip(): List<JSONObject> {
+        val race = weekFirst(PLAN_BEHIND + 1 - PLAN.size).plusDays(6)
+        fun event(key: String, daysBefore: Long, hour: Int, minute: Int, minutes: Int) =
+            entry("demo-e-trip-$key", text("agenda_$key"), at(race.minusDays(daysBefore), hour, minute), json("duration" to minutes * MINUTE), state = json("status" to "planned"))
+        return listOf(event("train", 2, 20, 10, 14 * 60), event("room", 1, 11, 0, 60), event("bib", 1, 15, 0, 60), event("race", 0, 9, 0, 150), event("dinner", 0, 20, 0, 120))
     }
 
     private val reviewRandom = java.util.Random(SEED + 2)
@@ -462,19 +519,11 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
         }
     }
 
-    /** The evening's ranking, hardest first: speaking or listening on top, turn by turn, grammar last but now and then. */
-    private fun hardest(i: Int): JSONArray {
-        val top = if (i % 2 == 0) listOf("speaking", "listening") else listOf("listening", "speaking")
-        return JSONArray(top + if (i % 5 == 0) listOf("grammar", "vocabulary") else listOf("vocabulary", "grammar"))
-    }
-
     /** The past sends of a message: [weekdays] at [hour], over the last [weeks]; read, but for the last when [unreadLast]. */
     private fun sends(tool: String, key: String, weekdays: Set<Int>, hour: Int, weeks: Int, unreadLast: Boolean): List<JSONObject> {
         val times = days.filter { it.dayOfWeek.value in weekdays && weeksBack(it) < weeks }.map { at(it, hour, 0) }.filter(::past)
         return times.mapIndexed { i, time -> sent("$tool-$i", key, time, read = !(unreadLast && i == times.lastIndex)) }
     }
-
-    private fun monthlySends() = firstOfMonths().map { at(it, 10, 0) }.filter(::past).mapIndexed { i, time -> sent("demo-balcony-feeding-$i", "feeding", time, read = true) }
 
     private fun sent(id: String, key: String, time: Long, read: Boolean) = entry("demo-e-$id", text("${key}_sent"), time,
         json("common_title" to text("${key}_title"), "common_content" to text("${key}_content"), "priority" to "default"),
@@ -486,7 +535,6 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
         val data = JSONObject()
         when (val due = item.opt("due")) {
             "this_morning" -> at(today, 9, 0).let { if (it < now) it else now - 30 * MINUTE }.also { data.put("due_at", it); state.put("due_notified", it) }
-            "next_saturday" -> data.put("due_at", at(today.with(TemporalAdjusters.next(DayOfWeek.SATURDAY)), 10, 0))
             is JSONArray -> place(due).also { data.put("due_at", it); if (it <= now && !state.has("checked_at")) state.put("due_notified", it) }
         }
         entry(item.getString("id"), item.getString("name"), data = data, state = state)

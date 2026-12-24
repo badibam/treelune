@@ -38,7 +38,7 @@ class DemoStoryTest {
     @Test
     fun `every tile shows all it is set to show`() = runBlocking {
         DemoFixture.installed(context)
-        for (zone in listOf("demo-course", "demo-work", "demo-kitchen")) {
+        for (zone in listOf("demo-italian", "demo-course", "demo-kitchen", "demo-balcony", "demo-work", "demo-me")) {
             fun left(value: Any?): List<String> = when (value) {
                 is Map<*, *> -> (value["not_shown"]?.let { listOf("${value["id"]}: $it") } ?: emptyList()) + value.values.flatMap { left(it) }
                 is List<*> -> value.flatMap { left(it) }
@@ -87,5 +87,39 @@ class DemoStoryTest {
         ok("tool_data.create", mapOf("tool_instance_id" to "demo-kitchen-meals", "name" to "Bread", "data" to mapOf("value" to 90, "unit" to "g"),
             "extra" to mapOf("food" to mapOf("kind" to "ENTRY", "id" to "demo-food-bread"))))
         assertEquals(before + 234, eaten())
+    }
+
+    @Test
+    fun `the evening filled is filed, its night and its mood each in its tool, at its date`() = runBlocking {
+        DemoFixture.installed(context)
+        val dao = AppDatabase.getDatabase(context).toolDataDao()
+        val waiting = dao.getById("demo-e-evening-waiting")!!
+        ok("tool_data.update", mapOf("id" to waiting.id, "extra" to mapOf("night" to 4, "screen" to "21:30", "mood" to 5)))
+        ok("questionnaire.complete", mapOf("id" to waiting.id))
+        val tasks = AppDatabase.getDatabase(context).taskDao()
+        repeat(200) { if (tasks.getRuns("demo-t-evening", 5).any { TaskRun.State.of(it.state).ended }) return@repeat; delay(25) }
+        assertEquals(TaskRun.State.DONE.key, tasks.getRuns("demo-t-evening", 5).single().state)
+        val mood = dao.getByToolInstance("demo-me-mood").maxBy { it.timestamp!! }
+        assertEquals(waiting.timestamp, mood.timestamp)
+        val night = dao.getByToolInstance("demo-me-nights").maxBy { it.timestamp!! }
+        assertEquals("the evening before, at 23:00", 22 * 3_600_000L, waiting.timestamp!! - night.timestamp!!)
+        assertEquals("21:30", org.json.JSONObject(night.extra!!).getString("screen"))
+    }
+
+    @Test
+    fun `a screen off early goes with a good night, clearly, a run does not`() = runBlocking {
+        DemoFixture.installed(context)
+        suspend fun clear(id: String) = ok("statistics.answer", mapOf("tool_instance_id" to "demo-me-links", "id" to id))["clear"]
+        assertEquals(true, clear("demo-e-link-screen"))
+        assertEquals(false, clear("demo-e-link-run"))
+    }
+
+    @Test
+    fun `Giulia's lesson already made reads whole, its routine off`() = runBlocking {
+        DemoFixture.installed(context)
+        val messages = AppDatabase.getDatabase(context).aiDao().getMessagesForSession("demo-run-lesson")
+        assertEquals("the instruction, then five messages", 5, messages.count { it.aiMessageJson != null || it.systemMessageJson != null })
+        val lessons = AppDatabase.getDatabase(context).toolDataDao().getByToolInstance("demo-italian-lessons")
+        assertEquals(5, lessons.size)
     }
 }

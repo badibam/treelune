@@ -6,7 +6,7 @@
       "name": "Giulia",
       "language": "@identity_language",
       "icon_name": "graduation-cap",
-      "icon_color": "TEAL",
+      "icon_color": "BROWN",
       "texts": {
         "voice": "@giulia_voice",
         "mind": "@giulia_mind",
@@ -26,14 +26,41 @@
       "id": "demo-italian",
       "name": "@italian_name",
       "description": "@italian_description",
-      "icon_name": "languages",
-      "icon_color": "TEAL",
+      "icon_name": "luggage",
+      "icon_color": "RED",
       "tile_size": "4x2",
       "group": "@zone_group",
-      "tool_groups": [],
+      "tool_groups": [
+        "@rome_group_language",
+        "@rome_group_trip"
+      ],
       "grid_x": 0,
       "grid_y": 0,
-      "texture": "CHECKER"
+      "tile_parts": [
+        {
+          "part": "title",
+          "x": 0,
+          "y": 0,
+          "width": 4,
+          "height": 1,
+          "layout": "icon_name_beside"
+        },
+        {
+          "part": "piece",
+          "x": 0,
+          "y": 1,
+          "width": 4,
+          "height": 1,
+          "thing": "demo-readout-rome",
+          "show": {
+            "show": [
+              "summary"
+            ],
+            "buttons": [],
+            "arrange": "beside"
+          }
+        }
+      ]
     },
     {
       "id": "demo-course",
@@ -41,7 +68,7 @@
       "description": "@course_description",
       "icon_name": "footprints",
       "icon_color": "SKY",
-      "tile_size": "2x2",
+      "tile_size": "2x3",
       "group": "@zone_group",
       "tool_groups": [],
       "grid_x": 0,
@@ -52,24 +79,9 @@
           "part": "title",
           "x": 0,
           "y": 0,
-          "width": 1,
+          "width": 2,
           "height": 1,
-          "layout": "icon_name_under"
-        },
-        {
-          "part": "piece",
-          "x": 1,
-          "y": 0,
-          "width": 1,
-          "height": 1,
-          "thing": "demo-course-runs",
-          "show": {
-            "show": [],
-            "buttons": [
-              "free_entry"
-            ],
-            "arrange": "beside"
-          }
+          "layout": "icon_name_beside"
         },
         {
           "part": "piece",
@@ -85,6 +97,21 @@
             "buttons": [],
             "arrange": "beside"
           }
+        },
+        {
+          "part": "piece",
+          "x": 0,
+          "y": 2,
+          "width": 2,
+          "height": 1,
+          "thing": "demo-course-runs",
+          "show": {
+            "show": [],
+            "buttons": [
+              "free_entry"
+            ],
+            "arrange": "beside"
+          }
         }
       ]
     },
@@ -94,7 +121,7 @@
       "description": "@kitchen_description",
       "icon_name": "chef-hat",
       "icon_color": "YELLOW",
-      "tile_size": "2x2",
+      "tile_size": "2x3",
       "group": "@zone_group",
       "tool_groups": [],
       "grid_x": 2,
@@ -105,24 +132,9 @@
           "part": "title",
           "x": 0,
           "y": 0,
-          "width": 1,
+          "width": 2,
           "height": 1,
-          "layout": "icon_name_under"
-        },
-        {
-          "part": "piece",
-          "x": 1,
-          "y": 0,
-          "width": 1,
-          "height": 1,
-          "thing": "demo-kitchen-meals",
-          "show": {
-            "show": [],
-            "buttons": [
-              "choose"
-            ],
-            "arrange": "beside"
-          }
+          "layout": "icon_name_beside"
         },
         {
           "part": "piece",
@@ -138,6 +150,21 @@
             "buttons": [],
             "arrange": "beside"
           }
+        },
+        {
+          "part": "piece",
+          "x": 0,
+          "y": 2,
+          "width": 2,
+          "height": 1,
+          "thing": "demo-kitchen-meals",
+          "show": {
+            "show": [],
+            "buttons": [
+              "choose"
+            ],
+            "arrange": "beside"
+          }
         }
       ]
     },
@@ -146,13 +173,37 @@
       "name": "@balcony_name",
       "description": "@balcony_description",
       "icon_name": "sprout",
-      "icon_color": "GREEN",
+      "icon_color": "TEAL",
       "tile_size": "4x3",
       "group": "@zone_group",
       "tool_groups": [],
       "grid_x": 0,
-      "grid_y": 4,
-      "texture": "DOTS"
+      "grid_y": 5,
+      "tile_parts": [
+        {
+          "part": "title",
+          "x": 0,
+          "y": 0,
+          "width": 4,
+          "height": 1,
+          "layout": "icon_name_beside"
+        },
+        {
+          "part": "piece",
+          "x": 0,
+          "y": 1,
+          "width": 4,
+          "height": 2,
+          "thing": "demo-balcony-state",
+          "show": {
+            "show": [
+              "body"
+            ],
+            "buttons": [],
+            "arrange": "beside"
+          }
+        }
+      ]
     },
     {
       "id": "demo-work",
@@ -164,7 +215,7 @@
       "group": "@zone_group",
       "tool_groups": [],
       "grid_x": 0,
-      "grid_y": 7,
+      "grid_y": 8,
       "texture": "LINES",
       "tile_parts": [
         {
@@ -191,6 +242,45 @@
           }
         }
       ]
+    },
+    {
+      "id": "demo-me",
+      "name": "@me_name",
+      "description": "@me_description",
+      "icon_name": "moon-star",
+      "icon_color": "PINK",
+      "tile_size": "4x1",
+      "group": "@zone_group",
+      "tool_groups": [],
+      "grid_x": 0,
+      "grid_y": 9,
+      "tile_parts": [
+        {
+          "part": "title",
+          "x": 0,
+          "y": 0,
+          "width": 2,
+          "height": 1,
+          "layout": "icon_name_beside"
+        },
+        {
+          "part": "piece",
+          "x": 2,
+          "y": 0,
+          "width": 2,
+          "height": 1,
+          "thing": "demo-me-evening",
+          "show": {
+            "show": [
+              "summary"
+            ],
+            "buttons": [
+              "fill"
+            ],
+            "arrange": "beside"
+          }
+        }
+      ]
     }
   ],
   "tools": [
@@ -213,8 +303,7 @@
           ],
           "buttons": [
             "free_entry",
-            "repeat_last",
-            "edit_last"
+            "repeat_last"
           ],
           "arrange": "beside"
         },
@@ -271,12 +360,11 @@
         "icon_name": "gauge",
         "icon_color": "SKY",
         "texture": "DIAGONALS",
-        "tile_size": "2x2",
+        "tile_size": "2x3",
         "tile_show": {
           "show": [
             "icon",
             "name",
-            "value",
             "body"
           ],
           "buttons": [],
@@ -334,9 +422,15 @@
             "key": "plan",
             "name": "@plan_kind_plan",
             "contains": [
+              "block"
+            ]
+          },
+          {
+            "key": "block",
+            "name": "@plan_kind_block",
+            "contains": [
               "week"
-            ],
-            "layout": "parts"
+            ]
           },
           {
             "key": "week",
@@ -711,6 +805,12 @@
             ],
             "default_state": "coming"
           }
+        ],
+        "link_types": [
+          {
+            "key": "next",
+            "name": "@plan_link_next"
+          }
         ]
       },
       "grid_x": 0,
@@ -767,6 +867,9 @@
               "y": {
                 "field": "km",
                 "type": "quantitative"
+              },
+              "color": {
+                "value": "SKY"
               }
             },
             "source": "grid",
@@ -832,7 +935,7 @@
         "icon_name": "timer",
         "icon_color": "SKY",
         "texture": "DIAGONALS",
-        "tile_size": "2x1",
+        "tile_size": "4x1",
         "tile_show": {
           "show": [
             "icon",
@@ -902,7 +1005,7 @@
         "icon_name": "lightbulb",
         "icon_color": "SKY",
         "texture": "DIAGONALS",
-        "tile_size": "2x1",
+        "tile_size": "4x1",
         "tile_show": {
           "show": [
             "icon",
@@ -913,8 +1016,8 @@
         },
         "titles": true
       },
-      "grid_x": 2,
-      "grid_y": 8
+      "grid_x": 0,
+      "grid_y": 9
     },
     {
       "id": "demo-work-hours",
@@ -926,7 +1029,7 @@
         "icon_name": "timer",
         "icon_color": "BLUE",
         "texture": "LINES",
-        "tile_size": "4x2",
+        "tile_size": "4x3",
         "tile_show": {
           "show": [
             "icon",
@@ -972,9 +1075,7 @@
             "name",
             "body"
           ],
-          "buttons": [
-            "add"
-          ],
+          "buttons": [],
           "arrange": "beside"
         },
         "remove_when_checked": false,
@@ -982,7 +1083,7 @@
         "item_lines": 1
       },
       "grid_x": 0,
-      "grid_y": 2
+      "grid_y": 3
     },
     {
       "id": "demo-work-chart-hours",
@@ -1171,7 +1272,7 @@
         ]
       },
       "grid_x": 2,
-      "grid_y": 2
+      "grid_y": 3
     },
     {
       "id": "demo-work-chain",
@@ -1183,7 +1284,7 @@
         "icon_name": "workflow",
         "icon_color": "BLUE",
         "texture": "LINES",
-        "tile_size": "4x1",
+        "tile_size": "4x2",
         "tile_show": {
           "show": [
             "body"
@@ -1244,7 +1345,7 @@
         ]
       },
       "grid_x": 0,
-      "grid_y": 5
+      "grid_y": 6
     },
     {
       "id": "demo-work-how",
@@ -1268,7 +1369,7 @@
         "titles": true
       },
       "grid_x": 0,
-      "grid_y": 6
+      "grid_y": 8
     },
     {
       "id": "demo-kitchen-foods",
@@ -1280,14 +1381,14 @@
         "icon_name": "apple",
         "icon_color": "YELLOW",
         "texture": "CHECKER",
-        "tile_size": "1x1",
+        "tile_size": "2x1",
         "tile_show": {
           "show": [
             "icon",
             "name"
           ],
           "buttons": [],
-          "arrange": "under"
+          "arrange": "beside"
         },
         "table_columns": 2,
         "show_field_labels": true,
@@ -1344,7 +1445,7 @@
         ]
       },
       "grid_x": 0,
-      "grid_y": 5
+      "grid_y": 6
     },
     {
       "id": "demo-kitchen-meals",
@@ -1356,7 +1457,7 @@
         "icon_name": "utensils",
         "icon_color": "YELLOW",
         "texture": "CHECKER",
-        "tile_size": "4x2",
+        "tile_size": "4x3",
         "tile_show": {
           "show": [
             "icon",
@@ -1560,7 +1661,7 @@
         ]
       },
       "grid_x": 0,
-      "grid_y": 3
+      "grid_y": 4
     },
     {
       "id": "demo-kitchen-shopping",
@@ -1572,21 +1673,22 @@
         "icon_name": "shopping-cart",
         "icon_color": "YELLOW",
         "texture": "CHECKER",
-        "tile_size": "1x1",
+        "tile_size": "2x1",
         "tile_show": {
           "show": [
             "icon",
+            "name",
             "value"
           ],
           "buttons": [],
-          "arrange": "under"
+          "arrange": "beside"
         },
         "remove_when_checked": false,
         "due_dates": false,
         "item_lines": 1
       },
-      "grid_x": 1,
-      "grid_y": 5
+      "grid_x": 2,
+      "grid_y": 6
     },
     {
       "id": "demo-kitchen-how",
@@ -1598,7 +1700,7 @@
         "icon_name": "lightbulb",
         "icon_color": "YELLOW",
         "texture": "CHECKER",
-        "tile_size": "2x1",
+        "tile_size": "4x1",
         "tile_show": {
           "show": [
             "icon",
@@ -1609,8 +1711,8 @@
         },
         "titles": true
       },
-      "grid_x": 2,
-      "grid_y": 5
+      "grid_x": 0,
+      "grid_y": 7
     },
     {
       "id": "demo-balcony-plants",
@@ -1620,17 +1722,11 @@
         "name": "@plants_name",
         "description": "@plants_description",
         "icon_name": "leaf",
-        "icon_color": "GREEN",
-        "tile_size": "4x1",
+        "icon_color": "TEAL",
+        "tile_size": "2x2",
         "table_columns": 2,
         "show_field_labels": true,
         "extra_fields": [
-          {
-            "name": "sown_on",
-            "display_name": "@plants_field_sown",
-            "type": "DATE",
-            "always_visible": false
-          },
           {
             "name": "exposure",
             "display_name": "@plants_field_exposure",
@@ -1666,23 +1762,6 @@
             }
           },
           {
-            "name": "ideal_temp",
-            "display_name": "@plants_field_temp",
-            "type": "RANGE",
-            "always_visible": false,
-            "config": {
-              "unit": "°C",
-              "decimals": 0
-            }
-          },
-          {
-            "name": "repotted_at",
-            "display_name": "@plants_field_repotted",
-            "type": "DATETIME",
-            "always_visible": false,
-            "config": {}
-          },
-          {
             "name": "photos",
             "display_name": "@plants_field_photos",
             "type": "FILE",
@@ -1692,6 +1771,129 @@
                 "IMAGE"
               ]
             }
+          }
+        ],
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "body"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        }
+      },
+      "grid_x": 0,
+      "grid_y": 2
+    },
+    {
+      "id": "demo-balcony-state",
+      "zone_id": "demo-balcony",
+      "tooltype": "path",
+      "config": {
+        "name": "@state_name",
+        "description": "@state_description",
+        "icon_name": "heart-pulse",
+        "icon_color": "TEAL",
+        "tile_size": "4x2",
+        "tile_show": {
+          "show": [
+            "body"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
+        "root_kind": "balcony",
+        "kinds": [
+          {
+            "key": "balcony",
+            "name": "@state_kind_balcony",
+            "contains": [
+              "plant"
+            ]
+          },
+          {
+            "key": "plant",
+            "name": "@state_kind_plant",
+            "contains": [],
+            "plan_fields": [
+              {
+                "name": "card",
+                "display_name": "@state_field_card",
+                "type": "REFERENCE",
+                "config": {
+                  "target": {
+                    "kinds": [
+                      "ENTRY"
+                    ],
+                    "tool_instances": [
+                      {
+                        "kind": "TOOL_INSTANCE",
+                        "id": "demo-balcony-plants"
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            "states": [
+              {
+                "key": "fine",
+                "name": "@state_fine",
+                "manual": true,
+                "paint": {
+                  "color": "GREEN",
+                  "fill": "full",
+                  "faded": false
+                }
+              },
+              {
+                "key": "watch",
+                "name": "@state_watch",
+                "manual": true,
+                "paint": {
+                  "color": "ORANGE",
+                  "fill": "full",
+                  "faded": false
+                }
+              },
+              {
+                "key": "rest",
+                "name": "@state_rest",
+                "manual": true,
+                "paint": {
+                  "color": "PURPLE",
+                  "fill": "full",
+                  "faded": false
+                }
+              }
+            ],
+            "default_state": "fine",
+            "marks": [
+              {
+                "key": "stale",
+                "name": "@state_mark_stale",
+                "when": {
+                  "left": {
+                    "self": "last_move_at"
+                  },
+                  "op": "<",
+                  "right": {
+                    "constant": {
+                      "relative": {
+                        "unit": "DAY",
+                        "offset": -5,
+                        "edge": "SAME"
+                      }
+                    }
+                  }
+                },
+                "paint": {
+                  "fill": "full",
+                  "faded": true
+                }
+              }
+            ]
           }
         ]
       },
@@ -1706,8 +1908,8 @@
         "name": "@harvests_name",
         "description": "@harvests_description",
         "icon_name": "cherry",
-        "icon_color": "RED",
-        "tile_size": "4x1",
+        "icon_color": "TEAL",
+        "tile_size": "2x1",
         "type": "numeric",
         "value": {
           "decimals": 0
@@ -1742,10 +1944,20 @@
               }
             }
           }
-        ]
+        ],
+        "tile_show": {
+          "show": [
+            "icon",
+            "value"
+          ],
+          "buttons": [
+            "free_entry"
+          ],
+          "arrange": "under"
+        }
       },
-      "grid_x": 0,
-      "grid_y": 1
+      "grid_x": 2,
+      "grid_y": 2
     },
     {
       "id": "demo-balcony-weather",
@@ -1755,8 +1967,8 @@
         "name": "@weather_name",
         "description": "@weather_description",
         "icon_name": "cloud-sun",
-        "icon_color": "YELLOW",
-        "tile_size": "4x1",
+        "icon_color": "TEAL",
+        "tile_size": "2x1",
         "type": "numeric",
         "value": {
           "decimals": 1
@@ -1782,48 +1994,16 @@
               "decimals": 1
             }
           }
-        ]
-      },
-      "grid_x": 0,
-      "grid_y": 2
-    },
-    {
-      "id": "demo-balcony-observations",
-      "zone_id": "demo-balcony",
-      "tooltype": "tracking",
-      "config": {
-        "name": "@observations_name",
-        "description": "@observations_description",
-        "icon_name": "eye",
-        "tile_size": "2x1",
-        "type": "text",
-        "value": {
-          "length": "SHORT"
-        },
-        "items": [
-          {
-            "name": "@observations_entry_name"
-          }
-        ]
-      },
-      "grid_x": 0,
-      "grid_y": 3
-    },
-    {
-      "id": "demo-balcony-fed",
-      "zone_id": "demo-balcony",
-      "tooltype": "tracking",
-      "config": {
-        "name": "@fed_name",
-        "description": "@fed_description",
-        "icon_name": "flask-conical",
-        "tile_size": "2x1",
-        "type": "occurrence",
-        "items": [
-          {
-            "name": "@fed_entry_name"
-          }
-        ]
+        ],
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "value"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        }
       },
       "grid_x": 2,
       "grid_y": 3
@@ -1836,8 +2016,8 @@
         "name": "@watering_name",
         "description": "@watering_description",
         "icon_name": "droplets",
-        "icon_color": "BLUE",
-        "tile_size": "4x1",
+        "icon_color": "TEAL",
+        "tile_size": "2x1",
         "common_title": "@watering_title",
         "common_content": "@watering_content",
         "enabled": true,
@@ -1854,364 +2034,72 @@
             ],
             "time": "19:00"
           }
+        },
+        "tile_show": {
+          "show": [
+            "icon",
+            "name"
+          ],
+          "buttons": [],
+          "arrange": "beside"
         }
       },
       "grid_x": 0,
       "grid_y": 4
     },
     {
-      "id": "demo-balcony-feeding",
-      "zone_id": "demo-balcony",
-      "tooltype": "messages",
-      "config": {
-        "name": "@feeding_name",
-        "description": "@feeding_description",
-        "icon_name": "calendar-clock",
-        "tile_size": "4x1",
-        "common_title": "@feeding_title",
-        "common_content": "@feeding_content",
-        "enabled": true,
-        "priority": "default",
-        "external_notifications": true,
-        "schedule": {
-          "pattern": {
-            "type": "MonthlyRecurrent",
-            "months": [
-              1,
-              2,
-              3,
-              4,
-              5,
-              6,
-              7,
-              8,
-              9,
-              10,
-              11,
-              12
-            ],
-            "days_of_month": [
-              1
-            ],
-            "time": "10:00"
-          }
-        }
-      },
-      "grid_x": 0,
-      "grid_y": 5
-    },
-    {
-      "id": "demo-balcony-todo",
-      "zone_id": "demo-balcony",
-      "tooltype": "list",
-      "config": {
-        "name": "@balcony_todo_name",
-        "description": "@balcony_todo_description",
-        "icon_name": "clipboard-list",
-        "tile_size": "2x2",
-        "remove_when_checked": false,
-        "due_dates": true
-      },
-      "grid_x": 0,
-      "grid_y": 6
-    },
-    {
-      "id": "demo-balcony-notebook",
-      "zone_id": "demo-balcony",
+      "id": "demo-italian-lessons",
+      "zone_id": "demo-italian",
       "tooltype": "journal",
       "config": {
-        "name": "@balcony_notebook_name",
-        "description": "@balcony_notebook_description",
-        "icon_name": "book-heart",
-        "tile_size": "2x2",
-        "sort_order": "descending"
-      },
-      "grid_x": 2,
-      "grid_y": 6
-    },
-    {
-      "id": "demo-balcony-chart",
-      "zone_id": "demo-balcony",
-      "tooltype": "chart",
-      "config": {
-        "name": "@chart_harvests_name",
-        "description": "@chart_harvests_description",
-        "icon_name": "chart-column",
-        "tile_size": "4xcontent",
-        "period": {
-          "start": {
-            "relative": {
-              "unit": "WEEK",
-              "offset": -7,
-              "edge": "START"
-            }
-          },
-          "end": {
-            "relative": "NOW"
-          }
-        },
-        "composition": "layer",
-        "layer": [
-          {
-            "description": "@chart_harvests_layer",
-            "mark": {
-              "type": "bar"
-            },
-            "encoding": {
-              "x": {
-                "field": "timestamp",
-                "type": "temporal"
-              },
-              "y": {
-                "field": "@chart_col_harvest",
-                "type": "quantitative"
-              }
-            },
-            "source": "grid",
-            "step": "week",
-            "columns": [
-              {
-                "name": "@chart_col_harvest",
-                "term": {
-                  "reading": {
-                    "selection": {
-                      "target": {
-                        "kind": "TOOL_INSTANCE",
-                        "id": "demo-balcony-harvests"
-                      }
-                    },
-                    "reduction": "SUM",
-                    "field": "data.value"
-                  }
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "grid_x": 0,
-      "grid_y": 8
-    },
-    {
-      "id": "demo-balcony-care",
-      "zone_id": "demo-balcony",
-      "tooltype": "schema",
-      "config": {
-        "name": "@schema_care_name",
-        "description": "@schema_care_description",
-        "icon_name": "workflow",
-        "icon_color": "GREEN",
+        "name": "@lessons_name",
+        "description": "@lessons_description",
+        "icon_name": "book-open-text",
+        "icon_color": "BROWN",
+        "texture": "DOTS",
         "tile_size": "4x2",
-        "nodes": [
-          {
-            "id": "weather",
-            "thing": {
-              "kind": "TOOL_INSTANCE",
-              "id": "demo-balcony-weather"
-            },
-            "color": "YELLOW",
-            "fill": "full"
-          },
-          {
-            "id": "rain",
-            "label": "@schema_care_rain",
-            "shape": "diamond",
-            "color": "BLUE",
-            "fill": "full"
-          },
-          {
-            "id": "water",
-            "thing": {
-              "kind": "TOOL_INSTANCE",
-              "id": "demo-balcony-watering"
-            },
-            "color": "TEAL",
-            "fill": "full"
-          },
-          {
-            "id": "observe",
-            "thing": {
-              "kind": "TOOL_INSTANCE",
-              "id": "demo-balcony-observations"
-            },
-            "color": "GREEN",
-            "fill": "full"
-          },
-          {
-            "id": "harvest",
-            "thing": {
-              "kind": "TOOL_INSTANCE",
-              "id": "demo-balcony-harvests"
-            },
-            "color": "RED",
-            "fill": "full",
-            "shape": "stadium"
-          },
-          {
-            "id": "weekly",
-            "label": "@schema_care_weekly",
-            "color": "PURPLE",
-            "fill": "full"
-          },
-          {
-            "id": "feed",
-            "thing": {
-              "kind": "TOOL_INSTANCE",
-              "id": "demo-balcony-feeding"
-            },
-            "color": "PURPLE",
-            "fill": "full",
-            "parent": "weekly"
-          },
-          {
-            "id": "fed",
-            "thing": {
-              "kind": "TOOL_INSTANCE",
-              "id": "demo-balcony-fed"
-            },
-            "color": "PURPLE",
-            "fill": "full",
-            "parent": "weekly"
-          }
-        ],
-        "edges": [
-          {
-            "from": "weather",
-            "to": "rain"
-          },
-          {
-            "from": "rain",
-            "to": "water",
-            "label": "@schema_care_no"
-          },
-          {
-            "from": "rain",
-            "to": "observe",
-            "label": "@schema_care_yes"
-          },
-          {
-            "from": "water",
-            "to": "observe"
-          },
-          {
-            "from": "observe",
-            "to": "harvest"
-          },
-          {
-            "from": "feed",
-            "to": "fed"
-          },
-          {
-            "from": "fed",
-            "to": "harvest",
-            "line": "dotted"
-          },
-          {
-            "from": "harvest",
-            "to": "weather",
-            "label": "@schema_care_next_day",
-            "line": "dotted"
-          }
-        ]
-      },
-      "grid_x": 0,
-      "grid_y": 9
-    },
-    {
-      "id": "demo-italian-evening",
-      "zone_id": "demo-italian",
-      "tooltype": "questionnaire",
-      "config": {
-        "name": "@evening_name",
-        "description": "@evening_description",
-        "icon_name": "languages",
-        "tile_size": "4x1",
-        "enabled": true,
-        "schedule": {
-          "pattern": {
-            "type": "DailyMultiple",
-            "times": [
-              "20:00"
-            ]
-          }
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "body"
+          ],
+          "buttons": [],
+          "arrange": "beside"
         },
-        "show_field_labels": true,
-        "extra_fields": [
-          {
-            "name": "words",
-            "display_name": "@evening_field_words",
-            "type": "NUMERIC",
-            "always_visible": false,
-            "config": {
-              "decimals": 0,
-              "min": 0
-            }
-          },
-          {
-            "name": "difficulty",
-            "display_name": "@evening_field_difficulty",
-            "type": "SCALE",
-            "always_visible": false,
-            "config": {
-              "min": 1,
-              "max": 5,
-              "min_label": "@evening_difficulty_min",
-              "max_label": "@evening_difficulty_max"
-            }
-          },
-          {
-            "name": "phrase",
-            "display_name": "@evening_field_phrase",
-            "type": "TEXT",
-            "always_visible": false,
-            "config": {
-              "length": "MEDIUM"
-            }
-          },
-          {
-            "name": "hardest",
-            "display_name": "@evening_field_hardest",
-            "type": "CHOICE",
-            "always_visible": false,
-            "config": {
-              "options": [
-                {
-                  "value": "grammar",
-                  "label": "@evening_hardest_grammar"
-                },
-                {
-                  "value": "vocabulary",
-                  "label": "@evening_hardest_vocabulary"
-                },
-                {
-                  "value": "listening",
-                  "label": "@evening_hardest_listening"
-                },
-                {
-                  "value": "speaking",
-                  "label": "@evening_hardest_speaking"
-                }
-              ],
-              "ordered": true
-            }
-          }
-        ]
-      },
-      "grid_x": 0,
-      "grid_y": 0
-    },
-    {
-      "id": "demo-italian-phrases",
-      "zone_id": "demo-italian",
-      "tooltype": "notes",
-      "config": {
-        "name": "@phrases_name",
-        "description": "@phrases_description",
-        "icon_name": "message-square-quote",
-        "tile_size": "2x2"
+        "group": "@rome_group_language",
+        "sort_order": "descending",
+        "item_lines": 2
       },
       "grid_x": 0,
       "grid_y": 1
+    },
+    {
+      "id": "demo-italian-agenda",
+      "zone_id": "demo-italian",
+      "tooltype": "agenda",
+      "config": {
+        "name": "@agenda_name",
+        "description": "@agenda_description",
+        "icon_name": "calendar-days",
+        "icon_color": "RED",
+        "texture": "DIAGONALS",
+        "tile_size": "4xcontent",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "body"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
+        "group": "@rome_group_trip",
+        "reminders": [],
+        "all_day_reminders": []
+      },
+      "grid_x": 0,
+      "grid_y": 0
     },
     {
       "id": "demo-italian-suitcase",
@@ -2221,77 +2109,25 @@
         "name": "@suitcase_name",
         "description": "@suitcase_description",
         "icon_name": "luggage",
-        "icon_color": "PURPLE",
-        "tile_size": "4x2",
+        "icon_color": "RED",
+        "tile_size": "2x3",
         "remove_when_checked": false,
         "due_dates": false,
-        "item_lines": 1
+        "item_lines": 1,
+        "texture": "DIAGONALS",
+        "group": "@rome_group_trip",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "body"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        }
       },
       "grid_x": 0,
-      "grid_y": 3
-    },
-    {
-      "id": "demo-italian-chart",
-      "zone_id": "demo-italian",
-      "tooltype": "chart",
-      "config": {
-        "name": "@chart_words_name",
-        "description": "@chart_words_description",
-        "icon_name": "chart-column",
-        "tile_size": "4x2",
-        "period": {
-          "start": {
-            "relative": {
-              "unit": "WEEK",
-              "offset": -11,
-              "edge": "START"
-            }
-          },
-          "end": {
-            "relative": "NOW"
-          }
-        },
-        "composition": "layer",
-        "layer": [
-          {
-            "description": "@chart_words_layer",
-            "mark": {
-              "type": "bar"
-            },
-            "encoding": {
-              "x": {
-                "field": "timestamp",
-                "type": "temporal"
-              },
-              "y": {
-                "field": "@chart_col_words",
-                "type": "quantitative"
-              }
-            },
-            "source": "grid",
-            "step": "week",
-            "columns": [
-              {
-                "name": "@chart_col_words",
-                "term": {
-                  "reading": {
-                    "selection": {
-                      "target": {
-                        "kind": "TOOL_INSTANCE",
-                        "id": "demo-italian-evening"
-                      }
-                    },
-                    "reduction": "SUM",
-                    "field": "extra.words"
-                  }
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "grid_x": 0,
-      "grid_y": 5
+      "grid_y": 1
     },
     {
       "id": "demo-italian-lexicon",
@@ -2301,7 +2137,7 @@
         "name": "@lexicon_name",
         "description": "@lexicon_description",
         "icon_name": "book-a",
-        "tile_size": "4x1",
+        "tile_size": "2x1",
         "table_columns": 2,
         "show_field_labels": true,
         "extra_fields": [
@@ -2361,10 +2197,21 @@
               ]
             }
           }
-        ]
+        ],
+        "icon_color": "BROWN",
+        "texture": "DOTS",
+        "group": "@rome_group_language",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        }
       },
       "grid_x": 0,
-      "grid_y": 7
+      "grid_y": 3
     },
     {
       "id": "demo-italian-deck",
@@ -2374,8 +2221,8 @@
         "name": "@deck_name",
         "description": "@deck_description",
         "icon_name": "layers",
-        "icon_color": "TEAL",
-        "tile_size": "4x2",
+        "icon_color": "BROWN",
+        "tile_size": "2x1",
         "content": "lines",
         "source": {
           "target": {
@@ -2414,10 +2261,434 @@
         "new_per_day": 6,
         "reviews_per_day": 200,
         "desired_retention": 0.9,
-        "item_lines": 1
+        "item_lines": 1,
+        "texture": "DOTS",
+        "group": "@rome_group_language",
+        "tile_show": {
+          "show": [
+            "summary"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        }
+      },
+      "grid_x": 2,
+      "grid_y": 3
+    },
+    {
+      "id": "demo-balcony-how",
+      "zone_id": "demo-balcony",
+      "tooltype": "notes",
+      "config": {
+        "name": "@how_balcony_name",
+        "description": "@how_balcony_description",
+        "icon_name": "lightbulb",
+        "icon_color": "TEAL",
+        "tile_size": "2x1",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
+        "titles": true
+      },
+      "grid_x": 2,
+      "grid_y": 4
+    },
+    {
+      "id": "demo-italian-how",
+      "zone_id": "demo-italian",
+      "tooltype": "notes",
+      "config": {
+        "name": "@how_italian_name",
+        "description": "@how_italian_description",
+        "icon_name": "lightbulb",
+        "icon_color": "RED",
+        "texture": "DIAGONALS",
+        "tile_size": "2x3",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "body"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
+        "group": "@rome_group_trip",
+        "titles": true
+      },
+      "grid_x": 2,
+      "grid_y": 1
+    },
+    {
+      "id": "demo-me-mood",
+      "zone_id": "demo-me",
+      "tooltype": "tracking",
+      "config": {
+        "name": "@mood_name",
+        "description": "@mood_description",
+        "icon_name": "face-grinning",
+        "icon_color": "PINK",
+        "texture": "STARS",
+        "tile_size": "1x2",
+        "tile_show": {
+          "show": [
+            "icon",
+            "value"
+          ],
+          "buttons": [
+            "free_entry"
+          ],
+          "arrange": "under"
+        },
+        "type": "scale",
+        "value": {
+          "min": 1,
+          "max": 5,
+          "min_label": "@mood_min",
+          "max_label": "@mood_max"
+        },
+        "items": []
       },
       "grid_x": 0,
-      "grid_y": 8
+      "grid_y": 0
+    },
+    {
+      "id": "demo-me-nights",
+      "zone_id": "demo-me",
+      "tooltype": "tracking",
+      "config": {
+        "name": "@nights_name",
+        "description": "@nights_description",
+        "icon_name": "bed",
+        "icon_color": "PINK",
+        "texture": "STARS",
+        "tile_size": "1x2",
+        "tile_show": {
+          "show": [
+            "icon",
+            "value"
+          ],
+          "buttons": [
+            "free_entry"
+          ],
+          "arrange": "under"
+        },
+        "type": "scale",
+        "value": {
+          "min": 1,
+          "max": 5,
+          "min_label": "@nights_min",
+          "max_label": "@nights_max"
+        },
+        "items": [],
+        "show_field_labels": true,
+        "extra_fields": [
+          {
+            "name": "screen",
+            "display_name": "@nights_field_screen",
+            "type": "TIME",
+            "always_visible": false,
+            "config": {}
+          }
+        ]
+      },
+      "grid_x": 1,
+      "grid_y": 0
+    },
+    {
+      "id": "demo-me-evening",
+      "zone_id": "demo-me",
+      "tooltype": "questionnaire",
+      "config": {
+        "name": "@evening_name",
+        "description": "@evening_description",
+        "icon_name": "clipboard-check",
+        "icon_color": "PINK",
+        "texture": "STARS",
+        "tile_size": "2x2",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "summary"
+          ],
+          "buttons": [
+            "fill"
+          ],
+          "arrange": "beside"
+        },
+        "enabled": true,
+        "schedule": {
+          "pattern": {
+            "type": "DailyMultiple",
+            "times": [
+              "21:00"
+            ]
+          }
+        },
+        "show_field_labels": true,
+        "extra_fields": [
+          {
+            "name": "night",
+            "display_name": "@evening_field_night",
+            "type": "SCALE",
+            "always_visible": false,
+            "config": {
+              "min": 1,
+              "max": 5,
+              "min_label": "@nights_min",
+              "max_label": "@nights_max"
+            }
+          },
+          {
+            "name": "screen",
+            "display_name": "@evening_field_screen",
+            "type": "TIME",
+            "always_visible": false,
+            "config": {}
+          },
+          {
+            "name": "mood",
+            "display_name": "@evening_field_mood",
+            "type": "SCALE",
+            "always_visible": false,
+            "config": {
+              "min": 1,
+              "max": 5,
+              "min_label": "@mood_min",
+              "max_label": "@mood_max"
+            }
+          },
+          {
+            "name": "line",
+            "display_name": "@evening_field_line",
+            "type": "TEXT",
+            "always_visible": false,
+            "config": {
+              "length": "MEDIUM"
+            }
+          }
+        ]
+      },
+      "grid_x": 2,
+      "grid_y": 0
+    },
+    {
+      "id": "demo-me-links",
+      "zone_id": "demo-me",
+      "tooltype": "statistics",
+      "config": {
+        "name": "@links_name",
+        "description": "@links_description",
+        "icon_name": "chart-scatter",
+        "icon_color": "PINK",
+        "texture": "STARS",
+        "tile_size": "4x3",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "body"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
+        "notify": false,
+        "period": {
+          "start": {
+            "relative": {
+              "unit": "DAY",
+              "offset": -83,
+              "edge": "START"
+            }
+          }
+        },
+        "followed": [
+          {
+            "key": "d_night",
+            "name": "@links_night",
+            "term": {
+              "reading": {
+                "selection": {
+                  "target": {
+                    "kind": "TOOL_INSTANCE",
+                    "id": "demo-me-nights"
+                  }
+                },
+                "reduction": "AVERAGE",
+                "field": "data.value"
+              }
+            },
+            "when_empty": "unknown"
+          },
+          {
+            "key": "d_screen",
+            "name": "@links_screen",
+            "term": {
+              "reading": {
+                "selection": {
+                  "target": {
+                    "kind": "TOOL_INSTANCE",
+                    "id": "demo-me-nights"
+                  }
+                },
+                "reduction": "FIRST",
+                "field": "extra.screen"
+              }
+            },
+            "when_empty": "unknown"
+          },
+          {
+            "key": "d_km",
+            "name": "@links_km",
+            "term": {
+              "reading": {
+                "selection": {
+                  "target": {
+                    "kind": "TOOL_INSTANCE",
+                    "id": "demo-course-runs"
+                  }
+                },
+                "reduction": "SUM",
+                "field": "data.value"
+              }
+            },
+            "when_empty": "zero"
+          },
+          {
+            "key": "d_work",
+            "name": "@links_work",
+            "term": {
+              "reading": {
+                "selection": {
+                  "target": {
+                    "kind": "TOOL_INSTANCE",
+                    "id": "demo-work-hours"
+                  }
+                },
+                "reduction": "SUM",
+                "field": "data.value"
+              }
+            },
+            "when_empty": "zero"
+          }
+        ]
+      },
+      "grid_x": 0,
+      "grid_y": 2
+    },
+    {
+      "id": "demo-me-chart",
+      "zone_id": "demo-me",
+      "tooltype": "chart",
+      "config": {
+        "name": "@chart_mood_name",
+        "description": "@chart_mood_description",
+        "icon_name": "calendar-heart",
+        "icon_color": "PINK",
+        "texture": "STARS",
+        "tile_size": "4x2",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name",
+            "body"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
+        "period": {
+          "start": {
+            "relative": {
+              "unit": "WEEK",
+              "offset": -11,
+              "edge": "START"
+            }
+          },
+          "end": {
+            "relative": "NOW"
+          }
+        },
+        "composition": "layer",
+        "layer": [
+          {
+            "description": "@chart_mood_layer",
+            "mark": {
+              "type": "rect"
+            },
+            "encoding": {
+              "x": {
+                "field": "week",
+                "type": "ordinal"
+              },
+              "y": {
+                "field": "weekday",
+                "type": "ordinal"
+              },
+              "color": {
+                "field": "@chart_col_mood",
+                "type": "quantitative",
+                "scale": {
+                  "range": [
+                    "GREY",
+                    "PINK"
+                  ]
+                }
+              }
+            },
+            "source": "grid",
+            "step": "day",
+            "columns": [
+              {
+                "name": "@chart_col_mood",
+                "term": {
+                  "reading": {
+                    "selection": {
+                      "target": {
+                        "kind": "TOOL_INSTANCE",
+                        "id": "demo-me-mood"
+                      }
+                    },
+                    "reduction": "AVERAGE",
+                    "field": "data.value"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "grid_x": 0,
+      "grid_y": 5
+    },
+    {
+      "id": "demo-me-how",
+      "zone_id": "demo-me",
+      "tooltype": "notes",
+      "config": {
+        "name": "@how_me_name",
+        "description": "@how_me_description",
+        "icon_name": "lightbulb",
+        "icon_color": "PINK",
+        "texture": "STARS",
+        "tile_size": "4x1",
+        "tile_show": {
+          "show": [
+            "icon",
+            "name"
+          ],
+          "buttons": [],
+          "arrange": "beside"
+        },
+        "titles": true
+      },
+      "grid_x": 0,
+      "grid_y": 7
     }
   ],
   "variables": [
@@ -2700,8 +2971,7 @@
             "field": {
               "type": "NUMERIC",
               "config": {
-                "decimals": 0,
-                "unit": "kcal"
+                "decimals": 0
               }
             }
           }
@@ -2763,8 +3033,67 @@
             "field": {
               "type": "NUMERIC",
               "config": {
-                "decimals": 0,
-                "unit": "kcal"
+                "decimals": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "demo-var-rome-days",
+      "zone_id": "demo-italian",
+      "group": "@rome_group_trip",
+      "name": "jours_avant_rome_demo",
+      "label": "@var_rome_label",
+      "description": "@var_rome_description",
+      "icon_name": "sigma",
+      "icon_color": "RED",
+      "tile_size": "4x1",
+      "tile_show": {
+        "show": [
+          "icon",
+          "name",
+          "summary"
+        ],
+        "buttons": [],
+        "arrange": "beside"
+      },
+      "hidden": true,
+      "grid_x": 0,
+      "grid_y": 0,
+      "definition": {
+        "terms": {
+          "last_week": {
+            "reading": {
+              "selection": {
+                "target": {
+                  "kind": "TOOL_INSTANCE",
+                  "id": "demo-course-plan"
+                },
+                "view": "stages",
+                "filters": [
+                  {
+                    "left": {
+                      "field": "data.start"
+                    },
+                    "op": "present"
+                  }
+                ]
+              },
+              "reduction": "MAX",
+              "field": "data.start"
+            }
+          }
+        },
+        "values": [
+          {
+            "key": "value",
+            "formula": "days(now(), last_week) + 6",
+            "field": {
+              "type": "NUMERIC",
+              "config": {
+                "decimals": 0
               }
             }
           }
@@ -2777,9 +3106,24 @@
       "id": "demo-auto-italian-giulia",
       "seed_session_id": "demo-seed-italian-giulia",
       "zone_id": "demo-italian",
+      "group": "@rome_group_language",
       "name": "Giulia",
       "icon_name": "graduation-cap",
-      "icon_color": "TEAL",
+      "icon_color": "BROWN",
+      "texture": "DOTS",
+      "tile_size": "4x1",
+      "tile_show": {
+        "show": [
+          "icon",
+          "name"
+        ],
+        "buttons": [
+          "chat"
+        ],
+        "arrange": "beside"
+      },
+      "grid_x": 0,
+      "grid_y": 0,
       "identity_id": "demo-identity-giulia",
       "usage": "conversation",
       "is_enabled": false,
@@ -2790,17 +3134,66 @@
             "id": "demo-italian"
           },
           "level": "read"
+        },
+        {
+          "target": {
+            "kind": "TOOL_INSTANCE",
+            "id": "demo-italian-lessons"
+          },
+          "level": "use"
+        },
+        {
+          "target": {
+            "kind": "TOOL_INSTANCE",
+            "id": "demo-italian-lexicon"
+          },
+          "level": "use"
         }
       ],
-      "seed": "@auto_giulia_seed"
+      "seed": "@auto_giulia_seed",
+      "pointers": [
+        {
+          "selection": {
+            "target": {
+              "kind": "TOOL_INSTANCE",
+              "id": "demo-italian-lessons"
+            },
+            "sort": [
+              {
+                "field": "timestamp",
+                "direction": "desc"
+              }
+            ],
+            "limit": 2
+          },
+          "attach": {
+            "config": false,
+            "entries": true
+          }
+        }
+      ]
     },
     {
       "id": "demo-auto-italian-lesson",
       "seed_session_id": "demo-seed-italian-lesson",
       "zone_id": "demo-italian",
+      "group": "@rome_group_language",
       "name": "@auto_lesson_name",
       "icon_name": "book-open-text",
-      "icon_color": "TEAL",
+      "icon_color": "BROWN",
+      "tile_size": "4x2",
+      "tile_show": {
+        "show": [
+          "icon",
+          "name",
+          "body"
+        ],
+        "buttons": [],
+        "arrange": "beside"
+      },
+      "hidden": true,
+      "grid_x": 0,
+      "grid_y": 0,
       "identity_id": "demo-identity-giulia",
       "schedule": {
         "pattern": {
@@ -2829,12 +3222,159 @@
         {
           "target": {
             "kind": "TOOL_INSTANCE",
-            "id": "demo-italian-phrases"
+            "id": "demo-italian-lessons"
+          },
+          "level": "use"
+        },
+        {
+          "target": {
+            "kind": "TOOL_INSTANCE",
+            "id": "demo-italian-lexicon"
           },
           "level": "use"
         }
       ],
-      "seed": "@auto_lesson_seed"
+      "seed": "@auto_lesson_seed",
+      "pointers": [
+        {
+          "selection": {
+            "target": {
+              "kind": "TOOL_INSTANCE",
+              "id": "demo-italian-lessons"
+            },
+            "sort": [
+              {
+                "field": "timestamp",
+                "direction": "desc"
+              }
+            ],
+            "limit": 1
+          },
+          "attach": {
+            "config": false,
+            "entries": true
+          }
+        }
+      ],
+      "past_run": {
+        "id": "demo-run-lesson",
+        "at": [
+          1,
+          7,
+          "10:00"
+        ],
+        "summary": "@lesson_run_summary",
+        "messages": [
+          {
+            "ai": {
+              "pre_text": "@lesson_run_read",
+              "data_commands": [
+                {
+                  "type": "TOOL_DATA",
+                  "params": {
+                    "id": "demo-italian-lexicon",
+                    "fields": [
+                      "name",
+                      "extra.theme"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "system": {
+              "type": "DATA_ADDED",
+              "summary": "@lesson_run_read_done",
+              "command_results": [
+                {
+                  "command": "TOOL_DATA",
+                  "status": "SUCCESS",
+                  "details": "@lesson_run_read_detail",
+                  "is_action_command": false
+                }
+              ]
+            }
+          },
+          {
+            "ai": {
+              "pre_text": "@lesson_run_choose",
+              "action_commands": [
+                {
+                  "type": "CREATE_DATA",
+                  "params": {
+                    "tool_instance_id": "demo-italian-lexicon",
+                    "entries": [
+                      {
+                        "name": "conto",
+                        "extra": {
+                          "translation": "@lexicon_conto",
+                          "theme": "food"
+                        }
+                      },
+                      {
+                        "name": "scontrino",
+                        "extra": {
+                          "translation": "@lexicon_scontrino",
+                          "theme": "food"
+                        }
+                      },
+                      {
+                        "name": "cameriere",
+                        "extra": {
+                          "translation": "@lexicon_cameriere",
+                          "theme": "food"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "CREATE_DATA",
+                  "params": {
+                    "tool_instance_id": "demo-italian-lessons",
+                    "entries": [
+                      {
+                        "name": "@lesson_5_title",
+                        "data": {
+                          "content": "@lesson_5"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "system": {
+              "type": "ACTIONS_EXECUTED",
+              "summary": "@lesson_run_written",
+              "command_results": [
+                {
+                  "command": "CREATE_DATA",
+                  "status": "SUCCESS",
+                  "details": "@lesson_run_words_detail",
+                  "is_action_command": true
+                },
+                {
+                  "command": "CREATE_DATA",
+                  "status": "SUCCESS",
+                  "details": "@lesson_run_page_detail",
+                  "is_action_command": true
+                }
+              ]
+            }
+          },
+          {
+            "ai": {
+              "pre_text": "@lesson_run_end",
+              "completed": true,
+              "summary": "@lesson_run_summary"
+            }
+          }
+        ]
+      }
     }
   ],
   "events": [],
@@ -3012,8 +3552,8 @@
       "name": "@task_weather_name",
       "description": "@task_weather_description",
       "icon_name": "cloud-download",
-      "icon_color": "BLUE",
-      "tile_size": "4x1",
+      "icon_color": "TEAL",
+      "tile_size": "4x2",
       "is_enabled": false,
       "schedule": {
         "pattern": {
@@ -3066,7 +3606,10 @@
             }
           }
         }
-      ]
+      ],
+      "hidden": true,
+      "grid_x": 0,
+      "grid_y": 0
     },
     {
       "id": "demo-t-heat",
@@ -3074,8 +3617,8 @@
       "name": "@task_heat_name",
       "description": "@task_heat_description",
       "icon_name": "thermometer-sun",
-      "icon_color": "RED",
-      "tile_size": "4x1",
+      "icon_color": "TEAL",
+      "tile_size": "4x2",
       "is_enabled": true,
       "notify_end": "on_problem",
       "triggers": [
@@ -3115,6 +3658,177 @@
             }
           }
         }
+      ],
+      "hidden": true,
+      "grid_x": 0,
+      "grid_y": 2
+    },
+    {
+      "id": "demo-t-evening",
+      "zone_id": "demo-me",
+      "name": "@task_evening_name",
+      "description": "@task_evening_description",
+      "icon_name": "list-ordered",
+      "icon_color": "PINK",
+      "tile_size": "4x2",
+      "hidden": true,
+      "grid_x": 0,
+      "grid_y": 0,
+      "is_enabled": true,
+      "notify_end": "on_problem",
+      "triggers": [
+        {
+          "kind": "entry_written",
+          "writes": [
+            "created",
+            "updated"
+          ],
+          "entries": {
+            "target": {
+              "kind": "TOOL_INSTANCE",
+              "id": "demo-me-evening"
+            },
+            "filters": [
+              {
+                "left": {
+                  "field": "state.status"
+                },
+                "op": "in",
+                "right": {
+                  "constant": [
+                    "filled"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "steps": [
+        {
+          "kind": "create_entry",
+          "tool_instance_id": "demo-me-nights",
+          "values": {
+            "name": {
+              "constant": "@nights_name"
+            },
+            "timestamp": {
+              "day_at": {
+                "time": {
+                  "constant": "23:00"
+                },
+                "from": {
+                  "received": {
+                    "field": "state.planned_at"
+                  }
+                },
+                "offset": -1
+              }
+            },
+            "data.value": {
+              "received": {
+                "field": "extra.night"
+              }
+            },
+            "extra.screen": {
+              "received": {
+                "field": "extra.screen"
+              }
+            }
+          },
+          "when": [
+            {
+              "left": {
+                "received": {
+                  "field": "extra.night"
+                }
+              },
+              "op": "present"
+            },
+            {
+              "left": {
+                "received": {
+                  "field": "extra.screen"
+                }
+              },
+              "op": "present"
+            }
+          ]
+        },
+        {
+          "kind": "create_entry",
+          "tool_instance_id": "demo-me-nights",
+          "values": {
+            "name": {
+              "constant": "@nights_name"
+            },
+            "timestamp": {
+              "day_at": {
+                "time": {
+                  "constant": "23:00"
+                },
+                "from": {
+                  "received": {
+                    "field": "state.planned_at"
+                  }
+                },
+                "offset": -1
+              }
+            },
+            "data.value": {
+              "received": {
+                "field": "extra.night"
+              }
+            }
+          },
+          "when": [
+            {
+              "left": {
+                "received": {
+                  "field": "extra.night"
+                }
+              },
+              "op": "present"
+            },
+            {
+              "left": {
+                "received": {
+                  "field": "extra.screen"
+                }
+              },
+              "op": "absent"
+            }
+          ]
+        },
+        {
+          "kind": "create_entry",
+          "tool_instance_id": "demo-me-mood",
+          "values": {
+            "name": {
+              "constant": "@mood_name"
+            },
+            "timestamp": {
+              "received": {
+                "field": "state.planned_at"
+              }
+            },
+            "data.value": {
+              "received": {
+                "field": "extra.mood"
+              }
+            }
+          },
+          "when": [
+            {
+              "left": {
+                "received": {
+                  "field": "extra.mood"
+                }
+              },
+              "op": "present"
+            }
+          ]
+        }
       ]
     }
   ],
@@ -3126,16 +3840,16 @@
       "icon_name": "footprints",
       "icon_color": "SKY",
       "texture": "DIAGONALS",
-      "tile_size": "2x2",
+      "tile_size": "2x1",
       "tile_show": {
         "show": [
-          "summary"
+          "body"
         ],
         "buttons": [],
         "arrange": "beside"
       },
       "grid_x": 2,
-      "grid_y": 2,
+      "grid_y": 3,
       "core": "{done} / {expected}",
       "text": "@readout_course_text",
       "values": [
@@ -3297,6 +4011,41 @@
       "target": {
         "kind": "TOOL_INSTANCE",
         "id": "demo-kitchen-meals"
+      },
+      "colors": []
+    },
+    {
+      "id": "demo-readout-rome",
+      "zone_id": "demo-italian",
+      "group": "@rome_group_trip",
+      "name": "@readout_rome_name",
+      "icon_name": "luggage",
+      "icon_color": "RED",
+      "texture": "DIAGONALS",
+      "tile_size": "4x1",
+      "tile_show": {
+        "show": [
+          "body"
+        ],
+        "buttons": [],
+        "arrange": "beside"
+      },
+      "hidden": true,
+      "grid_x": 0,
+      "grid_y": 1,
+      "core": "@readout_rome_core",
+      "values": [
+        {
+          "name": "days",
+          "value": {
+            "variable": "demo-var-rome-days",
+            "value": "value"
+          }
+        }
+      ],
+      "target": {
+        "kind": "TOOL_INSTANCE",
+        "id": "demo-italian-agenda"
       },
       "colors": []
     }

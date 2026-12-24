@@ -33,7 +33,7 @@ class DemoInstallTest {
             assertEquals("$plant's photo", 1, database.fileDao().getForEntry(plant).size)
         }
         // Its Tasks, the API one calls
-        assertEquals(setOf("demo-t-weather", "demo-t-heat", "demo-t-busy-week", "demo-t-full-pace"), database.taskDao().getAll().map { it.id }.toSet())
+        assertEquals(setOf("demo-t-weather", "demo-t-heat", "demo-t-busy-week", "demo-t-full-pace", "demo-t-evening"), database.taskDao().getAll().map { it.id }.toSet())
         assertTrue("no demo API", database.apiDao().get("demo-api-weather") != null)
         // Its Task's conditions judged at the install: the first entry that makes one true starts it
         val judged = database.conditionJudgementDao().getAll().associate { it.ownerId to it.verdict }

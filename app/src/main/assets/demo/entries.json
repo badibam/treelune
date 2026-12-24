@@ -248,23 +248,12 @@
       "extra": {
         "exposure": "sun",
         "watering": "@plant_tomato_watering",
-        "ideal_temp": {
-          "start": 18,
-          "end": 28
-        },
         "photos": [
           {
             "demo_image": "tomato.jpg"
           }
         ]
-      },
-      "sown_weeks_ago": 13,
-      "sown_weekday": 3,
-      "repotted": [
-        8,
-        6,
-        "10:30"
-      ]
+      }
     },
     {
       "id": "demo-plant-basil",
@@ -272,49 +261,28 @@
       "extra": {
         "exposure": "sun",
         "watering": "@plant_basil_watering",
-        "ideal_temp": {
-          "start": 18,
-          "end": 30
-        },
         "photos": [
           {
             "demo_image": "basil.jpg"
           }
         ]
-      },
-      "sown_weeks_ago": 12,
-      "sown_weekday": 6,
-      "repotted": null
+      }
     },
     {
       "id": "demo-plant-mint",
       "name": "@plant_mint",
       "extra": {
         "exposure": "part_shade",
-        "watering": "@plant_mint_watering",
-        "ideal_temp": {
-          "start": 12,
-          "end": 25
-        }
-      },
-      "sown_weeks_ago": 14,
-      "sown_weekday": 2,
-      "repotted": null
+        "watering": "@plant_mint_watering"
+      }
     },
     {
       "id": "demo-plant-strawberry",
       "name": "@plant_strawberry",
       "extra": {
         "exposure": "sun",
-        "watering": "@plant_strawberry_watering",
-        "ideal_temp": {
-          "start": 15,
-          "end": 25
-        }
-      },
-      "sown_weeks_ago": 15,
-      "sown_weekday": 4,
-      "repotted": null
+        "watering": "@plant_strawberry_watering"
+      }
     },
     {
       "id": "demo-plant-chilli",
@@ -322,38 +290,20 @@
       "extra": {
         "exposure": "sun",
         "watering": "@plant_chilli_watering",
-        "ideal_temp": {
-          "start": 20,
-          "end": 30
-        },
         "photos": [
           {
             "demo_image": "chilli.jpg"
           }
         ]
-      },
-      "sown_weeks_ago": 13,
-      "sown_weekday": 5,
-      "repotted": [
-        8,
-        6,
-        "10:30"
-      ]
+      }
     },
     {
       "id": "demo-plant-chives",
       "name": "@plant_chives",
       "extra": {
         "exposure": "part_shade",
-        "watering": "@plant_chives_watering",
-        "ideal_temp": {
-          "start": 10,
-          "end": 24
-        }
-      },
-      "sown_weeks_ago": 12,
-      "sown_weekday": 2,
-      "repotted": null
+        "watering": "@plant_chives_watering"
+      }
     }
   ],
   "demo-kitchen-shopping": [
@@ -558,64 +508,18 @@
       ]
     }
   ],
-  "demo-balcony-todo": [
-    {
-      "id": "demo-btodo-repot_basil",
-      "name": "@btodo_repot_basil",
-      "position": 0,
-      "due": "next_saturday",
-      "checked": null
-    },
-    {
-      "id": "demo-btodo-aphids",
-      "name": "@btodo_aphids",
-      "position": 1,
-      "due": [
-        -1,
-        2,
-        "19:00"
-      ],
-      "checked": null
-    },
-    {
-      "id": "demo-btodo-stakes",
-      "name": "@btodo_stakes",
-      "position": 2,
-      "due": null,
-      "checked": null
-    },
-    {
-      "id": "demo-btodo-compost",
-      "name": "@btodo_compost",
-      "position": 3,
-      "due": null,
-      "checked": [
-        1,
-        6,
-        "10:00"
-      ]
-    }
-  ],
   "demo-italian-suitcase": [
     {
-      "id": "demo-suit-passport",
-      "name": "@suit_passport",
+      "id": "demo-suit-shoes",
+      "name": "@suit_shoes",
       "position": 0,
-      "checked": [
-        1,
-        7,
-        "20:10"
-      ]
+      "checked": null
     },
     {
-      "id": "demo-suit-tickets",
-      "name": "@suit_tickets",
+      "id": "demo-suit-bib",
+      "name": "@suit_bib",
       "position": 1,
-      "checked": [
-        1,
-        7,
-        "20:11"
-      ]
+      "checked": null
     },
     {
       "id": "demo-suit-adapter",
@@ -624,276 +528,86 @@
       "checked": null
     },
     {
-      "id": "demo-suit-shoes",
-      "name": "@suit_shoes",
-      "position": 3,
-      "checked": null
-    },
-    {
-      "id": "demo-suit-phrasebook",
-      "name": "@suit_phrasebook",
-      "position": 4,
-      "checked": null
-    },
-    {
       "id": "demo-suit-raincoat",
       "name": "@suit_raincoat",
-      "position": 5,
-      "checked": null
-    },
-    {
-      "id": "demo-suit-charger",
-      "name": "@suit_charger",
-      "position": 6,
-      "checked": null
-    },
-    {
-      "id": "demo-suit-sunglasses",
-      "name": "@suit_sunglasses",
-      "position": 7,
-      "checked": null
-    },
-    {
-      "id": "demo-suit-camera",
-      "name": "@suit_camera",
-      "position": 8,
-      "checked": null
-    },
-    {
-      "id": "demo-suit-notebook",
-      "name": "@suit_notebook",
-      "position": 9,
-      "checked": null
-    },
-    {
-      "id": "demo-suit-medicine",
-      "name": "@suit_medicine",
-      "position": 10,
+      "position": 3,
       "checked": null
     },
     {
       "id": "demo-suit-gift",
       "name": "@suit_gift",
-      "position": 11,
-      "checked": null
-    }
-  ],
-  "demo-italian-phrases": [
-    {
-      "id": "demo-phrase-table",
-      "position": 0,
-      "data": {
-        "content": "@phrase_table"
-      }
-    },
-    {
-      "id": "demo-phrase-bill",
-      "position": 1,
-      "data": {
-        "content": "@phrase_bill"
-      }
-    },
-    {
-      "id": "demo-phrase-platform",
-      "position": 2,
-      "data": {
-        "content": "@phrase_platform"
-      }
-    },
-    {
-      "id": "demo-phrase-ticket",
-      "position": 3,
-      "data": {
-        "content": "@phrase_ticket"
-      }
-    },
-    {
-      "id": "demo-phrase-checkin",
       "position": 4,
-      "data": {
-        "content": "@phrase_checkin"
-      }
+      "checked": null
     },
     {
-      "id": "demo-phrase-run",
+      "id": "demo-suit-tickets",
+      "name": "@suit_tickets",
       "position": 5,
-      "data": {
-        "content": "@phrase_run"
-      }
+      "checked": [
+        2,
+        7,
+        "20:11"
+      ]
     },
     {
-      "id": "demo-phrase-way",
+      "id": "demo-suit-passport",
+      "name": "@suit_passport",
       "position": 6,
-      "data": {
-        "content": "@phrase_way"
-      }
+      "checked": [
+        2,
+        7,
+        "20:10"
+      ]
     },
     {
-      "id": "demo-phrase-coffee",
+      "id": "demo-suit-charger",
+      "name": "@suit_charger",
       "position": 7,
-      "data": {
-        "content": "@phrase_coffee"
-      }
-    }
-  ],
-  "demo-balcony-notebook": [
-    {
-      "id": "demo-bnote-sowing",
-      "at": [
-        12,
-        6,
-        "11:00"
-      ],
-      "name": "@bnote_sowing_title",
-      "data": {
-        "content": "@bnote_sowing"
-      }
-    },
-    {
-      "id": "demo-bnote-outside",
-      "at": [
-        9,
-        7,
-        "10:30"
-      ],
-      "name": "@bnote_outside_title",
-      "data": {
-        "content": "@bnote_outside"
-      }
-    },
-    {
-      "id": "demo-bnote-first_tomato",
-      "at": [
-        7,
+      "checked": [
+        1,
         6,
         "18:00"
-      ],
-      "name": "@bnote_first_tomato_title",
-      "data": {
-        "content": "@bnote_first_tomato"
-      }
+      ]
     },
     {
-      "id": "demo-bnote-neglect",
-      "at": [
-        5,
-        7,
-        "17:00"
-      ],
-      "name": "@bnote_neglect_title",
-      "data": {
-        "content": "@bnote_neglect"
-      }
-    },
-    {
-      "id": "demo-bnote-aphids",
-      "at": [
-        3,
+      "id": "demo-suit-medicine",
+      "name": "@suit_medicine",
+      "position": 8,
+      "checked": [
+        1,
         6,
-        "09:45"
-      ],
-      "name": "@bnote_aphids_title",
-      "data": {
-        "content": "@bnote_aphids"
-      }
+        "18:05"
+      ]
     },
     {
-      "id": "demo-bnote-harvest",
-      "at": [
+      "id": "demo-suit-phrasebook",
+      "name": "@suit_phrasebook",
+      "position": 9,
+      "checked": [
         1,
         7,
-        "11:15"
-      ],
-      "name": "@bnote_harvest_title",
-      "data": {
-        "content": "@bnote_harvest"
-      }
-    }
-  ],
-  "demo-balcony-observations": [
-    {
-      "id": "demo-obs-flower",
-      "at": [
-        8,
-        2,
-        "19:10"
-      ],
-      "name": "@observations_entry_name",
-      "data": {
-        "value": "@obs_flower"
-      }
+        "11:00"
+      ]
     },
     {
-      "id": "demo-obs-red",
-      "at": [
-        6,
-        4,
-        "19:05"
-      ],
-      "name": "@observations_entry_name",
-      "data": {
-        "value": "@obs_red"
-      }
-    },
-    {
-      "id": "demo-obs-droop",
-      "at": [
-        5,
-        6,
-        "10:00"
-      ],
-      "name": "@observations_entry_name",
-      "data": {
-        "value": "@obs_droop"
-      }
-    },
-    {
-      "id": "demo-obs-aphids",
-      "at": [
-        3,
-        6,
-        "09:30"
-      ],
-      "name": "@observations_entry_name",
-      "data": {
-        "value": "@obs_aphids"
-      }
-    },
-    {
-      "id": "demo-obs-aphids_gone",
-      "at": [
-        2,
-        3,
-        "19:15"
-      ],
-      "name": "@observations_entry_name",
-      "data": {
-        "value": "@obs_aphids_gone"
-      }
-    },
-    {
-      "id": "demo-obs-runners",
-      "at": [
+      "id": "demo-suit-notebook",
+      "name": "@suit_notebook",
+      "position": 10,
+      "checked": [
         1,
-        5,
-        "19:00"
-      ],
-      "name": "@observations_entry_name",
-      "data": {
-        "value": "@obs_runners"
-      }
+        7,
+        "11:02"
+      ]
     },
     {
-      "id": "demo-obs-chilli_red",
-      "at": [
-        0,
+      "id": "demo-suit-sunglasses",
+      "name": "@suit_sunglasses",
+      "position": 11,
+      "checked": [
         1,
-        "19:05"
-      ],
-      "name": "@observations_entry_name",
-      "data": {
-        "value": "@obs_chilli_red"
-      }
+        7,
+        "11:03"
+      ]
     }
   ],
   "demo-italian-lexicon": [
@@ -925,24 +639,6 @@
       }
     },
     {
-      "id": "demo-lexicon-letto",
-      "name": "letto",
-      "extra": {
-        "translation": "@lexicon_letto",
-        "nature": "noun",
-        "theme": "home"
-      }
-    },
-    {
-      "id": "demo-lexicon-tavolo",
-      "name": "tavolo",
-      "extra": {
-        "translation": "@lexicon_tavolo",
-        "nature": "noun",
-        "theme": "home"
-      }
-    },
-    {
       "id": "demo-lexicon-aprire",
       "name": "aprire",
       "extra": {
@@ -957,15 +653,6 @@
       "extra": {
         "translation": "@lexicon_chiudere",
         "nature": "verb",
-        "theme": "home"
-      }
-    },
-    {
-      "id": "demo-lexicon-comodo",
-      "name": "comodo",
-      "extra": {
-        "translation": "@lexicon_comodo",
-        "nature": "adjective",
         "theme": "home"
       }
     },
@@ -1112,21 +799,34 @@
         "nature": "adjective",
         "theme": "travel"
       }
+    },
+    {
+      "id": "demo-lexicon-conto",
+      "name": "conto",
+      "extra": {
+        "translation": "@lexicon_conto",
+        "nature": "noun",
+        "theme": "food"
+      }
+    },
+    {
+      "id": "demo-lexicon-scontrino",
+      "name": "scontrino",
+      "extra": {
+        "translation": "@lexicon_scontrino",
+        "nature": "noun",
+        "theme": "food"
+      }
+    },
+    {
+      "id": "demo-lexicon-cameriere",
+      "name": "cameriere",
+      "extra": {
+        "translation": "@lexicon_cameriere",
+        "nature": "noun",
+        "theme": "food"
+      }
     }
-  ],
-  "_evening_phrases": [
-    "@evening_phrase_0",
-    "@evening_phrase_1",
-    "@evening_phrase_2",
-    "@evening_phrase_3",
-    "@evening_phrase_4",
-    "@evening_phrase_5",
-    "@evening_phrase_6",
-    "@evening_phrase_7",
-    "@evening_phrase_8",
-    "@evening_phrase_9",
-    "@evening_phrase_10",
-    "@evening_phrase_11"
   ],
   "demo-course-how": [
     {
@@ -1179,6 +879,130 @@
       "position": 1,
       "data": {
         "content": "@how_kitchen_parts"
+      }
+    }
+  ],
+  "demo-balcony-how": [
+    {
+      "id": "demo-balcony-how-ines",
+      "name": "@how_balcony_ines_title",
+      "position": 0,
+      "data": {
+        "content": "@how_balcony_ines"
+      }
+    },
+    {
+      "id": "demo-balcony-how-why",
+      "name": "@how_balcony_why_title",
+      "position": 1,
+      "data": {
+        "content": "@how_balcony_why"
+      }
+    },
+    {
+      "id": "demo-balcony-how-parts",
+      "name": "@how_balcony_parts_title",
+      "position": 2,
+      "data": {
+        "content": "@how_balcony_parts"
+      }
+    }
+  ],
+  "demo-italian-lessons": [
+    {
+      "id": "demo-lesson-1",
+      "at": [
+        5,
+        7,
+        "10:02"
+      ],
+      "name": "@lesson_1_title",
+      "data": {
+        "content": "@lesson_1"
+      }
+    },
+    {
+      "id": "demo-lesson-2",
+      "at": [
+        4,
+        7,
+        "10:02"
+      ],
+      "name": "@lesson_2_title",
+      "data": {
+        "content": "@lesson_2"
+      }
+    },
+    {
+      "id": "demo-lesson-3",
+      "at": [
+        3,
+        7,
+        "10:02"
+      ],
+      "name": "@lesson_3_title",
+      "data": {
+        "content": "@lesson_3"
+      }
+    },
+    {
+      "id": "demo-lesson-4",
+      "at": [
+        2,
+        7,
+        "10:02"
+      ],
+      "name": "@lesson_4_title",
+      "data": {
+        "content": "@lesson_4"
+      }
+    },
+    {
+      "id": "demo-lesson-5",
+      "at": [
+        1,
+        7,
+        "10:02"
+      ],
+      "name": "@lesson_5_title",
+      "data": {
+        "content": "@lesson_5"
+      }
+    }
+  ],
+  "demo-italian-how": [
+    {
+      "id": "demo-italian-how-why",
+      "name": "@how_italian_why_title",
+      "position": 0,
+      "data": {
+        "content": "@how_italian_why"
+      }
+    },
+    {
+      "id": "demo-italian-how-parts",
+      "name": "@how_italian_parts_title",
+      "position": 1,
+      "data": {
+        "content": "@how_italian_parts"
+      }
+    }
+  ],
+  "demo-me-how": [
+    {
+      "id": "demo-me-how-why",
+      "name": "@how_me_why_title",
+      "position": 0,
+      "data": {
+        "content": "@how_me_why"
+      }
+    },
+    {
+      "id": "demo-me-how-parts",
+      "name": "@how_me_parts_title",
+      "position": 1,
+      "data": {
+        "content": "@how_me_parts"
       }
     }
   ]
