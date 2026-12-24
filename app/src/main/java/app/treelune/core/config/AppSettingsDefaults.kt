@@ -38,7 +38,7 @@ object AppSettingsDefaults {
             .put(app.treelune.core.demo.DemoNotifications.SETTING, true).toString()
         // The default theme in its own colours, light or dark as the phone is, at its own size
         AppSettingCategories.UI -> JSONObject().put(AppSettings.UI_SOUNDS, true)
-            .put(AppSettings.UI_THEME, DEFAULT_THEME)
+            .put(AppSettings.UI_THEME, app.treelune.core.themes.ThemeScanner.FIRST_THEME)
             .put(AppSettings.UI_MODE, app.treelune.core.themes.AppearanceMode.SYSTEM.name)
             .put(AppSettings.UI_HUE_SHIFT, 0)
             .put(AppSettings.UI_SIZE_STEP, 0)
@@ -62,6 +62,4 @@ object AppSettingsDefaults {
             .put(AppSettings.DATA_HISTORY_MEGABYTES, app.treelune.core.versioning.HistoryAtV83.MEGABYTES).toString()
         else -> throw IllegalArgumentException("No defaults for settings category '$category'")
     }
-
-    private const val DEFAULT_THEME = "default"
 }

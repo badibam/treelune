@@ -19,7 +19,7 @@ object CurrentTheme {
         private set
 
     /** [current]'s id. */
-    var themeId: String by mutableStateOf(ThemeScanner.scanForThemes().entries.first { it.value === ThemeScanner.getDefaultTheme() }.key)
+    var themeId: String by mutableStateOf(ThemeScanner.FIRST_THEME)
         private set
 
     /** Degrees the theme's colours are turned round the hue circle (Appearance.hueShift). */

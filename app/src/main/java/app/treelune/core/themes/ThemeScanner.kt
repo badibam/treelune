@@ -21,7 +21,7 @@ import app.treelune.themes.swiss.SwissTheme
 object ThemeScanner {
     
     /**
-     * Scans and returns all available themes
+     * Scans and returns all available themes, in the order the interface settings and the README list them
      * 
      * @return Map<themeId, ThemeContract> where:
      *   - themeId: unique theme identifier (ex: "default", "retro", "dark")
@@ -29,13 +29,13 @@ object ThemeScanner {
      */
     fun scanForThemes(): Map<String, ThemeContract> {
         return mapOf(
-            "default" to DefaultTheme,
-            "retro" to RetroTheme,
             "cosy" to CosyTheme,
-            "swiss" to SwissTheme,
+            "retro" to RetroTheme,
+            "paper" to PaperTheme,
             "ink" to InkTheme,
             "metro" to MetroTheme,
-            "paper" to PaperTheme,
+            "swiss" to SwissTheme,
+            "default" to DefaultTheme,
             "blueprint" to BlueprintTheme,
             "eink" to EinkTheme,
         )
@@ -61,12 +61,11 @@ object ThemeScanner {
     }
     
     /**
-     * Gets the default theme
-     * Used as fallback if requested theme doesn't exist
-     * 
-     * @return The default theme (DefaultTheme)
+     * The theme a new installation starts with, and the one drawn before the settings are read.
+     * Not the Material theme, whose id is "default".
      */
-    fun getDefaultTheme(): ThemeContract {
-        return DefaultTheme
-    }
+    const val FIRST_THEME = "cosy"
+
+    /** [FIRST_THEME]'s theme. */
+    fun getDefaultTheme(): ThemeContract = scanForThemes().getValue(FIRST_THEME)
 }

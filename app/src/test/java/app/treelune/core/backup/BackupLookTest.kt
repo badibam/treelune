@@ -70,7 +70,7 @@ class BackupLookTest {
         assertEquals(listOf(said), restored.data!!["look_unknown"])
 
         val look = AppConfigService(context).getUIAppearance()
-        assertEquals("default", look.theme)
+        assertEquals(app.treelune.core.themes.ThemeScanner.FIRST_THEME, look.theme)
         assertEquals("the rest of the look is the backup's", 30, look.hueShift)
         CurrentTheme.apply(look, CurrentTheme.Reason.STORED)
     }
