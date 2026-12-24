@@ -99,7 +99,7 @@
   "food_zucchini": "Courgette",
   "food_spinach": "Spinach",
   "food_sweet_potato": "Sweet potato",
-  "plant_tomato": "Cherry tomato",
+  "plant_tomato": "Tomato",
   "plant_tomato_watering": "Every other day, at the foot",
   "plant_basil": "Basil",
   "plant_basil_watering": "Soil always moist",
@@ -262,7 +262,7 @@
   "chain_name": "The chain",
   "chain_description": "What happens when Camille works too much. Touch the text of a box to open what it names.",
   "chain_hours": "Hours",
-  "chain_limit": "Over 45 h",
+  "chain_limit": "> 45 h",
   "chain_pace": "Light",
   "chain_course": "Running",
   "how_work_name": "How it is made",
@@ -400,6 +400,6 @@
   "how_me_parts_title": "What I put together",
   "how_me_parts": "- A Questionnaire, In the evening. The app asks me four questions at 21:00.\n- A Task, File the evening. It writes each answer in the tool it belongs to, at the right date. I have nothing to copy.\n- Two Trackings, Mood and Nights. I can also record in them directly with the +.\n- Statistics, What goes together. I chose the data to compare, then kept three questions.\n- A Chart, which shows twelve weeks of mood.\n\nThe Task is hidden. The “Hidden tiles” button at the top of the page shows it.",
   "state_kind_side": "Side",
-  "state_side_sun": "Sunny side",
-  "state_side_shade": "Shady side"
+  "state_side_sun": "Sun",
+  "state_side_shade": "Shade"
 }

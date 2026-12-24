@@ -99,7 +99,7 @@
   "food_zucchini": "Courgette",
   "food_spinach": "Épinards",
   "food_sweet_potato": "Patate douce",
-  "plant_tomato": "Tomate cerise",
+  "plant_tomato": "Tomate",
   "plant_tomato_watering": "Tous les 2 jours, au pied",
   "plant_basil": "Basilic",
   "plant_basil_watering": "Terre toujours fraîche",
@@ -262,7 +262,7 @@
   "chain_name": "La chaîne",
   "chain_description": "Ce qui se passe quand Camille travaille trop. Touche le texte d'une boîte pour ouvrir ce qu'elle nomme.",
   "chain_hours": "Heures",
-  "chain_limit": "Plus de 45 h",
+  "chain_limit": "> 45 h",
   "chain_pace": "Allégé",
   "chain_course": "Course",
   "how_work_name": "Comment c'est fait",
@@ -400,6 +400,6 @@
   "how_me_parts_title": "Ce que j'ai assemblé",
   "how_me_parts": "- Un Questionnaire, Le soir. L'app me pose quatre questions à 21 h.\n- Une Tâche, Ranger le soir. Elle écrit chaque réponse dans l'outil qui lui correspond, à la bonne date. Je n'ai rien à recopier.\n- Deux Suivis, Humeur et Nuits. Je peux aussi y noter directement avec le +.\n- Des Statistiques, Ce qui va ensemble. J'ai choisi les données à comparer, puis gardé trois questions.\n- Un Graphique, qui montre douze semaines d'humeur.\n\nLa Tâche est cachée. Le bouton « Tuiles cachées », en haut de la page, l'affiche.",
   "state_kind_side": "Côté",
-  "state_side_sun": "Côté soleil",
-  "state_side_shade": "Côté ombre"
+  "state_side_sun": "Soleil",
+  "state_side_shade": "Ombre"
 }
