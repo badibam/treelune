@@ -89,7 +89,7 @@ object TaskSettings {
     private fun advancedNodes(context: Context): List<SettingNode> {
         val s = Strings.`for`(context = context)
         return listOf(
-            SettingNode.Field(FieldDefinition("is_enabled", s.shared("routine_is_enabled"), s.shared("task_schema_is_enabled"), FieldType.BOOLEAN, false, null), default = true)
+            SettingNode.Field(FieldDefinition("is_enabled", s.shared("routine_is_enabled"), s.shared("task_schema_is_enabled"), FieldType.BOOLEAN, false, null), default = true, help = SettingNode.Help(s.shared("help_enabled")))
         )
     }
 

@@ -86,17 +86,17 @@ object ReadoutSettings {
         val s = Strings.`for`(context = context)
         return listOf(
             SettingNode.Field(FieldDefinition(CORE, s.shared("readout_core"), s.shared("readout_schema_core"), FieldType.TEXT, false,
-                mapOf("length" to TextLength.SHORT.name))),
+                mapOf("length" to TextLength.SHORT.name)), help = SettingNode.Help(s.shared("help_readout_core"))),
             SettingNode.Field(FieldDefinition(TEXT, s.shared("readout_text"), s.shared("readout_schema_text"), FieldType.TEXT, false,
-                mapOf("length" to TextLength.MEDIUM.name))),
+                mapOf("length" to TextLength.MEDIUM.name)), help = SettingNode.Help(s.shared("help_readout_text"))),
             SettingNode.ListOf(VALUES, s.shared("readout_values"), SettingNode.Item.Of(listOf(
                 SettingNode.Field(FieldDefinition(NAME, s.shared("readout_value_name"), s.shared("readout_schema_value_name"), FieldType.TEXT, false,
                     mapOf("length" to TextLength.SHORT.name)), required = true),
                 SettingNode.Term(VALUE, s.shared("readout_value_term"), setOf(app.treelune.core.terms.Term.Kind.CONSTANT, app.treelune.core.terms.Term.Kind.VARIABLE, app.treelune.core.terms.Term.Kind.READING),
                     s.shared("readout_reference"), s.shared("readout_empty_period"), required = true)
-            ), description = s.shared("readout_schema_value")), summary = listOf(NAME), description = s.shared("readout_schema_values")),
+            ), description = s.shared("readout_schema_value")), summary = listOf(NAME), description = s.shared("readout_schema_values"), help = SettingNode.Help(s.shared("help_readout_values"))),
             SettingNode.Field(FieldDefinition(GAUGE, s.shared("readout_gauge"), s.shared("readout_schema_gauge"), FieldType.TEXT, false,
-                mapOf("length" to TextLength.SHORT.name))),
+                mapOf("length" to TextLength.SHORT.name)), help = SettingNode.Help(s.shared("help_readout_gauge"))),
             SettingNode.Field(FieldDefinition(TARGET, s.shared("readout_target"), s.shared("readout_schema_target"), FieldType.REFERENCE, false,
                 mapOf(ReferenceTarget.TARGET to mapOf(ReferenceTarget.KINDS to listOf(ReferenceKind.APP.name, ReferenceKind.ZONE.name, ReferenceKind.TOOL_INSTANCE.name)))), required = true),
             SettingNode.ListOf(COLORS, s.shared("readout_colors"), SettingNode.Item.Of(listOf(
@@ -104,9 +104,9 @@ object ReadoutSettings {
                 SettingNode.Field(FieldDefinition(COLOR, s.shared("readout_color"), s.shared("readout_schema_color"), FieldType.CHOICE, false,
                     mapOf("options" to IconColor.options(s::shared))), required = true),
                 SettingNode.Field(FieldDefinition(SIGNAL, s.shared("readout_signal"), s.shared("readout_schema_signal"), FieldType.BOOLEAN, false, null), default = false)
-            ), description = s.shared("readout_schema_color_line")), summary = listOf(COLOR), description = s.shared("readout_schema_colors")),
+            ), description = s.shared("readout_schema_color_line")), summary = listOf(COLOR), description = s.shared("readout_schema_colors"), help = SettingNode.Help(s.shared("help_readout_colors"))),
             SettingNode.Field(FieldDefinition(PLACES, s.shared("readout_places"), s.shared("readout_schema_places"), FieldType.CHOICE, false,
-                mapOf("options" to ChoiceSettings.storedOptions(Place.entries.map { it.key }, Place.entries.associate { it.key to s.shared("readout_place_${it.key}") })) + ("multiple" to true)))
+                mapOf("options" to ChoiceSettings.storedOptions(Place.entries.map { it.key }, Place.entries.associate { it.key to s.shared("readout_place_${it.key}") })) + ("multiple" to true)), help = SettingNode.Help(s.shared("help_readout_places")))
         )
     }
 

@@ -9,7 +9,6 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 ## Textes
 
 - À relire par l'auteur, dans l'app : tous les textes réécrits le 2026-12-24 selon `docs/WRITING.md` (les textes partagés, ceux des 14 types d'outils, la démo, le Guide), appliqués sans avoir été montrés.
-- L'aide d'un réglage (`docs/UI.md`, « Help ») : faite pour les réglages partagés, le Suivi, et les réglages les plus obscurs du Parcours, de la Révision, de la Séance, des Statistiques, du Graphique et de l'Agenda ; à écrire pour les Repères, les variables, les Tâches et les routines.
 - Le titre d'une page du Guide est coupé quand il est long (« Voir si je tiens ce que je … »), l'en-tête d'une page tenant sur une ligne.
 
 ## Site treelune.app

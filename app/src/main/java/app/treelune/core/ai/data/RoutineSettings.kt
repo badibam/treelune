@@ -112,7 +112,7 @@ object RoutineSettings {
                 selector = SettingNode.Field(FieldDefinition("limit", s.shared("routine_catch_up_window"), s.shared("routine_schema_catch_up_limit"), FieldType.CHOICE, false,
                     mapOf("options" to ChoiceSettings.storedOptions(limits, mapOf(
                         LIMITED to s.shared("routine_catch_up_limited"),
-                        UNLIMITED to s.shared("routine_catch_up_unlimited"))))), required = true),
+                        UNLIMITED to s.shared("routine_catch_up_unlimited"))))), required = true, help = SettingNode.Help(s.shared("help_catch_up_window"))),
                 cases = mapOf(
                     LIMITED to listOf(SettingNode.Field(FieldDefinition("window", s.shared("routine_catch_up_delay"), s.shared("routine_schema_catch_up_window"), FieldType.DURATION, false,
                         app.treelune.core.fields.DurationUnits.DAY_HOUR_MINUTE.config()), required = true)),
@@ -122,7 +122,7 @@ object RoutineSettings {
             ),
             SettingNode.Field(FieldDefinition("dismiss_older_instances", s.shared("routine_catch_up_run_every"), s.shared("routine_schema_dismiss_older"), FieldType.BOOLEAN, false,
                 mapOf("true_label" to s.shared("routine_catch_up_latest_only"), "false_label" to s.shared("routine_catch_up_every_occurrence"))),
-                default = false)
+                default = false, help = SettingNode.Help(s.shared("help_catch_up_which")))
         )
     }
 
@@ -152,7 +152,7 @@ object RoutineSettings {
         return listOf(
             // Above what starts it: the same schedule runs it or invites to its conversation
             SettingNode.Field(FieldDefinition(USAGE, s.shared("routine_usage"), s.shared("routine_schema_usage"), FieldType.CHOICE, false,
-                mapOf("options" to ChoiceSettings.storedOptions(USAGES, USAGES.associateWith { s.shared("routine_usage_$it") }))), default = USAGE_ALONE_OR_CONVERSATION),
+                mapOf("options" to ChoiceSettings.storedOptions(USAGES, USAGES.associateWith { s.shared("routine_usage_$it") }))), default = USAGE_ALONE_OR_CONVERSATION, help = SettingNode.Help(s.shared("help_routine_usage"))),
             // Absent: the routine runs on demand only
             ScheduleSettings.group(s.shared("routine_schedule"), s::shared),
             // Present with the schedule, and only with it (RoutineService)
@@ -182,13 +182,13 @@ object RoutineSettings {
             // Each one of the providers the user created, absent for the settings' choice of the
             // same name; checked to exist by the service, as the identity
             SettingNode.Field(FieldDefinition(PROVIDER_ID, s.shared("ai_provider_first_choice"), s.shared("routine_schema_provider_id"), FieldType.TEXT, false,
-                mapOf("length" to TextLength.SHORT.name))),
+                mapOf("length" to TextLength.SHORT.name)), help = SettingNode.Help(s.shared("help_routine_provider"))),
             SettingNode.Field(FieldDefinition(FALLBACK_PROVIDER_ID, s.shared("ai_provider_fallback_choice"), s.shared("routine_schema_fallback_provider_id"), FieldType.TEXT, false,
-                mapOf("length" to TextLength.SHORT.name))),
+                mapOf("length" to TextLength.SHORT.name)), help = SettingNode.Help(s.shared("help_routine_fallback"))),
             // The identity its runs speak as, absent for the app's own AI; checked to exist by the service
             SettingNode.Field(FieldDefinition(IDENTITY_ID, s.shared("label_identity"), s.shared("routine_schema_identity_id"), FieldType.TEXT, false,
-                mapOf("length" to TextLength.SHORT.name))),
-            SettingNode.Field(FieldDefinition("is_enabled", s.shared("routine_is_enabled"), s.shared("routine_schema_is_enabled"), FieldType.BOOLEAN, false, null), default = true)
+                mapOf("length" to TextLength.SHORT.name)), help = SettingNode.Help(s.shared("help_routine_identity"))),
+            SettingNode.Field(FieldDefinition("is_enabled", s.shared("routine_is_enabled"), s.shared("routine_schema_is_enabled"), FieldType.BOOLEAN, false, null), default = true, help = SettingNode.Help(s.shared("help_enabled")))
         )
     }
 

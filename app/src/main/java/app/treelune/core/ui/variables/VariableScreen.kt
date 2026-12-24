@@ -170,7 +170,7 @@ fun VariableScreen(zoneId: String, variableId: String?, onDone: () -> Unit) {
             else (0 until values.length()).mapNotNull { values.optJSONObject(it) }.forEach { v ->
                 current[v.optString(Def.KEY)]?.let { UI.Text(text = s.shared("variable_value_now_of").format(v.optString(Def.LABEL).ifBlank { v.optString(Def.KEY) }, it), type = TextType.BODY) }
             }
-            UI.FormField(label = s.shared("label_name"), value = name, onChange = { name = it }, required = true)
+            app.treelune.core.ui.components.WithHelp(app.treelune.core.fields.settings.SettingNode.Help(s.shared("help_variable_name"))) { UI.FormField(label = s.shared("variable_name_label"), value = name, onChange = { name = it }, required = true) }
         }
         app.treelune.core.fields.settings.SettingsForm(lookNodes, look, { look = it }, context,
             app.treelune.core.look.ui.lookEditors(app.treelune.core.variables.VariableLook.SPEC, look, s, background = variableId?.let { app.treelune.core.background.BackgroundOwner.of("variable", it) } to zoneId,
@@ -180,7 +180,7 @@ fun VariableScreen(zoneId: String, variableId: String?, onDone: () -> Unit) {
         if (groups.isNotEmpty()) app.treelune.core.ui.components.GroupSelector(groups, group, { group = it }, s.shared("label_group"))
 
         // The terms its values share, each read once per instant for all of them
-        UI.Text(text = s.shared("variable_terms"), type = TextType.SUBTITLE)
+        app.treelune.core.ui.components.WithHelp(app.treelune.core.fields.settings.SettingNode.Help(s.shared("help_variable_terms"))) { UI.Text(text = s.shared("variable_terms"), type = TextType.SUBTITLE) }
         terms.keys().asSequence().toList().forEach { termName ->
             TermEditor(
                 name = termName,
@@ -323,13 +323,15 @@ fun VariableScreen(zoneId: String, variableId: String?, onDone: () -> Unit) {
 private fun SeriesEditor(unit: String?, s: StringsContext, onChange: (String?) -> Unit) {
     val units = app.treelune.core.selection.PeriodType.entries.map { it.name to s.shared("period_type_${it.name.lowercase()}") }
     val none = s.shared("variable_series_none")
-    UI.FormSelection(
-        label = s.shared("variable_series"),
-        options = listOf(none) + units.map { it.second },
-        selected = units.firstOrNull { it.first == unit }?.second ?: none,
-        onSelect = { label -> onChange(units.firstOrNull { it.second == label }?.first) },
-        required = false
-    )
+    app.treelune.core.ui.components.WithHelp(app.treelune.core.fields.settings.SettingNode.Help(s.shared("help_variable_series"))) {
+        UI.FormSelection(
+            label = s.shared("variable_series"),
+            options = listOf(none) + units.map { it.second },
+            selected = units.firstOrNull { it.first == unit }?.second ?: none,
+            onSelect = { label -> onChange(units.firstOrNull { it.second == label }?.first) },
+            required = false
+        )
+    }
     units.firstOrNull { it.first == unit }?.let { (_, name) -> UI.Text(text = s.shared("variable_series_hint").format(name.lowercase()), type = TextType.CAPTION) }
 }
 
@@ -351,11 +353,13 @@ private fun FormulaEditor(formula: String, terms: List<String>, variables: List<
         field = TextFieldValue(text, TextRange(cursor))
         onChange(text)
     }
-    androidx.compose.foundation.layout.Box(modifier = Modifier.onFocusChanged { if (it.hasFocus) onWriting() }) {
-        UI.FormField(label = s.shared("variable_formula"), value = shown, onChange = { next ->
-            field = next
-            if (next.text != formula) onChange(next.text)
-        }, required = true, fieldType = app.treelune.core.ui.FieldType.TEXT_MEDIUM)
+    app.treelune.core.ui.components.WithHelp(app.treelune.core.fields.settings.SettingNode.Help(s.shared("help_variable_formula"))) {
+        androidx.compose.foundation.layout.Box(modifier = Modifier.onFocusChanged { if (it.hasFocus) onWriting() }) {
+            UI.FormField(label = s.shared("variable_formula"), value = shown, onChange = { next ->
+                field = next
+                if (next.text != formula) onChange(next.text)
+            }, required = true, fieldType = app.treelune.core.ui.FieldType.TEXT_MEDIUM)
+        }
     }
     val problem = when (val parsed = Formula.parse(formula, Formula.Function.localized { s.shared(it) })) {
         is Formula.Parsed.Unreadable -> if (formula.isBlank()) null

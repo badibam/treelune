@@ -35,7 +35,7 @@ object EventPoints {
 
     /** The setting, beside what the place tells. */
     fun node(text: (String) -> String): SettingNode = SettingNode.Field(FieldDefinition(KEY, text("event_point"), text("event_point_schema"), FieldType.REFERENCE, false,
-        mapOf(ReferenceTarget.TARGET to mapOf(ReferenceTarget.KINDS to listOf(ReferenceKind.EVENT.name)))))
+        mapOf(ReferenceTarget.TARGET to mapOf(ReferenceTarget.KINDS to listOf(ReferenceKind.EVENT.name)))), help = SettingNode.Help(text("help_emit_event")))
 
     /**
      * A value a place gives beside the entry concerned.
