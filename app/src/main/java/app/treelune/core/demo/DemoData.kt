@@ -159,7 +159,7 @@ class DemoData(private val time: TimeResolver, private val hand: JSONObject) {
             json("kind" to kind, "parent" to parent, "position" to position, "links" to JSONArray(), "moves" to JSONArray().apply { move?.let(::put) })
         val sides = linkedMapOf(
             "sun" to listOf(Triple("tomato", "fine", 1), Triple("basil", "fine", 2), Triple("chilli", "rest", 3), Triple("strawberry", "fine", 9)),
-            "shade" to listOf(Triple("mint", "watch", 1), Triple("chives", "fine", 12)))
+            "shade" to listOf(Triple("mint", "watch", 1), Triple("parsley", "fine", 12)))
         return listOf(entry(root, text("state_run"), state = state("balcony", 0, null, json("at" to at(today.minusDays(60), 10, 0), "state" to "start")))) +
             sides.keys.mapIndexed { i, side -> entry("demo-e-balcony-$side", text("state_side_$side"), state = state("side", i, root, null)) } +
             sides.flatMap { (side, plants) ->

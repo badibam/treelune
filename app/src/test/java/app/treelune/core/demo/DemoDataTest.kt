@@ -86,7 +86,7 @@ class DemoDataTest {
         val used = mutableSetOf<String>()
         fun collect(value: Any?) {
             when (value) {
-                is JSONObject -> { value.optString("@").takeIf { it.isNotEmpty() }?.let(used::add); value.keys().forEach { collect(value.get(it)) } }
+                is JSONObject -> { value.optString("@").takeIf { it.isNotEmpty() }?.let(used::add); value.keys().forEach { collect(it.takeUnless { key -> key == "@" }); collect(value.get(it)) } }
                 is JSONArray -> (0 until value.length()).forEach { collect(value.get(it)) }
                 is String -> if (value.startsWith("@")) used.add(value.substring(1))
             }

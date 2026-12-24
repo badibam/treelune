@@ -298,11 +298,11 @@
       }
     },
     {
-      "id": "demo-plant-chives",
-      "name": "@plant_chives",
+      "id": "demo-plant-parsley",
+      "name": "@plant_parsley",
       "extra": {
         "exposure": "part_shade",
-        "watering": "@plant_chives_watering"
+        "watering": "@plant_parsley_watering"
       }
     }
   ],

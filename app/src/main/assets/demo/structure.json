@@ -2771,7 +2771,7 @@
     {
       "id": "demo-var-km-7d",
       "zone_id": "demo-course",
-      "name": "km_7j_demo",
+      "name": "@var_km_7d_name",
       "label": "@var_km_7d_label",
       "description": "@var_km_7d_label_description",
       "icon_name": "sigma",
@@ -2841,7 +2841,7 @@
     {
       "id": "demo-var-km-expected",
       "zone_id": "demo-course",
-      "name": "attendu_7j_demo",
+      "name": "@var_km_expected_name",
       "label": "@var_km_expected_label",
       "description": "@var_km_expected_label_description",
       "icon_name": "sigma",
@@ -2852,7 +2852,7 @@
       "grid_y": 1,
       "definition": {
         "terms": {
-          "planned": {
+          "@term_planned": {
             "reading": {
               "selection": {
                 "target": {
@@ -2897,7 +2897,7 @@
               "field": "data.km"
             }
           },
-          "share": {
+          "@term_share": {
             "reading": {
               "selection": {
                 "target": {
@@ -2913,7 +2913,7 @@
         "values": [
           {
             "key": "value",
-            "formula": "planned * share / 100",
+            "formula": "@var_km_expected_formula",
             "field": {
               "type": "NUMERIC",
               "config": {
@@ -2937,7 +2937,7 @@
     {
       "id": "demo-var-hours-7d",
       "zone_id": "demo-work",
-      "name": "heures_7j_demo",
+      "name": "@var_hours_7d_name",
       "label": "@var_hours_7d_label",
       "description": "@var_hours_7d_label_description",
       "icon_name": "sigma",
@@ -2948,7 +2948,7 @@
       "grid_y": 0,
       "definition": {
         "terms": {
-          "hours": {
+          "@term_hours": {
             "reading": {
               "selection": {
                 "target": {
@@ -2984,7 +2984,7 @@
         "values": [
           {
             "key": "value",
-            "formula": "hours"
+            "formula": "@var_hours_7d_formula"
           }
         ]
       },
@@ -3001,7 +3001,7 @@
     {
       "id": "demo-var-hours-limit",
       "zone_id": "demo-work",
-      "name": "limite_heures_demo",
+      "name": "@var_hours_limit_name",
       "label": "@var_hours_limit_label",
       "description": "@var_hours_limit_label_description",
       "icon_name": "octagon-alert",
@@ -3037,7 +3037,7 @@
     {
       "id": "demo-var-kcal-target",
       "zone_id": "demo-kitchen",
-      "name": "objectif_kcal_demo",
+      "name": "@var_kcal_target_name",
       "label": "@var_kcal_target_label",
       "description": "@var_kcal_target_label_description",
       "icon_name": "target",
@@ -3073,7 +3073,7 @@
     {
       "id": "demo-var-kcal-day",
       "zone_id": "demo-kitchen",
-      "name": "kcal_jour_demo",
+      "name": "@var_kcal_day_name",
       "label": "@var_kcal_day_label",
       "description": "@var_kcal_day_label_description",
       "icon_name": "sigma",
@@ -3093,7 +3093,7 @@
       "grid_y": 1,
       "definition": {
         "terms": {
-          "eaten": {
+          "@term_eaten": {
             "reading": {
               "selection": {
                 "target": {
@@ -3135,7 +3135,7 @@
         "values": [
           {
             "key": "value",
-            "formula": "eaten",
+            "formula": "@var_kcal_day_formula",
             "field": {
               "type": "NUMERIC",
               "config": {
@@ -3150,7 +3150,7 @@
       "id": "demo-var-rome-days",
       "zone_id": "demo-italian",
       "group": "@rome_group_trip",
-      "name": "jours_avant_rome_demo",
+      "name": "@var_rome_days_name",
       "label": "@var_rome_label",
       "description": "@var_rome_description",
       "icon_name": "sigma",
@@ -3170,7 +3170,7 @@
       "grid_y": 0,
       "definition": {
         "terms": {
-          "last_week": {
+          "@term_last_week": {
             "reading": {
               "selection": {
                 "target": {
@@ -3195,7 +3195,7 @@
         "values": [
           {
             "key": "value",
-            "formula": "days(now(), last_week) + 6",
+            "formula": "@var_rome_days_formula",
             "field": {
               "type": "NUMERIC",
               "config": {
@@ -3956,25 +3956,25 @@
       },
       "grid_x": 2,
       "grid_y": 3,
-      "core": "{done} / {expected}",
+      "core": "@readout_core_done",
       "text": "@readout_course_text",
       "values": [
         {
-          "name": "done",
+          "name": "@readout_value_done",
           "value": {
             "variable": "demo-var-km-7d",
             "value": "value"
           }
         },
         {
-          "name": "expected",
+          "name": "@readout_value_expected",
           "value": {
             "variable": "demo-var-km-expected",
             "value": "value"
           }
         }
       ],
-      "gauge": "done / expected",
+      "gauge": "@readout_gauge_done",
       "target": {
         "kind": "TOOL_INSTANCE",
         "id": "demo-course-runs"
@@ -3983,7 +3983,7 @@
         {
           "when": {
             "left": {
-              "field": "expected"
+              "field": "@readout_value_expected"
             },
             "op": "<=",
             "right": {
@@ -3996,11 +3996,11 @@
         {
           "when": {
             "left": {
-              "field": "done"
+              "field": "@readout_value_done"
             },
             "op": "<",
             "right": {
-              "field": "expected"
+              "field": "@readout_value_expected"
             }
           },
           "color": "ORANGE",
@@ -4009,11 +4009,11 @@
         {
           "when": {
             "left": {
-              "field": "done"
+              "field": "@readout_value_done"
             },
             "op": ">=",
             "right": {
-              "field": "expected"
+              "field": "@readout_value_expected"
             }
           },
           "color": "GREEN",
@@ -4038,25 +4038,25 @@
       },
       "grid_x": 0,
       "grid_y": 4,
-      "core": "{done} / {expected}",
+      "core": "@readout_core_done",
       "text": "@readout_work_text",
       "values": [
         {
-          "name": "done",
+          "name": "@readout_value_done",
           "value": {
             "variable": "demo-var-hours-7d",
             "value": "value"
           }
         },
         {
-          "name": "expected",
+          "name": "@readout_value_expected",
           "value": {
             "variable": "demo-var-hours-limit",
             "value": "value"
           }
         }
       ],
-      "gauge": "done / expected",
+      "gauge": "@readout_gauge_done",
       "target": {
         "kind": "TOOL_INSTANCE",
         "id": "demo-work-hours"
@@ -4065,11 +4065,11 @@
         {
           "when": {
             "left": {
-              "field": "done"
+              "field": "@readout_value_done"
             },
             "op": ">",
             "right": {
-              "field": "expected"
+              "field": "@readout_value_expected"
             }
           },
           "color": "ORANGE",
@@ -4099,21 +4099,21 @@
       "text": "@readout_kitchen_text",
       "values": [
         {
-          "name": "eaten",
+          "name": "@readout_value_eaten",
           "value": {
             "variable": "demo-var-kcal-day",
             "value": "value"
           }
         },
         {
-          "name": "target",
+          "name": "@readout_value_target",
           "value": {
             "variable": "demo-var-kcal-target",
             "value": "value"
           }
         }
       ],
-      "gauge": "eaten / target",
+      "gauge": "@readout_gauge_meals",
       "target": {
         "kind": "TOOL_INSTANCE",
         "id": "demo-kitchen-meals"
@@ -4142,7 +4142,7 @@
       "core": "@readout_rome_core",
       "values": [
         {
-          "name": "days",
+          "name": "@readout_value_days",
           "value": {
             "variable": "demo-var-rome-days",
             "value": "value"

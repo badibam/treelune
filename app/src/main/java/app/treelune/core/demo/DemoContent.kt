@@ -95,7 +95,8 @@ class DemoContent(
 
         /**
          * [value] with each string `@key` replaced by the text of key, and each `{"@": key, "args": […]}`
-         * by that text with its values put in (`%1$s`…), themselves resolved first, at any depth.
+         * by that text with its values put in (`%1$s`…), themselves resolved first, at any depth; a key
+         * `@key` too, the name of a variable's term.
          *
          * @throws IllegalStateException when a key has no text
          */
@@ -103,7 +104,7 @@ class DemoContent(
             is JSONObject -> if (value.has("@")) {
                 val args = value.optJSONArray("args")?.let { a -> (0 until a.length()).map { resolve(a.get(it), texts).toString() } } ?: emptyList()
                 text(value.getString("@"), texts).format(*args.toTypedArray())
-            } else JSONObject().also { out -> value.keys().forEach { out.put(it, resolve(value.get(it), texts)) } }
+            } else JSONObject().also { out -> value.keys().forEach { out.put(resolve(it, texts) as String, resolve(value.get(it), texts)) } }
             is JSONArray -> JSONArray().also { out -> (0 until value.length()).forEach { out.put(resolve(value.get(it), texts)) } }
             is String -> if (value.startsWith("@")) text(value.substring(1), texts) else value
             else -> value
