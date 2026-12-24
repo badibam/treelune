@@ -76,7 +76,7 @@ class DemoService(private val context: Context) : ExecutableService {
             wire(content)
             fill(texts, data)
             tasks(content)
-            automate(content)
+            automate(content, data)
             arrange(content)
             // Judged a first time now, which starts nothing: the first entry the visitor writes may already make one true
             app.treelune.core.triggers.ConditionTriggers.dispatch(context, null)
@@ -171,10 +171,10 @@ class DemoService(private val context: Context) : ExecutableService {
     /**
      * The routines, off — on, a routine calls the AI at the user's cost: each one with its
      * seed session, its message the instruction followed by its pointers (`pointers`, each in the
-     * stored form of PointerConfig), its identity the one it names or none; none has a past. Their
+     * stored form of PointerConfig), its identity the one it names or none, and the run it comes with, when it has one (DemoRun). Their
      * providers are the settings': switching one on without any says to add one.
      */
-    private suspend fun automate(content: DemoContent) {
+    private suspend fun automate(content: DemoContent, data: DemoData) {
         if (content.routines.isEmpty()) return
         LongOperation.at(s.shared("demo_phase_routines"))
         for (routine in content.routines) {
@@ -183,7 +183,14 @@ class DemoService(private val context: Context) : ExecutableService {
                 (0 until pointers.length()).forEach { message.put(JSONObject().put("type", app.treelune.core.ai.data.RoutineMessage.POINTER).put("pointer", pointers.getJSONObject(it))) }
             }
             val identity = routine.opt(app.treelune.core.ai.data.RoutineSettings.IDENTITY_ID) ?: JSONObject.NULL
-            run("routines.create", DemoContent.paramsOf(routine).apply { remove("seed"); remove("pointers") }.put(app.treelune.core.ai.data.RoutineSettings.IDENTITY_ID, identity).put("message", message))
+            run("routines.create", DemoContent.paramsOf(routine).apply { remove("seed"); remove("pointers"); remove(DemoRun.KEY) }.put(app.treelune.core.ai.data.RoutineSettings.IDENTITY_ID, identity).put("message", message))
+            routine.optJSONObject(DemoRun.KEY)?.let { run ->
+                val at = data.place(run.getJSONArray("at"))
+                val dao = database.aiDao()
+                val seed = dao.getMessagesForSession(routine.getString("seed_session_id"))
+                dao.insertSession(DemoRun.session(run, routine.getString("id"), routine.getString("name"), identity as? String, at))
+                DemoRun.messages(run, seed, at).forEach { dao.insertMessage(it) }
+            }
         }
     }
 
