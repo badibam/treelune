@@ -7,7 +7,7 @@
 
     <!-- App config - Temporal -->
     <string name="app_config_temporal_week_start_day">First day of the week</string>
-    <string name="app_config_temporal_day_start_hour">Hour the day starts at</string>
+    <string name="app_config_temporal_day_start_hour">Time your day starts</string>
 
     <!-- User actions -->
     <string name="action_save">Save</string>
@@ -58,16 +58,16 @@
     <string name="ai_composer_placeholder">Write your message...</string>
     <string name="ai_image_block">Image</string>
     <string name="ai_media_block">Sound or video</string>
-    <string name="ai_image_missing">The file of this image is missing</string>
-    <string name="ai_image_no_camera">No camera app on this phone takes a photo for another app</string>
-    <string name="ai_image_model_does_not_read">This model does not read images: the message will not go with it</string>
-    <string name="ai_image_model_unknown">Nothing says whether this model reads images: the message will not go with it</string>
+    <string name="ai_image_missing">The app can no longer find this image\'s file</string>
+    <string name="ai_image_no_camera">No app on this phone can take a photo for Treelune</string>
+    <string name="ai_image_model_does_not_read">The AI model chosen cannot read images. Remove the image to send your message, or choose another model.</string>
+    <string name="ai_image_model_unknown">The app does not know whether the AI model chosen can read images. Remove the image to send your message, or choose another model.</string>
     <string name="pointer_enrichment_selector_title">Select data</string>
     <string name="pointer_level_app">App</string>
     <string name="pointer_attach_config">Config</string>
     <string name="pointer_attach_entries">Entries</string>
     <string name="pointer_period">Period</string>
-    <string name="selection_period_undated">This tool\'s entries have no date: a period is refused on them. Take it away.</string>
+    <string name="selection_period_undated">This tool\'s entries have no date. Remove the period to be able to choose them.</string>
     <string name="pointer_filters_and_fields">Filters and fields…</string>
     <string name="pointer_filters_title">Filters and fields</string>
     <string name="selection_change">Change</string>
@@ -80,13 +80,13 @@
     <string name="pointer_filter_condition">Condition</string>
     <string name="condition_kind_field">A field</string>
     <string name="pointer_choose_fields">Choose the fields</string>
-    <string name="pointer_part_config">the config of %1$s</string>
+    <string name="pointer_part_config">the configuration of %1$s</string>
     <string name="pointer_part_entries">the entries of %1$s</string>
     <string name="pointer_part_entry">the entry %1$s</string>
     <string name="selection_entry_in_tool">%1$s, in %2$s</string>
     <string name="pointer_part_fields">fields: %1$s</string>
-    <string name="pointer_summary_mention">Mention only: the AI sees the name, nothing is attached</string>
-    <string name="pointer_summary_mention_entries">Mention: %1$s. Nothing is attached, the AI can ask for them</string>
+    <string name="pointer_summary_mention">The AI only sees the name. Nothing else is sent.</string>
+    <string name="pointer_summary_mention_entries">The AI only sees this: %1$s. It can ask to read the entries.</string>
     <string name="pointer_summary_attached">Attached: %1$s</string>
     <string name="pointer_prompt_query">entries not attached, read with: %1$s (add the fields you need)</string>
     <string name="pointer_prompt_zone_period">entries not attached, to read tool by tool (TOOL_DATA) over this period: %1$s</string>
@@ -118,7 +118,7 @@
 
     <!-- AI Interface - Session Management -->
     <string name="ai_session_stop_title">Stop the session</string>
-    <string name="ai_session_stop_message">Do you want to stop this session? The session can be recovered and resumed from the session history.</string>
+    <string name="ai_session_stop_message">Do you want to stop this conversation? You can find it and resume it in the conversation history.</string>
     <string name="ai_chat_new">New chat</string>
     <string name="ai_chat_start_conversation">Start a conversation...</string>
     <string name="ai_session_default_name">Chat Session</string>
@@ -129,7 +129,7 @@
     <!-- AI Status - Processing and State -->
     <string name="ai_status_processing">Processing...</string>
     <string name="ai_status_ready">Ready</string>
-    <string name="ai_status_send_to_start">Send a message to start</string>
+    <string name="ai_status_send_to_start">Write a message to start</string>
     <string name="ai_status_inactive">Inactive</string>
     <string name="ai_status_thinking">The AI is thinking...</string>
     <string name="ai_status_interrupted">Interrupted by the user</string>
@@ -147,10 +147,10 @@
     <string name="ai_module_validation_title">Confirmation</string>
     <string name="ai_module_cancelled">You cancelled the AI\'s question</string>
     <string name="ai_module_response_prefix">Answer:</string>
-    <string name="ai_module_free_reply">Reply with a message</string>
-    <string name="ai_module_free_reply_hint">Write your reply below: sending it replaces this form.</string>
-    <string name="ai_module_missing">Missing: %s</string>
-    <string name="ai_response_refused">Response refused: the message below says why.</string>
+    <string name="ai_module_free_reply">Answer with a message</string>
+    <string name="ai_module_free_reply_hint">Write your answer at the bottom of the screen. Your message will replace this form.</string>
+    <string name="ai_module_missing">You still have to fill in: %s</string>
+    <string name="ai_response_refused">The app could not use this answer. The next message says why.</string>
     <string name="ai_error_empty_answer_retried">The AI answered without text: the request is sent to it again, once.</string>
     <string name="ai_error_empty_answer_again">The AI answered without text a second time: send your message again to retry.</string>
     <string name="ai_error_answer_cut_retried">The AI\'s answer was cut at its length limit (%1$d tokens) and nothing of it was done: it is asked again, once, to say less or work in several rounds.</string>
@@ -175,27 +175,27 @@
     <string name="ai_system_completed_confirmation">You included the \'completed: true\' flag in your answer. Does that mean you have finished every single task needed to answer the user\'s initial request? If it was only to signal that one step is done, carry straight on with the following steps. If you really have finished EVERYTHING, then write a confirmation message with the \'completed: true\' flag included in your answer again.</string>
 
     <!-- Validation UI -->
-    <string name="validation_title">The AI wants to carry out the following actions</string>
-    <string name="validation_values_unreadable">The proposed values cannot be shown: %1$s</string>
+    <string name="validation_title">The AI asks for your approval to</string>
+    <string name="validation_values_unreadable">The app cannot show what the AI suggests: %1$s</string>
     <string name="validation_action_confirm">Allow</string>
     <string name="validation_action_refuse">Refuse</string>
 
     <!-- Validation reasons -->
     <string name="validation_reason_app">The home screen is protected</string>
-    <string name="validation_reason_past_data">The config changes entries already recorded: %1$s.</string>
-    <string name="validation_reason_filters_aimed">A filter of %1$s uses an option the config removes or renames, and would find nothing.</string>
-    <string name="validation_reason_zone">The zone “%1$s” is protected</string>
-    <string name="validation_reason_tool">The data of “%1$s” is protected</string>
-    <string name="validation_reason_session">This conversation asks for it</string>
-    <string name="validation_reason_unknown">Cannot tell whether it is protected: %1$s</string>
-    <string name="validation_reason_settings_unreadable">the validation settings cannot be read</string>
-    <string name="validation_reason_no_target">the action names nothing it applies to</string>
-    <string name="validation_reason_unreadable">%1$s cannot be read</string>
+    <string name="validation_reason_past_data">This new configuration changes entries already recorded: %1$s.</string>
+    <string name="validation_reason_filters_aimed">A filter of %1$s looks for an answer that this new configuration removes or renames. It would no longer find anything.</string>
+    <string name="validation_reason_zone">You asked to approve any change to the zone “%1$s”</string>
+    <string name="validation_reason_tool">You asked to approve any change to the entries of “%1$s”</string>
+    <string name="validation_reason_session">You asked for it in this conversation</string>
+    <string name="validation_reason_unknown">The app cannot tell whether your approval is needed: %1$s</string>
+    <string name="validation_reason_settings_unreadable">it cannot read your validation settings</string>
+    <string name="validation_reason_no_target">the AI does not say what it wants to change</string>
+    <string name="validation_reason_unreadable">it cannot read %1$s</string>
     <string name="validation_reason_ai_request">Request from the AI</string>
 
     <!-- AI Response Parsing -->
-    <string name="ai_response_invalid_format">Answer format not respected by the AI - raw text:</string>
-    <string name="ai_text_outside_json_set_apart">Text the AI wrote outside its answer, set aside: “%1$s”</string>
+    <string name="ai_response_invalid_format">The AI did not answer in the expected form. Here is what it wrote:</string>
+    <string name="ai_text_outside_json_set_apart">The AI also wrote this text in the wrong place, and the app ignored it: “%1$s”</string>
     <string name="ai_text_outside_json_notice">Your last answer held text outside the JSON object. It was set aside. Write everything inside the JSON (pre_text, post_text), nothing before or after it, no code block.</string>
     <string name="ai_error_format_text_before_json">Your answer starts with text instead of `{`: "%1$s". Answer again, starting with `{`: nothing before the JSON, no reasoning, no tag.</string>
     <string name="ai_error_format_invalid_json">Your answer is not valid JSON following the AIMessage schema. Answer again with that JSON alone.</string>
@@ -218,27 +218,27 @@
     <string name="service_error_param_unknown">Unknown parameter \'%1$s\'. Parameters: %2$s</string>
     <string name="service_error_filter_unreadable">Unreadable filter: %1$s. A filter is {\"left\": {\"field\": \"data.value\"}, \"op\": \"&lt;\", \"right\": {\"constant\": 10}}.</string>
     <string name="service_error_filter_not_written">The filter on %1$s compares with %2$s, which does not read: a written value {\"constant\": …}, a variable {\"variable\"} or a reading {\"reading\"}.</string>
-    <string name="filter_term_unread">The filter on %1$s compares with a value that could not be read: %2$s</string>
-    <string name="filter_term_no_value">The filter on %1$s compares with a value that has none now</string>
+    <string name="filter_term_unread">The filter on %1$s uses a value the app cannot read: %2$s</string>
+    <string name="filter_term_no_value">The filter on %1$s uses a value that is empty at the moment</string>
     <string name="condition_error_side">The condition of %1$s has a side that does not read: %2$s. A side is {\"field\": …}, {\"constant\": …}, {\"variable\": …} or {\"reading\": …}.</string>
-    <string name="condition_error_op">The condition of %1$s has an unknown operator: %2$s.</string>
+    <string name="condition_error_op">In the condition of %1$s, the app does not know the comparison “%2$s”.</string>
     <string name="condition_error_combination">The condition of %1$s combines badly: {"all": […]} or {"any": […]} alone, with at least one part, each a comparison or a combination.</string>
     <string name="condition_join">Holds when</string>
     <string name="condition_join_all">All are true</string>
-    <string name="condition_join_any">At least one is true</string>
+    <string name="condition_join_any">One of them is enough</string>
     <string name="condition_part">Comparison %1$d</string>
     <string name="condition_add">Add a comparison</string>
     <string name="condition_remove">Remove this comparison</string>
-    <string name="condition_nested">Comparisons combined inside one another: the assistant changes them, the screen joins one list.</string>
+    <string name="condition_nested">This condition holds other combined ones. You cannot change it on this screen, but the AI can.</string>
     <string name="condition_error_right">The condition of %1$s with %2$s takes %3$d side(s) on the right.</string>
-    <string name="condition_error_broken">The condition of %1$s does not read: %2$s</string>
-    <string name="condition_error_untyped">The condition of %1$s compares two written values: one side must say what is compared, a field, a variable or a reading.</string>
-    <string name="condition_error_operator">The condition of %1$s: %2$s does not compare %3$s (%4$s). It takes: %5$s.</string>
-    <string name="condition_error_types">The condition of %1$s compares %2$s (%3$s) and %4$s (%5$s), which are not of one type.</string>
-    <string name="condition_error_value">The condition of %1$s: %2$s is not a value of %3$s, which takes %4$s.</string>
-    <string name="condition_error_option">The condition of %1$s cites “%2$s”, which is not an option of %3$s (%4$s): add it to the options of its tool first.</string>
-    <string name="condition_error_field">The condition of %1$s names %2$s, which is no field here. Fields: %3$s.</string>
-    <string name="condition_error_field_side">The condition of %1$s names the field %2$s, where only a term stands: a written value, a variable or a reading.</string>
+    <string name="condition_error_broken">The app cannot read the condition of %1$s: %2$s</string>
+    <string name="condition_error_untyped">The condition of %1$s compares two values you wrote. On one of the two sides, choose a field, a variable or a reading.</string>
+    <string name="condition_error_operator">In the condition of %1$s, “%2$s” does not suit %3$s (%4$s). You can choose: %5$s.</string>
+    <string name="condition_error_types">The condition of %1$s compares %2$s (%3$s) and %4$s (%5$s). The app cannot compare these two types of value.</string>
+    <string name="condition_error_value">In the condition of %1$s, “%2$s” does not suit %3$s, which expects %4$s.</string>
+    <string name="condition_error_option">The condition of %1$s looks for the answer “%2$s”, which does not exist in %3$s (%4$s). First add this answer in the tool\'s configuration.</string>
+    <string name="condition_error_field">The condition of %1$s uses %2$s, which is not a field here. You can choose: %3$s.</string>
+    <string name="condition_error_field_side">In the condition of %1$s, the field %2$s cannot stand on this side. Put a value you write, a variable or a reading there.</string>
     <string name="condition_error_left_field">The condition of %1$s puts a field on its left: {\"field\": …}.</string>
     <string name="condition_error_row_written">The condition of %1$s compares columns of the row or written values: a variable is read as a column of a grid.</string>
     <string name="condition_error_per_entry">The condition of %1$s reads a formula per entry, which only a variable reads.</string>
@@ -277,30 +277,30 @@
     <string name="filter_value_boolean">true or false</string>
 
     <!-- Routines - Catch-up settings -->
-    <string name="routine_catch_up_title">If the app was not running at the planned time</string>
+    <string name="routine_catch_up_title">If the app was closed at the planned time</string>
     <string name="routine_catch_up_window">Catch up to</string>
     <string name="routine_catch_up_unlimited">No limit</string>
     <string name="routine_catch_up_run_every">Missed runs</string>
     <string name="routine_catch_up_every_occurrence">Each one</string>
     <string name="routine_catch_up_latest_only">The most recent one</string>
-    <string name="routine_catch_up_required">Say how far back a missed run is caught up before saving.</string>
-    <string name="routine_catch_up_without_schedule">A routine without schedule has nothing to catch up: its catch-up settings come with a schedule.</string>
+    <string name="routine_catch_up_required">Before saving, choose how late the app may still start a routine.</string>
+    <string name="routine_catch_up_without_schedule">This routine has no planned time, so the app has nothing to catch up on. Remove the catch-up, or add a schedule.</string>
     <string name="routine_catch_up_limited">Up to a delay</string>
     <string name="routine_catch_up_delay">Delay</string>
     <string name="routine_is_enabled">Enabled</string>
-    <string name="routine_notify_end">Tell me when it ends</string>
+    <string name="routine_notify_end">Tell me when it is done</string>
     <string name="routine_usage">Used</string>
     <string name="routine_usage_alone">Alone only</string>
-    <string name="routine_usage_alone_or_conversation">Alone, or as a conversation</string>
-    <string name="routine_usage_conversation_or_alone">As a conversation, or alone</string>
+    <string name="routine_usage_alone_or_conversation">The AI works alone, or talks with me</string>
+    <string name="routine_usage_conversation_or_alone">The AI talks with me, or works alone</string>
     <string name="routine_usage_conversation">As a conversation only</string>
-    <string name="routine_invitation_notification">Time for this conversation: open it from the routine</string>
+    <string name="routine_invitation_notification">It is time for this conversation. Open the routine to start it.</string>
     <string name="routine_invitation_waits">A conversation is waiting for you.</string>
-    <string name="routine_invitation_waits_since">A conversation is waiting for you, planned %1$s at %2$s.</string>
+    <string name="routine_invitation_waits_since">A conversation planned %1$s at %2$s is waiting for you.</string>
     <string name="routine_invitation_open">Open the conversation</string>
     <string name="routine_invitation_ignore">Ignore</string>
     <string name="routine_notify_end_always">Always</string>
-    <string name="routine_notify_end_on_problem">When something goes wrong</string>
+    <string name="routine_notify_end_on_problem">Only if there is a problem</string>
     <string name="routine_notify_end_never">Never</string>
     <string name="routine_schedule">Schedule</string>
 
@@ -310,22 +310,22 @@
     <string name="ai_schema_required_shown">The AI first gets the format of the tools it wants to read, then asks again.</string>
     <string name="ai_schema_required_for_actions_shown">The AI\'s actions were not made: it first gets the format of what they aim at, then will send them again.</string>
     <string name="ai_schema_always_send_shown">The AI gets the format of the tools always sent.</string>
-    <string name="ai_system_data_refused_by_user_shown">Data not sent to the AI: you refused its %1$d characters. It can ask for less, or ask you what is needed.</string>
-    <string name="ai_system_data_too_large_routine_shown">Data not sent to the AI: %1$d characters, above the routines\' threshold (%2$d). It can ask for less.</string>
-    <string name="ai_completion_confirmation_shown">The AI says it is done: the app asks it to confirm, with its summary of the run.</string>
-    <string name="run_facts_writes">Writes done: %1$d · refused or failed: %2$d</string>
+    <string name="ai_system_data_refused_by_user_shown">You refused to send %1$d characters to the AI. It can ask for less, or ask you for what it needs.</string>
+    <string name="ai_system_data_too_large_routine_shown">The app did not send these %1$d characters to the AI: the limit is %2$d for a routine. The AI can ask for less.</string>
+    <string name="ai_completion_confirmation_shown">The AI says it is done. The app asks it to confirm and to sum up what it did.</string>
+    <string name="run_facts_writes">Changes made: %1$d · refused or failed: %2$d</string>
     <string name="run_facts_with_end">%1$s · %2$s</string>
-    <string name="run_summary_none">The AI gave no summary of this run.</string>
-    <string name="ai_summary_required_shown">The AI confirmed without a summary: the app asks for it once more.</string>
-    <string name="ai_routine_no_commands_shown">The AI answered without reading or doing anything: the app reminds it that a routine has to act, or say it is done.</string>
-    <string name="ai_failure_config_shown">The AI provider refuses the request as it is set up (key, model or account): see Settings › AI providers.</string>
-    <string name="ai_failure_refused_shown">The AI provider refuses the request for now (too many requests, overload or credit used up): try again later.</string>
-    <string name="ai_failure_network_shown">No network: the request will go out when it is back.</string>
-    <string name="ai_failure_app_shown">The call to the AI failed on an error of the app.</string>
-    <string name="ai_provider_not_ready_shown">No usable AI provider: set one in Settings › AI providers.</string>
+    <string name="run_summary_none">The AI did not sum up what it did.</string>
+    <string name="ai_summary_required_shown">The AI confirmed, but without a summary. The app asks for it once more.</string>
+    <string name="ai_routine_no_commands_shown">The AI answered without reading or doing anything. The app reminds it that it must act, or say it is done.</string>
+    <string name="ai_failure_config_shown">The AI provider refused the request. Check your key, your model and your account in Settings › AI providers.</string>
+    <string name="ai_failure_refused_shown">The AI provider is not answering the request for now. It may be overloaded, or your credit may have run out. Try again later.</string>
+    <string name="ai_failure_network_shown">There is no network. The app will send the request as soon as it is back.</string>
+    <string name="ai_failure_app_shown">An error in the app prevented the call to the AI.</string>
+    <string name="ai_provider_not_ready_shown">The app has no AI to call. Add a provider in Settings › AI providers.</string>
     <string name="ai_system_details">Details</string>
-    <string name="ai_format_error_shown">The AI\'s answer was not in the expected form: nothing was done, and the details went back to it so that it answers again.</string>
-    <string name="ai_command_error_shown">The AI wrote a command the app does not understand: nothing was done, and the details went back to it so that it corrects it.</string>
+    <string name="ai_format_error_shown">The AI did not answer in the expected form, and nothing was done. The app explains the mistake so that it answers again.</string>
+    <string name="ai_command_error_shown">The app does not understand what the AI asked for, and nothing was done. It explains the mistake so that the AI corrects it.</string>
     <string name="ai_error_command_transformation">Commands refused, nothing was carried out: %1$s. Correct them and send them again.</string>
     <string name="ai_error_command_prefix">Command[%1$d] (%2$s): %3$s</string>
     <string name="ai_error_command_unknown_type">Unknown command type: %1$s</string>
@@ -414,7 +414,7 @@
     <string name="service_error_ai_session">AISessionService error: %1$s</string>
     <string name="error_not_implemented">Not implemented yet</string>
     <string name="ai_error_label">Error: %1$s</string>
-    <string name="ai_written_entries_unreadable">The values written can no longer be shown: their tool cannot be read</string>
+    <string name="ai_written_entries_unreadable">The app can no longer show these values, as it can no longer read their tool</string>
 
     <!-- Action verbalization (substantive form for validation + SystemMessage) -->
     <string name="action_verbalize_create_zone">Creation of the zone “%1$s”</string>
@@ -486,13 +486,13 @@
     <string name="ai_phase_executing_actions">Running actions...</string>
     <string name="ai_phase_waiting_validation">Validation required</string>
     <string name="ai_phase_waiting_communication">Waiting for an answer</string>
-    <string name="ai_phase_waiting_data_confirmation">Waiting for your decision on the data</string>
+    <string name="ai_phase_waiting_data_confirmation">The AI is waiting for your decision about the data</string>
     <string name="ai_system_data_too_large_routine">Data not sent: %1$d characters, above the routine threshold of %2$d. Narrow the request (fewer fields, a shorter period) or split what is really needed.</string>
     <string name="ai_system_data_refused_by_user">Data not sent: the user refused %1$d characters of data. Narrow the request (fewer fields, a shorter period) or ask the user what is needed.</string>
     <string name="ai_system_result_cut">[… %1$s characters not sent]</string>
     <string name="ai_posttext_not_shown">Your post_text was not shown: the actions did not all succeed.</string>
     <string name="ai_data_confirmation_title">Large data</string>
-    <string name="ai_data_confirmation_text">The data requested is %1$d characters, above your threshold of %2$d. Send it to the AI?</string>
+    <string name="ai_data_confirmation_text">The AI asks to read %1$d characters. That is more than the limit you set, %2$d. Do you want to send them?</string>
     <string name="ai_data_confirmation_send">Send</string>
     <string name="ai_data_confirmation_refuse">Refuse</string>
     <string name="ai_always_send_title">Tools sent always</string>
@@ -520,11 +520,11 @@
     <string name="ai_end_reason_suspended">Suspended</string>
 
     <!-- AI Round Interruption -->
-    <string name="ai_round_interrupted">The AI\'s answer was interrupted</string>
-    <string name="ai_round_failed">The exchange with the AI stopped on an error of the app: the conversation stays open, you can send your message again.</string>
+    <string name="ai_round_interrupted">You interrupted the AI\'s answer</string>
+    <string name="ai_round_failed">An error in the app cut off the exchange with the AI. The conversation stays open: you can send your message again.</string>
     <string name="ai_actions_stopped">Actions stopped while running: those finished before the stop took place, the one in progress was abandoned, the next ones did not run. Check what is there before running them again.</string>
     <string name="ai_actions_cut_by_app_closing">Actions cut by the app closing while they ran: those finished before took place, the one in progress was abandoned, the next ones did not run. Check what is there before running them again.</string>
-    <string name="ai_call_cut_after_sending">The request had already gone out when it was cut: its cost is unknown</string>
+    <string name="ai_call_cut_after_sending">The request had already been sent when it was cut off. The app does not know what it cost.</string>
 
     <!-- AI Session Scheduler -->
     <string name="ai_scheduler_slot_occupied">Slot occupied</string>
@@ -536,21 +536,21 @@
     <string name="ai_cost_cache_read">Cache read</string>
     <string name="ai_cost_output">Output</string>
     <string name="ai_cost_tokens">tokens</string>
-    <string name="ai_cost_unknown_calls">Calls with unknown cost: %d</string>
+    <string name="ai_cost_unknown_calls">Calls whose cost the app does not know: %d</string>
     <string name="ai_cost_at_least">≥ %s</string>
     <string name="ai_cost_loading">Loading the costs…</string>
     <string name="ai_stats_by_model">By model</string>
     <string name="ai_stats_calls">AI calls</string>
     <string name="ai_stats_last_sent">Last request</string>
-    <string name="ai_stats_last_sent_help">What went to the AI with the last message. It grows with the conversation, and each new message costs it again, in part read from the cache.</string>
+    <string name="ai_stats_last_sent_help">Here is everything the app sent to the AI with your last message. With each message, it sends the whole conversation again: the longer it is, the more a message costs. The AI charges less for what it has already read.</string>
     <string name="ai_cost_session_total">Session cost</string>
 
     <!-- AI COSTS - Errors -->
-    <string name="error_session_id_required">Session ID required</string>
-    <string name="error_cost_calculation_failed">Cost calculation failed</string>
-    <string name="error_model_prices_fetch_failed">Failed to download the model prices</string>
-    <string name="error_model_price_not_found">Model price not found</string>
-    <string name="error_model_id_extraction_failed">Failed to extract the model ID</string>
+    <string name="error_session_id_required">The app does not know which conversation this is about</string>
+    <string name="error_cost_calculation_failed">The app could not work out the cost</string>
+    <string name="error_model_prices_fetch_failed">The app could not download the models\' prices</string>
+    <string name="error_model_price_not_found">The app does not know this model\'s price</string>
+    <string name="error_model_id_extraction_failed">The app did not recognise this model\'s name</string>
 
     <!-- Time formatting - Relative time -->
     <string name="time_now">now</string>
@@ -592,7 +592,7 @@
     <string name="service_error_texture_unknown">Unknown texture: \'%1$s\'. One of %2$s, or null for none</string>
     <string name="service_error_texture_icon_without_icon">The ICON texture repeats the icon, and there would be none: keep an icon, or remove the texture or choose another</string>
     <string name="settings_ui_texture_intensity">Patterns</string>
-    <string name="settings_ui_texture_intensity_help">How strongly the motifs chosen for zones and tools show, on their tiles and over the whole ground of their pages.</string>
+    <string name="settings_ui_texture_intensity_help">Choose whether the textures show a little or a lot. These are the drawings repeated on the tiles and behind the pages.</string>
     <string name="settings_ui_texture_intensity_subtle">Subtle</string>
     <string name="settings_ui_texture_intensity_marked">Marked</string>
     <string name="label_page_info">Page %1$d of %2$d</string>
@@ -606,11 +606,11 @@
     <string name="label_created_at">Created</string>
     <string name="label_updated_at">Modified</string>
     <string name="label_configuration">Configuration</string>
-    <string name="session_validation_title">Also ask for my approval on</string>
+    <string name="session_validation_title">Also ask for my approval before changing</string>
     <string name="session_validation_app">The home screen and the zones</string>
-    <string name="session_validation_zones">The zones\' content</string>
-    <string name="session_validation_data">The tools\' data</string>
-    <string name="session_validation_help">Adds to the protections already set.</string>
+    <string name="session_validation_zones">The tools, the routines and the variables</string>
+    <string name="session_validation_data">The tools\' entries</string>
+    <string name="session_validation_help">The AI already asks for your approval where you set it. What you tick here is added to that, for this conversation only.</string>
     <string name="label_tools">Tools</string>
     <string name="label_zone">Zone</string>
     <string name="label_tool">Tool</string>
@@ -627,7 +627,7 @@
     <string name="settings_field_title_new">New field</string>
     <string name="settings_field_title_new_typed">New field (%1$s type)</string>
     <string name="settings_path_separator">›</string>
-    <string name="settings_page_problem">To complete or correct</string>
+    <string name="settings_page_problem">You still have something to fill in or correct</string>
     <string name="settings_count">%1$s: %2$s</string>
     <string name="settings_phrase_filters">Filters: %1$s</string>
     <string name="settings_phrase_between">and</string>
@@ -652,11 +652,11 @@
     <string name="tag_color_grey">Grey</string>
 
     <!-- App Config - Format Settings labels -->
-    <string name="app_config_format_week_start_day">Day the week starts on</string>
-    <string name="app_config_format_day_start_hour">Hour the day starts at</string>
+    <string name="app_config_format_week_start_day">First day of the week</string>
+    <string name="app_config_format_day_start_hour">Time your day starts</string>
     <string name="app_config_format_locale_override">Writing convention</string>
     <string name="app_config_format_timezone_override">Custom time zone</string>
-    <string name="app_config_format_date_format_pattern">Date format pattern</string>
+    <string name="app_config_format_date_format_pattern">How dates are written</string>
     <string name="app_config_format_time_separator">Time separator</string>
     <string name="app_config_format_hour_limit">Hour limit</string>
     <string name="app_config_format_day_limit">Day limit</string>
@@ -669,7 +669,7 @@
     <!-- Messages and feedback -->
     <string name="message_loading">Loading...</string>
     <string name="message_loading_tools">Loading the tools...</string>
-    <string name="message_validation_error">Validation error: %1$s</string>
+    <string name="message_validation_error">There is a mistake to correct: %1$s</string>
     <string name="message_validation_error_simple">Validation error</string>
     <string name="message_error">Error: %1$s</string>
     <string name="message_delete_zone_confirmation">Delete the zone “%1$s”?</string>
@@ -685,9 +685,9 @@
     <string name="add_copy_tool">A tool</string>
     <string name="add_copy_routine">A routine</string>
     <string name="add_copy_task">A Task</string>
-    <string name="message_no_tools_in_zone">No tool in this zone</string>
-    <string name="message_no_items_in_group">No item in this group</string>
-    <string name="error_tooltype_not_found">Tool type \'%1$s\' not found</string>
+    <string name="message_no_tools_in_zone">This zone has no tool yet</string>
+    <string name="message_no_items_in_group">This group is empty</string>
+    <string name="error_tooltype_not_found">The app does not know the tool type “%1$s”</string>
     <string name="text_copied">Copied</string>
     <!-- The bar over a selected text (SelectionMenu) -->
     <string name="text_selection_cut">Cut</string>
@@ -697,17 +697,17 @@
     <string name="text_selection_autofill">Autofill</string>
     <string name="text_selection_bold">Bold</string>
     <string name="text_selection_italic">Italic</string>
-    <string name="duplicate_success_tool">Tool duplicated successfully</string>
-    <string name="duplicate_success_routine">Routine copied, off until you switch it on</string>
-    <string name="duplicate_success_task">Task copied, off until you switch it on</string>
-    <string name="duplicate_error">Error while duplicating: %1$s</string>
+    <string name="duplicate_success_tool">Tool copied</string>
+    <string name="duplicate_success_routine">Routine copied. It is off: switch it on when you want to use it.</string>
+    <string name="duplicate_success_task">Task copied. It is off: switch it on when you want to use it.</string>
+    <string name="duplicate_error">The app could not make the copy: %1$s</string>
 
     <!-- Confirmation messages -->
-    <string name="confirm_action">Confirm this action?</string>
+    <string name="confirm_action">Do you really want to do this?</string>
     <string name="tools_delete_confirm">Delete the tool “%1$s” and all its entries?</string>
     <string name="confirm_delete">Do you really want to delete this item?</string>
     <string name="quoted">“%1$s”</string>
-    <string name="confirm_reset">Do you want to reset the configuration? The current data will be lost.</string>
+    <string name="confirm_reset">Do you want to go back to the original configuration? You will lose the current settings.</string>
 
     <!-- The one date input (InstantPicker) and its period -->
     <string name="period_from">From</string>
@@ -724,17 +724,17 @@
     <string name="instant_edge_same">Same moment</string>
     <string name="instant_edge_at">At a time</string>
     <string name="instant_at_time">Time</string>
-    <string name="instant_shift_same">%1$s, at the same moment</string>
+    <string name="instant_shift_same">%1$s, at the same time</string>
     <string name="instant_shift_at">%1$s at %2$s</string>
     <string name="period_type_minute">Minute</string>
     <string name="period_relative_one_minute_before">1 minute before</string>
     <string name="period_relative_one_minute_after">1 minute after</string>
     <string name="period_relative_minutes_before">%1$d minutes before</string>
     <string name="period_relative_minutes_after">%1$d minutes after</string>
-    <string name="instant_reference">Relative to: %1$s</string>
+    <string name="instant_reference">Counted from: %1$s</string>
     <string name="instant_resolved">That is: %1$s</string>
     <string name="instant_reference_reading">the instant read</string>
-    <string name="instant_reference_scheduled_run">the scheduled time of the run</string>
+    <string name="instant_reference_scheduled_run">the run\'s planned time</string>
 
     <!-- Time periods -->
     <string name="period_all">All</string>
@@ -849,8 +849,8 @@
     <string name="group_by_description">The name of a user\'s field of the tool, a choice of a single answer, its entries grouped by: a section per option, in the order of the options, those without a value last; absent, no grouping. Within a section, the manual order holds (position stays one for the whole tool)</string>
     <string name="group_by_none">No grouping</string>
     <string name="group_by_without">Without %1$s</string>
-    <string name="group_by_error_missing">The entries are grouped by the field “%1$s”, which is gone: choose another grouping, or none, first</string>
-    <string name="group_by_error_shape">The entries are grouped by “%1$s”, which must stay a choice of a single answer: choose another grouping, or none, first</string>
+    <string name="group_by_error_missing">The tool groups its entries by the field “%1$s”, which no longer exists. First choose another field, or none.</string>
+    <string name="group_by_error_shape">The tool groups its entries by “%1$s”. This field must stay a choice with a single answer. To change it, first choose another grouping, or none.</string>
     <string name="group_by_add">Add to this group</string>
     <string name="custom_fields_list">Fields</string>
     <string name="computed_fields_title">Computed fields</string>
@@ -858,18 +858,18 @@
     <string name="computed_field_element_description">One computed field: its label, its formula on the entry\'s other fields, and how the number or the duration it gives shows</string>
     <string name="computed_formula">Formula</string>
     <string name="computed_formula_description">On the fields of the entry by their name, its own or the user\'s, with + - * /, parentheses, hours(), minutes(), seconds(), min(), max(), now() (the moment of the read), years(from, to) and days(from, to) between two dates; ref.field reads through a Reference to an entry: quantity * food.kcal_100_g / 100, years(birth, now()). A variable\'s value is named as in a variable\'s formula: name, or name.key for one of several values. A field missing leaves no value</string>
-    <string name="computed_variables_at">Its variables are read</string>
-    <string name="computed_variables_at_entry">At the entry\'s moment</string>
-    <string name="computed_variables_at_now">As of now</string>
+    <string name="computed_variables_at">Which value to take for its variables</string>
+    <string name="computed_variables_at_entry">That of the entry\'s day</string>
+    <string name="computed_variables_at_now">Today\'s</string>
     <string name="computed_variables_at_description">When the variables its formula reads are read: at the entry\'s own date (ENTRY, the default: a past meal keeps the share of that day\'s target), or at the moment of the read (NOW: a sheet compared with today\'s target)</string>
     <string name="computed_type">What it gives</string>
     <string name="computed_type_description">How its value shows: a number, or a duration, which a formula on durations gives (a pace: time / distance)</string>
     <string name="computed_schema_entry">The fields computed on the others, read only: asked for as computed.&lt;name&gt;; absent when a field they need is empty</string>
-    <string name="computed_missing">No value: “%1$s” is missing</string>
-    <string name="computed_error_formula">“%1$s”: the formula does not read at character %2$d: %3$s %4$s</string>
-    <string name="computed_error_names">“%1$s”: the formula reads %2$s, which the entry does not have. It can read: %3$s</string>
+    <string name="computed_missing">The app cannot work it out: “%1$s” is missing</string>
+    <string name="computed_error_formula">“%1$s”: the app does not understand the formula from character %2$d: %3$s %4$s</string>
+    <string name="computed_error_names">“%1$s”: the formula uses %2$s, which the entry does not have. You can use: %3$s</string>
     <string name="computed_error_computes">“%1$s”: %2$s</string>
-    <string name="computed_error_duration">“%1$s” gives a duration: choose Duration, or turn it into a number with %2$s() or %3$s().</string>
+    <string name="computed_error_duration">“%1$s” gives a duration. Choose the type Duration, or turn it into a number with %2$s() or %3$s().</string>
     <string name="custom_fields_add">Add a field</string>
     <string name="custom_fields_display_name">Name of the field</string>
     <string name="custom_fields_description">Description (optional)</string>
@@ -905,7 +905,7 @@
     <string name="help_scale_step">How much the rating goes up at each notch of the slider. Example: if you set 0.5, you can note 3, then 3.5, then 4.</string>
     <string name="help_choice_open">You can type an answer that is not in the list, and the app adds it there for next time.</string>
     <string name="help_choice_ordered">Instead of choosing one answer, you put them all in the order you want. Example: ranking three activities, from the favourite to the least liked.</string>
-    <string name="field_config_section_title">%1$s type settings</string>
+    <string name="field_config_section_title">Settings of the type %1$s</string>
     <string name="field_config_default_value">Default value</string>
     <string name="field_config_unit">Unit</string>
     <string name="field_config_min">Minimum</string>
@@ -941,12 +941,12 @@
     <string name="field_config_false_label">What is shown for no</string>
     <string name="field_config_time_format">Time format</string>
     <string name="field_config_text_length">Text length</string>
-    <string name="field_config_no_config_required">This field type needs no configuration</string>
+    <string name="field_config_no_config_required">This type of field has no setting</string>
 
     <!-- Custom Fields Validation Errors -->
-    <string name="error_custom_field_validation_failed">Field \'%1$s\': %2$s</string>
+    <string name="error_custom_field_validation_failed">Field “%1$s”: %2$s</string>
     <string name="config_field_values_refused">%1$s: %2$s</string>
-    <string name="config_field_values_unknown">%1$s: “%2$s” is not a field a value can be given for here. The fields: %3$s.</string>
+    <string name="config_field_values_unknown">%1$s: “%2$s” is not a field you can fill in here. You can choose: %3$s.</string>
     <string name="field_values_schema_description">Its keys are names of the fields defined in “%1$s”, each value written as an entry\'s “extra” holds it (a reference as an object, an instant or a duration in ISO 8601); a field left out takes its default value. Not for a file field.</string>
 
     <!-- Tools CONFIG - Strings shared by the tooltypes for configuration -->
@@ -973,7 +973,7 @@
     <!-- Tools CONFIG - Error messages -->
     <string name="tools_config_error_validation">Validation error</string>
     <string name="tools_config_error_tooltype_not_found">Tool type not found</string>
-    <string name="tools_config_error_save">Error while saving</string>
+    <string name="tools_config_error_save">The app could not save</string>
     
     <!-- Tools CONFIG - Tile size options -->
     <string name="tile_size_cells">%1$d × %2$d</string>
@@ -1000,7 +1000,7 @@
     <string name="tile_title_layout_icon_name_under">The icon and the name under it</string>
     <string name="tile_title_layout_name">The name</string>
     <string name="tile_zone_block_title">Name of the zone</string>
-    <string name="tile_error_title_twice">The tile has one title only.</string>
+    <string name="tile_error_title_twice">A tile can only have one name.</string>
     <string name="tile_part_piece">Piece</string>
     <string name="label_tile_show">On the tile</string>
     <string name="label_tile_show_show">Shown</string>
@@ -1023,21 +1023,21 @@
     <string name="tile_show_does_not_hold">The tile is too small to show it. Make it larger, or untick something else.</string>
     <string name="tile_show_button_gone">A button no longer available</string>
     <string name="tile_error_show">What the tile shows does not read: %1$s. It is {"show": [...], "buttons": [...], "arrange"}, and "value" for a variable of several values.</string>
-    <string name="tile_error_show_nothing">A tile shows at least one thing.</string>
+    <string name="tile_error_show_nothing">Tick at least one thing to show on the tile.</string>
     <string name="tile_zone_shows">What the tile shows</string>
     <string name="tile_block_not_shown">Not shown</string>
     <string name="tile_block_show">Show it</string>
     <string name="tile_parts_grid_hint">Touch a block, then move it with the arrows. If you place it outside the tile, it will not be shown.</string>
-    <string name="tile_error_part_thing">Block %1$d: a piece needs its thing and what it shows.</string>
-    <string name="tile_error_part_not_offered">Block %1$d: a zone\'s tile does not show “%2$s”.</string>
-    <string name="tile_error_part_size">Block %1$d (“%2$s”) does not take %3$s cells: 1 to 4 wide, 1 to 10 high.</string>
-    <string name="tile_error_part_place">Block %1$d (“%2$s”) leaves the four columns.</string>
-    <string name="tile_error_part_astride">Block %1$d (“%2$s”) is astride the edge of the tile: put it wholly inside, or wholly outside.</string>
-    <string name="tile_error_parts_overlap">Blocks %1$d and %2$d overlap.</string>
-    <string name="tile_error_zone_opens">The tile needs the zone\'s title in its frame, to open the zone.</string>
+    <string name="tile_error_part_thing">Block %1$d: choose what it should show.</string>
+    <string name="tile_error_part_not_offered">Block %1$d: a zone\'s tile cannot show “%2$s”.</string>
+    <string name="tile_error_part_size">The block %1$d (“%2$s”) cannot be %3$s cells. It can be 1 to 4 cells wide and 1 to 10 high.</string>
+    <string name="tile_error_part_place">The block %1$d (“%2$s”) goes past the side of the tile, which has four columns.</string>
+    <string name="tile_error_part_astride">The block %1$d (“%2$s”) goes past the edge of the tile. Put it wholly inside, or wholly outside.</string>
+    <string name="tile_error_parts_overlap">Blocks %1$d and %2$d overlap. Move one of them.</string>
+    <string name="tile_error_zone_opens">The tile must show the zone\'s name, because you touch it to open the zone.</string>
     <string name="tile_error_piece_show">Piece %1$d does not take “%2$s”: “%3$s”.</string>
     <string name="tile_error_parts">These blocks do not read: %1$s. A block is {"part", "x", "y", "width", "height"}, a piece with "thing" and "show".</string>
-    <string name="tile_error_piece_unknown">Block %1$d names %2$s, which is not a thing of this zone.</string>
+    <string name="tile_error_piece_unknown">Block %1$d shows %2$s, which is not in this zone.</string>
     <string name="tile_error_part_gesture">Block %1$d: “%2$s” is not one of its thing\'s gestures.</string>
     <string name="tile_error_show_option">This tile does not take “%1$s”: “%2$s”.</string>
     <string name="tile_error_show_gesture">“%1$s” is not one of this thing\'s gestures.</string>
@@ -1059,14 +1059,14 @@
     <string name="tools_config_dialog_suggested_icons">Suggested</string>
     <string name="tools_config_dialog_search">Search (in English)</string>
     <string name="tools_config_dialog_results">%1$d icon(s)</string>
-    <string name="tools_config_dialog_results_truncated">%1$d shown out of %2$d: narrow the search</string>
-    <string name="tools_config_dialog_no_result">No icon matches</string>
+    <string name="tools_config_dialog_results_truncated">%1$d icons shown out of %2$d. Type a more precise word to find the others.</string>
+    <string name="tools_config_dialog_no_result">No icon matches this word</string>
     
     <!-- Tools USAGE - Strings shared by the tooltypes for usage -->
     <string name="tools_loading">Loading...</string>
-    <string name="tools_loading_config">Loading the configuration...</string>
-    <string name="tools_error_load_tool">Unable to load the tool</string>
-    <string name="tools_error_loading">Error while loading</string>
+    <string name="tools_loading_config">Opening the configuration…</string>
+    <string name="tools_error_load_tool">The app could not open this tool</string>
+    <string name="tools_error_loading">The app could not read this data</string>
 
     <!-- Tools BASE SCHEMA CONFIG - Shared descriptions for configuration validation -->
     <string name="tools_base_schema_config_name">Name of the tool, shown in its zone</string>
@@ -1128,9 +1128,9 @@
     <!-- SCOPE SELECTOR - Hierarchical navigation labels -->
 
     <!-- DUPLICATE SELECTOR - Duplication navigation -->
-    <string name="duplicate_selector_title_tool">Select the tool to duplicate</string>
-    <string name="duplicate_selector_title_routine">Select the routine to duplicate</string>
-    <string name="duplicate_selector_title_task">Select the Task to duplicate</string>
+    <string name="duplicate_selector_title_tool">Which tool do you want to copy?</string>
+    <string name="duplicate_selector_title_routine">Which routine do you want to copy?</string>
+    <string name="duplicate_selector_title_task">Which Task do you want to copy?</string>
 
     <!-- SCOPE SELECTOR - Date range labels -->
 
@@ -1148,7 +1148,7 @@
     <!-- SCOPE SELECTOR - Period labels (context-specific) -->
 
     <!-- SCOPE SELECTOR - Error messages -->
-    <string name="error_loading_options">Error while loading the options</string>
+    <string name="error_loading_options">The app could not read the list</string>
 
     <!-- SERVICES ERROR MESSAGES - Error messages of the services -->
     <string name="service_error_unknown_operation">Unknown operation: %1$s</string>
@@ -1185,13 +1185,13 @@
     <!-- AI SYSTEM MESSAGES - System messages generated by CommandExecutor -->
     <string name="ai_system_no_commands">No command to run</string>
     <string name="ai_system_query_no_data">Request succeeded but returned no data</string>
-    <string name="ai_system_queries_success_one">1 read done for the AI</string>
-    <string name="ai_system_queries_success">%1$d reads done for the AI</string>
-    <string name="ai_system_queries_all_failed">No read went through (%1$d failed)</string>
-    <string name="ai_system_queries_partial">%1$d reads done for the AI, %2$d failed</string>
+    <string name="ai_system_queries_success_one">The app read 1 thing for the AI</string>
+    <string name="ai_system_queries_success">The app read %1$d things for the AI</string>
+    <string name="ai_system_queries_all_failed">The app could not read anything for the AI (%1$d failures)</string>
+    <string name="ai_system_queries_partial">The app read %1$d things for the AI, and %2$d failed</string>
     <string name="ai_system_actions_success_one">1 action done</string>
     <string name="ai_system_actions_success">%1$d actions done</string>
-    <string name="ai_system_actions_all_failed">No action went through (%1$d failed)</string>
+    <string name="ai_system_actions_all_failed">Nothing could be done (%1$d failures)</string>
     <string name="ai_system_actions_partial">%1$d actions done, %2$d failed</string>
     <string name="ai_schema_required_summary">The following data schemas are needed to word the TOOL_DATA request correctly (%1$d schema(s)):\n%2$s\n\nThe schemas are included below. Please make your request again taking them into account.</string>
     <string name="ai_schema_required_for_actions_summary">Your actions were not carried out: they need schemas you have not received in this session (%1$d schema(s)):\n%2$s\n\nThe schemas are included below. Read them, then send your actions again.</string>
@@ -1205,10 +1205,10 @@
     <string name="ai_prompt_duplicate_ignored">Ignored (duplicate)</string>
     <string name="ai_prompt_level2_intro">The data below is set by the user to be included in every AI session. This data reflects specifics or preferences of the user and must be taken into account in all your answers.</string>
     <string name="ai_prompt_level2_not_sent">Tools the user marked to be sent always, not sent in this session for their size: %1$s. Read them with TOOL_DATA when you need them.</string>
-    <string name="ai_always_send_awaiting">The tools sent always weigh %1$s characters together (threshold: %2$s): %3$s. Your choice holds for this whole session: sent with every message, or not at all, the AI being able to read them when it needs. A new session will ask again.</string>
-    <string name="ai_always_send_accepted">Tools sent always: sent with every message of this session (%1$s characters)</string>
-    <string name="ai_always_send_refused">Tools sent always: not sent in this session (%1$s characters), the AI can read them when it needs</string>
-    <string name="ai_always_send_routine_refused">Tools sent always: %1$s characters, above the threshold of %2$s, not sent; the AI was given their list</string>
+    <string name="ai_always_send_awaiting">You asked to always send the entries of some tools to the AI. Together, they are %1$s characters, more than the limit of %2$s: %3$s. Do you want to send them with each message of this conversation? If you refuse, the AI can still read them when it needs them.</string>
+    <string name="ai_always_send_accepted">The tools you always send are sent with each message of this conversation (%1$s characters)</string>
+    <string name="ai_always_send_refused">The tools you always send are not sent in this conversation (%1$s characters). The AI can read them when it needs to.</string>
+    <string name="ai_always_send_routine_refused">The tools you always send are %1$s characters, more than the limit of %2$s. The app did not send them, but it gave the AI the list.</string>
     <string name="ai_prompt_level3_title">Snapshot of the state of the application</string>
     <string name="ai_prompt_level3_snapshot_time">Snapshot taken at the start of the session: **%1$s**</string>
     <string name="ai_prompt_level3_snapshot_note">Note: this is a snapshot, which may have moved on since the start of the session.</string>
@@ -1235,109 +1235,109 @@
     <string name="settings_section_data">Data</string>
     <string name="settings_section_system">System</string>
     <string name="settings_ai_providers">AI providers</string>
-    <string name="settings_ai_providers_description">Configure the artificial intelligence providers</string>
+    <string name="settings_ai_providers_description">Choose the AI the app calls</string>
 
     <string name="settings_format">Format and dates</string>
-    <string name="settings_format_description">Configure the time and display formats</string>
+    <string name="settings_format_description">Choose how dates and times are written, and when your day and your week start</string>
     <string name="settings_format_subtitle">Date/time configuration</string>
     <string name="settings_format_timezone">Time zone</string>
     <string name="settings_format_locale_section">Numbers and dates</string>
-    <string name="settings_format_24h">24h format (otherwise 12h)</string>
+    <string name="settings_format_24h">Write times on 24 hours</string>
     <string name="settings_format_business_section">Business logic (periods)</string>
     <string name="settings_format_relative_section">Relative labels (periods)</string>
 
     <string name="settings_ai_limits">AI limits</string>
-    <string name="settings_ai_limits_description">Configure the limits of the autonomous loops of the AI</string>
-    <string name="app_config_ai_limits_chat">AI calls in a row, chat</string>
-    <string name="app_config_ai_limits_routine">AI calls per routine</string>
-    <string name="settings_ai_limits_chat_help">Counted from your last message: past it, the AI stops and hands control back to you.</string>
-    <string name="settings_ai_limits_routine_help">Counted over the whole session, since nobody intervenes: past it, the routine ends.</string>
-    <string name="app_config_ai_data_chat">Data size before asking, chat (characters)</string>
-    <string name="app_config_ai_data_routine">Data size allowed, routine (characters)</string>
-    <string name="settings_ai_data_chat_help">Data asked for above this size, by your pointers or by the AI, waits for you to send or refuse it.</string>
-    <string name="settings_ai_data_routine_help">Above this size the data is not sent: the AI is told to narrow its request. Visible in the execution history.</string>
-    <string name="app_config_ai_always_send">Size of the tools sent always before asking (characters)</string>
-    <string name="settings_ai_always_send_help">Tools marked “always send” go with every message to the AI. Above this size together, a chat asks you once per session whether to send them; a routine, or an AI outside the app, gets only their list and can read them when it needs.</string>
-    <string name="app_config_chain_max_runs">Runs one after another (Tasks and routines)</string>
-    <string name="settings_chain_max_runs_help">A Task or a routine that starts another, which starts another, and so on, without you or a planned time in between. Past this number counted from the first, nothing more starts: it stops a loop that would run forever.</string>
-    <string name="app_config_daily_budget">Daily budget of the AI (dollars)</string>
-    <string name="settings_daily_budget_help">Every AI call of the day counts, conversations included, the day starting at the hour you set. Past it, no call starts until tomorrow: a conversation tells you so, a routine's run ends. Empty: no budget.</string>
-    <string name="app_config_budget_alert">Warn at (% of the budget)</string>
-    <string name="settings_budget_alert_help">A notification once a day when the day's spending passes this share of the budget. Empty: no warning.</string>
+    <string name="settings_ai_limits_description">Choose what the AI may do and spend without asking you</string>
+    <string name="app_config_ai_limits_chat">In a conversation, number of answers the AI may give in a row</string>
+    <string name="app_config_ai_limits_routine">In a routine, number of answers the AI may give in a row</string>
+    <string name="settings_ai_limits_chat_help">To do what you ask, the AI sometimes answers several times in a row: it reads, it writes, it checks. When it reaches this number, it stops and waits for your message.</string>
+    <string name="settings_ai_limits_routine_help">Nobody watches a routine that works alone. When the AI reaches this number, the app stops the routine.</string>
+    <string name="app_config_ai_data_chat">In a conversation, ask me before sending more than (characters)</string>
+    <string name="app_config_ai_data_routine">In a routine, never send at once more than (characters)</string>
+    <string name="settings_ai_data_chat_help">The more data the app sends to the AI, the more the conversation costs. When a reading goes past this number of characters, the app asks whether you want to send it.</string>
+    <string name="settings_ai_data_routine_help">When a reading goes past this number of characters, the app does not send it and asks the AI to read less. You see it when you open the routine\'s run.</string>
+    <string name="app_config_ai_always_send">Ask me before sending my “always sent” tools if they go past (characters)</string>
+    <string name="settings_ai_always_send_help">In a tool\'s configuration, you can choose to always send its entries to the AI. When all these tools together go past this number of characters, the app asks you once per conversation whether you want to send them. A routine does not receive them, but it can read them.</string>
+    <string name="app_config_chain_max_runs">Number of Tasks and routines that may start one after another</string>
+    <string name="settings_chain_max_runs_help">A Task can start a routine, which starts another, and so on. When this number is reached, the app starts nothing more. This keeps two Tasks from starting each other forever.</string>
+    <string name="app_config_daily_budget">Most the AI may spend per day (dollars)</string>
+    <string name="settings_daily_budget_help">The app adds up everything the AI costs during the day, conversations included. When this amount is reached, it no longer calls the AI until the next day. If you leave it empty, there is no limit.</string>
+    <string name="app_config_budget_alert">Tell me when spending reaches (% of the maximum)</string>
+    <string name="settings_budget_alert_help">The app sends you a notification, only once a day. Example: with a maximum of $2 and 80%, it tells you at $1.60. If you leave it empty, it does not tell you.</string>
     <string name="app_config_budget_event">Also emit the event</string>
-    <string name="settings_budget_event_help">An event emitted once a day when the day's spending passes the share above, with its notification: a Task or a routine that listens to it can pause what costs. One that carries nothing.</string>
-    <string name="budget_title">Daily budget of the AI</string>
-    <string name="budget_reached">The day's budget of the AI is reached (%1$s): no call starts until tomorrow. You can raise it in Settings › AI limits.</string>
-    <string name="budget_alert">Over %1$s%% of the day's budget spent: %2$s of %3$s.</string>
+    <string name="settings_budget_event_help">When the app sends you this notification, it also emits this event. A Task or a routine can listen to it. Example: a Task that switches off the routines that cost a lot.</string>
+    <string name="budget_title">What the AI spent today</string>
+    <string name="budget_reached">The AI has reached the day\'s maximum spending (%1$s). The app will not call it again before tomorrow. You can change this maximum in Settings › AI limits.</string>
+    <string name="budget_alert">The AI has spent more than %1$s%% of the day\'s maximum: %2$s out of %3$s.</string>
     <string name="budget_today">Today: %1$s</string>
     <string name="budget_today_of">Today: %1$s of %2$s</string>
-    <string name="budget_unpriced">These providers' models have no price, neither in the list of prices nor set by hand: their calls count for nothing in the budget. %1$s</string>
+    <string name="budget_unpriced">The app does not know the price of these providers\' models. So it cannot count what they cost. %1$s</string>
 
     <string name="settings_validation">AI validation</string>
-    <string name="settings_validation_description">What the AI asks you before changing it</string>
+    <string name="settings_validation_description">Choose what the AI must ask you before changing</string>
     <string name="app_config_validate_app">Protect the home screen</string>
-    <string name="app_config_validate_app_help">The AI of the conversation and of the connector asks for your approval before creating, changing or deleting a zone, or changing the home screen\'s groups. A routine never asks.</string>
-    <string name="app_config_validate_past_data">Protect recorded data</string>
-    <string name="app_config_validate_past_data_help">The AI of the chat and of the connector asks for your approval before changing a tool\'s config in a way that removes, deletes or reads differently values already recorded, whatever its zone\'s protection. A routine does it if its access allows it.</string>
+    <string name="app_config_validate_app_help">In a conversation, the AI waits for your approval before creating, changing or deleting a zone, or changing the home screen\'s groups. When a routine works alone, it does so without asking for your approval, even if this box is ticked.</string>
+    <string name="app_config_validate_past_data">Ask for my approval before touching entries already recorded</string>
+    <string name="app_config_validate_past_data_help">Changing a tool\'s configuration can erase values already recorded. Example: removing a field erases what you wrote in it. In a conversation, the AI then waits for your approval. A routine that works alone does not ask you.</string>
 
     <string name="settings_ui">User interface</string>
-    <string name="settings_ui_description">Configure the look and the behaviour of the interface</string>
+    <string name="settings_ui_description">Choose what the app looks like</string>
     <string name="settings_ui_theme">Theme</string>
-    <string name="settings_ui_theme_help">How the app is drawn: its shapes, its letters, its icons.</string>
+    <string name="settings_ui_theme_help">The theme changes the shape of the tiles and buttons, the letters, the icons and the sounds.</string>
     <string name="settings_ui_hue_shift">Hue</string>
-    <string name="settings_ui_hue_shift_help">Turns the theme's colours round the colour wheel, by degree: 0 shows its own. The colours of states and tags stay as they are.</string>
+    <string name="settings_ui_hue_shift_help">Move the slider to change all the theme\'s colours at once. At 0, you get the original ones back. The colours you gave your zones and tools do not change.</string>
     <string name="settings_ui_mode">Mode</string>
-    <string name="settings_ui_mode_help">Light, dark, or as the phone is set, following it when it changes.</string>
+    <string name="settings_ui_mode_help">The app can be light, dark, or follow your phone\'s setting.</string>
     <string name="settings_ui_mode_light">Light</string>
     <string name="settings_ui_mode_dark">Dark</string>
     <string name="settings_ui_mode_system">As the phone</string>
     <string name="settings_ui_size_step">Interface size</string>
-    <string name="settings_ui_size_step_help">Makes the interface larger by whole steps, in the themes drawn pixel by pixel, so their pixels stay sharp: they ignore Android\'s text size. The other themes keep their own size.</string>
+    <string name="settings_ui_size_step_help">Enlarges everything shown in the themes drawn in pixels, such as Retro. These themes do not follow your phone\'s text size.</string>
     <string name="settings_ui_one_column">One column</string>
-    <string name="settings_ui_one_column_help">The tiles one under the other, each half of the screen taking its whole width, for a narrow screen. The arrows of the edit mode then move a tile up or down the column, and the section is laid again in that order: its layout on the grid is not kept.</string>
+    <string name="settings_ui_one_column_help">The tiles show one under another, across the full width. It is easier to read on a narrow screen. If you move a tile in this display, the app forgets its former place on the grid.</string>
     <string name="settings_ui_home_title">Home screen title</string>
-    <string name="settings_ui_home_title_help">The app\'s name and mark under the buttons of the home screen. Off, the buttons stay alone and the zones come up.</string>
+    <string name="settings_ui_home_title_help">The app\'s name and logo show at the top of the home screen. If you remove them, your zones move up.</string>
     <string name="settings_ui_sounds">Interface sounds</string>
-    <string name="settings_ui_sounds_help">The sounds the theme plays when you touch the screen. The default theme has none.</string>
+    <string name="settings_ui_sounds_help">The app plays a small sound when you touch a button. Each theme has its own, except Material, which has none.</string>
 
     <string name="settings_github">GitHub</string>
-    <string name="settings_github_description">Your private GitHub repository, where the app runs long jobs such as a recipe</string>
+    <string name="settings_github_description">Link a GitHub repository, where the app can run your programs</string>
     <string name="settings_github_repository">Repository</string>
-    <string name="settings_github_repository_help">Its owner and its name, such as “badibam/treelune-worker”. A private repository, empty at the start: the app writes what it needs into it.</string>
+    <string name="settings_github_repository_help">Write the account\'s name, then the repository\'s, such as “camille/my-recipes”. Create a private, empty repository for this: the app adds what it needs to it.</string>
     <string name="settings_github_token">Token</string>
-    <string name="settings_github_token_help">A fine-grained token of GitHub, limited to this repository, with Actions, Contents and Workflows in reading and writing, and Secrets in reading.</string>
+    <string name="settings_github_token_help">The token is a key that lets the app access your repository. Create it on GitHub, of the “fine-grained” type, for this repository only. Give it Actions, Contents and Workflows in read and write, and Secrets in read.</string>
     <string name="settings_data">Data management</string>
-    <string name="settings_data_description">Configure the backup, the export and the import of the data</string>
+    <string name="settings_data_description">Back up your data, copy it elsewhere or bring it back</string>
     <string name="settings_data_folder">Backup folder</string>
     <string name="settings_data_auto_backup">Automatic backup</string>
-    <string name="settings_data_auto_backup_help">A copy of all the data in the folder chosen, at most once an hour and only when the data changed; four copies kept: the last hour, day, week and month.</string>
+    <string name="settings_data_auto_backup_help">When your data has changed, the app writes a copy of it in the folder you choose, at most once an hour. It keeps four copies: the last hour\'s, the last day\'s, the last week\'s and the last month\'s.</string>
     <string name="settings_data_seen">Automatic backup case seen</string>
     <string name="auto_backup_title">Automatic backup</string>
-    <string name="auto_backup_no_folder">Choose a folder of the phone: the app writes a copy of all the data there at most once an hour, when the data changed, and keeps four copies, the last hour, day, week and month. A folder that a sync app follows keeps them off the phone too.</string>
-    <string name="auto_backup_off">Off: no copy is written.</string>
+    <string name="auto_backup_no_folder">Choose a folder on your phone, and the app will copy all your data there. It does so at most once an hour, when the data has changed. If another app sends this folder to the internet or to your computer, your data is safe even if you lose your phone.</string>
+    <string name="auto_backup_off">Automatic backup is stopped. The app writes no copy.</string>
     <string name="auto_backup_last">Last copy: %1$s</string>
-    <string name="auto_backup_none_yet">No copy yet: the first one comes within ten minutes.</string>
+    <string name="auto_backup_none_yet">The app has not made a copy yet. It will make the first within ten minutes.</string>
     <string name="auto_backup_folder">Folder: %1$s</string>
     <string name="auto_backup_choose_folder">Choose the folder</string>
     <string name="auto_backup_change_folder">Change the folder</string>
-    <string name="auto_backup_folder_refused">Android does not let the app keep writing in this folder: choose another one.</string>
-    <string name="auto_backup_lost_content">The app can no longer write in the backup folder: choose it again in Settings › Data management.</string>
-    <string name="auto_backup_error_write">The copy %1$s could not be written in the backup folder</string>
+    <string name="auto_backup_folder_refused">Android does not allow the app to write in this folder. Choose another.</string>
+    <string name="auto_backup_lost_content">The app can no longer write in the backup folder. Choose it again in Settings › Data management.</string>
+    <string name="auto_backup_error_write">The app could not write the copy %1$s in the backup folder</string>
 
     <!-- SETTINGS - Stub placeholders -->
 
     <!-- BACKUP SYSTEM - Backup and restore operations -->
     <string name="settings_backup">Backup &amp; reset</string>
-    <string name="backup_reset">Reset all the data</string>
-    <string name="backup_import_confirm">All the current data will be replaced by the backup\'s, settings, AI providers and conversations included. The history will be emptied, and nothing from before can be undone. To keep the current data, export it first with Export… and Everything. Continue?</string>
-    <string name="backup_reset_confirm">All the data will be deleted for good, its history with it. Continue?</string>
+    <string name="backup_reset">Erase everything</string>
+    <string name="backup_import_confirm">This backup will replace everything in the app: your zones, your settings, your AI providers and your conversations. You will not be able to go back. To keep what you have now, cancel, then touch Export… and choose Everything. Do you want to continue?</string>
+    <string name="backup_reset_confirm">The app will erase all your data for good. You will not be able to go back. Do you want to continue?</string>
     <string name="backup_import_success">Import succeeded, restarting...</string>
     <string name="backup_reset_success">Reset succeeded, restarting...</string>
-    <string name="backup_version_too_recent">This file comes from a more recent version of the application</string>
-    <string name="backup_look_unknown">This version of the app does not have “%1$s” (%2$s setting). It takes “%3$s” instead, which you can change in Settings › User interface.</string>
-    <string name="backup_invalid_file">Invalid backup file</string>
-    <string name="backup_import_file_missing">The backup names the file %1$s but does not hold it, and did not have it missing at the export: the backup is damaged, nothing was imported.</string>
-    <string name="backup_reset_failed">Reset failed</string>
+    <string name="backup_version_too_recent">This file comes from a newer version of the app. Update the app first.</string>
+    <string name="backup_look_unknown">This version of the app does not have “%1$s” (setting %2$s). It uses “%3$s” instead. You can choose something else in Settings › User interface.</string>
+    <string name="backup_invalid_file">This file is not a Treelune backup</string>
+    <string name="backup_import_file_missing">The file %1$s is missing from this backup: it is damaged. The app has changed nothing.</string>
+    <string name="backup_reset_failed">The app could not erase the data</string>
 
     <!-- AI PROVIDERS - Provider management -->
 
@@ -1345,11 +1345,11 @@
     <string name="ai_provider_claude_api_key">Claude API key</string>
     <string name="ai_provider_model">Model</string>
     <string name="ai_provider_claude_max_tokens">Token limit</string>
-    <string name="ai_provider_claude_help">Get your API key at console.anthropic.com</string>
+    <string name="ai_provider_claude_help">Create your key on console.anthropic.com, then paste it here.</string>
     <string name="ai_provider_claude_schema_api_key">Anthropic authentication API key</string>
     <string name="ai_provider_claude_schema_model">Claude model to use</string>
     <string name="ai_provider_claude_schema_max_tokens">Maximum token limit for the answers</string>
-    <string name="ai_provider_fetch_models">Load the available models</string>
+    <string name="ai_provider_fetch_models">See the models available</string>
     <string name="ai_provider_fetching_models">Retrieving the models...</string>
     <string name="ai_provider_no_models">No model available</string>
     <string name="ai_provider_fetch_error">Error: %1$s</string>
@@ -1362,17 +1362,17 @@
     <string name="ai_provider_schema_reads_images">Whether the model reads images, as the provider\'s model list said when the config was saved; set by the app, never by hand.</string>
     <string name="ai_provider_reads_images_yes">yes</string>
     <string name="ai_provider_reads_images_no">no</string>
-    <string name="ai_provider_reads_images_unknown">unknown: images are refused</string>
-    <string name="ai_provider_no_reasoning">No known reasoning setting for this model</string>
-    <string name="ai_provider_error_thinking_off">%1$s cannot turn its thinking off</string>
-    <string name="ai_provider_error_effort_with_thinking_off">Without thinking, a reasoning effort must be chosen</string>
-    <string name="ai_provider_error_effort_not_allowed">Without thinking, this model accepts these efforts only: %1$s</string>
-    <string name="ai_provider_error_effort_unknown">%1$s has no effort level %2$s</string>
-    <string name="ai_provider_error_effort_required">Choose a reasoning effort: this model\'s default is unknown</string>
+    <string name="ai_provider_reads_images_unknown">the app does not know, so it will send no image</string>
+    <string name="ai_provider_no_reasoning">The app knows no thinking setting for this model</string>
+    <string name="ai_provider_error_thinking_off">%1$s always thinks before answering: you cannot stop it from doing so</string>
+    <string name="ai_provider_error_effort_with_thinking_off">If you switch thinking off, choose an effort</string>
+    <string name="ai_provider_error_effort_not_allowed">Without thinking, you can only choose these efforts: %1$s</string>
+    <string name="ai_provider_error_effort_unknown">%1$s does not offer the effort %2$s</string>
+    <string name="ai_provider_error_effort_required">Choose an effort: the app does not know which one this model takes by itself</string>
 
     <!-- AI PROVIDERS - DeepSeek specific (shares the Claude screen, only vendor texts differ) -->
     <string name="ai_provider_deepseek_api_key">DeepSeek API key</string>
-    <string name="ai_provider_deepseek_help">Get your API key at platform.deepseek.com</string>
+    <string name="ai_provider_deepseek_help">Create your key on platform.deepseek.com, then paste it here.</string>
     <string name="ai_provider_deepseek_schema_api_key">DeepSeek authentication API key</string>
     <string name="ai_provider_deepseek_schema_model">DeepSeek model to use</string>
 
@@ -1380,84 +1380,84 @@
     <string name="ai_provider_openai_api_key">OpenAI API key</string>
     <string name="ai_provider_openai_model">Model</string>
     <string name="ai_provider_openai_temperature">Temperature</string>
-    <string name="ai_provider_openai_max_output_tokens">Output token limit</string>
-    <string name="ai_provider_openai_help">Get your API key at platform.openai.com</string>
+    <string name="ai_provider_openai_max_output_tokens">Longest an answer may be (in tokens)</string>
+    <string name="ai_provider_openai_help">Create your key on platform.openai.com, then paste it here.</string>
     <string name="ai_provider_openai_schema_api_key">OpenAI authentication API key</string>
     <string name="ai_provider_openai_schema_model">OpenAI model to use</string>
     <string name="ai_provider_openai_schema_temperature">Sampling temperature (0.0 to 2.0)</string>
     <string name="ai_provider_openai_schema_max_output_tokens">Maximum token limit for the answers</string>
-    <string name="ai_provider_fill_in_first">Fill in first: %1$s</string>
+    <string name="ai_provider_fill_in_first">First fill in: %1$s</string>
     <string name="ai_provider_kind_claude">Claude</string>
-    <string name="ai_provider_kind_claude_description">Anthropic\'s models, with an API key from Anthropic</string>
+    <string name="ai_provider_kind_claude_description">Anthropic\'s models. You need an Anthropic key.</string>
     <string name="ai_provider_kind_openai">OpenAI</string>
-    <string name="ai_provider_kind_openai_description">OpenAI\'s models, with an API key from OpenAI</string>
+    <string name="ai_provider_kind_openai_description">OpenAI\'s models. You need an OpenAI key.</string>
     <string name="ai_provider_kind_deepseek">DeepSeek</string>
-    <string name="ai_provider_kind_deepseek_description">DeepSeek\'s models, with an API key from DeepSeek</string>
+    <string name="ai_provider_kind_deepseek_description">DeepSeek\'s models. You need a DeepSeek key.</string>
     <string name="ai_provider_kind_compatible">Other server</string>
-    <string name="ai_provider_kind_compatible_description">Ollama, LM Studio, OpenRouter: any server that speaks the Chat Completions API, at home or rented</string>
+    <string name="ai_provider_kind_compatible_description">Another service, such as OpenRouter, or a server at home, such as Ollama or LM Studio</string>
     <string name="ai_provider_kind_github">Recipe on GitHub</string>
-    <string name="ai_provider_kind_github_description">A program of yours, run by a recipe in your GitHub repository</string>
+    <string name="ai_provider_kind_github_description">A program you wrote and put on your GitHub repository</string>
     <string name="ai_provider_github_recipe">Recipe</string>
     <string name="ai_provider_github_schema_recipe">The session recipe of your repository that answers</string>
-    <string name="ai_provider_github_help">Answers come from a recipe in the repository of Settings › GitHub: a folder recipes/&lt;name&gt; whose recipe.json says \"session\": true and the command to run. The command reads one JSON message per line and writes one JSON answer per line. Each session runs on GitHub Actions and uses your minutes there, until 5 minutes after its last message.</string>
-    <string name="ai_github_error_no_start">GitHub did not start the session\'s job within 5 minutes</string>
-    <string name="ai_github_error_no_reply">The recipe did not answer within 15 minutes</string>
-    <string name="ai_github_error_job_ended">The session\'s job on GitHub ended without answering</string>
-    <string name="ai_github_error_bad_reply">The recipe\'s answer could not be read</string>
+    <string name="ai_provider_github_help">The AI is a program of your repository, the one in Settings › GitHub. Put it in a folder recipes/&lt;name&gt;, with a file recipe.json that contains \"session\": true and the command to run. The program reads one JSON message per line and answers with a line of JSON. GitHub runs it and counts your minutes, up to 5 minutes after your last message.</string>
+    <string name="ai_github_error_no_start">GitHub had not started your program after 5 minutes</string>
+    <string name="ai_github_error_no_reply">Your program had not answered after 15 minutes</string>
+    <string name="ai_github_error_job_ended">Your program stopped on GitHub without answering</string>
+    <string name="ai_github_error_bad_reply">The app does not understand your program\'s answer</string>
     <string name="ai_provider_compatible_prices">Prices</string>
     <string name="ai_provider_compatible_schema_prices">Where the cost of each call comes from: LiteLLM\'s public list, or prices set by hand</string>
     <string name="ai_provider_compatible_prices_list">LiteLLM list</string>
-    <string name="ai_provider_compatible_prices_manual">Set by hand</string>
-    <string name="ai_provider_compatible_price_input">Input, $ per million tokens</string>
+    <string name="ai_provider_compatible_prices_manual">Write the prices myself</string>
+    <string name="ai_provider_compatible_price_input">Price of what you send ($ per million tokens)</string>
     <string name="ai_provider_compatible_schema_price_input">Price of the input the server reads, in dollars per million tokens</string>
-    <string name="ai_provider_compatible_price_cached_input">Cached input, $ per million tokens</string>
+    <string name="ai_provider_compatible_price_cached_input">Price of what the AI has already read ($ per million tokens)</string>
     <string name="ai_provider_compatible_schema_price_cached_input">Price of the input the server reads again from its cache, in dollars per million tokens</string>
-    <string name="ai_provider_compatible_price_output">Output, $ per million tokens</string>
+    <string name="ai_provider_compatible_price_output">Price of what the AI answers ($ per million tokens)</string>
     <string name="ai_provider_compatible_schema_price_output">Price of the answer, reasoning included, in dollars per million tokens</string>
-    <string name="ai_provider_compatible_prices_help">Prices: LiteLLM\'s list knows the hosted models, not a server at home. On your own server, set the prices by hand: 0 means free. A price left empty stays unknown, and so does the cost of a call that uses it.</string>
+    <string name="ai_provider_compatible_prices_help">The app knows the price of the big services\' models, but not that of a server at home. Write it here. Example: 0 if it is free. If you leave it empty, the app cannot work out what the AI costs you.</string>
     <string name="ai_error_param_kind_required">The provider\'s kind is missing</string>
     <string name="ai_error_provider_new_default_required">%1$s is the first choice: choose which provider takes its place before deleting it</string>
     <string name="ai_error_provider_name_required">Give the provider a name</string>
     <string name="ai_error_provider_name_too_long">A provider\'s name is at most %1$d characters</string>
     <string name="ai_error_provider_name_taken">A provider is already named %1$s: choose another name</string>
     <string name="ai_error_session_provider_chat_only">Only a conversation chooses its provider: a routine\'s run takes its routine\'s</string>
-    <string name="routine_provider_none">No AI provider: choose one in the routine\'s settings, or a first choice in Settings › AI providers</string>
-    <string name="routine_conversation_only">This routine is used as a conversation only: it does not run alone, open its conversation instead</string>
-    <string name="routine_provider_none_enabled">A routine cannot be on without an AI provider: choose one for it, or a first choice in Settings › AI providers</string>
+    <string name="routine_provider_none">The app does not know which AI to call. Choose a provider in the routine\'s settings, or a first choice in Settings › AI providers.</string>
+    <string name="routine_conversation_only">This routine is for conversing: it cannot work alone. Open its conversation instead.</string>
+    <string name="routine_provider_none_enabled">To switch a routine on, you need an AI. Choose a provider for it, or a first choice in Settings › AI providers.</string>
     <string name="routine_status_no_provider">No AI provider</string>
-    <string name="routine_no_provider_yet">No AI provider yet: the routine is created off. Add a provider in Settings › AI providers, then turn it on.</string>
+    <string name="routine_no_provider_yet">The routine is created, but off, because the app has no AI to call yet. Add a provider in Settings › AI providers, then switch it on.</string>
     <string name="session_provider_title">AI provider</string>
-    <string name="session_provider_help">The provider this conversation calls, from its next message on. Changed, the conversation follows the new provider\'s reasoning.</string>
-    <string name="ai_providers_empty">A provider is the AI the app calls: a service such as Claude, OpenAI or DeepSeek with your key, or a server of your own. Add one to talk to the AI.</string>
+    <string name="session_provider_help">Choose the AI that will answer from your next message on.</string>
+    <string name="ai_providers_empty">To talk to an AI, the app needs a provider. It is a service such as Claude, OpenAI or DeepSeek, with your key, or a server at home.</string>
     <string name="ai_provider_add">Add a provider</string>
     <string name="ai_provider_choose_kind">New provider</string>
-    <string name="ai_provider_choose_kind_description">Choose what it is</string>
+    <string name="ai_provider_choose_kind_description">Which service do you want to add?</string>
     <string name="ai_provider_name">Name</string>
-    <string name="ai_provider_set_default">Make it the first choice</string>
+    <string name="ai_provider_set_default">Call this one first</string>
     <string name="ai_provider_first_choice">First choice</string>
     <string name="ai_provider_fallback_choice">Fallback choice</string>
-    <string name="ai_provider_set_fallback">Make it the fallback choice</string>
-    <string name="ai_provider_unset_fallback">No longer the fallback choice</string>
-    <string name="ai_provider_fallback_empty">%1$s answered empty twice: this run carries on with %2$s.</string>
-    <string name="ai_provider_fallback_config">%1$s cannot answer as it is set up (key, model or account): this run carries on with %2$s.</string>
-    <string name="ai_provider_fallback_refused">%1$s refused the request for now (too many requests, overload or credit used up): this run carries on with %2$s.</string>
+    <string name="ai_provider_set_fallback">Call it if the first does not answer</string>
+    <string name="ai_provider_unset_fallback">No longer call it if the first does not answer</string>
+    <string name="ai_provider_fallback_empty">%1$s answered nothing, twice in a row. The app carries on with %2$s.</string>
+    <string name="ai_provider_fallback_config">%1$s cannot answer: check its key, its model and your account. The app carries on with %2$s.</string>
+    <string name="ai_provider_fallback_refused">%1$s is not answering for now. It may be overloaded, or your credit may have run out. The app carries on with %2$s.</string>
     <string name="ai_error_session_no_fallback">This session has no fallback provider</string>
     <string name="routine_schema_fallback_provider_id">Id of the AI provider that takes a run over, for the rest of it, when the first one refuses, has a setting that cannot work, or answers empty twice; left out, the fallback choice of the settings (is_fallback), which may be none</string>
     <string name="routine_provider_as_settings">As in Settings: %1$s</string>
     <string name="routine_provider_as_settings_none">none</string>
     <string name="ai_provider_copy_name">%1$s (copy)</string>
-    <string name="ai_provider_new_default_title">Delete the first choice</string>
-    <string name="ai_provider_new_default_message">%1$s is the first choice: new conversations and the routines that name no provider take it. Choose which provider takes its place.</string>
-    <string name="ai_provider_delete_routines">These routines will be turned off, on the settings\' choice until you turn them on again: %1$s</string>
-    <string name="ai_provider_delete_confirm_routines">Delete %1$s? These routines will be turned off, on the settings\' choice until you turn them on again: %2$s</string>
+    <string name="ai_provider_new_default_title">Which provider should be called first?</string>
+    <string name="ai_provider_new_default_message">The app calls %1$s first, in new conversations and in the routines that do not have their own provider. Choose the one that will replace it.</string>
+    <string name="ai_provider_delete_routines">The app will switch off these routines. When you switch them on again, they will call the provider chosen in the Settings: %1$s</string>
+    <string name="ai_provider_delete_confirm_routines">Do you want to delete %1$s? The app will also switch off these routines. When you switch them on again, they will call the provider chosen in the Settings: %2$s</string>
     <string name="ai_provider_routines_title">Routines that call it (%1$d)</string>
-    <string name="ai_provider_routines_help">Each keeps its role. Those that follow the settings\' choice change with it.</string>
+    <string name="ai_provider_routines_help">Tick routines to make them call another provider. Those that follow the Settings change along with them.</string>
     <string name="ai_provider_routines_to">Move to…</string>
     <string name="ai_provider_routines_as_settings">As in Settings</string>
-    <string name="ai_provider_routines_move">Move the checked routines</string>
+    <string name="ai_provider_routines_move">Change the provider of the ticked routines</string>
     <string name="ai_provider_routines_moved">%1$d routine(s) moved</string>
     <string name="ai_provider_move_error_same">The routines already call this provider</string>
-    <string name="ai_provider_move_error_none">No routine to move</string>
+    <string name="ai_provider_move_error_none">Tick at least one routine</string>
     <string name="ai_provider_move_error_routine">The routine “%1$s” does not call this provider</string>
     <string name="action_verbalize_ai_provider_move_routines">Routines moved from “%1$s” to “%2$s”</string>
     <string name="ai_prompt_level3_providers_title">AI providers</string>
@@ -1467,14 +1467,14 @@
     <string name="ai_provider_compatible_schema_api_key">Key sent to the server as a bearer token; none for a server that asks for none</string>
     <string name="ai_provider_compatible_model">Model</string>
     <string name="ai_provider_compatible_schema_model">Model to use, among those the server lists</string>
-    <string name="ai_provider_compatible_output_forcing">Output forcing</string>
+    <string name="ai_provider_compatible_output_forcing">Make the server answer in the right form</string>
     <string name="ai_provider_compatible_schema_output_forcing">How far the server holds the answer to a form: none, any valid JSON, or the exact schema of the answer</string>
     <string name="ai_provider_compatible_output_forcing_none">None</string>
     <string name="ai_provider_compatible_output_forcing_json">Valid JSON</string>
     <string name="ai_provider_compatible_output_forcing_schema">Exact schema</string>
-    <string name="ai_provider_compatible_help">Any server speaking the OpenAI Chat Completions API: Ollama, llama.cpp, vLLM, LM Studio, OpenRouter. The address ends before /chat/completions, usually with /v1 (Ollama: https://&lt;host&gt;/v1). Only https: plain http would send your data in clear. A server at home can get a certificate through tailscale serve or a reverse proxy such as Caddy. The model has to be of the 30B class or larger (Gemma 4 31B, gpt-oss-120b, DeepSeek): a smaller one gets lost in the app\'s commands.</string>
-    <string name="ai_provider_compatible_output_forcing_help">Output forcing: the server holds the model to valid JSON, or to the exact schema of the answer. Small models need it most; a server that does not support the level chosen answers an error.</string>
-    <string name="ai_provider_compatible_https_required">The server address must start with https://: plain http would send your data in clear</string>
+    <string name="ai_provider_compatible_help">Write the server\'s address up to /v1, without what follows. Example with Ollama: https://&lt;host&gt;/v1. It must start with https, otherwise your data would travel unprotected. For a server at home, Tailscale (tailscale serve) or Caddy take care of it. Choose a large enough model, of at least 30 billion parameters, such as Gemma 4 31B or gpt-oss-120b: a smaller one does not manage to use the app.</string>
+    <string name="ai_provider_compatible_output_forcing_help">The app expects answers in a precise form. Some servers can force the model to use it, which helps small models a lot. If yours refuses what you choose here, it will answer with an error: then choose a less strict setting.</string>
+    <string name="ai_provider_compatible_https_required">The address must start with https://, otherwise your data would travel unprotected</string>
 
     <!-- AI ERRORS - Provider related (additional) -->
     <string name="ai_error_no_provider_configured">No AI provider: add one in Settings › AI providers.</string>
@@ -1495,25 +1495,25 @@
     <string name="ai_error_delete_message">Failed to delete the message: %1$s</string>
 
     <!-- Session control -->
-    <string name="ai_network_unavailable">No network connection</string>
-    <string name="ai_session_queued">Session waiting (position %1$d)</string>
-    <string name="ai_session_queued_priority">Priority session waiting</string>
+    <string name="ai_network_unavailable">There is no network</string>
+    <string name="ai_session_queued">The AI will answer once it has finished something else (you are number %1$d)</string>
+    <string name="ai_session_queued_priority">The AI will answer you as soon as it has finished what it is doing</string>
 
     <!-- Floating Chat - States -->
     <string name="ai_chat_no_active_session">No active session</string>
     <string name="ai_chat_start_button">Start a chat</string>
-    <string name="ai_chat_queued_message">Chat session waiting, the routine will finish shortly...</string>
+    <string name="ai_chat_queued_message">A routine is working. Your conversation will start right after.</string>
     <string name="ai_chat_after_button">Chat afterwards</string>
     <string name="ai_chat_interrupt_and_chat_button">Interrupt and chat</string>
-    <string name="ai_chat_creating_session">Creating the session...</string>
+    <string name="ai_chat_creating_session">Opening the conversation…</string>
 
     <!-- Chat options dialog (during routine) -->
-    <string name="ai_chat_options_dialog_title">What do you want to do?</string>
-    <string name="ai_chat_options_dialog_description">The routine is still running. Choose your action:</string>
+    <string name="ai_chat_options_dialog_title">A routine is working at the moment</string>
+    <string name="ai_chat_options_dialog_description">The AI cannot do both at once. What do you want to do?</string>
     <string name="ai_chat_option_interrupt_title">Interrupt and talk</string>
-    <string name="ai_chat_option_interrupt_description">Pauses the routine and starts a chat straight away</string>
+    <string name="ai_chat_option_interrupt_description">The routine pauses, and you talk to the AI right away</string>
     <string name="ai_chat_option_after_title">Talk afterwards</string>
-    <string name="ai_chat_option_after_description">The routine carries on, the chat opens after</string>
+    <string name="ai_chat_option_after_description">The routine finishes first, and you talk to the AI afterwards</string>
 
     <!-- Routine Queue Status -->
     <string name="ai_routine_queued_badge">Waiting in the queue (position %1$d)</string>
@@ -1523,10 +1523,10 @@
     <string name="action_interrupt_round">Interrupt</string>
 
     <!-- AI LIMITS - Autonomous rounds limit messages -->
-    <string name="ai_limit_format_errors_reached">Format error limit reached</string>
-    <string name="ai_limit_data_queries_reached">Data request iteration limit reached</string>
-    <string name="ai_limit_action_retries_reached">Action attempt limit reached</string>
-    <string name="ai_limit_total_roundtrips_reached">The AI stops: it went on without you for as many exchanges as Settings › AI limits allows. Send a message for it to go on.</string>
+    <string name="ai_limit_format_errors_reached">The AI stops: it answered too often in a form the app does not understand</string>
+    <string name="ai_limit_data_queries_reached">The AI stops: it asked for too many readings in a row</string>
+    <string name="ai_limit_action_retries_reached">The AI stops: it failed the same action too many times</string>
+    <string name="ai_limit_total_roundtrips_reached">The AI stops: it has reached the number of answers it may give in a row. Send a message for it to continue. You can change this number in Settings › AI limits.</string>
 
     <!-- AI ROUTINE_RUN - Messages for autonomous executions -->
     <string name="ai_routine_continue_reminder">Carry on until the requested task is complete. When you are done, use the \"completed\": true flag in your answer.</string>
@@ -1591,7 +1591,7 @@
     <string name="field_type_reference_tool_instances_description">With ENTRY, only the entries of these tools; any entry when left empty. A meal naming its foods: ENTRY, with the foods\' tool</string>
     <string name="field_config_reference_target">Target</string>
     <string name="field_config_reference_kinds">Can point to</string>
-    <string name="field_config_reference_tool_instances">Entries of these tools only (all when empty)</string>
+    <string name="field_config_reference_tool_instances">Which tools to look for the entry in (all of them if you choose none)</string>
     <string name="reference_kind_app">The app</string>
     <string name="reference_kind_zone">Zone</string>
     <string name="reference_kind_tool_instance">Tool</string>
@@ -1605,16 +1605,16 @@
     <string name="field_type_file_display_name">File</string>
     <string name="field_reading_files">A list of file ids, in their order, each of a kind among %1$s. Read, each comes with its kind, its size in bytes and what goes with its kind — an image's width and height in pixels, an audio's or a video's duration, a text's name and lines —, never the file itself: IMAGES shows the images, FILE reads a text. Written, the ids alone; an image of the conversation goes in by its id, copied for the entry.</string>
     <string name="field_reading_files_max">%1$d files at most.</string>
-    <string name="field_validation_file_max">The most files a field holds is a whole number, at least 1: %1$s is not.</string>
+    <string name="field_validation_file_max">For the greatest number of files, write a whole number of at least 1. %1$s will not do.</string>
     <string name="field_validation_file_kinds">The kinds a file field takes are given once each, at least one, among %2$s: %1$s is not that.</string>
     <string name="field_config_file_kinds">Takes</string>
     <string name="field_type_file_kinds_description">The kinds of file the field takes</string>
     <string name="file_kind_image">Images</string>
-    <string name="file_keep_original">Keep photos at full size</string>
-    <string name="file_copy_from_tool">Copy the files of a field</string>
+    <string name="file_keep_original">Keep photos at their original size</string>
+    <string name="file_copy_from_tool">Copy files from another tool</string>
     <string name="join_title">Join</string>
     <string name="file_copy_from_tool_short">Copy from a tool</string>
-    <string name="image_error_original_format">The original cannot be kept in this format: %1$s</string>
+    <string name="image_error_original_format">The app cannot keep the original in this format: %1$s</string>
     <string name="file_kind_audio">Audio</string>
     <string name="file_kind_video">Videos</string>
     <string name="file_kind_text">Texts</string>
@@ -1624,12 +1624,12 @@
     <string name="field_video_count">%1$d videos</string>
     <string name="field_text_count_one">1 text</string>
     <string name="field_text_count">%1$d texts</string>
-    <string name="file_missing">This file is missing</string>
-    <string name="file_no_recorder">No app on this phone records a sound for another app</string>
+    <string name="file_missing">The app can no longer find this file</string>
+    <string name="file_no_recorder">No app on this phone can record a sound for Treelune</string>
     <string name="file_more_lines">And %1$d more lines</string>
-    <string name="file_error_not_accepted">%1$s cannot go here: it takes %2$s.</string>
-    <string name="file_error_too_large">%1$s is too large: %2$s go up to %3$d MB.</string>
-    <string name="file_error_not_readable">%1$s cannot be played on this phone: %2$s</string>
+    <string name="file_error_not_accepted">You cannot put %1$s here. This field takes: %2$s.</string>
+    <string name="file_error_too_large">%1$s is too big. For %2$s, the limit is %3$d MB.</string>
+    <string name="file_error_not_readable">This phone cannot read %1$s: %2$s</string>
     <string name="field_config_file_max">Most files</string>
     <string name="field_type_file_max_description">How many files the field holds at most: 1 for a single photo; empty, no limit</string>
     <string name="field_file_count_one">1 file</string>
@@ -1637,8 +1637,8 @@
     <string name="field_image_count_one">1 image</string>
     <string name="field_image_count">%1$d images</string>
     <string name="field_file_input_label_max">%1$s (%2$d of %3$d)</string>
-    <string name="field_validation_reference_kinds">Choose at least one thing the field can point to.</string>
-    <string name="field_validation_reference_tool_instances">The tools of the list are for entries only: check Entry.</string>
+    <string name="field_validation_reference_kinds">Choose at least one thing this field can point to.</string>
+    <string name="field_validation_reference_tool_instances">You chose tools, but not the type “Entry”. Tick it, or remove the tools.</string>
     <string name="field_value_reference_invalid">Not a reference: %1$s. Expected {"kind": "ENTRY", "id": "..."}, with no id for the app.</string>
     <string name="field_value_json_invalid">A JSON field holds a JSON object or list, written whole: “%1$s” does not read as one</string>
     <string name="field_value_reference_kind">Points to a %1$s, which this field does not take (it takes %2$s).</string>
@@ -1653,30 +1653,30 @@
     <string name="service_error_references_missing">Give the references to name in "references": a list of {"kind", "id"}.</string>
     <string name="action_verbalize_references_names">Reading the names of linked things</string>
     <string name="action_verbalize_references_choices">Listing what a link can point to</string>
-    <string name="file_error_not_text">%1$s is not a text file: only text can be joined (CSV, plain text, Markdown, JSON).</string>
-    <string name="image_error_not_read">This image could not be read: %1$s</string>
+    <string name="file_error_not_text">%1$s is not a text file. You can only attach text, such as a CSV, Markdown or JSON file.</string>
+    <string name="image_error_not_read">The app could not read this image: %1$s</string>
     <string name="file_error_unknown">No file has the id %1$s</string>
     <string name="file_error_kind">File %1$s is of kind %2$s, which %3$s does not take: it takes %4$s</string>
     <string name="image_error_not_found">No image has the id %1$s</string>
     <string name="image_error_no_conversation">Images are shown within a conversation only</string>
     <string name="action_verbalize_files_show_images">Showing images</string>
     <string name="action_verbalize_files_join">Joining a file</string>
-    <string name="image_animated_first_frame">This image is animated: only its first frame is kept</string>
-    <string name="file_added_of_chosen">%1$d of the %2$d files chosen are added: the field holds %3$d at most.</string>
+    <string name="image_animated_first_frame">This image is animated. The app only keeps its first frame.</string>
+    <string name="file_added_of_chosen">The app added %1$d of the %2$d files chosen, because this field takes %3$d at most.</string>
     <string name="field_image_others">+%1$d</string>
-    <string name="ai_image_error_model_does_not_read">This model does not read images: take them off the message, or choose a model that reads them.</string>
-    <string name="ai_image_error_model_unknown">Nothing says whether this model reads images, so they are not sent: open the provider\'s config and save it again, or choose another model.</string>
-    <string name="ai_image_error_too_many">This conversation holds %1$d images; a request carries %2$d at most.</string>
-    <string name="ai_image_error_missing">The file of an image of this conversation is missing: it cannot be sent.</string>
+    <string name="ai_image_error_model_does_not_read">This AI model cannot read images. Remove them from the message, or choose another model.</string>
+    <string name="ai_image_error_model_unknown">The app does not know whether this AI model can read images, so it does not send them. Open the provider\'s configuration and save it, or choose another model.</string>
+    <string name="ai_image_error_too_many">This conversation holds %1$d images, and the AI accepts %2$d at most. Start a new conversation.</string>
+    <string name="ai_image_error_missing">The app can no longer find one of this conversation\'s images, and cannot send it.</string>
     <string name="file_error_not_found">No text has the id %1$s.</string>
     <string name="file_error_range">Lines to read: start_line from 1 and lines from 1 (got %1$d and %2$d).</string>
     <string name="file_dialog_title">Join a file</string>
-    <string name="file_include_whole">Include it whole in the context</string>
+    <string name="file_include_whole">Send the whole file to the AI</string>
     <string name="file_preview_label">Start of the file</string>
     <string name="file_line_count">%1$d lines</string>
-    <string name="file_summary_whole">File: %1$s (%2$d lines), whole</string>
-    <string name="file_summary_preview">File: %1$s (%2$d lines), preview only</string>
-    <string name="file_error_encoding">%1$s is not readable text (UTF-8 expected).</string>
+    <string name="file_summary_whole">%1$s (%2$d lines), sent whole</string>
+    <string name="file_summary_preview">%1$s (%2$d lines), only the beginning is sent</string>
+    <string name="file_error_encoding">The app cannot read the text of %1$s. Save it as UTF-8, then try again.</string>
     <string name="action_attach">Join a file</string>
     <string name="action_pointer">Point at a zone or a tool</string>
     <string name="action_photo">Photo</string>
@@ -1692,7 +1692,7 @@
     <string name="action_full_screen">Full screen</string>
     <string name="action_leave_full_screen">Leave full screen</string>
     <string name="grid_leave_title">Leave the zone?</string>
-    <string name="grid_leave_message">The move in progress will be cancelled.</string>
+    <string name="grid_leave_message">The app will forget the moves you are making.</string>
     <string name="action_repeat">Again</string>
     <string name="size_bytes">%1$d B</string>
     <string name="size_kilobytes">%1$.1f KB</string>
@@ -1710,13 +1710,13 @@
     <string name="reading_group_keep">Groups kept</string>
     <string name="reading_group_by">Group by</string>
     <string name="reading_group_none">Do not group</string>
-    <string name="reading_group_unit">Unit of each group</string>
+    <string name="reading_group_unit">Group by</string>
     <string name="reading_group_keep_all">All of them</string>
-    <string name="reading_group_keep_some">Those whose value…</string>
-    <string name="reading_group_keep_where">Keep a group when</string>
+    <string name="reading_group_keep_some">Only some groups</string>
+    <string name="reading_group_keep_where">Keep a group if its value is</string>
     <string name="reading_group_value">Its value</string>
-    <string name="reading_group_reduction">Then, of the groups kept</string>
-    <string name="reading_group_span">Read now: %1$d %2$s</string>
+    <string name="reading_group_reduction">Then, with the groups kept</string>
+    <string name="reading_group_span">At the moment, that makes %1$d %2$s</string>
     <string name="reading_group_span_to_come">, %1$d to come</string>
     <string name="reading_group_span_cut">, %1$d cut short by the period</string>
     <string name="reading_group_units_day">days</string>
