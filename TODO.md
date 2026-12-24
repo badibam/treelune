@@ -8,7 +8,7 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 
 ## Textes
 
-- Revoir tous les textes du Guide : peu compréhensibles, des phrases maniérées, peu naturelles (retour d'un utilisateur, partagé par l'auteur). Les réécrire selon `docs/WRITING.md`, qui est peut-être à revoir lui aussi s'il a produit ce style (non vérifié).
+- Revoir tous les textes du Guide : peu compréhensibles, des phrases maniérées, peu naturelles (retour d'un utilisateur, partagé par l'auteur). Les réécrire selon `docs/WRITING.md`, qui est peut-être à revoir lui aussi s'il a produit ce style (non vérifié). Avec eux, les fenêtres et les boutons du Guide écrits en deux morceaux autour d'un deux-points (`guide_end_title`, « %1$s : terminé », `guide_end_continue`, `guide_welcome_start`) ; à chercher aussi ailleurs dans l'app.
 
 ## Site treelune.app
 
