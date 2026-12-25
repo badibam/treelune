@@ -937,7 +937,7 @@ object TaskSteps {
      * Why the entries [json] gives an API's list input, or a step repeated over them ([name] says
      * which), cannot be read; null when they can: a tool's, its fields kept being the tool's or the
      * entry's id, one at least unless each entry is read [whole], its order naming fields with an
-     * order of the tool.
+     * order of the tool. An API's list may read one of the tool's views, its fields then the view's.
      */
     private suspend fun selectionRefusal(json: JSONObject, name: String, context: Context, s: StringsContext, whole: Boolean = false): String? {
         val selection = try {
@@ -947,7 +947,17 @@ object TaskSteps {
         }
         val toolId = selection.target.id
         if (selection.target.kind != app.treelune.core.selection.ReferenceKind.TOOL_INSTANCE || toolId == null) return s.shared("task_error_list_selection").format(name)
-        val fields = try {
+        // Whether a view is read here comes before opening it
+        selection.problem(views = !whole, viewFields = true) { s.shared(it) }?.let { return "$name: $it" }
+        val view = try {
+            selection.view?.let { app.treelune.core.views.Views.of(selection.target, it, context, s) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: IllegalStateException) {
+            return "$name: ${e.message}"
+        }
+        view?.let { app.treelune.core.views.Views.periodProblem(it, selection, s) }?.let { return "$name: $it" }
+        val fields = view?.fields ?: try {
             if (whole) ToolFields.readable(toolId, context, s) else ToolFields.filterable(toolId, context, s)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -958,8 +968,8 @@ object TaskSteps {
         if (kept.isEmpty() && !whole) return s.shared("task_error_list_fields").format(name)
         kept.firstOrNull { it != ENTRY_ID && it !in fields }?.let { return s.shared("condition_error_field").format(name, it, fields.keys.joinToString(", ")) }
         // Its order, written whole (its default given at the writing, SelectionOrder), and its count
-        (selection.problem { s.shared(it) } ?: selection.unordered { s.shared(it) })?.let { return "$name: $it" }
-        val sortable = try { ToolFields.filterable(toolId, context, s, sortKeys = true) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: IllegalStateException) { return s.shared("task_error_tool").format(name, toolId) }
+        selection.unordered { s.shared(it) }?.let { return "$name: $it" }
+        val sortable = view?.fields ?: try { ToolFields.filterable(toolId, context, s, sortKeys = true) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: IllegalStateException) { return s.shared("task_error_tool").format(name, toolId) }
         (app.treelune.core.fields.EntrySort.parse(app.treelune.core.fields.EntrySort.toJson(selection.sort), sortable) { s.shared(it) } as? app.treelune.core.fields.EntrySort.Parsed.Refused)
             ?.let { return "$name: ${it.error}" }
         return null

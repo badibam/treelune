@@ -1870,7 +1870,7 @@
     <string name="reading_error_series_start">A variable's series is read over a period with a start: it has no first entry.</string>
     <string name="reading_error_view_period">The view “%1$s” has no dates: read it without a period.</string>
     <string name="selection_problem_variable">A variable is selected only in a reading, through its series, its view `series` (a value per hour, day…), when it has one; elsewhere it is read as a term.</string>
-    <string name="selection_problem_view">A view (a variable's series, a tool's own rows) is read by a reading alone, with all its fields.</string>
+    <string name="selection_problem_view">A view (a variable\'s series, a tool\'s own rows) is read by a reading, with all its fields, or by a list sent to an API.</string>
     <string name="selection_problem_view_target">A %1$s has no view: a tool or a variable has.</string>
     <string name="selection_problem_view_unknown">No view “%1$s” here. Its views: %2$s.</string>
     <string name="reference_row_series">A step of a variable\'s series is never designated: a series is read over a period.</string>

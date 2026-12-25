@@ -52,6 +52,15 @@ object Views {
         else -> throw IllegalStateException(s.shared("selection_problem_view_target").format(target.kind.name))
     }
 
+    /** Why [view] cannot be read over the period of [selection], which names it; null when it can. */
+    fun periodProblem(view: View, selection: EntrySelection, s: StringsContext): String? = when (view.period) {
+        // Rows without a date of their own: a period would keep none or all
+        ViewPeriod.NONE -> if (selection.period.isEmpty) null else s.shared("reading_error_view_period").format(selection.view)
+        // Its rows have no first one: « the whole history » means nothing
+        ViewPeriod.NEEDS_START -> if (selection.period.start != null) null else s.shared("reading_error_series_start")
+        ViewPeriod.OPTIONAL -> null
+    }
+
     /** The default order of the view [name] of [target]; null when it has none of that name, which its reading then refuses. */
     suspend fun defaultSort(target: Reference, name: String, context: Context): List<SortKey>? = when (target.kind) {
         ReferenceKind.VARIABLE -> if (name == SERIES) VariableSeries.DEFAULT_SORT else null

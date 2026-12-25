@@ -184,7 +184,7 @@ private fun CallApi(step: JSONObject, earlier: Earlier, s: StringsContext, with:
 }
 
 /**
- * An API's input [name] that takes a list (`selection`): a tool's entries, their period and
+ * An API's input [name] that takes a list (`selection`): a tool's entries or one of its views, their period and
  * filters, the fields of each sent, and whether each goes with its id.
  */
 @Composable
@@ -196,7 +196,7 @@ private fun ListInput(name: String, selection: JSONObject?, s: StringsContext, o
         put("fields", org.json.JSONArray(fields - TaskSteps.ENTRY_ID))
     } }, s.shared("task_reference_run"), { picked ->
         onChange(picked?.apply { if (withId) put("fields", (optJSONArray("fields") ?: org.json.JSONArray()).put(TaskSteps.ENTRY_ID)) })
-    }, offerPeriod = true)
+    }, offerPeriod = true, offerViews = true, offerViewFields = true)
     if (selection != null) UI.Checkbox(checked = withId, onCheckedChange = { on ->
         val next = if (on) fields + TaskSteps.ENTRY_ID else fields - TaskSteps.ENTRY_ID
         onChange(JSONObject(selection.toString()).put("fields", org.json.JSONArray(next)))

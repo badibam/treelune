@@ -624,25 +624,43 @@ object TaskRunner {
     }
 
     /**
-     * The entries of [selection] read at [at] as a list, in its order and its count: the values
+     * The entries of [selection], or its view's rows, read at [at] as a list, in its order and its count: the values
      * of its one field kept, or an object per entry of its fields, each by the last part of its
      * path (TaskSteps.keyOf), the entry's own id as `id`; an entry designated by its id.
      */
     private suspend fun listed(context: Context, selection: app.treelune.core.selection.EntrySelection, at: Long): List<Any?> {
         val s = Strings.`for`(context = context)
         val toolId = selection.target.id ?: throw StepFailed(s.shared("task_error_list_selection").format(""))
-        val fields = try {
-            app.treelune.core.fields.ToolFields.filterable(toolId, context, s)
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: IllegalStateException) {
-            throw StepFailed(s.shared("task_error_tool").format("", toolId))
+        val resolver = app.treelune.core.selection.TimeResolver.at(at)
+        val fields: Map<String, app.treelune.core.fields.FieldDefinition>
+        val rows: List<*>
+        if (selection.view != null) {
+            try {
+                val view = app.treelune.core.views.Views.of(selection.target, selection.view, context, s)
+                app.treelune.core.views.Views.periodProblem(view, selection, s)?.let { throw StepFailed(it) }
+                fields = view.fields
+                val (start, end) = selection.period.instants(resolver)
+                rows = app.treelune.core.views.ViewRows.read(context, view, toolId, selection, start, end, selection.storedFilters(fields, resolver) { s.shared(it) }, at, s)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: IllegalStateException) {
+                throw StepFailed(e.message ?: s.shared("error_unknown"))
+            }
+        } else {
+            fields = try {
+                app.treelune.core.fields.ToolFields.filterable(toolId, context, s)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: IllegalStateException) {
+                throw StepFailed(s.shared("task_error_tool").format("", toolId))
+            }
+            val read = Coordinator(context).processTaskStep("tool_data.get", mapOf("tool_instance_id" to toolId,
+                "filters" to JsonUtils.toList(selection.storedFilters(fields, resolver) { s.shared(it) })) + selection.orderParams())
+            if (!read.isSuccess) throw StepFailed(read.error ?: s.shared("error_unknown"))
+            rows = (read.data?.get("entries") as? List<*>).orEmpty()
         }
-        val read = Coordinator(context).processTaskStep("tool_data.get", mapOf("tool_instance_id" to toolId,
-            "filters" to JsonUtils.toList(selection.storedFilters(fields, app.treelune.core.selection.TimeResolver.at(at)) { s.shared(it) })) + selection.orderParams())
-        if (!read.isSuccess) throw StepFailed(read.error ?: s.shared("error_unknown"))
         val kept = selection.fields.orEmpty()
-        return (read.data?.get("entries") as? List<*>).orEmpty().map { it as Map<*, *> }.map { entry ->
+        return rows.map { it as Map<*, *> }.map { entry ->
             @Suppress("UNCHECKED_CAST")
             val values = kept.map { path ->
                 val value = app.treelune.core.reading.FieldReading.valueAt(entry as Map<String, Any?>, path)

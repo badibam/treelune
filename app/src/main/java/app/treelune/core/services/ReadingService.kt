@@ -115,13 +115,7 @@ class ReadingService(private val context: Context) : ExecutableService {
         val view = selection.view?.let { name ->
             try { app.treelune.core.views.Views.of(selection.target, name, context, s) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: IllegalStateException) { return OperationResult.error(e.message ?: "") }
         }
-        when (view?.period) {
-            // Rows without a date of their own: a period would keep none or all
-            app.treelune.core.views.ViewPeriod.NONE -> if (!selection.period.isEmpty) return OperationResult.error(s.shared("reading_error_view_period").format(selection.view))
-            // Its rows have no first one: « the whole history » means nothing
-            app.treelune.core.views.ViewPeriod.NEEDS_START -> if (selection.period.start == null) return OperationResult.error(s.shared("reading_error_series_start"))
-            else -> {}
-        }
+        view?.let { app.treelune.core.views.Views.periodProblem(it, selection, s) }?.let { return OperationResult.error(it) }
         val toolInstanceId = entry?.get("tool_instance_id") as? String ?: selection.target.id!!
         val fields = view?.fields ?: ToolFields.readable(toolInstanceId, context, s)
         // The computed fields the value and the groups are read of: those alone are computed, at the instant read

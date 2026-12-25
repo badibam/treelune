@@ -82,17 +82,18 @@ data class EntrySelection(
      * What the target does not take, in words ([text], the shared strings); null when it all fits.
      *
      * @param views Whether a view may be read: a Reading's selection, a view standing for a tool's
-     * entries (core/views), whose existence is checked where it is read; a pointer and an API's
-     * list read entries only
+     * entries (core/views), whose existence is checked where it is read; a pointer reads entries only
+     * @param viewFields Whether a view's rows are read by the fields kept: an API's list, which sends
+     * those alone; a reading keeps them all
      * @param trigger Whether it says which entry written a trigger hears: one entry judged alone,
      * with no order to put it in nor count to keep
      */
-    fun problem(views: Boolean = false, trigger: Boolean = false, text: (String) -> String): String? = when {
+    fun problem(views: Boolean = false, trigger: Boolean = false, viewFields: Boolean = false, text: (String) -> String): String? = when {
         // The field read is the reading's own, beside its selection
         target.field != null -> text("selection_problem_field")
         limit != null && limit < 1 -> text("selection_problem_limit").format(limit)
-        // A view is a tool's or a variable's, read by a reading alone, keeping all its fields
-        view != null && (!views || trigger || fields != null) -> text("selection_problem_view")
+        // A view is a tool's or a variable's, read where views are
+        view != null && (!views || trigger || (fields != null && !viewFields)) -> text("selection_problem_view")
         view != null && target.kind != ReferenceKind.TOOL_INSTANCE && target.kind != ReferenceKind.VARIABLE -> text("selection_problem_view_target").format(target.kind.name)
         trigger -> if (ordered) text("selection_problem_order_trigger") else null
         target.kind == ReferenceKind.TOOL_INSTANCE -> null

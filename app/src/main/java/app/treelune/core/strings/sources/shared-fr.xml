@@ -1870,7 +1870,7 @@
     <string name="reading_error_series_start">La série d\'une variable se lit sur une période qui a un début : elle n\'a pas de première entrée.</string>
     <string name="reading_error_view_period">La vue « %1$s » n\'a pas de dates : lis-la sans période.</string>
     <string name="selection_problem_variable">Une variable ne se sélectionne que dans une lecture, par sa série, sa vue `series` (une valeur par heure, par jour…), quand elle en a une ; ailleurs, elle se lit comme terme.</string>
-    <string name="selection_problem_view">Une vue (la série d\'une variable, les lignes propres d\'un outil) ne se lit que par une lecture, avec tous ses champs.</string>
+    <string name="selection_problem_view">Une vue (la série d\'une variable, les lignes propres d\'un outil) ne se lit que par une lecture, avec tous ses champs, ou par une liste envoyée à une API.</string>
     <string name="selection_problem_view_target">Un %1$s n\'a pas de vue : un outil ou une variable en a.</string>
     <string name="selection_problem_view_unknown">Pas de vue « %1$s » ici. Ses vues : %2$s.</string>
     <string name="reference_row_series">Un pas de la série d\'une variable ne se désigne pas : une série se lit sur une période.</string>
