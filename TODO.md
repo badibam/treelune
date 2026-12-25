@@ -57,6 +57,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Dette de code
 
+- Une étape répétée sur les entrées d'un outil (`for_each`) ou un pointeur (message, étape « Assembler ») qui lit les révisions d'un outil Révision sur une période : lu dans le code le 2026-12-25, non essayé, ils ne lisent aucune vue et doivent échouer depuis la migration 139, les cartes n'ayant pas de date ; seule la liste envoyée à une API lit la vue `reviews` (migration 142).
 - Dans le thème Material, une tuile d'une ligne qui écrit son nom ou sa valeur sous l'icône (`arrange` `under`, une case) coupe ce texte : vu sur le téléphone le 2026-12-24, l'icône prenant toute la hauteur. La démo l'évite. L'icône ne rétrécit jamais (décidé le 2026-12-25) : il manque environ 4 dp de haut, calculés sur une case de 90 dp, même le texte collé à l'icône.
 - Des flèches qui se gênent encore dans un Schéma ou un Parcours (`GraphLayout`) : mesuré le 2026-12-25 sur 400 dessins tirés au hasard, 68 où un trait en longe un autre de trop près ou passe dans une pointe (88 avant la correction du jour). Les causes de ces 68 ne sont pas cherchées.
 - Le banc d'essai des modèles gratuits (`scripts/bench_checks.py`) interroge des pièces que la démo refaite n'a plus (poids, sommeil, carnet d'entraînement, objectif de distance, les champs des Sorties) : ses questions sont à réécrire sur les six zones de la démo.
