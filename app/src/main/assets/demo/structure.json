@@ -1091,8 +1091,6 @@
         "tile_size": "2x3",
         "tile_show": {
           "show": [
-            "icon",
-            "name",
             "body"
           ],
           "buttons": [],
@@ -1322,7 +1320,7 @@
         "icon_name": "workflow",
         "icon_color": "BLUE",
         "texture": "LINES",
-        "tile_size": "4x2",
+        "tile_size": "4x1",
         "tile_show": {
           "show": [
             "body"
@@ -1407,7 +1405,7 @@
         "titles": true
       },
       "grid_x": 0,
-      "grid_y": 8
+      "grid_y": 7
     },
     {
       "id": "demo-kitchen-foods",
@@ -2131,8 +2129,6 @@
         "tile_size": "4xcontent",
         "tile_show": {
           "show": [
-            "icon",
-            "name",
             "body"
           ],
           "buttons": [],
@@ -2162,8 +2158,6 @@
         "group": "@rome_group_trip",
         "tile_show": {
           "show": [
-            "icon",
-            "name",
             "body"
           ],
           "buttons": [],

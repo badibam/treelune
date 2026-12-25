@@ -10,6 +10,7 @@ La démo refaite est construite (`assets/demo/`, `DemoData`, tenue par `DemoCont
 - **Dans une page**, l'ordre est : ce que je fais, ce que je regarde, la note. Un groupe a une couleur et une texture, que prennent toutes ses tuiles ; une zone d'un seul groupe donne les siennes.
 - **Chaque page a une disposition à elle**, pour montrer aussi ce qu'on peut faire des tuiles.
 - **Un Parcours ou un Schéma n'a ni titre ni icône** : son dessin prend toute la tuile et sert d'enseigne.
+- **Une tuile perd son titre quand on sait, en voyant son contenu, ce que c'est** : une liste à cocher, un programme daté. Un graphique garde le sien, qui dit ce qu'il compte ; un chronomètre aussi.
 - **Une même icône pour un même rôle dans les coulisses** : `sigma` pour un calcul, `list-ordered` pour une Tâche qui range, `bell-ring` pour une Tâche qui prévient, `sun-moon` pour une Tâche qui change un décor.
 - **Tout marche sans IA**, sauf Giulia, dont on voit le travail déjà fait.
 
