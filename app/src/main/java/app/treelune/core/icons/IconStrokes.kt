@@ -60,7 +60,23 @@ object IconStrokes {
  */
 class IconDrawing(val strokes: List<IconStroke>, val fills: List<Path>, val step: Float)
 
-/** One contour of an icon: x and y of each point in turn, and whether it closes on itself. */
+/**
+ * One contour of an icon: x and y of each point in turn, and whether it closes on itself. A dot,
+ * which an icon draws as a stroke of almost no length (the « ? »'s, 146 icons of Lucide), is one point.
+ */
 class IconStroke(val points: FloatArray, val closed: Boolean) {
     val size: Int get() = points.size / 2
+
+    /** The line through its points, to trace with round ends; a dot's goes on by a hair, a path of one point drawing nothing. */
+    fun path(): Path = Path().apply {
+        moveTo(points[0], points[1])
+        for (i in 1 until size) lineTo(points[i * 2], points[i * 2 + 1])
+        if (size == 1) lineTo(points[0] + DOT, points[1])
+        if (closed) close()
+    }
+
+    private companion object {
+        /** The length of a dot, on the grid of 24, as Lucide writes it. */
+        const val DOT = 0.01f
+    }
 }

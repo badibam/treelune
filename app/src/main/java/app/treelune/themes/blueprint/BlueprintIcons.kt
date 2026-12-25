@@ -65,13 +65,8 @@ internal object BlueprintIcons {
             strokeJoin = Paint.Join.ROUND
         }
         for (stroke in drawing.strokes) {
-            val p = stroke.points
-            val path = android.graphics.Path()
-            path.moveTo(p[0], p[1])
-            for (i in 1 until stroke.size) path.lineTo(p[i * 2], p[i * 2 + 1])
-            if (stroke.closed) path.close()
-            canvas.drawPath(path, line)
-            for (o in overshoots(p, stroke.size, stroke.closed)) canvas.drawLine(o[0], o[1], o[2], o[3], line)
+            canvas.drawPath(stroke.path().asAndroidPath(), line)
+            for (o in overshoots(stroke.points, stroke.size, stroke.closed)) canvas.drawLine(o[0], o[1], o[2], o[3], line)
         }
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
         drawing.fills.forEach { canvas.drawPath(it.asAndroidPath(), fill) }

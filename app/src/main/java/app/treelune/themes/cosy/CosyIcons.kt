@@ -62,18 +62,12 @@ internal object CosyIcons {
         val strokes = Path()
         val closed = Path()
         drawing.strokes.forEach { stroke ->
-            strokes.addPath(polyline(stroke))
-            if (returns(stroke)) closed.addPath(polyline(stroke).apply { close() })
+            strokes.addPath(stroke.path())
+            if (returns(stroke)) closed.addPath(stroke.path().apply { close() })
         }
         val solids = Path()
         drawing.fills.forEach { solids.addPath(it) }
         return Drawn(strokes, closed, solids)
-    }
-
-    private fun polyline(s: IconStroke): Path = Path().apply {
-        moveTo(s.points[0], s.points[1])
-        for (i in 1 until s.size) lineTo(s.points[i * 2], s.points[i * 2 + 1])
-        if (s.closed) close()
     }
 
     /** Whether [s] closes a shape: closed in Lucide, or its last point on its first, as Lucide draws the heart. */
