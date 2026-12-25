@@ -156,4 +156,62 @@ class GraphLayoutTest {
         assertTrue("$b1 in $narrow", kotlin.math.abs((b1.left + b1.right) / 2 - (narrow.left + narrow.right) / 2) < 1f)
         assertTrue("$dot", kotlin.math.abs(dot.width - 30f) < 0.5f && kotlin.math.abs((dot.left + dot.right) / 2 - (wide.left + wide.right) / 2) < 1f)
     }
+
+    /**
+     * Groups in groups, some arrows ending on a group's border and others going through the same
+     * border to a box inside it: an arrow to the group, and one to a box it holds, from two places.
+     */
+    private fun mixedEnds() = LayoutGraph(
+        boxes = listOf("snow", "wind", "spiral", "gem", "fish", "waves", "feet").map { LayoutBox(it, 28f, 28f) },
+        edges = listOf(LayoutEdge("snowF", "inner"), LayoutEdge("windF", "inner"), LayoutEdge("spiralF", "inner"),
+            LayoutEdge("big", "goal"), LayoutEdge("wavesO", "goal"), LayoutEdge("gem", "feet"), LayoutEdge("waves", "feet")),
+        groups = listOf(
+            LayoutGroup("snowF", 0f, 0f, listOf("snow")), LayoutGroup("windF", 0f, 0f, listOf("wind")), LayoutGroup("spiralF", 0f, 0f, listOf("spiral")),
+            LayoutGroup("gemF", 0f, 0f, listOf("gem")), LayoutGroup("fishF", 0f, 0f, listOf("fish")),
+            LayoutGroup("inner", 0f, 0f, emptyList(), listOf("gemF", "fishF")),
+            LayoutGroup("big", 0f, 0f, emptyList(), listOf("snowF", "windF", "spiralF", "inner")),
+            LayoutGroup("wavesF", 0f, 0f, listOf("waves")), LayoutGroup("wavesO", 0f, 0f, emptyList(), listOf("wavesF")),
+            LayoutGroup("feetF", 0f, 0f, listOf("feet")), LayoutGroup("goal", 0f, 0f, emptyList(), listOf("feetF"))
+        )
+    )
+
+    private val head = 8f
+
+    /** Where a line covers another's, or the place of another's head; two arrows ending on one point join there. */
+    private fun confusions(placement: Placement): List<String> {
+        fun rect(p: PlacedPoint, q: PlacedPoint, wide: Float) = PlacedRect(minOf(p.x, q.x) - wide, minOf(p.y, q.y) - wide, maxOf(p.x, q.x) + wide, maxOf(p.y, q.y) + wide)
+        fun meets(a: PlacedRect, b: PlacedRect) = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+        val out = mutableListOf<String>()
+        for (a in placement.routes) for (b in placement.routes) {
+            if (a === b) continue
+            val (end, last) = a.points.last() to a.points[a.points.size - 2]
+            val joined = kotlin.math.abs(end.x - b.points.last().x) < 0.5f && kotlin.math.abs(end.y - b.points.last().y) < 0.5f
+            if (joined) continue
+            val level = kotlin.math.abs(end.y - last.y) < 0.5f
+            val far = if (level) PlacedPoint(end.x + if (last.x < end.x) -head else head, end.y) else PlacedPoint(end.x, end.y + if (last.y < end.y) -head else head)
+            val headAt = if (level) PlacedRect(minOf(end.x, far.x), end.y - head / 2, maxOf(end.x, far.x), end.y + head / 2)
+                else PlacedRect(end.x - head / 2, minOf(end.y, far.y), end.x + head / 2, maxOf(end.y, far.y))
+            for ((p, q) in b.points.zipWithNext()) {
+                if (meets(headAt, rect(p, q, 0.1f))) out += "head of ${a.edges} on ${b.edges}"
+                for ((r, s) in a.points.zipWithNext()) {
+                    val sameWay = (kotlin.math.abs(p.y - q.y) < 0.01f) == (kotlin.math.abs(r.y - s.y) < 0.01f)
+                    if (sameWay && meets(rect(p, q, 1f), rect(r, s, 1f))) out += "${a.edges} along ${b.edges}"
+                }
+            }
+        }
+        return out.distinct()
+    }
+
+    @Test
+    fun `arrows to a group and to what it holds stay apart, their heads clear, at usual and tight gaps`() {
+        for (across in listOf(true, false)) for (gap in listOf(1f, 0.7f)) {
+            val options = LayoutOptions(maxWidth = 340f, across = across, boxGap = 16f * gap, rowGap = 24f * gap, trackGap = 7f * gap, portGap = 9f * gap)
+            val placement = GraphLayout(options).place(mixedEnds())
+            val lines = placement.routes.joinToString("\n") { route -> "${route.edges} " + route.points.joinToString(" ") { "%.1f,%.1f".format(java.util.Locale.ROOT, it.x, it.y) } }
+            // No loop here: every line runs one way, from its start to its end
+            val along = placement.routes.map { route -> route.points.map { if (across) it.x else it.y } }
+            assertTrue("across $across gap $gap, a line going back\n$lines", along.all { it.zipWithNext().all { (p, q) -> q >= p - 0.01f } })
+            assertTrue("across $across gap $gap: ${confusions(placement)}\n$lines", confusions(placement).isEmpty())
+        }
+    }
 }

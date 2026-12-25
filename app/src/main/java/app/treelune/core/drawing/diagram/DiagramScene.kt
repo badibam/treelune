@@ -289,7 +289,8 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
         val across = mode.across
         val placement = GraphLayout(LayoutOptions(
             across = across, stackAspect = mode.aspect, maxWidth = width - 2 * borderRoom(), boxGap = dp(16f) * spacing.gap * mode.gap, rowGap = dp(24f) * mode.gap, trackGap = dp(7f) * mode.gap, portGap = dp(9f) * spacing.gap * mode.gap,
-            groupPadding = GROUP_PADDING * density, blockPadding = dp(6f), blockGap = dp(6f), loopSize = dp(12f)
+            groupPadding = GROUP_PADDING * density, blockPadding = dp(6f), blockGap = dp(6f), loopSize = dp(12f),
+            headRoom = headSize(mode.detail == DiagramDetail.SHAPE || mode.detail == DiagramDetail.DOT) + dp(2f), headsAtStart = upward
         )).place(LayoutGraph(
             boxes = boxes.map { box ->
                 // A circle or a diamond drawn wider would come out flattened: it keeps its size in a stack
@@ -374,7 +375,7 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
             val placed = if (upward) route.points.reversed() else route.points
             val points = reachingOutlines(placed, byId[edge.from], byId[edge.to], placement.boxes)
             val (strokeWidth, dash, ink) = edgeStyle(edge, solid)
-            val headSize = if (solid) dp(5f) else dp(8f)
+            val headSize = headSize(solid)
             val line = if (edge.head) shortened(points, headSize * 0.7f) else points
             val labelled = route.label.takeIf { labels[route.edges.first()] != null }
             shapes += DrawShape.Path(steps(line, labelled), ink, 1f, strokeWidth, dash, false)
@@ -487,7 +488,7 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
         val a = PlacedPoint(lineX, if (downward) start else bottom)
         val b = PlacedPoint(lineX, if (downward) bottom else start)
         val (strokeWidth, dash, ink) = edgeStyle(edge, solid)
-        val headSize = if (solid) dp(5f) else dp(8f)
+        val headSize = headSize(solid)
         val points = listOf(a, b)
         val line = if (edge.head) shortened(points, headSize * 0.7f) else points
         return buildList {
@@ -519,7 +520,7 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
             listOf(from, PlacedPoint(from.x, middle), PlacedPoint(to.x, middle), to)
         }
         val (strokeWidth, dash, ink) = edgeStyle(edge, solid)
-        val headSize = if (solid) dp(5f) else dp(8f)
+        val headSize = headSize(solid)
         val line = if (edge.head) shortened(points, headSize * 0.7f) else points
         return buildList {
             add(DrawShape.Path(steps(line, null), ink, 1f, strokeWidth, dash, false))
@@ -530,6 +531,9 @@ class DiagramSceneBuilder(private val density: Float, private val unit: Float, p
             }
         }
     }
+
+    /** How long an arrow's head is, smaller at the [solid] levels. */
+    private fun headSize(solid: Boolean): Float = if (solid) dp(5f) else dp(8f)
 
     /** How [edge] is stroked: its width (thick, or thinner at the solid levels), its dashes (dotted, dashed), its colour (its own, or the theme's ink). */
     private fun edgeStyle(edge: DiagramEdge, solid: Boolean): Triple<Float, List<Float>?, DrawColor> {

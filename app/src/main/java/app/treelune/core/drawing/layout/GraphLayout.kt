@@ -17,7 +17,7 @@ import kotlin.random.Random
  *    parent, so that no foreign arrow can run through it;
  *  - an arrow that enters or leaves a group is cut at the group's border, at a port on its top or
  *    bottom side, and continues inside as an arrow of the group's own layout; an arrow whose end
- *    is the group itself stops at its border;
+ *    is the group itself stops at its border, at a port of its own when others go through that side;
  *  - in a scope: loops broken, nodes put in rows, each row ordered to limit crossings, positions
  *    computed, arrows drawn with right angles on tracks between the rows;
  *  - the parts of a scope that no arrow joins are packed in lines at the width of the screen
@@ -90,6 +90,10 @@ data class LayoutGraph(
  *   placed down with widths and heights swapped, then turned, so that [maxWidth] bounds its
  *   height and each distance keeps its meaning along or across the arrows. A group's title, kept
  *   level, takes a band on the group's left side rather than on its top
+ * @property headRoom The straight length kept in front of what an arrow ends on, for its head: no
+ *   line bends nor runs across there
+ * @property headsAtStart Whether each head is drawn at its arrow's start (a schema running upward,
+ *   placed with its arrows turned)
  */
 data class LayoutOptions(
     val maxWidth: Float = 340f,
@@ -104,6 +108,8 @@ data class LayoutOptions(
     val loopSize: Float = 12f,
     val attempts: Int = 2,
     val across: Boolean = false,
+    val headRoom: Float = 10f,
+    val headsAtStart: Boolean = false,
     /**
      * For a drawing shown in a room of this width over height (a tile): the top level's stack is
      * laid as a grid in reading order, of the number of columns that leaves the drawing biggest
@@ -279,6 +285,9 @@ private class Link(val edges: List<Int>, val from: Node, val to: Node, val label
     /** Its continuation inside the group it leaves, or enters. */
     var fromInner: Link? = null
     var toInner: Link? = null
+    /** Where it stops on the border of the group it starts from, or ends on, when other arrows go through that side. */
+    var fromBorder: Node? = null
+    var toBorder: Node? = null
     var label: Node? = null
     /** The nodes next to its two ends in its scope's rows: a thin node for a long link. */
     var belowTop: Node? = null
@@ -288,6 +297,12 @@ private class Link(val edges: List<Int>, val from: Node, val to: Node, val label
     val hasLabel get() = labelWidth > 0f
     val length get() = if (hasLabel) 2 else 1
     val isReversed get() = top === to
+
+    /** The port it uses on [group], one of its two ends; null when it stops on the middle of its side. */
+    fun portOn(group: Node): Node? {
+        val stretch = if (from === group) fromInner else toInner
+        return stretch?.let { if (it.from.isPort) it.from else it.to } ?: if (from === group) fromBorder else toBorder
+    }
 }
 
 /**
@@ -296,8 +311,7 @@ private class Link(val edges: List<Int>, val from: Node, val to: Node, val label
  */
 private fun Node.slot(link: Link): Float {
     val scope = inner ?: return order.toFloat()
-    val stretch = (if (link.from === this) link.fromInner else link.toInner) ?: return order.toFloat()
-    val port = if (stretch.from.isPort) stretch.from else stretch.to
+    val port = link.portOn(this) ?: return order.toFloat()
     val count = scope.nodes.count { it.kind == port.kind }
     return order + (port.order + 1f) / (count + 1f) - 0.5f
 }
@@ -574,6 +588,7 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
             link.from.inner?.takeIf { link.from.id != edge.from }?.let { inner -> link.fromInner = continueInside(link, inner, link.from, leaving = true) }
             link.to.inner?.takeIf { link.to.id != edge.to }?.let { inner -> link.toInner = continueInside(link, inner, link.to, leaving = false) }
         }
+        addBorderPorts(scope)
         scope.nodes.mapNotNull { it.inner }.forEach { plan(it) }
     }
 
@@ -605,6 +620,38 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
     }
 
     /**
+     * Arrows ending on a group itself take one port, shared, among those of the arrows that go
+     * through the same side: on the middle of the side, they would run into them. No arrow going
+     * through, they keep the middle.
+     */
+    private fun addBorderPorts(scope: Scope) {
+        scope.nodes.filter { it.kind == Kind.GROUP }.forEach { group ->
+            val inner = group.inner ?: return@forEach
+            for (kind in listOf(Kind.TOP_PORT, Kind.BOTTOM_PORT)) {
+                if (inner.nodes.none { it.kind == kind }) continue
+                val onTop = kind == Kind.TOP_PORT
+                val stopping = scope.links.filter { (if (onTop) it.bottom else it.top) === group && it.portOn(group) == null }
+                if (stopping.isEmpty()) continue
+                val port = Node("border:${group.id}:$onTop", kind)
+                stopping.forEach { if (it.from === group) it.fromBorder = port else it.toBorder = port }
+                port.portKey = borderKey(stopping, onTop)
+                inner.nodes += port
+            }
+        }
+    }
+
+    /** The place of a border port among the others of its side: the middle of what its arrows come from, or go to. */
+    private fun borderKey(stopping: List<Link>, onTop: Boolean): Float = stopping.map { link ->
+        val other = (if (onTop) link.aboveBottom else link.belowTop) ?: if (onTop) link.top else link.bottom
+        other.layer * 1000f + other.slot(link)
+    }.average().toFloat()
+
+    /** The arrows of [scope] that stop on a child group's border at a port of their own, by port, with the group. */
+    private fun borderPorts(scope: Scope): Map<Node, Pair<Node, List<Link>>> =
+        scope.links.flatMap { link -> listOfNotNull(link.fromBorder?.let { Triple(it, link.from, link) }, link.toBorder?.let { Triple(it, link.to, link) }) }
+            .groupBy { it.first }.mapValues { (_, uses) -> uses.first().second to uses.map { it.third } }
+
+    /**
      * Orders each scope again now that the ports exist: a row sees where each arrow really enters a
      * group, and each group's ports follow the new order outside.
      */
@@ -619,6 +666,7 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
                 port.portKey = other.layer * 1000f + other.slot(link)
             }
         }
+        borderPorts(scope).forEach { (port, use) -> port.portKey = borderKey(use.second, onTop = port.kind == Kind.TOP_PORT) }
         scope.nodes.mapNotNull { it.inner }.forEach { refine(it) }
     }
 
@@ -633,6 +681,14 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
                         port.wantedX = (it - group.x - options.groupPadding).coerceIn(0f, room)
                     }
                 }
+            }
+        }
+        borderPorts(scope).forEach { (port, use) ->
+            val (group, links) = use
+            val faced = links.mapNotNull { link -> scope.parts.firstNotNullOfOrNull { it.facing(link, group) } }
+            if (faced.isNotEmpty()) {
+                val room = max(0f, group.width - 2 * options.groupPadding)
+                port.wantedX = (faced.average().toFloat() - group.x - options.groupPadding).coerceIn(0f, room)
             }
         }
         scope.nodes.mapNotNull { it.inner }.forEach { aimPorts(it) }
@@ -1218,8 +1274,7 @@ private class Layered(val nodes: List<Node>, val links: List<Link>, val limit: F
 
     /** The x of the port a link uses on a child group, inside that group. */
     private fun portX(link: Link, group: Node): Float {
-        val inner = if (link.from === group) link.fromInner else link.toInner
-        val port = inner?.let { if (it.from.isPort) it.from else it.to } ?: return group.width / 2
+        val port = link.portOn(group) ?: return group.width / 2
         return port.x + port.width / 2
     }
 
@@ -1256,13 +1311,26 @@ private class Layered(val nodes: List<Node>, val links: List<Link>, val limit: F
         byGap.forEach { (gap, list) -> tracks[gap] = assignTracks(list) }
 
         val heights = rows.map { row -> row.maxOfOrNull { it.height } ?: 0f }
+        // The room each gap keeps above its first track and under its last: a head's, where one is drawn
+        val roomAbove = FloatArray(rows.size) { options.trackGap }
+        val roomUnder = FloatArray(rows.size) { options.trackGap }
+        segments.forEach { s ->
+            val end = if (options.headsAtStart) s.link.from else s.link.to
+            val goesOn = (if (options.headsAtStart) s.link.fromInner else s.link.toInner) != null
+            if (end.isPort || goesOn) return@forEach
+            if (s.up === end) roomAbove[s.up.layer] = max(options.trackGap, options.headRoom)
+            if (s.down === end) roomUnder[s.up.layer] = max(options.trackGap, options.headRoom)
+        }
         val rowTop = FloatArray(rows.size)
         var y = 0f
         rows.indices.forEach { l ->
             rowTop[l] = y
             y += heights[l]
-            if (l < rows.size - 1) y += if (rows[l].all { it.isPort } || rows[l + 1].all { it.isPort }) options.rowGap * 0.6f + max(0, tracks[l] - 1) * options.trackGap
-            else options.rowGap + max(0, tracks[l] - 1) * options.trackGap
+            if (l < rows.size - 1) {
+                val usual = if (rows[l].all { it.isPort } || rows[l + 1].all { it.isPort }) options.rowGap * 0.6f else options.rowGap
+                val between = max(0, tracks[l] - 1) * options.trackGap
+                y += if (tracks[l] == 0) usual else max(usual, roomAbove[l] + roomUnder[l]) + between
+            }
         }
         height = y
         rows.forEachIndexed { l, row -> row.forEach { it.y = rowTop[l] + (heights[l] - it.height) / 2 } }
@@ -1280,7 +1348,11 @@ private class Layered(val nodes: List<Node>, val links: List<Link>, val limit: F
                     val trackCount = tracks[l]
                     val gapTop = rowTop[l] + heights[l]
                     val gapHeight = rowTop[l + 1] - gapTop
-                    val trackY = gapTop + gapHeight * (s.track + 1) / (trackCount + 1)
+                    // Tracks evenly spread, unless a head needs more room at an end than that leaves
+                    val even = gapHeight / (trackCount + 1)
+                    val first = max(even, roomAbove[l])
+                    val last = gapHeight - max(even, roomUnder[l])
+                    val trackY = gapTop + if (trackCount == 1) max(roomAbove[l], min(even, gapHeight - roomUnder[l])) else first + (last - first) * s.track / (trackCount - 1)
                     points += PlacedPoint(s.upX, trackY)
                     points += PlacedPoint(s.downX, trackY)
                 }
