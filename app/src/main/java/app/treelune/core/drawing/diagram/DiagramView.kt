@@ -243,7 +243,8 @@ internal data class Shown(val scene: DiagramScene?, val log: String = "", val de
  * A tile's drawing at the richest level of detail that holds (docs/UI.md, « Diagrams »): one
  * holds while the drawing, scaled down to the tile, keeps at least its bound of its size. The
  * level expected is read first from the room the boxes take, measured without placing them; the
- * drawing is placed there, and one level lower each time it does not hold. A level is judged at
+ * drawing is placed there, and one level lower each time it does not hold. Where it holds at its full
+ * size, the richer levels are tried in turn, as long as they hold. A level is judged at
  * the scale it will really be shown at, a pixel theme's whole steps included: in steps of a third,
  * a drawing wanting 0.61 shows at 0.33, and the next level, at 0.67, fills the tile better.
  *
@@ -287,11 +288,20 @@ private fun tileShownOneWay(spec: DiagramSpec, builder: DiagramSceneBuilder, nam
         area <= 0f || sqrt(available * room / area) >= BOUNDS.getValue(detail)
     } ?: levels.last()
     val tried = mutableListOf<String>()
-    for (detail in levels.drop(levels.indexOf(expected))) {
+    fun held(detail: DiagramDetail): Shown? {
         val scene = builder.build(spec, nameOf, folded, width, fit = detail == DiagramDetail.TEXT, iconOf = iconOf, across = across, detail = detail, aspect = available / room)
         val scale = tileScale(scene, available, room, unit)
         tried += "$detail at ${"%.2f".format(scale)}"
-        if (scale >= BOUNDS.getValue(detail)) return Shown(scene, "expected $expected, ${tried.joinToString()}", detail, scale)
+        return if (scale >= BOUNDS.getValue(detail)) Shown(scene, "", detail, scale) else null
+    }
+    for (detail in levels.drop(levels.indexOf(expected))) {
+        var best = held(detail) ?: continue
+        // The area says little of a drawing much longer than high (a chain): the level expected
+        // holding at its full size, the richer ones are tried, as long as they hold
+        if (detail == expected) while (best.scale >= 1f - SAME_SCALE) {
+            best = levels.getOrNull(levels.indexOf(best.detail) - 1)?.let(::held) ?: break
+        }
+        return best.copy(log = "expected $expected, ${tried.joinToString()}")
     }
     return Shown(null, "expected $expected, ${tried.joinToString()}, none holds")
 }

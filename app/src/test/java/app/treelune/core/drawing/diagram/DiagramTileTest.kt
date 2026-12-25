@@ -66,4 +66,15 @@ class DiagramTileTest {
     fun `a graph that holds neither way leaves the tile to its owner`() {
         assertNull(shown(wide, 530f, 300f, across = false).scene)
     }
+
+    @Test
+    fun `a short chain across a low wide tile keeps its texts, though its area would leave them out`() {
+        val names = listOf("Heures", "> 45 h", "Allégé", "Course")
+        val chain = DiagramSpec(DiagramDirection.TOP_DOWN, names.map { box(it, it, "sun") },
+            names.zipWithNext { a, b -> DiagramEdge(a, b, null, DiagramLine.NORMAL, true) })
+        val shown = shown(chain, 1150f, 450f, across = true)
+        // The area alone expects the icons, or this would say nothing of the levels tried above them
+        assertTrue(shown.log, "expected ICON, ICON at 1" in shown.log)
+        assertTrue(shown.log, shown.detail == DiagramDetail.TEXT || shown.detail == DiagramDetail.COMPACT)
+    }
 }
