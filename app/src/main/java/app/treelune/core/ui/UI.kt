@@ -937,6 +937,11 @@ object UI {
         }
     }
 
+    /** A tile's name written small, under its icon or in its place: in the theme's bold, so that it does not read as the value or the kind of thing another tile writes there. */
+    @Composable
+    private fun smallName(name: String): androidx.compose.ui.text.AnnotatedString =
+        androidx.compose.ui.text.AnnotatedString(name, emphasis(Emphasis.BOLD))
+
     /**
      * A name on one line, a tile's heading where it holds in the width, else the largest of the
      * smaller texts that holds; the smallest, cut by « … », when none does.
@@ -1210,7 +1215,7 @@ object UI {
                 // hold in the cell, centered between the marks in their corners
                 val wide = app.treelune.core.background.ui.LocalDecor.current == null
                 Box(modifier = Modifier.padding(horizontal = Space.XS)) {
-                    app.treelune.core.background.ui.OnGround { Text(look.name, TextType.CAPTION, maxLines = 2, fillMaxWidth = wide, textAlign = TextAlign.Center) }
+                    app.treelune.core.background.ui.OnGround { Text(smallName(look.name), TextType.CAPTION, maxLines = 2, fillMaxWidth = wide, textAlign = TextAlign.Center) }
                 }
                 if (marked) Box(modifier = Modifier.align(Alignment.TopEnd)) { WaitingMark() }
                 if (running) Box(modifier = Modifier.align(Alignment.BottomEnd)) { RunningMark() }
@@ -1236,7 +1241,7 @@ object UI {
                     app.treelune.core.look.TileParts.Words.NONE -> OwnIcon(marked)
                     app.treelune.core.look.TileParts.Words.VALUE -> IconWithText(look.iconName, color, marked, running, stacked = true) { value?.invoke(part.value) }
                     else -> IconWithText(look.iconName, color, marked, running, stacked = true) {
-                        Text(look.name, TextType.CAPTION, maxLines = 1, textAlign = TextAlign.Center)
+                        Text(smallName(look.name), TextType.CAPTION, maxLines = 1, textAlign = TextAlign.Center)
                     }
                 }
                 // Its cell kept while the gesture loads, the tile not changing shape when it comes

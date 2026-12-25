@@ -374,7 +374,8 @@ object RetroTheme : ThemeContract {
      */
     @Composable
     override fun emphasis(emphasis: Emphasis): SpanStyle = when (emphasis) {
-        Emphasis.BOLD -> SpanStyle(color = retroSurface.strong.srgb)
+        // Out of the captions' thin weight too: the regular one is the font's boldest
+        Emphasis.BOLD -> SpanStyle(color = retroSurface.strong.srgb, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal)
         Emphasis.ITALIC -> SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
     }
 
