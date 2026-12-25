@@ -299,4 +299,12 @@ class ChartSceneBuilderTest {
         assertEquals(700f, filled.drawing.height, 1f)
         assertTrue("food" in labels(filled))
     }
+
+    @Test
+    fun `views side by side go under one another where they would be too narrow`() {
+        val views = ChartSpec.of(JSONObject("""{$period, "composition": "hconcat", "hconcat": [{"title": "A", "layer": [$stackedBars]}, {"title": "B", "layer": [$stackedBars]}]}"""), { it }, { it })
+        fun titles(width: Float) = builder().build(views, listOf(kcal(), kcal()), day(1) to day(4) - 1, width).drawing.shapes.filterIsInstance<DrawShape.Label>().filter { it.text == "A" || it.text == "B" }.map { it.at.y }
+        assertEquals("side by side", 1, titles(360f).distinct().size)
+        assertEquals("one under the other", 2, titles(150f).distinct().size)
+    }
 }

@@ -260,27 +260,27 @@ private fun RelativeDate(
         }
         UI.ActionButton(action = ButtonAction.RIGHT, display = ButtonDisplay.ICON, size = Size.M, onClick = { onOffset(offset + 1) })
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-        fun unitLabel(u: String) = s.shared("period_type_${u.lowercase()}")
-        Box(modifier = Modifier.weight(1f)) {
+    fun unitLabel(u: String) = s.shared("period_type_${u.lowercase()}")
+    val moments = buildList {
+        if (unit != ShiftUnit.MINUTE.name) {
+            add(Moment.START to s.shared("instant_edge_start"))
+            add(Moment.END to s.shared("instant_edge_end"))
+        }
+        if (shifts) {
+            add(Moment.SAME to s.shared("instant_edge_same"))
+            if (unit == ShiftUnit.DAY.name) add(Moment.AT to s.shared("instant_edge_at"))
+        } else if (timed && unit == PeriodType.DAY.name) add(Moment.TIME to s.shared("instant_edge_at"))
+    }
+    SideBySide(listOf(
+        Beside(units.map(::unitLabel) + s.shared("instant_unit")) {
             UI.FormSelection(label = s.shared("instant_unit"), options = units.map(::unitLabel), selected = unitLabel(unit),
                 onSelect = { l -> onUnit(units.first { unitLabel(it) == l }) }, required = true)
-        }
-        val moments = buildList {
-            if (unit != ShiftUnit.MINUTE.name) {
-                add(Moment.START to s.shared("instant_edge_start"))
-                add(Moment.END to s.shared("instant_edge_end"))
-            }
-            if (shifts) {
-                add(Moment.SAME to s.shared("instant_edge_same"))
-                if (unit == ShiftUnit.DAY.name) add(Moment.AT to s.shared("instant_edge_at"))
-            } else if (timed && unit == PeriodType.DAY.name) add(Moment.TIME to s.shared("instant_edge_at"))
-        }
-        Box(modifier = Modifier.weight(1f)) {
+        },
+        Beside(moments.map { it.second } + s.shared("instant_edge")) {
             UI.FormSelection(label = s.shared("instant_edge"), options = moments.map { it.second }, selected = moments.first { it.first == moment }.second,
                 onSelect = { l -> onMoment(moments.first { it.second == l }.first) }, required = true)
         }
-    }
+    ))
     if (moment == Moment.AT || moment == Moment.TIME) TimeOfDay(atTime, s, onTime)
 }
 
@@ -372,16 +372,16 @@ private fun CustomDate(fixed: TimePoint.Fixed?, precision: FieldType, clearable:
         horizontalArrangement = Arrangement.spacedBy(UI.Space.S),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(modifier = Modifier.weight(1f)) {
-            UI.FormField(label = "", value = displayDate, onChange = {}, fieldType = UIFieldType.TEXT, required = false,
-                readonly = true, onClick = { showDatePicker = true })
-        }
-        if (precision == FieldType.DATETIME) {
-            Box(modifier = Modifier.weight(1f)) {
+        SideBySide(listOfNotNull(
+            Beside(listOf(displayDate)) {
+                UI.FormField(label = "", value = displayDate, onChange = {}, fieldType = UIFieldType.TEXT, required = false,
+                    readonly = true, onClick = { showDatePicker = true })
+            },
+            if (precision == FieldType.DATETIME) Beside(listOf(displayTime)) {
                 UI.FormField(label = "", value = displayTime, onChange = {}, fieldType = UIFieldType.TEXT, required = false,
                     readonly = true, onClick = { showTimePicker = true })
-            }
-        }
+            } else null
+        ), modifier = Modifier.weight(1f))
         if (clearable && fixed != null) {
             UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = { onChange(null) })
         }

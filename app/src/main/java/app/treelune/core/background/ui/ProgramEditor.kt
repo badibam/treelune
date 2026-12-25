@@ -1,5 +1,7 @@
 package app.treelune.core.background.ui
 
+import app.treelune.core.ui.components.Beside
+import app.treelune.core.ui.components.SideBySide
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -242,10 +244,10 @@ private fun Bounds(draw: JSONObject, unit: Double, s: StringsContext, onValue: (
     val max = bounds?.optDouble(1) ?: 0.0
     val step = if (draw.has(Draw.STEP)) draw.optDouble(Draw.STEP) else null
     fun write(a: Double, b: Double, st: Double?) = onValue(JSONObject().put(Draw.BETWEEN, JSONArray().put(a * unit).put(b * unit)).apply { st?.let { put(Draw.STEP, it * unit) } })
-    Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-        Box(modifier = Modifier.weight(1f)) { Number(s.shared("background_draw_from"), min / unit) { write(it, max / unit, step?.div(unit)) } }
-        Box(modifier = Modifier.weight(1f)) { Number(s.shared("background_draw_to"), max / unit) { write(min / unit, it, step?.div(unit)) } }
-    }
+    SideBySide(listOf(
+        Beside(listOf(s.shared("background_draw_from"))) { Number(s.shared("background_draw_from"), min / unit) { write(it, max / unit, step?.div(unit)) } },
+        Beside(listOf(s.shared("background_draw_to"))) { Number(s.shared("background_draw_to"), max / unit) { write(min / unit, it, step?.div(unit)) } }
+    ))
     var stepText by remember(step) { mutableStateOf(step?.let { format(it / unit) }.orEmpty()) }
     UI.FormField(label = s.shared("background_draw_step"), value = stepText, onChange = { t: String ->
         stepText = t

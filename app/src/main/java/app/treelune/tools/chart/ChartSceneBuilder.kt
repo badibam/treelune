@@ -157,6 +157,8 @@ class ChartSceneBuilder(
             is Composition.Facet -> c.columns ?: 1
             is Composition.Repeat -> c.columns ?: 1
         }.coerceIn(1, cells.size.coerceAtLeast(1))
+            // Fewer where a view would be too narrow to read, six lines of text wide at least
+            .coerceAtMost(((width + metrics.cellGap) / (text.height * 6 + metrics.cellGap)).toInt().coerceAtLeast(1))
         val cellWidth = (width - metrics.cellGap * (columns - 1)) / columns
         val titleHeight = if (cells.any { it.title != null }) text.height + metrics.gap * 2 else 0f
         val cellHeight = when {

@@ -195,6 +195,8 @@ A touch beside a window, or back, asks before closing it when something was ente
 
 **ButtonRow** - every row of buttons: side by side if they all fit at their width, otherwise each on its line at full width, in the order given (the primary first) — never only some sent to the next line. `UI.FormActions` is its centred version. A button stretches by reading `LocalButtonFill`, which each theme honours. A text does not share its buttons' line: it goes above.
 
+**SideBySide** - two fields or two facts on a line (a unit and its decimals, a sort's field and its direction, a run's tokens and cost), one under the other by themselves where one would not hold what it says in its share of the width: a narrow screen, a large text. Each (`Beside`) gives the texts it must show on one line, its label and all its options, so that a choice moves nothing; they are measured in the theme's text. No setting asks for it. Two fields in a `Row` with weights are to go through it; a text with its button or its handle is not.
+
 **IconBrowser** - the vocabulary of icons browsed, by the picker (`IconSelector`) and by Settings › Icons alike: a search on top over every pack, the packs, a pack's categories, its icons. A touch chooses in the picker; in the settings it opens the icon (its name, what employs it, its deletion when its pack is imported), and a pack opened has its management at its head.
 
 **ChoiceGrid** - choices of a same size (colours, icons): as many columns as the width holds at the size of a sample cell, each line shared in equal parts; never a number per line written in a screen. Elements of different sizes (pills, values) wrap through `FlowRow`.

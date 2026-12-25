@@ -1,5 +1,7 @@
 package app.treelune.core.ui.variables
 
+import app.treelune.core.ui.components.Beside
+import app.treelune.core.ui.components.SideBySide
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -477,23 +479,23 @@ private fun ValueTypeEditor(field: JSONObject?, deducible: Boolean, s: StringsCo
     val config = field?.optJSONObject("config") ?: return
     fun edit(key: String, value: Any?) = onChange(JSONObject(field.toString()).put("config", JSONObject(config.toString()).apply { if (value == null) remove(key) else put(key, value) }))
     when (type) {
-        FieldType.NUMERIC -> Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-            androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
+        FieldType.NUMERIC -> SideBySide(listOf(
+            Beside(listOf(s.shared("field_config_unit"))) {
                 UI.FormField(label = s.shared("field_config_unit"), value = config.optString("unit"), onChange = { edit("unit", it.takeIf { u -> u.isNotBlank() }) }, required = false)
-            }
-            androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
+            },
+            Beside(listOf(s.shared("field_config_decimals"))) {
                 UI.FormField(label = s.shared("field_config_decimals"), value = config.optInt("decimals").toString(),
                     onChange = { t -> t.toIntOrNull()?.let { edit("decimals", it) } }, fieldType = app.treelune.core.ui.FieldType.NUMERIC, required = true)
             }
-        }
-        FieldType.SCALE -> Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-            listOf("min" to "field_config_min", "max" to "field_config_max").forEach { (key, labelKey) ->
-                androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
+        ))
+        FieldType.SCALE -> SideBySide(
+            listOf("min" to "field_config_min", "max" to "field_config_max").map { (key, labelKey) ->
+                Beside(listOf(s.shared(labelKey))) {
                     UI.FormField(label = s.shared(labelKey), value = config.opt(key)?.toString() ?: "",
                         onChange = { t -> t.toDoubleOrNull()?.let { edit(key, it) } }, fieldType = app.treelune.core.ui.FieldType.NUMERIC, required = true)
                 }
             }
-        }
+        )
         else -> {}
     }
 }

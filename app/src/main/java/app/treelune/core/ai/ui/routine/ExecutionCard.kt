@@ -1,5 +1,7 @@
 package app.treelune.core.ai.ui.routine
 
+import app.treelune.core.ui.components.Beside
+import app.treelune.core.ui.components.SideBySide
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -135,52 +137,16 @@ fun ExecutionCard(
             UI.Divider()
 
             // Row 3: Duration | Roundtrips
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(UI.Space.S),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Left column: Duration
-                Box(modifier = Modifier.weight(1f)) {
-                    UI.Text(
-                        text = s.shared("routine_duration_label").format(app.treelune.core.fields.Durations.format(duration, app.treelune.core.fields.DurationUnits.HOUR_MINUTE_SECOND.units, s)),
-                        type = TextType.CAPTION
-                    )
-                }
-
-                // Right column: Roundtrips
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                    UI.Text(
-                        text = if (totalRoundtrips == 1) s.shared("routine_roundtrips_one") else s.shared("routine_roundtrips_label").format(totalRoundtrips),
-                        type = TextType.CAPTION
-                    )
-                }
-            }
+            Captions(
+                s.shared("routine_duration_label").format(app.treelune.core.fields.Durations.format(duration, app.treelune.core.fields.DurationUnits.HOUR_MINUTE_SECOND.units, s)),
+                if (totalRoundtrips == 1) s.shared("routine_roundtrips_one") else s.shared("routine_roundtrips_label").format(totalRoundtrips)
+            )
 
             // Row 4: Tokens | Cost
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(UI.Space.S),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Left column: Tokens
-                Box(modifier = Modifier.weight(1f)) {
-                    UI.Text(
-                        text = "${AIFormatUtils.formatTokenCount(totalTokens)} ${s.shared("routine_tokens_label")}",
-                        type = TextType.CAPTION
-                    )
-                }
-
-                // Right column: Cost
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                    UI.Text(
-                        text = AIFormatUtils.formatCost(cost).let {
-                            if (costIsLowerBound) s.shared("ai_cost_at_least").format(it) else it
-                        },
-                        type = TextType.CAPTION
-                    )
-                }
-            }
+            Captions(
+                "${AIFormatUtils.formatTokenCount(totalTokens)} ${s.shared("routine_tokens_label")}",
+                AIFormatUtils.formatCost(cost).let { if (costIsLowerBound) s.shared("ai_cost_at_least").format(it) else it }
+            )
 
             UI.Divider()
 
@@ -208,3 +174,12 @@ internal fun firstSentence(text: String): String {
     val end = Regex("""[.!?](\s|$)|\n""").find(text.trim())?.range?.first ?: return text.trim()
     return text.trim().substring(0, end + 1).trim()
 }
+
+/** Two facts of a run at both ends of a line, or one under the other, both at the start, where the line does not hold them. */
+@Composable
+private fun Captions(first: String, second: String) = SideBySide(listOf(
+    Beside(listOf(first), framed = false, type = TextType.CAPTION) { UI.Text(first, TextType.CAPTION) },
+    Beside(listOf(second), framed = false, type = TextType.CAPTION) { stacked ->
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = if (stacked) Alignment.CenterStart else Alignment.CenterEnd) { UI.Text(second, TextType.CAPTION) }
+    }
+), modifier = Modifier.fillMaxWidth())

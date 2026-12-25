@@ -1,5 +1,7 @@
 package app.treelune.tools.tracking.ui
 
+import app.treelune.core.ui.components.Beside
+import app.treelune.core.ui.components.SideBySide
 import app.treelune.core.ui.NullablePeriodSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.treelune.core.utils.LogManager
@@ -284,12 +286,14 @@ fun TrackingHistory(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
+            val periods = listOf(s.shared("period_all"), s.shared("period_hour"), s.shared("period_day"), s.shared("period_week"), s.shared("period_month"), s.shared("period_year"))
+            val limits = listOf("10", "25", "100", "250", "1000")
             // Period filter dropdown
-            Box(modifier = Modifier.weight(1f)) {
+            SideBySide(modifier = Modifier.weight(1f), items = listOf(Beside(periods) {
                 UI.FormSelection(
                     required = false,
                     label = "",
-                    options = listOf(s.shared("period_all"), s.shared("period_hour"), s.shared("period_day"), s.shared("period_week"), s.shared("period_month"), s.shared("period_year")),
+                    options = periods,
                     selected = when(periodFilter) {
                         PeriodFilterType.ALL -> s.shared("period_all")
                         PeriodFilterType.HOUR -> s.shared("period_hour")
@@ -319,20 +323,18 @@ fun TrackingHistory(
                         }
                     }
                 )
-            }
-            
-            // Entries limit dropdown
-            Box(modifier = Modifier.weight(1f)) {
+            }, Beside(limits) {
+                // Entries limit dropdown
                 UI.FormSelection(
                     required = false,
                     label = "",
-                    options = listOf("10", "25", "100", "250", "1000"),
+                    options = limits,
                     selected = entriesLimit.toString(),
                     onSelect = { selection -> 
                         entriesLimit = selection.toInt()
                     }
                 )
-            }
+            }))
             
             // Refresh button
             Box(contentAlignment = Alignment.Center) {

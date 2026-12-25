@@ -1,5 +1,7 @@
 package app.treelune.core.ui.selectors
 
+import app.treelune.core.ui.components.Beside
+import app.treelune.core.ui.components.SideBySide
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,7 +45,7 @@ fun SortSetting(label: String, sort: List<SortKey>, fields: Map<String, FieldDef
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
                 // Keyed by position and content: a removal above gives the line below its own key back
                 key(index, sortKey.toString()) {
-                    Box(modifier = Modifier.weight(1f)) {
+                    SideBySide(modifier = Modifier.weight(1f), items = listOf(Beside(sortable.values.map { it.displayName }) {
                         if (sortKey.field !in sortable) UI.Text(sortKey.field, TextType.BODY)
                         else FieldPicker(
                             label = "",
@@ -51,8 +53,7 @@ fun SortSetting(label: String, sort: List<SortKey>, fields: Map<String, FieldDef
                             selected = FieldPick.Path(sortKey.field),
                             onSelect = { pick -> changed(sortKey.copy(field = (pick as FieldPick.Path).path)) }
                         )
-                    }
-                    Box(modifier = Modifier.weight(1f)) {
+                    }, Beside(directions.values.toList()) {
                         UI.FormSelection(
                             label = "",
                             options = directions.values.toList(),
@@ -60,7 +61,7 @@ fun SortSetting(label: String, sort: List<SortKey>, fields: Map<String, FieldDef
                             onSelect = { text -> changed(sortKey.copy(ascending = directions.entries.first { it.value == text }.key)) },
                             required = true
                         )
-                    }
+                    }))
                 }
                 if (sort.size > 1) UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S,
                     onClick = { onChange(sort.filterIndexed { i, _ -> i != index }) })

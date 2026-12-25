@@ -1,5 +1,7 @@
 package app.treelune.core.background.ui
 
+import app.treelune.core.ui.components.Beside
+import app.treelune.core.ui.components.SideBySide
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -431,11 +433,11 @@ private fun DimensionSettings(dimensions: List<Map<*, *>>, settings: Map<String,
                 UI.Text(name, TextType.LABEL)
                 held?.let { UI.Text(s.shared("background_held_by").format(it), TextType.CAPTION) }
                 values.forEach { value ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-                        Box(modifier = Modifier.weight(1f)) {
+                    SideBySide(listOf(
+                        Beside(listOf(value), type = TextType.LABEL) {
                             UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = { onBase(mapOf(name to value)) }) { UI.Text(value, TextType.LABEL) }
-                        }
-                        Box(modifier = Modifier.weight(2f)) {
+                        },
+                        Beside(emptyList(), weight = 2f) {
                             UI.SliderField(label = "", value = moved[value] ?: 0.0, onValueChange = { w ->
                                 if (w != null) {
                                     moved = values.associateWith { v -> if (v == value) w else moved[v] ?: 0.0 }
@@ -443,7 +445,7 @@ private fun DimensionSettings(dimensions: List<Map<*, *>>, settings: Map<String,
                                 }
                             }, min = 0.0, max = 100.0, step = 1.0, required = true)
                         }
-                    }
+                    ))
                 }
             }
         }

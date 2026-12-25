@@ -1,5 +1,7 @@
 package app.treelune.core.fields
 
+import app.treelune.core.ui.components.Beside
+import app.treelune.core.ui.components.SideBySide
 import app.treelune.core.utils.JsonUtils
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Context
@@ -143,30 +145,29 @@ fun FieldInput(
             ) {
                 UI.FieldLabel(fieldDef.displayName, required)
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(UI.Space.S)
-                ) {
+                val startLabel = s.shared("label_start") + (unit?.let { " ($it)" } ?: "")
+                val endLabel = s.shared("label_end") + (unit?.let { " ($it)" } ?: "")
+                SideBySide(listOf(
                     // The range is marked as a whole, above: its two bounds bear no mark
-                    Box(modifier = Modifier.weight(1f)) {
+                    Beside(listOf(startLabel)) {
                         UI.FormField(
-                            label = s.shared("label_start") + (unit?.let { " ($it)" } ?: ""),
+                            label = startLabel,
                             value = startText,
                             onChange = { startText = it; emit() },
                             fieldType = UIFieldType.NUMERIC,
                             required = false
                         )
-                    }
-                    Box(modifier = Modifier.weight(1f)) {
+                    },
+                    Beside(listOf(endLabel)) {
                         UI.FormField(
-                            label = s.shared("label_end") + (unit?.let { " ($it)" } ?: ""),
+                            label = endLabel,
                             value = endText,
                             onChange = { endText = it; emit() },
                             fieldType = UIFieldType.NUMERIC,
                             required = false
                         )
                     }
-                }
+                ))
             }
         }
 
