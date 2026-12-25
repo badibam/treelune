@@ -827,7 +827,7 @@ object CosyTheme : ThemeContract {
 
     /** In the dim ink, bold; a field that must be answered says so by an asterisk. */
     @Composable
-    override fun FieldLabel(label: String, required: Boolean) {
+    override fun LabelText(label: String, required: Boolean) {
         if (label.isBlank()) return
         Line(if (required) "$label *" else label, cosySize().label, cosyColors.dim.srgb)
     }

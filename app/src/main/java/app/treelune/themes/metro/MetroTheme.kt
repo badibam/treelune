@@ -920,7 +920,7 @@ object MetroTheme : ThemeContract {
 
     /** In bold, the ink; a field that must be answered says so by an asterisk. */
     @Composable
-    override fun FieldLabel(label: String, required: Boolean) {
+    override fun LabelText(label: String, required: Boolean) {
         if (label.isBlank()) return
         Line(if (required) "$label *" else label, metroSize().label, LocalMetroInk.current ?: metroColors.ink.srgb)
     }

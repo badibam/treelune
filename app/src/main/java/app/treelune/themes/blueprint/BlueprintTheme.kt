@@ -896,7 +896,7 @@ object BlueprintTheme : ThemeContract {
 
     /** In the lettering, the ink; a field that must be answered says so by an asterisk. */
     @Composable
-    override fun FieldLabel(label: String, required: Boolean) {
+    override fun LabelText(label: String, required: Boolean) {
         if (label.isBlank()) return
         Line(if (required) "$label *" else label, blueprintSize().label, LocalBlueprintInk.current ?: blueprintColors.ink.srgb)
     }

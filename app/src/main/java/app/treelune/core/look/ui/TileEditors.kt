@@ -60,7 +60,7 @@ import app.treelune.core.ui.components.SectionTile
 @Composable
 fun ThingTileEditor(size: TileSize, show: TileShow.Show, offer: TileOffer, gestures: PieceGestures, s: StringsContext, values: List<Pair<String, String>> = emptyList(), words: TileWords? = null, onChange: (TileShow.Show) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-        app.treelune.core.ui.components.WithHelp(app.treelune.core.fields.settings.SettingNode.Help(s.shared("tile_show_help"))) { UI.Text(s.shared("tile_zone_shows"), TextType.LABEL) }
+        app.treelune.core.ui.components.WithHelp(app.treelune.core.fields.settings.SettingNode.Help(s.shared("tile_show_help"))) { app.treelune.core.ui.components.HelpBeside { UI.Text(s.shared("tile_zone_shows"), TextType.LABEL) } }
         LaidDrawing(size.width, size.height, TileLay.lay(show, size.width, size.height, offer, piece = false).parts, gestures, s, words)
         ShowSettings(show, size.width, size.height, false, offer, gestures, s, values, words, onChange)
     }
@@ -253,7 +253,7 @@ fun ZoneTileEditor(size: TileSize, parts: List<Part>, zoneId: String?, s: String
 
     UI.Card(type = CardType.DEFAULT) {
         Column(modifier = Modifier.padding(UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
-            app.treelune.core.ui.components.WithHelp(app.treelune.core.fields.settings.SettingNode.Help(s.shared("help_zone_tile"))) { UI.Text(s.shared("tile_zone_shows"), TextType.SUBTITLE) }
+            app.treelune.core.ui.components.WithHelp(app.treelune.core.fields.settings.SettingNode.Help(s.shared("help_zone_tile"))) { app.treelune.core.ui.components.HelpBeside { UI.Text(s.shared("tile_zone_shows"), TextType.SUBTITLE) } }
             // The zone's title, always there: its layout and its cells
             parts.indexOfFirst { it.kind == Kind.TITLE }.takeIf { it >= 0 }?.let { index ->
                 val key = "title"

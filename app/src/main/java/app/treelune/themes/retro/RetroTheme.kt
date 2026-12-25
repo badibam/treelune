@@ -958,7 +958,7 @@ object RetroTheme : ThemeContract {
 
     /** The thin weight in the dim ink; a field that must be answered says so by an asterisk. */
     @Composable
-    override fun FieldLabel(label: String, required: Boolean) {
+    override fun LabelText(label: String, required: Boolean) {
         if (label.isBlank()) return
         Line(if (required) "$label *" else label, retroGrid().thin, retroSurface.dim.srgb)
     }

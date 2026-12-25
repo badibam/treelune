@@ -595,7 +595,17 @@ interface ThemeContract {
      * them. How [required] shows is the theme's choice.
      */
     @Composable
-    fun FieldLabel(label: String, required: Boolean)
+    fun LabelText(label: String, required: Boolean)
+
+    /**
+     * [LabelText] with the « ? » of the help it stands in, right after it (HelpBeside): what every
+     * input draws its label by, so that a help takes none of the input's width.
+     */
+    @Composable
+    fun FieldLabel(label: String, required: Boolean) {
+        if (label.isBlank()) LabelText(label, required)
+        else app.treelune.core.ui.components.HelpBeside { LabelText(label, required) }
+    }
 
     /**
      * The label above an input, with [actions] at the end of its line when the input has some (a

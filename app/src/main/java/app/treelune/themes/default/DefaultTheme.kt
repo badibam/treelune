@@ -1260,7 +1260,7 @@ object DefaultTheme : ThemeContract {
     
     /** A required field is marked by an asterisk after its label; an optional one bears no mark. */
     @Composable
-    override fun FieldLabel(label: String, required: Boolean) {
+    override fun LabelText(label: String, required: Boolean) {
         if (label.isBlank()) return
         Text(if (required) "$label *" else label, TextType.LABEL, false, null)
     }

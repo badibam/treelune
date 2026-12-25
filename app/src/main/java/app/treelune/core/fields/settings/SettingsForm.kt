@@ -812,7 +812,7 @@ private fun NodeForm(
                     editor is SettingPageEditor -> UI.Card(type = CardType.DEFAULT) {
                         val pages = requireNotNull(LocalPages.current) { "A setting's page is opened from a SettingsForm" }
                         PageLine(
-                            title = { UI.Text(editor.label, TextType.LABEL) },
+                            title = { app.treelune.core.ui.components.HelpBeside { UI.Text(editor.label, TextType.LABEL) } },
                             summary = { editor.Summary(stored) },
                             nodes = emptyList(),
                             config = JSONObject(),
@@ -1411,10 +1411,12 @@ private fun KeyChoice(label: String, keyOf: SettingNode.KeyOf, holder: JSONObjec
 private fun Titled(label: String, onRemove: (() -> Unit)? = null, help: SettingNode.Help? = null, content: @Composable () -> Unit) {
     UI.Card(type = CardType.DEFAULT) {
         Column(modifier = Modifier.padding(UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
-            app.treelune.core.ui.components.WithHelp(help) { Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.weight(1f)) { UI.Text(label, TextType.SUBTITLE) }
+            // Without a help of its own, its title takes the one it stands in
+            val head: @Composable () -> Unit = { Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.weight(1f)) { app.treelune.core.ui.components.HelpBeside { UI.Text(label, TextType.SUBTITLE) } }
                 onRemove?.let { UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = it) }
             } }
+            if (help == null) head() else app.treelune.core.ui.components.WithHelp(help, head)
             content()
         }
     }

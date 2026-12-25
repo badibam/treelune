@@ -182,7 +182,7 @@ fun VariableScreen(zoneId: String, variableId: String?, onDone: () -> Unit) {
         if (groups.isNotEmpty()) app.treelune.core.ui.components.GroupSelector(groups, group, { group = it }, s.shared("label_group"))
 
         // The terms its values share, each read once per instant for all of them
-        app.treelune.core.ui.components.WithHelp(app.treelune.core.fields.settings.SettingNode.Help(s.shared("help_variable_terms"))) { UI.Text(text = s.shared("variable_terms"), type = TextType.SUBTITLE) }
+        app.treelune.core.ui.components.WithHelp(app.treelune.core.fields.settings.SettingNode.Help(s.shared("help_variable_terms"))) { app.treelune.core.ui.components.HelpBeside { UI.Text(text = s.shared("variable_terms"), type = TextType.SUBTITLE) } }
         terms.keys().asSequence().toList().forEach { termName ->
             TermEditor(
                 name = termName,

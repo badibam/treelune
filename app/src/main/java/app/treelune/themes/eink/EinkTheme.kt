@@ -903,7 +903,7 @@ object EinkTheme : ThemeContract {
 
     /** Heavier than the text, in the ink; a field that must be answered says so by an asterisk. */
     @Composable
-    override fun FieldLabel(label: String, required: Boolean) {
+    override fun LabelText(label: String, required: Boolean) {
         if (label.isBlank()) return
         Line(if (required) "$label *" else label, einkSize().label, LocalEinkInk.current ?: einkColors.ink)
     }

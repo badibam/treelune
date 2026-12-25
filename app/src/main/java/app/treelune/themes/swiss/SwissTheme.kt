@@ -863,7 +863,7 @@ object SwissTheme : ThemeContract {
 
     /** In small spaced capitals, the secondary ink; a field that must be answered says so by an asterisk. */
     @Composable
-    override fun FieldLabel(label: String, required: Boolean) {
+    override fun LabelText(label: String, required: Boolean) {
         if (label.isBlank()) return
         val shown = label.uppercase(Locale.getDefault())
         Line(if (required) "$shown *" else shown, swissSize().label, swissColors.dim.srgb)

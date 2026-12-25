@@ -876,7 +876,7 @@ object PaperTheme : ThemeContract {
 
     /** In heavy ink; a field that must be answered says so by an asterisk. */
     @Composable
-    override fun FieldLabel(label: String, required: Boolean) {
+    override fun LabelText(label: String, required: Boolean) {
         if (label.isBlank()) return
         Line(if (required) "$label *" else label, paperSize().label, LocalPaperInk.current ?: paperColors.ink.srgb)
     }
