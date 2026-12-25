@@ -97,7 +97,7 @@ Tu disposes les tuiles de chaque zone comme tu veux, tu choisis l'icône et la c
 
 Télécharge l'APK de la dernière version sur la [page des releases](https://github.com/badibam/treelune/releases), ou construis l'app depuis les sources (voir plus bas). Elle n'est pas encore sur F-Droid.
 
-Au premier lancement, une **démo** t'attend : douze semaines de la vie de Camille, qui prépare un semi-marathon, travaille en indépendante, cuisine, jardine sur son balcon et apprend l'italien avant un voyage à Rome. On y voit à quoi ressemble l'app une fois construite. Ensuite, le **Guide** (le livre en haut de l'accueil) se suit pas à pas : la démo, une première zone, un premier outil, puis l'IA et les routines.
+Au premier lancement, tu choisis entre une visite et une app vide. La visite se passe dans une **démo** : douze semaines de la vie de Camille, qui prépare un semi-marathon, travaille en indépendante, cuisine, jardine sur son balcon et apprend l'italien avant un voyage à Rome. Tu notes un repas, tu allèges un entraînement, tu cherches ce qui l'aide à dormir, et tu vois comment tout ça est construit. Ensuite, le **Guide** (le livre en haut de l'accueil) montre, une page à la fois, comment faire ce que tu veux, comme noter quelque chose d'un seul toucher, avancer vers un but ou te faire aider par une IA. Il explique aussi chaque outil.
 
 ## Tes données
 
@@ -113,7 +113,7 @@ Au premier lancement, une **démo** t'attend : douze semaines de la vie de Camil
 L'app est en développement actif. Elle sert tous les jours, mais tout peut encore changer, la forme des données comprise. Garde des sauvegardes.
 
 <!-- status -->
-- Version 0.9.16
+- Version 0.9.17
 - Android 8.0 ou plus récent
 - Un téléphone 64 bits (arm64)
 - Langues : anglais, français

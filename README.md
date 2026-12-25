@@ -97,7 +97,7 @@ You lay out each zone's tiles as you like, choose each tool's icon and colour, a
 
 Download the latest version's APK from the [releases page](https://github.com/badibam/treelune/releases), or build the app from source (see below). It is not on F-Droid yet.
 
-On first launch, a **demo** is waiting: twelve weeks in the life of Camille, who trains for a half marathon, works freelance, cooks, grows things on her balcony and learns Italian before a trip to Rome. There you see what the app looks like once built. Then the **Guide** (the book at the top of the home screen) is followed step by step: the demo, a first zone, a first tool, then the AI and routines.
+On first launch, you choose between a visit and an empty app. The visit takes place in a **demo**: twelve weeks in the life of Camille, who trains for a half marathon, works freelance, cooks, grows things on her balcony and learns Italian before a trip to Rome. You record a meal, lighten a training plan, look for what helps her sleep, and see how it was built. The **Guide** (the book at the top of the home screen) then shows, one page at a time, how to do what you want, such as recording something in a single touch, moving towards a goal or getting help from an AI. It also explains each tool.
 
 ## Your data
 
@@ -113,7 +113,7 @@ On first launch, a **demo** is waiting: twelve weeks in the life of Camille, who
 The app is in active development. It is used every day, but anything may still change, the shape of the data included. Keep backups.
 
 <!-- status -->
-- Version 0.9.16
+- Version 0.9.17
 - Android 8.0 or later
 - A 64-bit phone (arm64)
 - Languages: English, French
