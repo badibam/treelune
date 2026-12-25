@@ -389,7 +389,7 @@ private class AddChoice(val id: String, val icon: String, val label: String, val
  * What can be added to the zone [zoneName], titled by it: the tool types by family (ToolFamily,
  * each type saying its own, in the order the app finds them within it), then a variable, a
  * routine, a Task and a readout, then a copy of a tool, a routine or a Task. Each a tile of the
- * settings' kind, an icon and a name two cells wide, two a row, one under the other in one column.
+ * settings' kind, an icon and a name two cells wide, two a row.
  */
 @Composable
 private fun AddMenu(

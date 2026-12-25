@@ -252,8 +252,7 @@ val LocalReadoutColumns = androidx.compose.runtime.compositionLocalOf { 1 }
 
 /**
  * [content] with the columns of its gathered readouts: [zone]'s setting (null for the home
- * screen), else the home screen's, read from its settings and again when they change; one in one
- * column.
+ * screen), else the home screen's, read from its settings and again when they change.
  */
 @Composable
 fun ProvideReadoutColumns(zone: String?, content: @Composable () -> Unit) {
@@ -267,6 +266,6 @@ fun ProvideReadoutColumns(zone: String?, content: @Composable () -> Unit) {
         read()
         app.treelune.core.utils.DataChangeNotifier.changes.collect { if (it is app.treelune.core.utils.DataChangeEvent.AppConfigChanged) read() }
     }
-    val columns = app.treelune.core.readouts.ReadoutColumns.of(zone, home, app.treelune.core.themes.CurrentTheme.oneColumn)
+    val columns = app.treelune.core.readouts.ReadoutColumns.of(zone, home)
     androidx.compose.runtime.CompositionLocalProvider(LocalReadoutColumns provides columns, content = content)
 }

@@ -172,14 +172,13 @@ private const val PAGE_CELLS = 4
 /**
  * [owner]'s background on [surface], read and kept moving; null when it has none, or shows nothing
  * there. [color], its zone's or its tool's colour, which an image's tinted part takes. A tile is
- * [cells] wide and [rows] high, null when its height follows its content; [wide], alone on the page's width, its cells
- * drawn wider (one column).
+ * [cells] wide and [rows] high, null when its height follows its content.
  *
  * What draws it changes whole, once the images of its new state are read: until then the one before
  * stays, so that an hour set at once leaves no layer empty.
  */
 @Composable
-fun rememberGround(owner: String?, surface: GroundSurface, cells: Int, color: TagColor?, rows: Int? = null, wide: Boolean = false): Ground? {
+fun rememberGround(owner: String?, surface: GroundSurface, cells: Int, color: TagColor?, rows: Int? = null): Ground? {
     if (owner == null) return null
     val context = LocalContext.current
     val version by Backgrounds.version.collectAsState()
@@ -193,9 +192,7 @@ fun rememberGround(owner: String?, surface: GroundSurface, cells: Int, color: Ta
     // The surfaces its scene covers, the page the screen, as high as it at most for a tile whose height is not known
     val screen = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
     val cellPx = gridPitchPx()
-    // In one column, a tile of one or two cells is drawn twice as wide
-    val tileCell = if (wide) cellPx * PAGE_CELLS / cells.coerceIn(2, PAGE_CELLS) else cellPx
-    val tileSize = GroundNeeds.Surface(tileCell * cells, rows?.let { it * tileCell } ?: screen.height.toFloat(), tileCell)
+    val tileSize = GroundNeeds.Surface(cellPx * cells, rows?.let { it * cellPx } ?: screen.height.toFloat(), cellPx)
     val pageSize = GroundNeeds.Surface(screen.width.toFloat(), screen.height.toFloat(), cellPx)
     val painted by produceState<GroundPainter?>(null, current, surface, dark, tint, screen, tileSize) {
         // Nothing of it read yet: what draws it is there at once, drawing nothing, its page laid only once
@@ -226,7 +223,7 @@ fun rememberGround(owner: String?, surface: GroundSurface, cells: Int, color: Ta
         Backgrounds.settle(context, owner, System.currentTimeMillis())
     }
     val missing = remember(painter) { GroundImages.missing(context, painter.loaded) }
-    val cell = if (surface == GroundSurface.TILE) tileCell else cellPx
+    val cell = if (surface == GroundSurface.TILE) cellPx else cellPx
     return remember(painter, surface, cell, missing) { Ground(painter, surface, cell, time, scroll, missing) }
 }
 

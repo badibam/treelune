@@ -50,23 +50,21 @@ class PageLayout(private val context: Context) {
 
     /** The page of zone [zoneId], or the home screen for null; null for a zone that does not exist. */
     suspend fun read(zoneId: String?): Page? {
-        val oneColumn = database.appSettingsCategoryDao().getSettingsJsonForCategory(AppSettingCategories.UI)
-            ?.let { JSONObject(it).getBoolean(AppSettings.UI_ONE_COLUMN) } ?: false
-        if (zoneId == null) return home(oneColumn)
+        if (zoneId == null) return home()
         val zone = database.zoneDao().getZoneById(zoneId) ?: return null
         val tiles = zoneTiles(zone.id)
         val groups = ToolPositions.zoneGroups(zone.tool_groups)
         return Page(zone.id, sections(groups, tiles) { it.first }, PageZoneTile(TileSize.ofStored(zone.tile_size), zone.icon_name, zone.icon_color, zone.texture,
-            TileParts.read(zone.tile_parts)), oneColumn)
+            TileParts.read(zone.tile_parts)))
     }
 
-    private suspend fun home(oneColumn: Boolean): Page {
+    private suspend fun home(): Page {
         val groups = AppConfigService(context).getZoneGroups()
         val tiles = database.zoneDao().getAllZones().map { zone ->
             ZonePositions.section(zone.group, groups) to PageTile(zone.id, "zone", zone.name, TileSize.ofStored(zone.tile_size), zone.icon_name, zone.icon_color, zone.texture,
                 zone.grid_x, zone.grid_y, parts = TileParts.read(zone.tile_parts), hidden = zone.hidden)
         }
-        return Page(null, sections(groups, tiles) { it.first }, null, oneColumn)
+        return Page(null, sections(groups, tiles) { it.first }, null)
     }
 
     /** [groups] then the ungrouped section when it holds a tile, each with its tiles in reading order. */

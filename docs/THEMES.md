@@ -125,7 +125,7 @@ Each one cost a round trip on the device; the code of the three themes respects 
 
 ## The pass on the phone
 
-A fixed route, on the app filled by the demo, first in the worst cases: both modes and a shifted hue; the largest size step with Android's text size at its maximum; "one column"; once with animations turned off in Android. Sounds on throughout.
+A fixed route, on the app filled by the demo, first in the worst cases: both modes and a shifted hue; the largest size step with Android's text size at its maximum; fields stacked by a large text (`SideBySide`); once with animations turned off in Android. Sounds on throughout.
 
 1. The home screen: the app's mark, the zone tiles, the floating button, the grid's edit mode.
 2. A zone: tiles of each display (icon, line, compact, extended, full), the cards of the variables and the routines; textured tiles, each pattern, without and with an icon colour, at both intensities, and the header of a textured page.

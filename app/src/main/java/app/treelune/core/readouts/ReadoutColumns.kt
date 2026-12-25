@@ -4,7 +4,7 @@ package app.treelune.core.readouts
  * How many columns the cards gathering readouts take (docs/DATA.md, « Readouts »): one, a line
  * each, or two side by side. The home screen sets it for its head and its zone groups' heads (`readout_columns` of its settings, one when absent); a zone for its
  * head and its tool groups' heads, or follows the home screen's (`readout_columns` of the zone,
- * `home`, stored as null). In one column (CurrentTheme.oneColumn) a card takes one whatever is set.
+ * `home`, stored as null).
  */
 object ReadoutColumns {
 
@@ -24,8 +24,8 @@ object ReadoutColumns {
 
     /**
      * The columns a gathered card takes: the zone's [zone] (null on the home screen, or following
-     * it), else the home screen's [home] (null when unset: one); one in [oneColumn] whatever is set.
+     * it), else the home screen's [home] (null when unset: one).
      */
-    fun of(zone: String?, home: String?, oneColumn: Boolean): Int =
-        if (oneColumn) 1 else if ((stored(zone) ?: home ?: ONE) == TWO) 2 else 1
+    fun of(zone: String?, home: String?): Int =
+        if ((stored(zone) ?: home ?: ONE) == TWO) 2 else 1
 }

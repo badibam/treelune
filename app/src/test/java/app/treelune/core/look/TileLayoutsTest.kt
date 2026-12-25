@@ -12,7 +12,7 @@ import org.junit.Test
 /**
  * What docs/TOOLS.md « Tiles » promises of a zone's blocks: checked (nothing astride the frame,
  * nothing overlapping, its title in the frame, a piece's choices its thing's); the arrows that
- * jump over blocks and open rows; one column stacking the parts. What a thing's tile lays is
+ * jump over blocks and open rows. What a thing's tile lays is
  * TileLayTest's.
  */
 class TileLayoutsTest {
@@ -83,15 +83,6 @@ class TileLayoutsTest {
         for (i in grown.indices) for (j in i + 1 until grown.size) assertTrue(!grown[i].tile("a").overlaps(grown[j].tile("b")))
         // Wider than the columns left: brought left
         assertEquals(0, TileLayouts.resized(listOf(name), 0, 4, 1).single().x)
-    }
-
-    @Test
-    fun oneColumn_stacksAWideTilesParts_andDoublesANarrowOne() {
-        val parts = listOf(Part(Kind.HEADER, 0, 0, 2, 1), Part(Kind.SUMMARY, 2, 0, 2, 1))
-        val (laid, cells) = TileLayouts.oneColumn(parts, TileSize.of(4, 1))
-        assertEquals(Grid.Size(4, 2), cells)
-        assertEquals(listOf(0, 1), laid.map { it.y })
-        assertEquals(Grid.Size(4, 2), TileLayouts.oneColumn(listOf(Part(Kind.ICON, 0, 0, 2, 2)), TileSize.of(2, 2)).second)
     }
 
     @Test

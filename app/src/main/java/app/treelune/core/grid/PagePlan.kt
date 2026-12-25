@@ -29,8 +29,8 @@ data class PageTile(
     /** Hidden from the page: in its section's hidden part, its place counted there */
     val hidden: Boolean = false
 ) {
-    /** Its cells, with those it takes in one column, its parts stacked there (TileLayouts.oneColumn). */
-    val gridTile: Grid.Tile get() = size.cells.let { Grid.Tile(id, column, row, it.width, it.height, TileLayouts.oneColumn(parts, size).second) }
+    /** Its place on its grid. */
+    val gridTile: Grid.Tile get() = size.cells.let { Grid.Tile(id, column, row, it.width, it.height) }
 
     /** Whether its tile is in icons alone, every part it shows an icon or a button (TileForm). */
     val inIcons: Boolean get() = TileForm.of(size, TileLayouts.shown(parts, size)) == TileForm.ICONS
@@ -52,7 +52,7 @@ data class PageZoneTile(
  * A page the AI arranges (docs/AI.md, « Arranging a page »): a zone ([zoneId], with its own tile
  * [zoneTile]) or the home screen ([zoneId] null), its sections in their order, the ungrouped last.
  */
-data class Page(val zoneId: String?, val sections: List<PageSection>, val zoneTile: PageZoneTile?, val oneColumn: Boolean) {
+data class Page(val zoneId: String?, val sections: List<PageSection>, val zoneTile: PageZoneTile?) {
 
     val tiles: List<PageTile> = sections.flatMap { it.tiles }
 
@@ -76,17 +76,11 @@ object PagePlan {
     }
 
     private fun body(page: Page): String = buildList {
-        if (page.oneColumn) add("one_column: the phone shows each section as its “one column” drawing; the 4-column grid is what is stored")
         page.zoneTile?.let { add(zoneTileLine(it, page)) }
         page.sections.forEach { section ->
             add("## ${section.name ?: UNGROUPED}")
             val (hidden, shown) = section.tiles.partition { it.hidden }
             addAll(drawing(shown.map { it.gridTile }, page))
-            if (page.oneColumn && shown.isNotEmpty()) {
-                add("one column:")
-                val grows = shown.filter { it.size.followsContent }.map { it.id }.toSet()
-                addAll(drawing(Grid.oneColumn(shown.map { it.gridTile }, grows), page))
-            }
             // The hidden part, a grid of its own just after the section, shown only on demand
             if (hidden.isNotEmpty()) {
                 add("hidden part:")

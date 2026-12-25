@@ -121,7 +121,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 140
+        const val VERSION = 141
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2373,6 +2373,27 @@ abstract class AppDatabase : RoomDatabase() {
          * sentence shows its body (ReadoutBodyAtV137); a zone's icon and name laid at v136 become
          * its title (ZoneTitleAtV137). The history's copies follow.
          */
+        /** The interface settings lose « One column »: see UiOneColumnAtV141. */
+        internal val MIGRATION_140_141 = object : ConnectionMigration(140, 141) {
+            override fun migrate(database: MigrationDatabase) {
+                database.query("SELECT settings FROM app_settings_categories WHERE category = ?", arrayOf<Any?>(app.treelune.core.database.entities.AppSettingCategories.UI)).use { cursor ->
+                    if (!cursor.moveToFirst()) {
+                        LogManager.database("MIGRATION 140->141: no interface settings stored, the defaults are written on first read", "INFO")
+                        return
+                    }
+                    // Settings that cannot be read stay as they are; reading them then fails with the reason
+                    try {
+                        val settings = app.treelune.core.versioning.UiOneColumnAtV141.rewrite(app.treelune.core.database.entities.AppSettingCategories.UI, org.json.JSONObject(cursor.getString(0)))
+                        database.execSQL("UPDATE app_settings_categories SET settings = ? WHERE category = ?", arrayOf<Any?>(settings.toString(), app.treelune.core.database.entities.AppSettingCategories.UI))
+                    } catch (e: Exception) {
+                        LogManager.database("MIGRATION 140->141: interface settings left as they were: ${e.message}", "ERROR", e)
+                        return
+                    }
+                }
+                LogManager.database("MIGRATION 140->141: one_column out of the interface settings", "INFO")
+            }
+        }
+
         /**
          * What a thing's tile shows is ticked, its buttons among it, where it was four choices and
          * one gesture: see TileShowAtV140. The history's copies follow.
@@ -4305,7 +4326,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_136_137,
                     MIGRATION_137_138,
                     MIGRATION_138_139,
-                    MIGRATION_139_140
+                    MIGRATION_139_140,
+                    MIGRATION_140_141
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the

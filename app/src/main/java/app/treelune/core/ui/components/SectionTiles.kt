@@ -25,8 +25,8 @@ sealed interface SectionTile {
         is Readout -> app.treelune.core.readouts.ReadoutSettings.LOOK.offer
     }
 
-    /** Its place on its grid, with the cells it takes in one column, its parts stacked there (TileLayouts.oneColumn). */
-    val gridTile: app.treelune.core.grid.Grid.Tile get() = tile.copy(inOneColumn = app.treelune.core.look.TileLayouts.oneColumn(look.parts, size).second)
+    /** Its place on its grid. */
+    val gridTile: app.treelune.core.grid.Grid.Tile get() = tile
 
     data class Tool(val tool: ToolInstance) : SectionTile {
         override val id get() = tool.id

@@ -43,7 +43,7 @@ data class TileWords(
 
 /**
  * The rules of tiles, pure: the sizes a thing's tile takes, the check a zone's blocks pass, a
- * zone's first blocks, and the parts laid in one column.
+ * zone's first blocks.
  */
 object TileLayouts {
 
@@ -192,22 +192,5 @@ object TileLayouts {
             if (parts.none { it.tile("a").overlaps(here.tile("b")) }) return here
         }
         return part.copy(x = 0, y = maxOf(size.height ?: 0, parts.maxOfOrNull { it.y + it.height } ?: 0))
-    }
-
-    /**
-     * The parts shown of a tile of [size] as one column lays them (« Une colonne », Settings ›
-     * Interface), and the cells the tile then takes: a tile 1 or 2 wide is drawn twice as wide,
-     * its parts with it; a wider one cannot be, and its parts are stacked in their reading order,
-     * each 2 wide or more across the whole width, each 1 wide on a half, packed.
-     */
-    fun oneColumn(parts: List<Part>, size: TileSize): Pair<List<Part>, Grid.Size> {
-        val shown = shown(parts, size)
-        if (size.height != null && size.width * 2 <= TileSize.FULL) {
-            return shown.map { it.copy(x = it.x * 2, width = it.width * 2) } to Grid.Size(size.width * 2, size.height)
-        }
-        val order = Grid.readingOrder(shown.mapIndexed { i, part -> part.tile(i.toString()) })
-        val packed = Grid.pack(order.map { it.copy(width = if (it.width >= 2) TileSize.FULL else 2) })
-        val relaid = packed.map { tile -> shown[tile.id.toInt()].copy(x = tile.column, y = tile.row, width = tile.width) }
-        return relaid to Grid.Size(TileSize.FULL, Grid.rowCount(packed).coerceAtLeast(1))
     }
 }

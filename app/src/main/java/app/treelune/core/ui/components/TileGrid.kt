@@ -27,8 +27,8 @@ val LocalItemLines = staticCompositionLocalOf { 2 }
 
 /**
  * Elements laid in a tile's body (ToolTile.Body, docs/TOOLS.md « User interface »), in [room]: on the
- * columns their width gives in that room (ItemLayout.columns: two of halves 4 wide, one 2 wide or
- * in one column), each as tall as its lines of text, measured at display with the theme's text
+ * columns their width gives in that room (ItemLayout.columns: two of halves 4 wide, one 2 wide),
+ * each as tall as its lines of text, measured at display with the theme's text
  * and the size setting. In a fixed room, as many as it holds: their places come from the room,
  * never from how many there are, so one arriving or leaving moves none of the others, and the
  * height left is shared between the places; what does not fit is not shown, the last place saying

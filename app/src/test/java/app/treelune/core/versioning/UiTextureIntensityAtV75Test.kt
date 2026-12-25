@@ -12,7 +12,7 @@ class UiTextureIntensityAtV75Test {
 
     @Test
     fun theInterfaceSettings_gainTheIntensity_subtle() {
-        val v74 = JSONObject().put(AppSettings.UI_THEME, "cosy").put(AppSettings.UI_ONE_COLUMN, false)
+        val v74 = JSONObject().put(AppSettings.UI_THEME, "cosy").put(UiOneColumnAtV67.KEY, false)
         val rewritten = UiTextureIntensityAtV75.rewrite(AppSettingCategories.UI, v74)
         assertEquals("SUBTLE", rewritten.getString(AppSettings.UI_TEXTURE_INTENSITY))
         assertEquals("cosy", rewritten.getString(AppSettings.UI_THEME))

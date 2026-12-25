@@ -1,6 +1,5 @@
 package app.treelune.core.versioning
 
-import app.treelune.core.config.AppSettings
 import app.treelune.core.database.entities.AppSettingCategories
 import org.json.JSONObject
 
@@ -12,11 +11,14 @@ import org.json.JSONObject
  */
 object UiOneColumnAtV67 {
 
+    /** The setting's key, from v67 to v140 (UiOneColumnAtV141). */
+    const val KEY = "one_column"
+
     /** [settings] of [category], with the one-column setting. */
     fun rewrite(category: String, settings: JSONObject): JSONObject {
         if (category != AppSettingCategories.UI) return settings
         val out = JSONObject(settings.toString())
-        if (!out.has(AppSettings.UI_ONE_COLUMN)) out.put(AppSettings.UI_ONE_COLUMN, false)
+        if (!out.has(KEY)) out.put(KEY, false)
         return out
     }
 }

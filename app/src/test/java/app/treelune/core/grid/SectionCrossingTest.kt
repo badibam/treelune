@@ -9,7 +9,7 @@ import org.junit.Test
  * A tile crossing into the next section in edit mode (Grid.enter, Grid.exit): up from the top of
  * its section, it arrives at the bottom of the one above, in its column, nothing there moving;
  * down from the bottom, at the top of the one below, the others moving down by its height; its
- * own section closes the rows it leaves empty; in one column, it goes last or first in order.
+ * own section closes the rows it leaves empty.
  */
 class SectionCrossingTest {
 
@@ -43,12 +43,6 @@ class SectionCrossingTest {
     @Test
     fun `its own section closes what it leaves empty`() {
         val section = listOf(Tile("t", 0, 0, 4, 1), Tile("d", 0, 1, 1, 1))
-        assertEquals(mapOf("d" to (0 to 0)), places(Grid.exit(section, "t")))
-    }
-
-    @Test
-    fun `in one column it goes last from below, first from above`() {
-        assertEquals("t", Grid.readingOrder(Grid.enter(above, moving, fromBelow = true, oneColumn = true)).last().id)
-        assertEquals("t", Grid.readingOrder(Grid.enter(above, moving, fromBelow = false, oneColumn = true)).first().id)
+        assertEquals(mapOf("d" to (0 to 0)), places(Grid.leave(section, "t")))
     }
 }

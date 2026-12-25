@@ -53,10 +53,6 @@ object CurrentTheme {
     @androidx.compose.runtime.Composable
     fun drawnStep(): Int = if (LocalOnTileIcon.current) 0 else sizeStep
 
-    /** Whether the grids show in one column (Appearance.oneColumn). */
-    var oneColumn: Boolean by mutableStateOf(false)
-        private set
-
     /** Whether the home screen shows the app's name and mark (Appearance.homeTitle). */
     var homeTitle: Boolean by mutableStateOf(true)
         private set
@@ -104,7 +100,6 @@ object CurrentTheme {
         hueShift = appearance.hueShift
         mode = appearance.mode
         sizeStep = appearance.sizeStep
-        oneColumn = appearance.oneColumn
         textureIntensity = appearance.textureIntensity
         homeTitle = appearance.homeTitle
     }

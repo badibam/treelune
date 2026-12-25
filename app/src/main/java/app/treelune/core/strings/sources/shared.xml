@@ -1312,8 +1312,6 @@
     <string name="settings_ui_mode_system">As the phone</string>
     <string name="settings_ui_size_step">Interface size</string>
     <string name="settings_ui_size_step_help">Enlarges everything shown in the themes drawn in pixels, such as Retro. These themes do not follow your phone\'s text size.</string>
-    <string name="settings_ui_one_column">One column</string>
-    <string name="settings_ui_one_column_help">The tiles show one under another, across the full width. It is easier to read on a narrow screen. If you move a tile in this display, the app forgets its former place on the grid.</string>
     <string name="settings_ui_home_title">Home screen title</string>
     <string name="settings_ui_home_title_help">The app\'s name and logo show at the top of the home screen. If you remove them, your zones move up.</string>
     <string name="settings_ui_sounds">Interface sounds</string>

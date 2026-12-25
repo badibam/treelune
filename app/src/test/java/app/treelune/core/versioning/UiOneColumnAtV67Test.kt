@@ -14,15 +14,23 @@ class UiOneColumnAtV67Test {
     fun theInterfaceSettings_gainOneColumn_off() {
         val v66 = JSONObject().put(AppSettings.UI_THEME, "retro").put(AppSettings.UI_SIZE_STEP, 1)
         val rewritten = UiOneColumnAtV67.rewrite(AppSettingCategories.UI, v66)
-        assertFalse(rewritten.getBoolean(AppSettings.UI_ONE_COLUMN))
+        assertFalse(rewritten.getBoolean(UiOneColumnAtV67.KEY))
         assertEquals("retro", rewritten.getString(AppSettings.UI_THEME))
     }
 
     @Test
     fun aSettingAlreadyThere_andOtherCategories_stayAsTheyAre() {
-        val set = JSONObject().put(AppSettings.UI_ONE_COLUMN, true)
-        assertEquals(true, UiOneColumnAtV67.rewrite(AppSettingCategories.UI, set).getBoolean(AppSettings.UI_ONE_COLUMN))
+        val set = JSONObject().put(UiOneColumnAtV67.KEY, true)
+        assertEquals(true, UiOneColumnAtV67.rewrite(AppSettingCategories.UI, set).getBoolean(UiOneColumnAtV67.KEY))
         val format = JSONObject().put("x", 1)
-        assertFalse(UiOneColumnAtV67.rewrite(AppSettingCategories.FORMAT, format).has(AppSettings.UI_ONE_COLUMN))
+        assertFalse(UiOneColumnAtV67.rewrite(AppSettingCategories.FORMAT, format).has(UiOneColumnAtV67.KEY))
+    }
+
+    @Test
+    fun atV141_itLeavesTheInterfaceSettings_theOthersKept() {
+        val set = JSONObject().put(AppSettings.UI_THEME, "retro").put(UiOneColumnAtV67.KEY, true)
+        val rewritten = UiOneColumnAtV141.rewrite(AppSettingCategories.UI, set)
+        assertFalse(rewritten.has(UiOneColumnAtV67.KEY))
+        assertEquals("retro", rewritten.getString(AppSettings.UI_THEME))
     }
 }

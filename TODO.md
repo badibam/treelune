@@ -6,10 +6,6 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 
 - L'inclusion dans F-Droid, à soumettre à nouveau vers début ou mi-janvier 2027 (date estimée, à confirmer) : la merge request https://gitlab.com/fdroid/fdroiddata/-/merge_requests/53578 a été fermée sans fusion le 2026-10-25, F-Droid demandant une app maintenue depuis au moins 3 mois, compteur relancé par une longue pause du projet. La recette d'alors : `scripts/fdroid/app.treelune.yml` (avec le site en `WebSite`), recopié dans le clone `~/fdroid-test/fdroiddata-fork` (branche `app.treelune`, clé SSH réglée) et poussé, puis sa CI à regarder. Publiée, le README cesse de dire « It is not on F-Droid yet », et treelune.app s'annonce (r/fossdroid, Lemmy, forum F-Droid, Show HN, LinuxFr, Mastodon).
 
-## Avant la prochaine version
-
-- « Une colonne » (Réglages › Interface), à refaire : à concevoir d'abord. Idée de l'auteur (2026-12-24) : il agit sur toute l'interface, sauf sur l'organisation des tuiles, qui reste celle de la config ; ça règlerait les problèmes que ce mode pose aujourd'hui. Avec une tuile en parties (`docs/TOOLS.md`, « Tiles »), il empile les parties d'une tuile dans leur ordre, la disposition de la config perdue.
-
 ## Textes
 
 - À relire par l'auteur, dans l'app : tous les textes réécrits le 2026-12-24 selon `docs/WRITING.md` (les textes partagés, ceux des 14 types d'outils, la démo, le Guide), appliqués sans avoir été montrés.

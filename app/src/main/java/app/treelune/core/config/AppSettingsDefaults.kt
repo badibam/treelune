@@ -42,7 +42,6 @@ object AppSettingsDefaults {
             .put(AppSettings.UI_MODE, app.treelune.core.themes.AppearanceMode.SYSTEM.name)
             .put(AppSettings.UI_HUE_SHIFT, 0)
             .put(AppSettings.UI_SIZE_STEP, 0)
-            .put(AppSettings.UI_ONE_COLUMN, false)
             .put(AppSettings.UI_TEXTURE_INTENSITY, app.treelune.core.themes.TextureIntensity.SUBTLE.name)
             .put(AppSettings.UI_HOME_TITLE, true).toString()
         // Through the app's own Tailscale node, which needs no server, where its library exists (arm64);

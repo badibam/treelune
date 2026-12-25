@@ -132,12 +132,11 @@ class GridEditor internal constructor(
         val from = app.treelune.core.grid.Section.ofKey(key)
         val target = (if (from.hidden) from.shown else from.hiding).key
         val tile = places.single { it.id == id }
-        val oneColumn = app.treelune.core.themes.CurrentTheme.oneColumn
         // Hidden, at the first place free in the hidden part; shown, at the end of its group's grid
         val size = Grid.Size(tile.width, tile.height)
         val arrived = (touched[target] ?: stored(target)).let { if (from.hidden) Grid.arrive(it, id, size) else Grid.settle(it, id, size) }
         section.value = target
-        draft.value = encode(touched + mapOf(key to Grid.exit(places, id, oneColumn), target to arrived))
+        draft.value = encode(touched + mapOf(key to Grid.leave(places, id), target to arrived))
     }
 
     /** The section the tile ends in and every touched section's places, after [direction]; null when it cannot go. */
@@ -146,17 +145,15 @@ class GridEditor internal constructor(
         val id = selected.value ?: return null
         val touched = sections(draft.value)
         val places = touched[key] ?: return null
-        val oneColumn = app.treelune.core.themes.CurrentTheme.oneColumn
-        // In one column the arrows move along the column (Grid.moveInOneColumn)
-        val within = if (oneColumn) Grid.moveInOneColumn(places, id, direction) else Grid.move(places, id, direction)
+        val within = Grid.move(places, id, direction)
         if (within != null) return key to touched + (key to within)
         // Past the section's top or bottom: into the section above or below, entering by the side it crossed
         if (direction != Grid.Direction.UP && direction != Grid.Direction.DOWN) return null
         val order = sectionOrder()
         val target = order.getOrNull(order.indexOf(key) + if (direction == Grid.Direction.UP) -1 else 1) ?: return null
         val tile = places.single { it.id == id }
-        val entered = Grid.enter(touched[target] ?: stored(target), tile, fromBelow = direction == Grid.Direction.UP, oneColumn = oneColumn)
-        return target to touched + mapOf(key to Grid.exit(places, id, oneColumn), target to entered)
+        val entered = Grid.enter(touched[target] ?: stored(target), tile, fromBelow = direction == Grid.Direction.UP)
+        return target to touched + mapOf(key to Grid.leave(places, id), target to entered)
     }
 
     /** The edit mode closed, the move in progress written. */

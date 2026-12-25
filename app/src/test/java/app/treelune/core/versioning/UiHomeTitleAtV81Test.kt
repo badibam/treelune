@@ -13,7 +13,7 @@ class UiHomeTitleAtV81Test {
 
     @Test
     fun theInterfaceSettings_gainTheHomeTitle_on() {
-        val v80 = JSONObject().put(AppSettings.UI_THEME, "ink").put(AppSettings.UI_ONE_COLUMN, true)
+        val v80 = JSONObject().put(AppSettings.UI_THEME, "ink").put(UiOneColumnAtV67.KEY, true)
         val rewritten = UiHomeTitleAtV81.rewrite(AppSettingCategories.UI, v80)
         assertTrue(rewritten.getBoolean(AppSettings.UI_HOME_TITLE))
         assertEquals("ink", rewritten.getString(AppSettings.UI_THEME))

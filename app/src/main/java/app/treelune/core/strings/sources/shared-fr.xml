@@ -1312,8 +1312,6 @@
     <string name="settings_ui_mode_system">Comme le téléphone</string>
     <string name="settings_ui_size_step">Taille de l\'interface</string>
     <string name="settings_ui_size_step_help">Agrandit tout ce qui s\'affiche dans les thèmes dessinés en pixels, comme Rétro. Ces thèmes ne suivent pas la taille de texte de ton téléphone.</string>
-    <string name="settings_ui_one_column">Une colonne</string>
-    <string name="settings_ui_one_column_help">Les tuiles s\'affichent l\'une sous l\'autre, sur toute la largeur. C\'est plus lisible sur un écran étroit. Si tu déplaces une tuile dans cet affichage, l\'app oublie sa place d\'avant sur la grille.</string>
     <string name="settings_ui_home_title">Titre de l\'accueil</string>
     <string name="settings_ui_home_title_help">Le nom et le logo de l\'app s\'affichent en haut de l\'accueil. Si tu les retires, tes zones remontent.</string>
     <string name="settings_ui_sounds">Sons de l\'interface</string>

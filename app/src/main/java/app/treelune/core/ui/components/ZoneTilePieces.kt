@@ -31,8 +31,5 @@ fun PieceContent(tile: SectionTile, zoneId: String) {
     )
 }
 
-/** [zone]'s tile on the home screen's grid, with the cells it takes in one column, its parts stacked there (TileLayouts.oneColumn). */
-fun zoneGridTile(zone: app.treelune.core.database.entities.Zone): app.treelune.core.grid.Grid.Tile {
-    val size = app.treelune.core.look.TileSize.ofStored(zone.tile_size)
-    return app.treelune.core.grid.ZonePositions.tile(zone).copy(inOneColumn = app.treelune.core.look.TileLayouts.oneColumn(app.treelune.core.look.TileParts.read(zone.tile_parts), size).second)
-}
+/** [zone]'s tile on the home screen's grid. */
+fun zoneGridTile(zone: app.treelune.core.database.entities.Zone): app.treelune.core.grid.Grid.Tile = app.treelune.core.grid.ZonePositions.tile(zone)

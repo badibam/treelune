@@ -17,11 +17,9 @@ object Grid {
     data class Size(val width: Int, val height: Int)
 
     /**
-     * A tile at [column] and [row], [width] × [height] cells. [inOneColumn], the cells it takes in
-     * one column when its size alone does not say it (a zone's long row of icons, which folds by
-     * its pieces, IconStrips.oneColumn); null for [oneColumnSize]'s.
+     * A tile at [column] and [row], [width] × [height] cells.
      */
-    data class Tile(val id: String, val column: Int, val row: Int, val width: Int, val height: Int, val inOneColumn: Size? = null) {
+    data class Tile(val id: String, val column: Int, val row: Int, val width: Int, val height: Int) {
         val bottom: Int get() = row + height
 
         fun overlaps(other: Tile): Boolean =
@@ -177,14 +175,8 @@ object Grid {
      * below ([fromBelow], an up arrow past its own section's top), at the bottom of [target], on a
      * new row under its last, in its column; from above, at the top, in its column, every tile of
      * [target] moving down by its height. Its column is brought left if it would cross the edge.
-     * In one column ([oneColumn]) it is put last or first in the column's order, then packed
-     * ([pack]), as a move in one column does.
      */
-    fun enter(target: List<Tile>, tile: Tile, fromBelow: Boolean, oneColumn: Boolean = false): List<Tile> {
-        if (oneColumn) {
-            val order = readingOrder(target)
-            return pack(if (fromBelow) order + tile else listOf(tile) + order)
-        }
+    fun enter(target: List<Tile>, tile: Tile, fromBelow: Boolean): List<Tile> {
         val column = minOf(tile.column, COLUMNS - tile.width)
         return if (fromBelow) target + tile.copy(column = column, row = rowCount(target))
         else target.map { it.copy(row = it.row + tile.height) } + tile.copy(column = column, row = 0)
@@ -199,10 +191,6 @@ object Grid {
         val below = rowCount(tiles)
         return tiles + closeEmptyRows(block).map { it.copy(row = it.row + below) }
     }
-
-    /** [tiles] without tile [id], gone to another section: [leave], or in one column packed again in its order. */
-    fun exit(tiles: List<Tile>, id: String, oneColumn: Boolean = false): List<Tile> =
-        if (oneColumn) pack(readingOrder(tiles).filter { it.id != id }) else leave(tiles, id)
 
     /** [tiles] in the order a screen reads them: by row, then by column. */
     fun readingOrder(tiles: List<Tile>): List<Tile> = tiles.sortedWith(compareBy({ it.row }, { it.column }))
@@ -226,69 +214,6 @@ object Grid {
             }
         }
         return placed
-    }
-
-    /**
-     * The size a tile of [width] × [height] takes in one column (the « Une colonne » setting): a
-     * half of the grid becomes its whole width, a quarter a half; a tile of the whole width,
-     * whose first row holds two halves side by side (its header and its summary), stacks them,
-     * one row taller. A row of three icons, wider than a half, takes the whole width, on the rows
-     * its tile says (Tile.inOneColumn), one by default.
-     */
-    fun oneColumnSize(width: Int, height: Int): Size = when {
-        width >= COLUMNS -> Size(COLUMNS, height + 1)
-        width * 2 > COLUMNS -> Size(COLUMNS, height)
-        else -> Size(width * 2, height)
-    }
-
-    /**
-     * [tiles] as one column shows them: in their reading order, each at its size in one column
-     * ([oneColumnSize]), packed: a tile on each row, two of a quarter side by side. A tile of
-     * [grows] (one that follows its content) keeps its single row, whose height is its content's. Returned in the order
-     * of [tiles]. Nothing of it is stored: it is read from the grid each time.
-     */
-    fun oneColumn(tiles: List<Tile>, grows: Set<String> = emptySet()): List<Tile> {
-        val shown = pack(readingOrder(tiles).map { tile ->
-            val size = if (tile.id in grows) Size(tile.width, tile.height) else tile.inOneColumn ?: oneColumnSize(tile.width, tile.height)
-            tile.copy(width = size.width, height = size.height)
-        }).associateBy { it.id }
-        return tiles.map { shown.getValue(it.id) }
-    }
-
-    /**
-     * Tile [id] moved by an arrow in one column, or null when that way changes nothing. The
-     * column's rows are read in order: up puts the tile before the row above, down after the row
-     * below; left and right swap it with its neighbour on its row (two tiles of a quarter). The
-     * grid is then packed in that new order ([pack]): what one column shows is what is stored,
-     * and the grid's own layout of the section is not kept.
-     */
-    fun moveInOneColumn(tiles: List<Tile>, id: String, direction: Direction): List<Tile>? {
-        val order = readingOrder(tiles).map { it.id }
-        val shownRow = oneColumn(tiles).associate { it.id to it.row }
-        // The column's rows, each the ids it starts, in order
-        val rows = order.groupBy { shownRow.getValue(it) }.values.toList()
-        val k = rows.indexOfFirst { id in it }
-        val onRow = rows[k]
-        val next: List<String> = when (direction) {
-            Direction.LEFT, Direction.RIGHT -> {
-                val at = onRow.indexOf(id)
-                val other = onRow.getOrNull(if (direction == Direction.LEFT) at - 1 else at + 1) ?: return null
-                order.map { when (it) { id -> other; other -> id; else -> it } }
-            }
-            Direction.UP -> {
-                if (k == 0) return null
-                val rest = order - id
-                rest.toMutableList().apply { add(rest.indexOf(rows[k - 1].first()), id) }
-            }
-            Direction.DOWN -> {
-                if (k == rows.lastIndex) return null
-                val rest = order - id
-                rest.toMutableList().apply { add(rest.indexOf(rows[k + 1].last()) + 1, id) }
-            }
-        }
-        val byId = tiles.associateBy { it.id }
-        val packed = pack(next.map { byId.getValue(it) })
-        return packed.takeIf { layout(it) != layout(tiles) }
     }
 
     /**
