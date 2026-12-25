@@ -121,7 +121,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 141
+        const val VERSION = 142
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2373,6 +2373,31 @@ abstract class AppDatabase : RoomDatabase() {
          * sentence shows its body (ReadoutBodyAtV137); a zone's icon and name laid at v136 become
          * its title (ZoneTitleAtV137). The history's copies follow.
          */
+        /** The lists a Task sends an API from a Study tool's answers read its view: see StudyListsAtV142. The history's copies follow. */
+        internal val MIGRATION_141_142 = object : ConnectionMigration(141, 142) {
+            override fun migrate(database: MigrationDatabase) {
+                val v = app.treelune.core.versioning.StudyListsAtV142
+                val tools = mutableSetOf<String>()
+                database.query("SELECT id FROM tool_instances WHERE tooltype = ?", arrayOf<Any?>(v.TOOLTYPE)).use { cursor -> while (cursor.moveToNext()) tools += cursor.getString(0) }
+                var rewritten = 0
+                if (tools.isNotEmpty()) {
+                    database.query("SELECT id, steps_json FROM tasks").use { cursor ->
+                        while (cursor.moveToNext()) {
+                            val id = cursor.getString(0)
+                            // Steps that cannot be read stay as they are; reading them then fails with the reason
+                            try {
+                                v.steps(cursor.getString(1), tools)?.let { database.execSQL("UPDATE tasks SET steps_json = ? WHERE id = ?", arrayOf<Any?>(it, id)); rewritten++ }
+                            } catch (e: Exception) {
+                                LogManager.database("MIGRATION 141->142: steps of task $id left as they were: ${e.message}", "ERROR", e)
+                            }
+                        }
+                    }
+                    app.treelune.core.versioning.HistoryCopies.rewrite(database, "tasks") { v.row(it, tools) }
+                }
+                LogManager.database("MIGRATION 141->142: $rewritten task(s) send a Study tool's answers from its view", "INFO")
+            }
+        }
+
         /** The interface settings lose « One column »: see UiOneColumnAtV141. */
         internal val MIGRATION_140_141 = object : ConnectionMigration(140, 141) {
             override fun migrate(database: MigrationDatabase) {
@@ -4327,7 +4352,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_137_138,
                     MIGRATION_138_139,
                     MIGRATION_139_140,
-                    MIGRATION_140_141
+                    MIGRATION_140_141,
+                    MIGRATION_141_142
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the
