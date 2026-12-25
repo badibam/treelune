@@ -17,7 +17,7 @@ fun ButtonAction.defaultType(): ButtonType {
         ButtonAction.DELETE, ButtonAction.STOP -> ButtonType.DANGER
 
         // DEFAULT: Actions neutres/navigation standard
-        ButtonAction.CANCEL, ButtonAction.BACK, ButtonAction.TO_TOP, ButtonAction.REFRESH, ButtonAction.RESET, ButtonAction.LEFT, ButtonAction.RIGHT, ButtonAction.UP, ButtonAction.DOWN, ButtonAction.ARRANGE, ButtonAction.INTERRUPT, ButtonAction.PAUSE, ButtonAction.RESUME, ButtonAction.VIEW, ButtonAction.HISTORY, ButtonAction.GUIDE, ButtonAction.COPY, ButtonAction.IDENTITY, ButtonAction.STATS, ButtonAction.BULLET_LIST, ButtonAction.NUMBERED_LIST, ButtonAction.HIDDEN_TILES, ButtonAction.HIDE, ButtonAction.SHOW, ButtonAction.TURN, ButtonAction.FULL_SCREEN, ButtonAction.LEAVE_FULL_SCREEN, ButtonAction.HELP -> ButtonType.DEFAULT
+        ButtonAction.CANCEL, ButtonAction.BACK, ButtonAction.TO_TOP, ButtonAction.REFRESH, ButtonAction.RESET, ButtonAction.LEFT, ButtonAction.RIGHT, ButtonAction.UP, ButtonAction.DOWN, ButtonAction.ARRANGE, ButtonAction.INTERRUPT, ButtonAction.PAUSE, ButtonAction.RESUME, ButtonAction.VIEW, ButtonAction.HISTORY, ButtonAction.GUIDE, ButtonAction.COPY, ButtonAction.IDENTITY, ButtonAction.STATS, ButtonAction.BULLET_LIST, ButtonAction.NUMBERED_LIST, ButtonAction.HIDDEN_TILES, ButtonAction.HIDE, ButtonAction.SHOW, ButtonAction.TURN, ButtonAction.FULL_SCREEN, ButtonAction.LEAVE_FULL_SCREEN -> ButtonType.DEFAULT
     }
 }
 
@@ -78,7 +78,6 @@ fun ButtonAction.label(): String {
         ButtonAction.TURN -> s.shared("action_turn")
         ButtonAction.FULL_SCREEN -> s.shared("action_full_screen")
         ButtonAction.LEAVE_FULL_SCREEN -> s.shared("action_leave_full_screen")
-        ButtonAction.HELP -> s.shared("action_help")
     }
 }
 

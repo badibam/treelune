@@ -158,8 +158,7 @@ enum class ButtonAction(val iconName: String) {
     SETTINGS("sliders-horizontal"), HISTORY("rotate-ccw-clock"), GUIDE("book-open"), COPY("copy"), IDENTITY("user-round"), SEND("send"), STATS("chart-column"),
     BULLET_LIST("list"), NUMBERED_LIST("list-ordered"), FILL("clipboard-pen"),
     HIDDEN_TILES("eye-off"), HIDE("eye-off"), SHOW("eye"),
-    TURN("rotate-cw-square"), FULL_SCREEN("maximize"), LEAVE_FULL_SCREEN("minimize"),
-    HELP("circle-question-mark")
+    TURN("rotate-cw-square"), FULL_SCREEN("maximize"), LEAVE_FULL_SCREEN("minimize")
 }
 
 /**
