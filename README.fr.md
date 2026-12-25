@@ -113,7 +113,7 @@ Au premier lancement, tu choisis entre une visite et une app vide. La visite se 
 L'app est en développement actif. Elle sert tous les jours, mais tout peut encore changer, la forme des données comprise. Garde des sauvegardes.
 
 <!-- status -->
-- Version 0.9.17
+- Version 0.9.18
 - Android 8.0 ou plus récent
 - Un téléphone 64 bits (arm64)
 - Langues : anglais, français

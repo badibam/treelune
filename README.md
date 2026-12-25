@@ -113,7 +113,7 @@ On first launch, you choose between a visit and an empty app. The visit takes pl
 The app is in active development. It is used every day, but anything may still change, the shape of the data included. Keep backups.
 
 <!-- status -->
-- Version 0.9.17
+- Version 0.9.18
 - Android 8.0 or later
 - A 64-bit phone (arm64)
 - Languages: English, French
