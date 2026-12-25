@@ -26,6 +26,21 @@ class ProviderFactsTest {
         assertNull(ReasoningSettings.of(facts, "anthropic", "claude-opus-5-5", emptyList(), effortRequired = false))
     }
 
+    /** Every model a fact names is read without a clash: what another client does with it (Claude Code) is left out. */
+    @Test
+    fun everyModelNamed_isRead() {
+        val copy = org.json.JSONArray(File("src/main/assets/facts.json").readText(Charsets.UTF_8))
+        for (i in 0 until copy.length()) {
+            val fact = copy.getJSONObject(i)
+            val models = fact.getJSONArray("models")
+            for (m in 0 until models.length()) {
+                facts.thinkingOff(fact.getString("provider"), models.getString(m))
+                facts.effortLevels(fact.getString("provider"), models.getString(m))
+                facts.readsImages(fact.getString("provider"), models.getString(m))
+            }
+        }
+    }
+
     /** An OpenAI model's levels are facts, "none" among them where it has it. */
     @Test
     fun openAIEfforts_comeFromTheFacts() {

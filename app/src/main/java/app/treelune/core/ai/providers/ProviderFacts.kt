@@ -22,9 +22,12 @@ data class ThinkingOff(val thinking: String?, val efforts: List<String>?)
  * model list says nothing of most of it: OpenAI's lists no effort level, Anthropic's declares
  * no way to turn thinking off. A model no fact covers has no such setting.
  *
- * @param facts The facts, as the copy holds them
+ * @param copy The facts, as the copy holds them
  */
-class ProviderFacts(private val facts: List<JsonObject>) {
+class ProviderFacts(copy: List<JsonObject>) {
+
+    /** Those of the providers' API, which the app calls: a fact naming a `client` (Claude Code) says what that program does. */
+    private val facts = copy.filter { fact -> fact["client"].let { it == null || it is JsonNull } }
 
     /** The effort levels of [model] at [provider] ("openai", "deepseek"…), null when no fact gives them. */
     fun effortLevels(provider: String, model: String): List<String>? =

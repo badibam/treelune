@@ -144,19 +144,194 @@
     "observed": "2026-10-29"
   },
   {
+    "id": "claude-5-6-batch-output-128k",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "The output-300k-2026-03-24 beta header has no effect: a batch request with max_tokens above 128,000 fails, and the error may show only when the batch ends. Opus 5.5 and Sonnet 5.5 go up to 300,000 with it.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "claude-5-6-computer-use-toolset",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "Computer use works only through computer_toolset_20260801. computer_20251124 and earlier versions return 400 on every platform, Amazon Bedrock included, where the 5.5 models still accept computer_20251124. Drop the old beta header and update the agent loop.",
+    "source": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "claude-5-6-context-editing-no-warning",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "With context editing (beta), these models get no warning before old tool results are cleared; Claude 5.5 and earlier do. Check that the agent saves what it needs in time, or list the tools in exclude_tools.",
+    "source": "https://platform.claude.com/docs/en/models/opus-5-6/whats-new-opus-5-6",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "claude-5-6-default-effort-medium",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
+    ],
+    "kind": "default",
+    "effective": null,
+    "value": "medium",
+    "client": "claude-code",
+    "note": "Claude Code defaults effort to medium on these models, as on Opus 5.5 and Sonnet 5.5. On both it is also the API default.",
+    "source": "https://code.claude.com/docs/en/model-config",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "claude-5-6-effort-recalibrated",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
+    ],
+    "kind": "recalibrated",
+    "effective": null,
+    "client": null,
+    "note": "Effort levels keep their names but a level does not produce the same amount of thinking as on Opus 5.5 or Sonnet 5.5. Start at medium, the default on both, then test other levels; start at low for code that ran without thinking.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/effort",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "claude-5-6-mcp-server-names",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "With the MCP connector, a server name that is empty, too long or holds an unsupported character (the colon of localhost:8080) returns 400 mcp_server_name_invalid, also in mcp_tool_use blocks sent back. Short names in ASCII letters, digits, hyphens and underscores pass.",
+    "source": "https://platform.claude.com/docs/en/agents-and-tools/mcp-connector",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "claude-5-6-schema-enforcement-failed",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "With structured outputs or strict tools, a response that doesn't match the schema can end with stop_reason schema_enforcement_failed: a 200, billed, with content empty or cut short. Amazon Bedrock returns an error instead; OpenAI SDK compatibility gives finish_reason length. Parse JSON only at end_turn, run strict tools only at tool_use, retry a limited number of times. Models up to Claude 5.5 don't return it.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs/troubleshooting",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "claude-5-6-schema-keywords-rejected",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "With structured outputs or strict tools, most keywords that aren't JSON Schema return 400, such as OpenAPI's nullable or a custom x-order. Models up to Claude 5.5 accept them. Replace nullable with a type list that includes null, or an anyOf branch.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "claude-5-6-speed-note",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "The API adds a note to the system prompt giving the model its approximate writing speed, even with no system prompt; no parameter turns it off. It isn't billed but counts toward the context window and task budgets. Time estimates then usually assume the model does the work, and plans can leave out timelines: ask for a timeline and say who does the work.",
+    "source": "https://platform.claude.com/docs/en/models/opus-5-6/whats-new-opus-5-6",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "claude-5-6-thinking-summaries-late",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "With display \"summarized\", each summary arrives only after the reasoning of its block ends; no setting makes it stream. While Claude thinks, the stream carries only events with no text, so reset idle timers on every event. For progress, use display \"titles\" or the estimated token count, both in beta.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking/reference/blocks",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "claude-advisor-pairs-restricted",
+    "provider": "anthropic",
+    "models": [
+      "claude-fable-5-2",
+      "claude-mythos-5-2",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "With the advisor tool (beta), an unsupported executor/advisor pair returns 400. As executors, Fable 5.2 and Mythos 5.2 accept only each other or themselves. Opus 5.6 accepts Fable and Mythos 5 or later and Opus 5 or later; Sonnet 5.6 accepts those and itself, not Sonnet 5.5. All these advisors return encrypted advice the application can't read.",
+    "source": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool",
+    "observed": "2026-12-25"
+  },
+  {
     "id": "claude-api-default-effort-medium",
     "provider": "anthropic",
     "models": [
       "claude-opus-5-5",
-      "claude-haiku-5-5"
+      "claude-haiku-5-5",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
     ],
     "kind": "default",
     "effective": null,
     "value": "medium",
     "client": null,
-    "note": "With no output_config.effort the API applies medium on these models; every other model that supports effort defaults to high, Claude Opus 5 included, so a request that omits effort runs one level lower on Opus 5.5. GET /v1/models lists the effort levels, not the default.",
+    "note": "With no output_config.effort the API applies medium on these models; every other model that supports effort defaults to high, Claude Opus 5 and Sonnet 5.5 included, so a request that omits effort runs one level lower after a move to Opus 5.5, Opus 5.6 or Sonnet 5.6. GET /v1/models lists the effort levels, not the default.",
     "source": "https://platform.claude.com/docs/en/build-with-claude/effort",
-    "observed": "2026-10-29"
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "claude-code-aliases-5-6",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": "claude-code",
+    "note": "From v2.1.354 the opus alias resolves to Opus 5.6 and sonnet to Sonnet 5.6 on every provider, so a setup that names an alias changes model on update. Exceptions: Claude apps gateway (the gateway decides), Mantle and some Amazon Bedrock regions, organization restrictions, and new sessions with fast mode on (Opus 5.5). The default model is Opus 5.6, but Opus 5.5 on Enterprise and Sonnet 5.6 on Microsoft Foundry or with a setup-token. Name claude-opus-5-5 or claude-sonnet-5-5 in full to stay on 5.5. The page asks for v2.1.354 or later to use the 5.6 models.",
+    "source": "https://code.claude.com/docs/en/model-config",
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-code-autocompact-400k",
@@ -171,14 +346,16 @@
       "claude-opus-4-7",
       "claude-sonnet-5-5",
       "claude-sonnet-5",
-      "claude-haiku-5-5"
+      "claude-haiku-5-5",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
     ],
     "kind": "trap",
     "effective": null,
     "client": "claude-code",
     "note": "From v2.1.334 the default auto-compact window (auto) on these native-1M models is 400K: sessions compact at about 367K tokens instead of near 1M (967K before). The window stays at 1M for a resumed conversation already past 400K, Desktop and cloud scheduled tasks, self-hosted sessions and earlier versions; more than about 180K of system prompt and tools raises it. /autocompact 1m, --autocompact or CLAUDE_CODE_AUTO_COMPACT_WINDOW restores the full window.",
     "source": "https://code.claude.com/docs/en/model-config",
-    "observed": "2026-12-21"
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-code-fable-alias-5-2",
@@ -211,6 +388,19 @@
     "observed": "2026-11-22"
   },
   {
+    "id": "claude-code-opus-5-6-fast-mode",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-6"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": "claude-code",
+    "note": "On the Anthropic API, subscriptions included, Opus 5.6 selected with fast mode on runs at standard speed although /fast shows ON. New sessions that would start on Opus 5.6 by default or through a saved opus alias start on Opus 5.5 at fast-mode prices instead. Use claude-opus-5-5 for fast mode. Opus 5.6 has it only on Google Cloud.",
+    "source": "https://code.claude.com/docs/en/fast-mode",
+    "observed": "2026-12-25"
+  },
+  {
     "id": "claude-code-sonnet-4-5-alias-old-versions",
     "provider": "anthropic",
     "models": [
@@ -220,9 +410,9 @@
     "kind": "trap",
     "effective": "2026-11-30",
     "client": "claude-code",
-    "note": "Sonnet 4.5 retired on 2026-11-30 on Google Cloud's Agent Platform, Microsoft Foundry, Claude Platform on AWS and Claude Models on Google Cloud (Anthropic managed). Before v2.1.332, on Agent Platform or Foundry, the sonnet alias (and the Foundry default model) still resolves to Sonnet 4.5, so its requests fail, background tasks included. Pin ANTHROPIC_DEFAULT_SONNET_MODEL and ANTHROPIC_DEFAULT_OPUS_MODEL, or update. On Amazon Bedrock the sonnet alias still resolves to Sonnet 4.5, served there as a deprecated model.",
+    "note": "Sonnet 4.5 retired on 2026-11-30 on Google Cloud's Agent Platform, Microsoft Foundry, Claude Platform on AWS and Claude Models on Google Cloud (Anthropic managed). Before v2.1.332, on Agent Platform or Foundry, the sonnet alias (and the Foundry default model) still resolves to Sonnet 4.5, so its requests fail, background tasks included. Pin ANTHROPIC_DEFAULT_SONNET_MODEL and ANTHROPIC_DEFAULT_OPUS_MODEL, or update. On the Amazon Bedrock Invoke API the sonnet alias resolves to Sonnet 4.5, served there as a deprecated model, before v2.1.354; from that version it resolves to Sonnet 5.6, but EU and Asia Pacific regions can keep Sonnet 4.5.",
     "source": "https://code.claude.com/docs/en/model-config",
-    "observed": "2026-12-21"
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-code-sonnet-4-6-model-list",
@@ -233,9 +423,31 @@
     "kind": "trap",
     "effective": "2026-12-17",
     "client": "claude-code",
-    "note": "On Pro, Max and Ultra plans Sonnet 4.6 left the model list on 2026-12-17: /model no longer offers it, but claude --model claude-sonnet-4-6 (or 'claude-sonnet-4-6[1m]') still starts it. A Sonnet 4.6 saved in user settings may be rewritten to the sonnet alias, which runs Sonnet 5.5; a single startup notice says so.",
+    "note": "On Pro, Max and Ultra plans Sonnet 4.6 left the model list on 2026-12-17: /model no longer offers it, but claude --model claude-sonnet-4-6 (or 'claude-sonnet-4-6[1m]') still starts it. A Sonnet 4.6 saved in user settings may be rewritten to the sonnet alias, which runs Sonnet 5.6 from v2.1.354; a single startup notice says so.",
     "source": "https://code.claude.com/docs/en/model-config",
-    "observed": "2026-12-21"
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "claude-code-thinking-always-on",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-6",
+      "claude-sonnet-5-6",
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
+      "claude-haiku-5-5",
+      "claude-fable-5-2",
+      "claude-fable-5-1",
+      "claude-fable-5"
+    ],
+    "kind": "thinking_off",
+    "effective": null,
+    "thinking": null,
+    "efforts": null,
+    "client": "claude-code",
+    "note": "Claude Code can't turn thinking off on these models: the session toggle and /config read \"Thinking can't be turned off\". The API does allow it on Sonnet 5.5 (between_tools) and Haiku 5.5 (disabled). Lower the effort instead.",
+    "source": "https://code.claude.com/docs/en/model-config",
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-code-user-effort-level-ignored",
@@ -244,14 +456,16 @@
       "claude-opus-5-5",
       "claude-sonnet-5-5",
       "claude-haiku-5-5",
-      "claude-fable-5-2"
+      "claude-fable-5-2",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
     ],
     "kind": "trap",
     "effective": null,
     "client": "claude-code",
     "note": "Claude Code ignores a top-level effortLevel in the user settings file on these models and newer ones. They start at their own default (medium) until a level is chosen with /effort or the /model picker, which saves it per model. A top-level effortLevel in project, local or managed settings, or passed with --settings, still applies to every model. On Opus 5, Fable 5.1 and earlier, the user-level key keeps applying. Sonnet 5.5, Haiku 5.5 and Fable 5.2 joined the list on 2026-12-03.",
     "source": "https://code.claude.com/docs/en/model-config",
-    "observed": "2026-12-21"
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-fable-5-2-default-effort-medium",
@@ -288,28 +502,31 @@
       "claude-fable-5-2",
       "claude-mythos-5-2",
       "claude-fable-5-1",
-      "claude-mythos-5-1"
+      "claude-mythos-5-1",
+      "claude-fable-5",
+      "claude-mythos-5"
     ],
     "kind": "trap",
     "effective": null,
     "client": null,
-    "note": "These models require 30-day data retention and are not available under legacy zero data retention (Legacy ZDR) unless Anthropic authorizes it. On the Claude API, every request from an organization or workspace without 30-day retention returns 400 invalid_request_error. A Legacy ZDR organization that moves traffic from Opus 5.5 or Opus 5 therefore fails on every request.",
-    "source": "https://platform.claude.com/docs/en/models/fable-5-2/migration-guide",
-    "observed": "2026-12-21"
+    "note": "These models require 30-day data retention and are not available under legacy zero data retention (Legacy ZDR) unless Anthropic authorizes it. On the Claude API, every request from an organization or workspace without 30-day retention returns 400 invalid_request_error on Fable models and 404 not_found_error on Mythos models. A Legacy ZDR organization that moves traffic from Opus 5.5 or Opus 5 therefore fails on every request.",
+    "source": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-fast-mode-unsupported",
     "provider": "anthropic",
     "models": [
       "claude-opus-4-8",
-      "claude-opus-4-6"
+      "claude-opus-4-6",
+      "claude-opus-5-6"
     ],
     "kind": "trap",
     "effective": null,
     "client": null,
-    "note": "Fast mode (speed: \"fast\") is available on Fable 5.2, Mythos 5.2 and Opus 5.5, and in research preview on Opus 5. On Opus 4.8 a request with speed: \"fast\" returns an error. Opus 4.6 with the fast-mode-2026-02-01 beta header doesn't error: the request runs at standard speed and usage.speed reads \"standard\" (it returns 400 on Claude Models on Google Cloud, Anthropic managed). GET /v1/models doesn't declare fast mode.",
+    "note": "Fast mode (speed: \"fast\") is available on Fable 5.2, Mythos 5.2 and Opus 5.5, and in research preview on Opus 5. Opus 5.6 has it only on Claude Models on Google Cloud (Anthropic or Google managed); on the Claude API a request with speed: \"fast\" returns an error. On Opus 4.8 a request with speed: \"fast\" returns an error. Opus 4.6 with the fast-mode-2026-02-01 beta header doesn't error: the request runs at standard speed and usage.speed reads \"standard\" (it returns 400 on Claude Models on Google Cloud, Anthropic managed). GET /v1/models doesn't declare fast mode.",
     "source": "https://platform.claude.com/docs/en/build-with-claude/fast-mode",
-    "observed": "2026-12-21"
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-forced-tool-use-rejected",
@@ -320,14 +537,16 @@
       "claude-fable-5-1",
       "claude-mythos-5-1",
       "claude-fable-5-2",
-      "claude-mythos-5-2"
+      "claude-mythos-5-2",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
     ],
     "kind": "trap",
     "effective": null,
     "client": null,
     "note": "tool_choice any or tool returns 400 on every request. Send tool_choice auto with strict tools or structured outputs, and say in the prompt when to call the tool. On other models forced tool use works with adaptive thinking, and the response then starts with the tool call with no thinking block.",
-    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking",
-    "observed": "2026-11-22"
+    "source": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-haiku-5-5-thinking-off",
@@ -345,8 +564,8 @@
     ],
     "client": null,
     "note": "Thinking is on with no thinking field. disabled at xhigh or max returns 400. /v1/models now declares thinking.types.disabled but not the effort limit. With thinking off, the model can skip a tool call it needs when JSON output is also requested. A per-message output_config.effort that differs from the level in effect returns 400 while thinking is off.",
-    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking",
-    "observed": "2026-10-29"
+    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration",
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-managed-agents-effort-default-unstated",
@@ -369,14 +588,16 @@
       "claude-sonnet-5-5",
       "claude-sonnet-5",
       "claude-sonnet-4-6",
-      "claude-haiku-5-5"
+      "claude-haiku-5-5",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
     ],
     "kind": "trap",
     "effective": null,
     "client": null,
     "note": "In Managed Agents, an agent with no effort gets a default level that for some models differs from the Messages API default; the page doesn't say which models or which level. Set effort on the agent's model object.",
     "source": "https://platform.claude.com/docs/en/build-with-claude/effort",
-    "observed": "2026-12-21"
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-opus-4-1-retired",
@@ -402,12 +623,12 @@
     ],
     "kind": "retired",
     "effective": "2027-01-22",
-    "replacement": "claude-opus-5-5",
+    "replacement": "claude-opus-5-6",
     "old_name_accepted": false,
     "client": null,
-    "note": "Announced 2026-11-23. The page says the retirement includes claude-opus-4-5, the same model's id without a date. After the date the Messages API returns 404 not_found_error. GET /v1/models gives retires_at 2027-01-22T20:00:00Z. Partner-operated platforms set their own dates.",
+    "note": "Announced 2026-11-23. The page names claude-opus-5-6 or claude-opus-5-5: the latter if the organization can't meet Opus 5.6's data retention requirement (claude-opus-5-6-retention-required). The page says the retirement includes claude-opus-4-5, the same model's id without a date. After the date the Messages API returns 404 not_found_error. GET /v1/models gives retires_at 2027-01-22T20:00:00Z. Partner-operated platforms set their own dates.",
     "source": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
-    "observed": "2026-12-21"
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-opus-4-7-default-effort-xhigh",
@@ -439,6 +660,32 @@
     "observed": "2026-10-29"
   },
   {
+    "id": "claude-opus-5-6-compaction-max-tokens",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-6"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "Compaction (beta) summaries are longer than on Opus 5.5, so a low max_tokens can leave one cut off or missing. On requests that can compact, set at least 16,000, or 64,000 at xhigh or max effort.",
+    "source": "https://platform.claude.com/docs/en/models/opus-5-6/migration-guide",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "claude-opus-5-6-retention-required",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-6"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "Requires 30-day data retention unless the organization is eligible to use it with zero data retention; Opus 5.5 and Sonnet 5.6 have no such requirement. On the Claude API a request that doesn't meet it returns 400 invalid_request_error; on Claude Models on Google Cloud (Google managed), 403 until data sharing is on. An organization with standard retention has nothing to change.",
+    "source": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+    "observed": "2026-12-25"
+  },
+  {
     "id": "claude-opus-5-thinking-off",
     "provider": "anthropic",
     "models": [
@@ -453,9 +700,23 @@
       "high"
     ],
     "client": null,
-    "note": "Thinking is on with no thinking field. disabled at xhigh or max returns 400, checked on each request. With thinking disabled the model can occasionally emit tool calls as plain text or internal XML tags in its visible output.",
-    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking",
-    "observed": "2026-10-02"
+    "note": "Thinking is on with no thinking field. disabled at xhigh or max returns 400, checked on each request, and so does a per-message effort change while thinking is disabled. With thinking disabled the model can occasionally emit tool calls as plain text or internal XML tags in its visible output.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "claude-opus-haiku-5-5-computer-use-toolset",
+    "provider": "anthropic",
+    "models": [
+      "claude-opus-5-5",
+      "claude-haiku-5-5"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "Computer use works only through computer_toolset_20260801, as on Sonnet 5.5. computer_20251124 returns 400 except on Amazon Bedrock, where it needs the computer-use-2025-11-24 beta header.",
+    "source": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool",
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-prefill-rejected",
@@ -476,14 +737,16 @@
       "claude-fable-5-1",
       "claude-mythos-5-1",
       "claude-fable-5-2",
-      "claude-mythos-5-2"
+      "claude-mythos-5-2",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
     ],
     "kind": "trap",
     "effective": null,
     "client": null,
-    "note": "A request whose final turn is a prefilled assistant message returns 400, whether or not thinking is on. Put continuations in the user message, or use structured outputs to shape the reply. Earlier models refuse prefill only while thinking is on.",
-    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking",
-    "observed": "2026-11-22"
+    "note": "A request whose final turn is a prefilled assistant message returns 400, whether or not thinking is on. Put continuations in the user message, or use structured outputs to shape the reply. Earlier models serve a prefilled request with thinking off.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration",
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-sampling-parameters-rejected",
@@ -510,14 +773,16 @@
       "claude-haiku-4-5",
       "claude-haiku-4-5-20251001",
       "claude-fable-5-2",
-      "claude-mythos-5-2"
+      "claude-mythos-5-2",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
     ],
     "kind": "trap",
     "effective": null,
     "client": null,
-    "note": "From API version 2026-10-21, a request carrying temperature, top_p or top_k at any value returns 400 on every model. On earlier API versions, Claude Opus 4.7 and later, Sonnet 5 and later, Haiku 5.5, Fable and Mythos models return 400 for any non-default value, thinking or not; their top_p default is 0.99, so top_p 1 returns 400, and so does sending temperature and top_p together even at their defaults. The 4.6, 4.5 and Haiku 4.5 models restrict them only while thinking is on (top_p 0.95 to 1). Omit the three parameters.",
-    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking",
-    "observed": "2026-11-22"
+    "note": "From API version 2026-10-21, a request carrying temperature, top_p or top_k at any value returns 400 on every model. On earlier API versions, Claude Opus 4.7 and later, Sonnet 5 and later, Haiku 5.5, Fable and Mythos models return 400 for any non-default value, thinking or not; their top_p default is 0.99, so top_p 1 returns 400, and so does sending temperature and top_p together even at their defaults. Opus 4.6, Sonnet 4.6, Opus 4.5 and Haiku 4.5 restrict the values only while thinking is on (temperature 1, top_p 0.95 to 1, no top_k), but they too refuse temperature and top_p together. Omit the three parameters.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration",
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-sonnet-4-5-retired",
@@ -528,12 +793,12 @@
     ],
     "kind": "retired",
     "effective": "2026-11-30",
-    "replacement": "claude-sonnet-5-5",
+    "replacement": "claude-sonnet-5-6",
     "old_name_accepted": false,
     "client": null,
     "note": "Announced 2026-09-30. Retired on Anthropic-operated platforms on 2026-11-30 (GET /v1/models gave retires_at 2026-11-30T17:00:00Z; the model left the list on 2026-12-06). The page names claude-sonnet-4-5, the id without a date, as included. Still served as a deprecated model on Amazon Bedrock (bedrock-runtime).",
     "source": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
-    "observed": "2026-12-21"
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-sonnet-4-retired",
@@ -560,8 +825,8 @@
     "effective": null,
     "client": null,
     "note": "Computer use works only through the computer_toolset_20260801 toolset. computer_20251124 returns 400 everywhere except Amazon Bedrock, where it needs the computer-use-2025-11-24 beta header. computer_20250124 returns 400 on every platform. Replace the tool version with the toolset, drop that version's beta header, and update the agent loop. Earlier models accept the older versions with their beta headers.",
-    "source": "https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide",
-    "observed": "2026-11-22"
+    "source": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool",
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-sonnet-5-5-effort-recalibrated",
@@ -573,8 +838,8 @@
     "effective": null,
     "client": null,
     "note": "Effort levels keep their names but are recalibrated against Claude Sonnet 5: a level does not produce the same amount of thinking. Anthropic's starting points: medium for well-specified agentic work (high for harder or longer tasks), medium or low for chat and latency-sensitive work.",
-    "source": "https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide",
-    "observed": "2026-10-02"
+    "source": "https://platform.claude.com/docs/en/build-with-claude/effort",
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-sonnet-5-5-thinking-between-tools",
@@ -586,8 +851,8 @@
     "effective": null,
     "client": null,
     "note": "thinking.type \"disabled\" returns a 400 on this model; to run without up-front thinking send {\"type\": \"between_tools\"} (progress updates between tool calls still come back as thinking blocks). between_tools is refused (400) at effort xhigh and max, accepts no display, budget_tokens or block_binding, and fixes the effort for the whole conversation (a per-message output_config.effort that differs returns 400). With no thinking field the model thinks (adaptive). Since 2026-10-16 GET /v1/models declares between_tools supported and disabled unsupported, but neither the effort limit nor the fixed effort.",
-    "source": "https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide",
-    "observed": "2026-10-29"
+    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration",
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-sonnet-5-5-thinking-off",
@@ -605,8 +870,21 @@
     ],
     "client": null,
     "note": "disabled returns 400. between_tools turns off up-front thinking only: progress updates between tool calls still come back as thinking blocks; without tools the response is text only. Thinking is on with no thinking field.",
-    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking",
-    "observed": "2026-10-02"
+    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "claude-sonnet-5-6-refusals",
+    "provider": "anthropic",
+    "models": [
+      "claude-sonnet-5-6"
+    ],
+    "kind": "trap",
+    "effective": null,
+    "client": null,
+    "note": "Can refuse with stop_details.category cryptanalysis, which Sonnet 5.5 doesn't return, benign math research included, and declines more biology. With fallbacks \"default\", cyber and frontier_llm are retried on Sonnet 5, bio and cryptanalysis on Sonnet 5.5, and no other category is. GET /v1/models lists the permitted fallback models with a beta header, not this routing.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/fallback-models",
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-thinking-account-bound",
@@ -615,14 +893,16 @@
       "claude-sonnet-5-5",
       "claude-haiku-5-5",
       "claude-fable-5-2",
-      "claude-mythos-5-2"
+      "claude-mythos-5-2",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
     ],
     "kind": "trap",
     "effective": null,
     "client": null,
-    "note": "Thinking blocks from these models work only in the account that produced them or an account linked to it. Sent by another account, the blocks are dropped before the model sees them and the request still succeeds: the model answers without that reasoning. Blocks from earlier models are not affected.",
+    "note": "Thinking blocks from these models work only in the account that produced them or an account linked to it. Sent by another account, the blocks are dropped before the model sees them and the request still succeeds: the model answers without that reasoning. Blocks from other models, Opus 5.5 included, are not tied to an account. In Claude Code and the Agent SDK, continuing a conversation from another organization can return 403 on any model.",
     "source": "https://platform.claude.com/docs/en/build-with-claude/preserved-thinking",
-    "observed": "2026-11-22"
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-thinking-always-on",
@@ -635,7 +915,9 @@
       "claude-mythos-5",
       "claude-mythos-preview",
       "claude-fable-5-2",
-      "claude-mythos-5-2"
+      "claude-mythos-5-2",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
     ],
     "kind": "thinking_off",
     "effective": null,
@@ -643,8 +925,8 @@
     "efforts": null,
     "client": null,
     "note": "Thinking cannot be turned off: disabled and between_tools return 400. Lower the effort to think less. Claude Mythos Preview also accepts enabled with budget_tokens.",
-    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking",
-    "observed": "2026-11-22"
+    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration",
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-thinking-good-standing",
@@ -660,14 +942,16 @@
       "claude-opus-5-5",
       "claude-opus-5",
       "claude-sonnet-5-5",
-      "claude-haiku-5-5"
+      "claude-haiku-5-5",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
     ],
     "kind": "trap",
     "effective": null,
     "client": null,
     "note": "The API can drop a thinking block produced by another account if that account is no longer in good standing. The request succeeds and the model answers without that reasoning. This concerns histories replayed across accounts. The page says \"Claude Fable and Claude Mythos models\"; Mythos Preview is included here on that reading.",
     "source": "https://platform.claude.com/docs/en/build-with-claude/preserved-thinking",
-    "observed": "2026-12-21"
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-thinking-history-bound",
@@ -679,14 +963,16 @@
       "claude-sonnet-5-5",
       "claude-haiku-5-5",
       "claude-fable-5-2",
-      "claude-mythos-5-2"
+      "claude-mythos-5-2",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
     ],
     "kind": "trap",
     "effective": null,
     "client": null,
-    "note": "Each thinking block is signed over the conversation before it. With thinking.block_binding.prefix_mismatch_behavior unset, replaying a block after an edit to system, tools or earlier messages, or after leaving out or moving a block between others, returns 400 on Claude Fable 5.2, Mythos 5.2 and Mythos 5.1. On Fable 5.1, Opus 5.5, Sonnet 5.5 and Haiku 5.5 it may return 400 or no error; with no error, the stale blocks reach the model and are billed. On Amazon Bedrock and Claude Models on Google Cloud (Google managed), the 400 on those four models applies to AWS accounts and Google Cloud projects that first used Claude there on or after 2026-08-31; earlier ones can get either case (on 2026-12-02 the page briefly applied the same cutoff to Claude API accounts, withdrawn the next day). With the MCP connector, pin each server's tool list. Message Batches items with the field unset get no error and can lose the failing blocks. Keep requests append-only, and change instructions or tools with mid-conversation system messages and tool_addition/tool_removal blocks. drop_block is a stopgap that raises output tokens and needs adaptive thinking (it doesn't work with disabled or between_tools).",
+    "note": "Each thinking block is signed over the conversation before it. With thinking.block_binding.prefix_mismatch_behavior unset, replaying a block after an edit to system, tools or earlier messages, or after leaving out or moving a block between others, returns 400 on Claude Fable 5.2, Mythos 5.2, Mythos 5.1, Opus 5.6 and Sonnet 5.6. On Fable 5.1, Opus 5.5, Sonnet 5.5 and Haiku 5.5 it may return 400 or no error; with no error, the stale blocks reach the model and are billed. On Amazon Bedrock and Claude Models on Google Cloud (Google managed), the 400 on those four models applies to AWS accounts and Google Cloud projects that first used Claude there on or after 2026-08-31; earlier ones can get either case (on 2026-12-02 the page briefly applied the same cutoff to Claude API accounts, withdrawn the next day). With the MCP connector, pin each server's tool list. Message Batches items with the field unset get no error and can lose the failing blocks. Keep requests append-only, and change instructions or tools with mid-conversation system messages and tool_addition/tool_removal blocks. drop_block is a stopgap that raises output tokens and needs adaptive thinking (it doesn't work with disabled or between_tools).",
     "source": "https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks",
-    "observed": "2026-12-21"
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-thinking-model-bound",
@@ -701,14 +987,16 @@
       "claude-opus-5-5",
       "claude-opus-5",
       "claude-sonnet-5-5",
-      "claude-haiku-5-5"
+      "claude-haiku-5-5",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6"
     ],
     "kind": "trap",
     "effective": null,
     "client": null,
-    "note": "Each model reads thinking blocks only from a fixed set of models. After a model switch the API drops the blocks the new model can't read, with no error and no billing, and the model answers without that reasoning; switching back reads them again if the history was kept. Fable 5.2 and Mythos 5.2 blocks are read by no other model. Fable/Mythos 5.1 and 5 blocks are read only by Fable and Mythos models. Opus 5.5 and Opus 5 blocks are not read by Sonnet 5.5 or Haiku 5.5. Sonnet 5.5 blocks are not read by Fable/Mythos 5.1 or Haiku 5.5. Every model reads blocks from Opus 4.8, Sonnet 5, Haiku 4.5 and earlier. A fallback model never reads the refusing model's thinking. Since 2026-12-21 the page says this holds on every platform.",
+    "note": "Each model reads thinking blocks only from a fixed set of models. After a model switch the API drops the blocks the new model can't read, with no error and no billing, and the model answers without that reasoning; switching back reads them again if the history was kept. Opus 5.6 blocks are read by no other model; Sonnet 5.6 blocks only by Opus 5.6. Fable 5.2 and Mythos 5.2 blocks are read only by each other and Opus 5.6. Fable/Mythos 5.1 and 5 blocks are read only by Fable and Mythos models. Opus 5.5 and Opus 5 blocks are not read by Sonnet 5.5 or Haiku 5.5, but Sonnet 5.6 reads them. Sonnet 5.5 blocks are not read by Fable/Mythos 5.1 or Haiku 5.5. Every model reads blocks from Opus 4.8, Sonnet 5, Haiku 4.5 and earlier. A fallback model never reads the refusing model's thinking. The rules are the same on every platform.",
     "source": "https://platform.claude.com/docs/en/build-with-claude/preserved-thinking",
-    "observed": "2026-12-21"
+    "observed": "2026-12-25"
   },
   {
     "id": "claude-thinking-off-disabled",
@@ -732,8 +1020,8 @@
     "efforts": null,
     "client": null,
     "note": "disabled turns thinking off at any effort. With no thinking field, Claude Sonnet 5 thinks; the 4.x models do not.",
-    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking",
-    "observed": "2026-10-02"
+    "source": "https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration",
+    "observed": "2026-12-25"
   },
   {
     "id": "deepseek-chat-retired",
@@ -885,6 +1173,34 @@
     "observed": "2026-11-22"
   },
   {
+    "id": "elevenlabs-agents-deepseek-v4-flash-alias",
+    "provider": "elevenlabs",
+    "models": [
+      "deepseek-v4-flash"
+    ],
+    "kind": "trap",
+    "effective": "2026-12-21",
+    "client": null,
+    "note": "ElevenAgents: agents saved with the legacy deepseek-v4-flash alias load as deepseek-v41-flash. DeepSeek retired the model itself (deepseek-v4-flash-retired).",
+    "source": "https://elevenlabs.io/docs/changelog/2026/12/21",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "elevenlabs-agents-default-llm",
+    "provider": "elevenlabs",
+    "models": [
+      "gemini-3.5-flash",
+      "gemini-2.5-flash"
+    ],
+    "kind": "default",
+    "effective": "2026-11-02",
+    "value": "gemini-3.5-flash",
+    "client": null,
+    "note": "ElevenAgents: an agent created without an llm runs on gemini-3.5-flash, formerly gemini-2.5-flash. Existing agents were not changed by this.",
+    "source": "https://elevenlabs.io/docs/changelog/2026/11/2",
+    "observed": "2026-12-25"
+  },
+  {
     "id": "elevenlabs-agents-effort-default-low",
     "provider": "elevenlabs",
     "models": [
@@ -892,15 +1208,30 @@
       "gpt-6.2-astra",
       "gpt-6.1-sol",
       "gpt-6.1-terra",
-      "gemini-4-neon"
+      "gemini-4-neon",
+      "gpt-6-luna"
     ],
     "kind": "default",
     "effective": null,
     "value": "low",
     "client": null,
-    "note": "ElevenAgents runs these LLMs at low reasoning effort when the agent sets none; OpenAI's own API default for the GPT-6.1 models is medium, and gpt-6.1-sol and gpt-6.1-terra ran at medium in agents before 2026-11-23. gemini-4-hydrogen defaults to high.",
+    "note": "ElevenAgents runs these LLMs at low reasoning effort when the agent sets none; OpenAI's own API default for the GPT-6.1 models is medium, and gpt-6.1-sol and gpt-6.1-terra ran at medium in agents before 2026-11-23, gpt-6-luna before 2026-11-17. gemini-4-hydrogen defaults to high.",
     "source": "https://elevenlabs.io/docs/changelog/2026/11/23",
-    "observed": "2026-12-21"
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "elevenlabs-agents-gemini-2-5-fallback",
+    "provider": "elevenlabs",
+    "models": [
+      "gemini-2.5-flash",
+      "gemini-2.5-flash-lite"
+    ],
+    "kind": "trap",
+    "effective": "2026-11-30",
+    "client": null,
+    "note": "ElevenAgents: deprecated on 2026-11-30. Agents still set to them keep running, on gemini-3.5-flash and gemini-3.5-flash-lite respectively, under the old name.",
+    "source": "https://elevenlabs.io/docs/eleven-agents/customization/llm",
+    "observed": "2026-12-25"
   },
   {
     "id": "elevenlabs-agents-gemini-3-6-flash-retired",
@@ -916,6 +1247,49 @@
     "note": "ElevenAgents: stored agents that name gemini-3.6-flash resolve to gemini-3.8-flash, with a minimal reasoning effort read as low. The fallback reached all requests on 2026-11-17, ahead of the 2026-11-19 retirement.",
     "source": "https://elevenlabs.io/docs/changelog/2026/11/30",
     "observed": "2026-12-21"
+  },
+  {
+    "id": "elevenlabs-agents-gemini-3-7-flash-retired",
+    "provider": "elevenlabs",
+    "models": [
+      "gemini-3.7-flash"
+    ],
+    "kind": "retired",
+    "effective": "2027-01-28",
+    "replacement": "gemini-3.8-flash",
+    "old_name_accepted": true,
+    "client": null,
+    "note": "ElevenAgents: the automatic fallback to gemini-3.8-flash reaches all requests on 2027-01-23, ahead of the model's shutdown on 2027-01-28.",
+    "source": "https://elevenlabs.io/docs/changelog/2026/12/21",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "elevenlabs-agents-gemini-helium-effort-minimal",
+    "provider": "elevenlabs",
+    "models": [
+      "gemini-helium"
+    ],
+    "kind": "default",
+    "effective": "2026-12-21",
+    "value": "minimal",
+    "client": null,
+    "note": "ElevenAgents runs gemini-helium at minimal reasoning effort when the agent sets none; levels go up to extra high. Not offered in the EU, India or Singapore.",
+    "source": "https://elevenlabs.io/docs/changelog/2026/12/21",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "elevenlabs-agents-gpt-4-1-nano-fallback",
+    "provider": "elevenlabs",
+    "models": [
+      "gpt-4.1-nano",
+      "gpt-4o-2024-05-13"
+    ],
+    "kind": "trap",
+    "effective": "2026-11-02",
+    "client": null,
+    "note": "ElevenAgents: deprecated once OpenAI shut them down on 2026-10-23 (gpt-4-1-nano-retired, gpt-4o-2024-05-13-retired). Agents that use them run on gpt-5.6-luna and gpt-5.6-sol respectively.",
+    "source": "https://elevenlabs.io/docs/changelog/2026/11/2",
+    "observed": "2026-12-25"
   },
   {
     "id": "elevenlabs-agents-gpt-4-retired",
@@ -992,6 +1366,48 @@
     "note": "ElevenAgents: requests for grok-beta go straight to gemini-3.5-flash, and agents that name it switch to gemini-3.5-flash on their next save. It left the LLM enum (also used by conversation overrides) in the 2026-11-17 changelog.",
     "source": "https://elevenlabs.io/docs/changelog/2026/11/23",
     "observed": "2026-12-21"
+  },
+  {
+    "id": "elevenlabs-agents-nemotron-effort-none",
+    "provider": "elevenlabs",
+    "models": [
+      "nemotron-35-super-vl-nvfp4"
+    ],
+    "kind": "default",
+    "effective": "2026-12-07",
+    "value": "none",
+    "client": null,
+    "note": "ElevenAgents: reasoning_effort accepts none on this model and none is the default, so it doesn't reason unless the agent sets a level.",
+    "source": "https://elevenlabs.io/docs/changelog/2026/12/7",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "elevenlabs-agents-sonnet-4-5-deprecated",
+    "provider": "elevenlabs",
+    "models": [
+      "claude-sonnet-4-5"
+    ],
+    "kind": "trap",
+    "effective": "2026-11-30",
+    "client": null,
+    "note": "ElevenAgents: deprecated on 2026-11-30, the day Anthropic retired it (claude-sonnet-4-5-retired), with Claude Sonnet 4.6 as the replacement, and removed from the model selectors. The changelog doesn't say what an agent still set to it runs on.",
+    "source": "https://elevenlabs.io/docs/changelog/2026/11/2",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "elevenlabs-dubbing-default-v2-5",
+    "provider": "elevenlabs",
+    "models": [
+      "dubbing_v2.5",
+      "dubbing_v2"
+    ],
+    "kind": "default",
+    "effective": "2026-12-21",
+    "value": "dubbing_v2.5",
+    "client": null,
+    "note": "Create dubbing project requests without model_id now run on Dubbing v2.5 instead of v2. dubbing_v2 can still be named. The model is fixed when the project is created, so set model_id explicitly.",
+    "source": "https://elevenlabs.io/docs/changelog/2026/12/21",
+    "observed": "2026-12-25"
   },
   {
     "id": "elevenlabs-gpt-image-1-5-retired",
@@ -1071,6 +1487,37 @@
     "note": "A Voice Changer (speech-to-speech) request without model_id runs on Voice Changer v1 English. Both v1 models have been deprecated since 2026-12-11 with no removal date, replacement eleven_voice_changer_v2. Set model_id explicitly. The API also accepts eleven_voice_changer_v1_english and _multilingual for the v1 models.",
     "source": "https://elevenlabs.io/docs/overview/models",
     "observed": "2026-12-21"
+  },
+  {
+    "id": "elevenlabs-voice-design-default-v2",
+    "provider": "elevenlabs",
+    "models": [
+      "eleven_multilingual_ttv_v2",
+      "eleven_ttv_v3",
+      "eleven_ttv_v4"
+    ],
+    "kind": "default",
+    "effective": null,
+    "value": "eleven_multilingual_ttv_v2",
+    "client": null,
+    "note": "A Design a voice request without model_id runs on eleven_multilingual_ttv_v2, although the app defaults to Voice Design v4. eleven_ttv_v4 must be named; it doesn't take loudness and limits guidance_scale to 2.5-7.5.",
+    "source": "https://elevenlabs.io/docs/api-reference/text-to-voice/design",
+    "observed": "2026-12-25"
+  },
+  {
+    "id": "elevenlabs-voice-remix-default-v3",
+    "provider": "elevenlabs",
+    "models": [
+      "eleven_ttv_v3",
+      "eleven_ttv_v4"
+    ],
+    "kind": "default",
+    "effective": null,
+    "value": "eleven_ttv_v3",
+    "client": null,
+    "note": "A Remix a voice request without model_id runs on eleven_ttv_v3; eleven_ttv_v4 must be named.",
+    "source": "https://elevenlabs.io/docs/api-reference/text-to-voice/remix",
+    "observed": "2026-12-25"
   },
   {
     "id": "music-v1-retired",
@@ -3287,9 +3734,9 @@
     "replacement": "gpt-realtime-2.1-mini",
     "old_name_accepted": false,
     "client": null,
-    "note": "Announced 2026-10-01. Text-to-speech moves to the Realtime API.",
+    "note": "Announced 2026-10-01. The replacement can't run on /v1/audio/speech: it needs the Realtime API, and the speech may not match the text word for word. If an exact reading matters, compare the recording with the source text.",
     "source": "https://developers.openai.com/api/docs/deprecations",
-    "observed": "2026-10-29"
+    "observed": "2026-12-25"
   },
   {
     "id": "sora-2-retired",
