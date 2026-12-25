@@ -1098,7 +1098,8 @@
         },
         "remove_when_checked": false,
         "due_dates": true,
-        "item_lines": 1
+        "item_lines": 1,
+        "item_width": "full"
       },
       "grid_x": 0,
       "grid_y": 3
@@ -2162,7 +2163,8 @@
           ],
           "buttons": [],
           "arrange": "beside"
-        }
+        },
+        "item_width": "full"
       },
       "grid_x": 0,
       "grid_y": 1
