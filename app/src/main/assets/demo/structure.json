@@ -1049,7 +1049,7 @@
         "icon_name": "timer",
         "icon_color": "BLUE",
         "texture": "LINES",
-        "tile_size": "4x3",
+        "tile_size": "2x3",
         "tile_show": {
           "show": [
             "icon",
@@ -1088,7 +1088,7 @@
         "icon_name": "list-checks",
         "icon_color": "BLUE",
         "texture": "LINES",
-        "tile_size": "2x3",
+        "tile_size": "4xcontent",
         "tile_show": {
           "show": [
             "body"
@@ -1308,7 +1308,7 @@
         ]
       },
       "grid_x": 2,
-      "grid_y": 3
+      "grid_y": 0
     },
     {
       "id": "demo-work-chain",
@@ -1320,7 +1320,7 @@
         "icon_name": "workflow",
         "icon_color": "BLUE",
         "texture": "LINES",
-        "tile_size": "4x1",
+        "tile_size": "4x2",
         "tile_show": {
           "show": [
             "body"
@@ -1381,7 +1381,7 @@
         ]
       },
       "grid_x": 0,
-      "grid_y": 6
+      "grid_y": 4
     },
     {
       "id": "demo-work-how",
@@ -1405,7 +1405,7 @@
         "titles": true
       },
       "grid_x": 0,
-      "grid_y": 7
+      "grid_y": 6
     },
     {
       "id": "demo-kitchen-foods",
@@ -2150,7 +2150,7 @@
         "description": "@suitcase_description",
         "icon_name": "luggage",
         "icon_color": "RED",
-        "tile_size": "2x3",
+        "tile_size": "4xcontent",
         "remove_when_checked": false,
         "due_dates": false,
         "item_lines": 1,
@@ -2346,7 +2346,7 @@
         "icon_name": "lightbulb",
         "icon_color": "RED",
         "texture": "DIAGONALS",
-        "tile_size": "2x3",
+        "tile_size": "4x2",
         "tile_show": {
           "show": [
             "icon",
@@ -2359,8 +2359,8 @@
         "group": "@rome_group_trip",
         "titles": true
       },
-      "grid_x": 2,
-      "grid_y": 1
+      "grid_x": 0,
+      "grid_y": 2
     },
     {
       "id": "demo-me-mood",
