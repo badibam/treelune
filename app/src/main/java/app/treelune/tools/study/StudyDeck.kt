@@ -131,6 +131,8 @@ data class StudyDeck(
         const val FILTER_FIELDS = "filter_fields"
         const val DIRECTIONS = "directions"
         const val KEY = "key"
+        /** A shortcut's, by which a reference designates it (StudyShortcuts) */
+        const val ID = "id"
         const val NAME = "name"
         const val FRONT = "front"
         const val BACK = "back"

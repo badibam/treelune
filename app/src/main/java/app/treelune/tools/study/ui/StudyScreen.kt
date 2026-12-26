@@ -45,6 +45,7 @@ import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.JsonUtils
 import app.treelune.tools.study.StudyDeck
 import app.treelune.tools.study.StudyDue
+import app.treelune.tools.study.StudyShortcuts
 import app.treelune.tools.study.StudyToolType
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -56,7 +57,7 @@ private const val NEW = "new"
 /**
  * A Study tool's page (docs/TOOLS.md, « Study »): its shortcuts, each starting its session at a
  * touch, then a series of filter tiles per field, then « Review N cards » for what is chosen. Nothing
- * is chosen when it opens. Under them the cards reported and, for questions written here, the list
+ * is chosen when it opens, but on a shortcut, its tiles then. Under them the cards reported and, for questions written here, the list
  * where they are written. The session takes the page's place until it ends or is left.
  *
  * Read again when any tool's entries change, the source's among them, and when the tools do.
@@ -76,6 +77,8 @@ fun StudyScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureC
     // The tiles chosen, in the stored form of a shortcut, across a rotation
     var chosenJson by rememberSaveable { mutableStateOf("{}") }
     val chosen = remember(chosenJson) { StudyDeck.Scope.of(JSONObject(chosenJson), s::tool) }
+    // The shortcut the page was opened on (StudyShortcuts), its tiles chosen once
+    var openShortcut by rememberSaveable { mutableStateOf((openAt as? OpenAt.Row)?.takeIf { it.view == StudyShortcuts.NAME }?.row) }
     var launching by rememberSaveable { mutableStateOf(false) }
     var naming by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -89,6 +92,16 @@ fun StudyScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureC
         @Suppress("UNCHECKED_CAST")
         config = ((tool.data?.get("tool_instance") as? Map<*, *>)?.get("config") as? Map<String, Any?>)?.let { JsonUtils.toJSONObject(it) }
         if (config == null) { problem = tool.error ?: s.shared("tools_loading_config"); return@LaunchedEffect }
+        openShortcut?.let { id ->
+            openShortcut = null
+            val shortcut = StudyDeck.objects(config?.optJSONArray(StudyDeck.SHORTCUTS)).firstOrNull { it.optString(StudyDeck.ID) == id }
+            if (shortcut == null) UI.Toast(s.tool("shortcut_gone"), Duration.LONG)
+            else {
+                val tiles = StudyDeck.Scope.of(shortcut, s::tool).toJson().toString()
+                // The choice changed starts this reading again
+                if (tiles != chosenJson) { chosenJson = tiles; return@LaunchedEffect }
+            }
+        }
         val result = coordinator.processUserAction("study.counts", mapOf("tool_instance_id" to toolInstanceId) + JsonUtils.toMap(JSONObject(chosenJson)))
         when {
             result.isSuccess -> { counts = StudyCounts.of(result.data); problem = null }

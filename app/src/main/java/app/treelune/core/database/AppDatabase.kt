@@ -121,7 +121,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 142
+        const val VERSION = 143
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2373,6 +2373,27 @@ abstract class AppDatabase : RoomDatabase() {
          * sentence shows its body (ReadoutBodyAtV137); a zone's icon and name laid at v136 become
          * its title (ZoneTitleAtV137). The history's copies follow.
          */
+        /** Each shortcut of a Study tool gets its id: see StudyShortcutsAtV143. The history's copies follow. */
+        internal val MIGRATION_142_143 = object : ConnectionMigration(142, 143) {
+            override fun migrate(database: MigrationDatabase) {
+                val v = app.treelune.core.versioning.StudyShortcutsAtV143
+                var rewritten = 0
+                database.query("SELECT id, config_json FROM tool_instances WHERE tooltype = ?", arrayOf<Any?>(v.TOOLTYPE)).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0)
+                        // A config that cannot be read stays as it is; reading it then fails with the reason
+                        try {
+                            v.config(cursor.getString(1))?.let { database.execSQL("UPDATE tool_instances SET config_json = ? WHERE id = ?", arrayOf<Any?>(it, id)); rewritten++ }
+                        } catch (e: Exception) {
+                            LogManager.database("MIGRATION 142->143: config of tool $id left as it was: ${e.message}", "ERROR", e)
+                        }
+                    }
+                }
+                app.treelune.core.versioning.HistoryCopies.rewrite(database, "tool_instances") { v.row(it) }
+                LogManager.database("MIGRATION 142->143: $rewritten Study tool(s) have their shortcuts' ids", "INFO")
+            }
+        }
+
         /** The lists a Task sends an API from a Study tool's answers read its view: see StudyListsAtV142. The history's copies follow. */
         internal val MIGRATION_141_142 = object : ConnectionMigration(141, 142) {
             override fun migrate(database: MigrationDatabase) {
@@ -4353,7 +4374,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_138_139,
                     MIGRATION_139_140,
                     MIGRATION_140_141,
-                    MIGRATION_141_142
+                    MIGRATION_141_142,
+                    MIGRATION_142_143
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the

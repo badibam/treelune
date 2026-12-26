@@ -18,7 +18,7 @@ import app.treelune.core.views.ViewPeriod
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** What the two views of a Study tool share: its config read, the fields that designate a card. */
+/** What the views of a Study tool share: its config read, the fields that designate a card. */
 private object StudyRows {
 
     fun strings(context: Context) = Strings.`for`(tool = "study", context = context)
@@ -232,4 +232,34 @@ object StudyReviews : ToolView {
         val labels = field?.takeIf { it.type.hasOptions }?.let { ChoiceSettings.fromConfig(it.config) }
         return ((review.answer as? List<*>) ?: listOf(review.answer)).joinToString(", ") { value -> labels?.labelOf(value.toString()) ?: OptionValues.of(value).firstOrNull().orEmpty() }
     }
+}
+
+/**
+ * A Study tool's shortcuts as a view (its name [NAME]): one row per choice of tiles kept under a
+ * name, by its id, in the config's order. A reference to a row (ROW) names what to review, a
+ * brick's, and opens the page with its tiles chosen. A row has no date: the view takes no period.
+ */
+object StudyShortcuts : ToolView {
+
+    const val NAME = "shortcuts"
+
+    override val name = NAME
+
+    /** In the config's order: no key. */
+    override val defaultSort: List<SortKey> = emptyList()
+
+    override suspend fun open(context: Context, toolInstanceId: String, config: JSONObject, s: StringsContext): View {
+        val fields = fields(context, config, s)
+        return object : View {
+            override val fields = fields
+            override val period = ViewPeriod.NONE
+            override suspend fun rows(start: Long?, end: Long?, at: Long): List<ToolDataEntity> =
+                StudyDeck.objects(config.optJSONArray(StudyDeck.SHORTCUTS)).map { shortcut ->
+                    StudyRows.row(toolInstanceId, shortcut.getString(StudyDeck.ID), shortcut.getString(StudyDeck.NAME), null, 0L, JSONObject())
+                }
+        }
+    }
+
+    override suspend fun fields(context: Context, config: JSONObject, s: StringsContext): Map<String, FieldDefinition> =
+        mapOf("name" to FieldDefinition("name", s.shared("label_name"), null, FieldType.TEXT, false, null))
 }

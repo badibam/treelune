@@ -66,8 +66,8 @@ object StudyToolType : ToolTypeContract {
     /** The user's fields go with the questions written here; a line of another tool has its own there. */
     override fun userFieldsShownWith() = SettingNode.ShownWith(StudyDeck.CONTENT, StudyDeck.WRITTEN)
 
-    /** Its cards, one row each, and its answers (StudyViews). */
-    override fun views(): List<app.treelune.core.views.ToolView> = listOf(StudyCards, StudyReviews)
+    /** Its cards, one row each, its answers and its shortcuts (StudyViews). */
+    override fun views(): List<app.treelune.core.views.ToolView> = listOf(StudyCards, StudyReviews, StudyShortcuts)
 
     // -----------------------------------------------------------------------------------------
     // The config
@@ -108,6 +108,7 @@ object StudyToolType : ToolTypeContract {
             SettingNode.Section(s.tool("section_choosing"), listOf(
                 paths(StudyDeck.FILTER_FIELDS, s.tool("field_filter_fields"), s.tool("schema_filter_fields"), s.tool("schema_filter_field"), required = false),
                 SettingNode.ListOf(StudyDeck.SHORTCUTS, s.tool("field_shortcuts"), SettingNode.Item.Of(listOf(
+                    SettingNode.Field(field(StudyDeck.ID, StudyDeck.ID, FieldType.TEXT, s.tool("schema_shortcut_id"), short()), systemWritten = true),
                     SettingNode.Field(field(StudyDeck.NAME, s.tool("field_shortcut_name"), FieldType.TEXT, s.tool("schema_shortcut_name"), short()), required = true),
                     SettingNode.RowValues(StudyDeck.VALUES, s.tool("field_shortcut_values"), s.tool("schema_shortcut_values")),
                     SettingNode.ListOf(StudyDeck.DIRECTIONS, s.tool("field_directions"), SettingNode.Item.Value(
@@ -126,11 +127,14 @@ object StudyToolType : ToolTypeContract {
 
     override fun getRowFields(): RowFields = StudyRowFields
 
-    /** Each direction gets its key at its creation, kept from then on: renaming it keeps its answers. */
+    /** Each direction gets its key and each shortcut its id at its creation, kept from then on: renaming one keeps its answers, the other what designates it. */
     override fun completeConfig(config: JSONObject, previous: JSONObject?): JSONObject {
         val completed = JSONObject(config.toString())
         ElementKeys.complete(StudyDeck.objects(completed.optJSONArray(StudyDeck.DIRECTIONS)), StudyDeck.KEY) {
             ElementKeys.keyOf("d_", it.optString(StudyDeck.NAME))
+        }
+        ElementKeys.complete(StudyDeck.objects(completed.optJSONArray(StudyDeck.SHORTCUTS)), StudyDeck.ID) {
+            ElementKeys.keyOf("s_", it.optString(StudyDeck.NAME))
         }
         return completed
     }
@@ -345,7 +349,7 @@ object StudyToolType : ToolTypeContract {
 
     override fun getDatabaseEntities(): List<Class<*>> = listOf(ToolDataEntity::class.java)
 
-    /** Opened on an entry written here, or on a new one, its editor; on its page otherwise. */
+    /** Opened on an entry written here, or on a new one, its editor; on a shortcut (StudyShortcuts), its page with the shortcut's tiles chosen; on its page otherwise. */
     @Composable
     override fun getUsageScreen(toolInstanceId: String, configJson: String, zoneName: String, onNavigateBack: () -> Unit, onLongClick: () -> Unit, openAt: OpenAt?) {
         StudyScreen(toolInstanceId = toolInstanceId, onNavigateBack = onNavigateBack, onConfigureClick = onLongClick, openAt = openAt)
