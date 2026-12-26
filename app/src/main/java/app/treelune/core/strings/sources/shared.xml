@@ -3636,7 +3636,7 @@
     <string name="piece_variable_screen">- Its tile in its zone\'s section shows its current value, beside its label or under it\n- A touch opens it: its value now and its definition</string>
     <string name="piece_alert_name">Alert on a condition</string>
     <string name="piece_alert_usage">A condition on a value (“the last weight > 75”, “the week\'s hours > 45”) that starts something when it becomes true. The simplest alert is a Task without steps whose trigger is the condition and which notifies when it ends: nothing more to build.</string>
-    <string name="piece_alert_screen">- Nothing to touch: the notification comes by itself when the condition becomes true\n- The Task\'s page says whether its condition is true now</string>
+    <string name="piece_alert_screen">- Nothing to touch: the notification comes by itself when the condition becomes true\n- If the condition is already true when you create the alert, nothing comes right away: the notification will come the next time it becomes true\n- The Task\'s page says whether its condition is true now</string>
     <string name="piece_event_name">Event</string>
     <string name="piece_event_usage">A named signal that connects pieces, even from one zone to another: a Task, a tool\'s reminder or a routine\'s end emits it, and the Tasks and routines that listen to it start, receiving the values it carries.</string>
     <string name="piece_event_screen">- Set in their zone\'s config, under Events

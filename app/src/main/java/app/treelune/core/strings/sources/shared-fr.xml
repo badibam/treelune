@@ -3636,7 +3636,7 @@
     <string name="piece_variable_screen">- Sa tuile dans la section de sa zone montre sa valeur, à côté de son libellé ou dessous\n- Un toucher l\'ouvre : sa valeur maintenant et sa définition</string>
     <string name="piece_alert_name">Alerte sur une condition</string>
     <string name="piece_alert_usage">Une condition sur une valeur (« la dernière pesée > 75 », « les heures de la semaine > 45 ») qui fait partir quelque chose quand elle devient vraie. L\'alerte la plus simple est une Tâche sans étape, déclenchée par la condition, qui prévient à la fin : rien de plus à construire.</string>
-    <string name="piece_alert_screen">- Rien à toucher : la notification arrive d\'elle-même quand la condition devient vraie\n- La page de la Tâche dit si sa condition est vraie maintenant</string>
+    <string name="piece_alert_screen">- Rien à toucher : la notification arrive d\'elle-même quand la condition devient vraie\n- Si la condition est déjà vraie quand tu crées l\'alerte, rien n\'arrive tout de suite : la notification viendra la prochaine fois qu\'elle deviendra vraie\n- La page de la Tâche dit si sa condition est vraie maintenant</string>
     <string name="piece_event_name">Événement</string>
     <string name="piece_event_usage">Un signal nommé qui relie des pièces, même d\'une zone à l\'autre : une Tâche, le rappel d\'un outil ou la fin d\'une routine l\'émet, et les Tâches et routines qui l\'écoutent partent, avec les valeurs qu\'il porte.</string>
     <string name="piece_event_screen">- Se règlent dans la config de leur zone, sous Événements
