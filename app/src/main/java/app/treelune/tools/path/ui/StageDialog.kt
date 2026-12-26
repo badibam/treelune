@@ -28,7 +28,9 @@ import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.drawing.diagram.DiagramBox
 import app.treelune.core.fields.CustomFieldsInput
 import app.treelune.core.fields.FieldDefinition
+import app.treelune.core.fields.FieldType
 import app.treelune.core.fields.FieldValue
+import app.treelune.core.fields.ReferenceButtons
 import app.treelune.core.readouts.ReadoutComputed
 import app.treelune.core.strings.Strings
 import app.treelune.core.themes.TagColor
@@ -93,7 +95,7 @@ private suspend fun window(context: android.content.Context, toolId: String, sta
 
 /**
  * A stage's window (docs/TOOLS.md, « Path », E), opened by a touch on its box: its
- * name, its plan's fields and those already filled, read; its states; « Fill in », which turns its
+ * name, its plan's fields and those already filled, read, a reference by a button opening what it designates; its states; « Fill in », which turns its
  * fields to fill into inputs; « Details », its history and its links, both ways, each opening the
  * other stage's window; « Unfold » or « Fold » for a stage that holds others, for the visit.
  * Nothing of the plan is written here.
@@ -159,7 +161,9 @@ internal fun StageDialog(toolInstanceId: String, stageId: String, onOpen: (Strin
                     fun Read(fields: List<FieldDefinition>) = fields.filter { stage.fields[it.name] != null }.forEach { field ->
                         Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
                             UI.Text(field.displayName, TextType.CAPTION)
-                            FieldValue(field, stage.fields[field.name], context)
+                            // What it designates opens over the Path; the window stays, for the state to note on coming back
+                            if (field.type == FieldType.REFERENCE) ReferenceButtons(stage.fields[field.name], context)
+                            else FieldValue(field, stage.fields[field.name], context)
                         }
                     }
                     Read(kind.planFields)

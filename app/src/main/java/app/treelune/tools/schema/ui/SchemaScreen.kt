@@ -1,5 +1,6 @@
 package app.treelune.tools.schema.ui
 
+import app.treelune.core.navigation.openThing
 import app.treelune.core.drawing.diagram.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

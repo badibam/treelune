@@ -68,7 +68,6 @@
     <string name="schema_line">Its line</string>
     <string name="schema_head">Whether it ends in a head; false for a plain line</string>
     <string name="schema_fold">Whether a box holding others is folded when the schema opens, drawn as a box until touched, or open (the default). The app never folds a box for the schema to fit: too wide, it scrolls sideways</string>
-    <string name="thing_deleted">deleted</string>
     <string name="screen_empty">This schema is empty. Add boxes in its configuration, or ask the AI to do it.</string>
     <string name="screen_problem">The app cannot draw this schema: %1$s</string>
     <string name="tile_problem">Cannot be drawn</string>

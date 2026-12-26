@@ -1665,6 +1665,7 @@
     <string name="field_value_reference_no_field">L\'entrée n\'a pas de champ %1$s : ses champs sont %2$s.</string>
     <string name="field_value_reference_wrong_tool">L\'entrée %2$s appartient à un outil que ce champ n\'accepte pas.</string>
     <string name="field_reference_unreadable">Illisible</string>
+    <string name="field_reference_open">Ouvrir %1$s</string>
     <string name="field_reference_pick">Choisir</string>
     <string name="field_reference_search">Rechercher</string>
     <string name="filter_value_reference">une référence {"kind", "id"}</string>

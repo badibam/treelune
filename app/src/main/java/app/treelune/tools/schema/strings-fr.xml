@@ -68,7 +68,6 @@
     <string name="schema_line">Son trait</string>
     <string name="schema_head">Si elle finit par une pointe ; false pour un simple trait</string>
     <string name="schema_fold">Si une boîte qui en contient d\'autres est repliée à l\'ouverture du schéma, dessinée en boîte jusqu\'à un toucher, ou dépliée (par défaut). L\'app ne replie jamais une boîte pour que le schéma tienne : trop large, il défile de côté</string>
-    <string name="thing_deleted">supprimée</string>
     <string name="screen_empty">Ce schéma est vide. Ajoute des boîtes dans sa configuration, ou demande à l\'IA de le faire.</string>
     <string name="screen_problem">L\'app ne peut pas dessiner ce schéma : %1$s</string>
     <string name="tile_problem">Dessin impossible</string>

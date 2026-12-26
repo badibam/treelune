@@ -13,16 +13,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
+import app.treelune.core.navigation.openThing
 import app.treelune.core.selection.Reference
 import app.treelune.core.selection.ReferenceKind
 import app.treelune.core.strings.Strings
 import app.treelune.core.ui.ButtonAction
+import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.DialogType
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
@@ -33,25 +36,36 @@ import app.treelune.core.ui.selectors.ThingPath
 import app.treelune.core.utils.JsonUtils
 import app.treelune.core.utils.LogManager
 import androidx.compose.runtime.saveable.Saver
+import kotlinx.coroutines.launch
 
-/** The name of [reference] as it is now, loaded once shown: null while loading. */
+/** A reference as shown: its text, and whether what it designates is there to open. */
+private data class ShownReference(val text: String, val opens: Boolean)
+
+/** [reference] as it is now, loaded once shown: null while loading. */
 @Composable
-internal fun rememberReferenceName(reference: Reference?, context: Context): String? {
+private fun rememberShownReference(reference: Reference?, context: Context): ShownReference? {
     val s = remember { Strings.`for`(context = context) }
-    var shown by remember(reference) { mutableStateOf<String?>(null) }
+    var shown by remember(reference) { mutableStateOf<ShownReference?>(null) }
     LaunchedEffect(reference) {
         if (reference == null) return@LaunchedEffect
         shown = try {
-            referenceTexts(listOf(reference), context).getValue(reference)
+            when (val name = loadReferenceNames(listOf(reference), context).getValue(reference)) {
+                is ReferenceName.Named -> ShownReference(name.name, opens = reference.kind != ReferenceKind.APP)
+                ReferenceName.Deleted -> ShownReference(s.shared("pointer_target_deleted"), opens = false)
+            }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             LogManager.ui("Reference $reference: name not read: ${e.message}", "ERROR", e)
-            s.shared("field_reference_unreadable")
+            ShownReference(s.shared("field_reference_unreadable"), opens = false)
         }
     }
     return shown
 }
+
+/** The name of [reference] as it is now, loaded once shown: null while loading. */
+@Composable
+internal fun rememberReferenceName(reference: Reference?, context: Context): String? = rememberShownReference(reference, context)?.text
 
 /** A REFERENCE value: the name of what it designates, as it is now; each name of a list, one under the other. */
 @Composable
@@ -65,6 +79,27 @@ fun ReferenceValue(value: Any?, context: Context) {
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
         references.forEach { reference ->
             UI.Text(text = rememberReferenceName(reference, context) ?: s.shared("tools_loading"), type = TextType.BODY)
+        }
+    }
+}
+
+/**
+ * A REFERENCE value that leads to what it designates: a button « Open … » each, one under the
+ * other; one deleted or unreadable, or the app itself, by its text alone.
+ */
+@Composable
+fun ReferenceButtons(value: Any?, context: Context) {
+    val references = ReferenceTarget.referencesOf(value)
+    if (references.isEmpty()) return ReferenceValue(value, context)
+    val s = remember { Strings.`for`(context = context) }
+    val scope = rememberCoroutineScope()
+    Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
+        references.forEach { reference ->
+            val shown = rememberShownReference(reference, context)
+            if (shown?.opens != true) UI.Text(text = shown?.text ?: s.shared("tools_loading"), type = TextType.BODY)
+            else UI.Button(type = ButtonType.DEFAULT, onClick = { scope.launch { openThing(reference, context) } }) {
+                UI.Text(s.shared("field_reference_open").format(shown.text), TextType.LABEL)
+            }
         }
     }
 }

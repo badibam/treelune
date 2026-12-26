@@ -1665,6 +1665,7 @@
     <string name="field_value_reference_no_field">The entry has no field %1$s: its fields are %2$s.</string>
     <string name="field_value_reference_wrong_tool">The entry %2$s belongs to a tool this field does not take.</string>
     <string name="field_reference_unreadable">Unreadable</string>
+    <string name="field_reference_open">Open %1$s</string>
     <string name="field_reference_pick">Choose</string>
     <string name="field_reference_search">Search</string>
     <string name="filter_value_reference">a reference {"kind", "id"}</string>
