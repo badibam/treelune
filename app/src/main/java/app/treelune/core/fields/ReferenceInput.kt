@@ -30,6 +30,7 @@ import app.treelune.core.ui.components.RemoveMark
 import app.treelune.core.ui.selectors.Named
 import app.treelune.core.ui.selectors.ThingBrowser
 import app.treelune.core.ui.selectors.ThingPath
+import app.treelune.core.utils.JsonUtils
 import app.treelune.core.utils.LogManager
 import androidx.compose.runtime.saveable.Saver
 
@@ -155,10 +156,8 @@ private fun MultipleReferenceInput(fieldDef: FieldDefinition, value: Any?, onCha
     }
 }
 
-/** [reference] in the stored form of a field's value: its kind, and its id unless it is the app. */
-private fun stored(reference: Reference): Map<String, Any> =
-    mapOf("kind" to reference.kind.name) + (reference.id?.let { mapOf("id" to it) } ?: emptyMap()) +
-        (reference.field?.let { mapOf("field" to it) } ?: emptyMap())
+/** [reference] in the stored form of a field's value, whole: a row keeps its view and its row. */
+internal fun stored(reference: Reference): Map<String, Any?> = JsonUtils.toMap(reference.toJson())
 
 /** Where the picker opens: a single tool whose entries alone are taken is entered at once. */
 private suspend fun startPath(target: ReferenceTarget, context: Context): ThingPath {

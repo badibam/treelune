@@ -163,4 +163,11 @@ class MultipleReferenceTest {
         val stored = ModelValues.fromModel(named, entrySchema, ZoneId.of("Europe/Paris")) as Map<*, *>
         assertEquals(listOf(annaValue, benValue), (stored["extra"] as Map<*, *>)["people"])
     }
+
+    /** What the input writes back when a list is changed on screen: every kind reads as it was, a view's row with its view. */
+    @Test
+    fun theInputWritesEachReferenceBackWhole() {
+        listOf(Reference(ReferenceKind.APP, null), Reference(ReferenceKind.ENTRY, "e", "extra.x"), Reference(ReferenceKind.ROW, "t", view = "playable", row = "yoga"))
+            .forEach { assertEquals(it, ReferenceTarget.referenceOf(stored(it))) }
+    }
 }
