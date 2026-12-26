@@ -18,7 +18,7 @@ import org.json.JSONObject
  * A Path's operations, for the screen and the AI alike (docs/TOOLS.md, « Path »). Its stages are written by these alone, an ordinary creation being
  * refused; each operation is one step of the history of writes, however many stages it writes.
  *
- * - write_plan: `stages`, a tree of stages, each `{key, kind, name, icon, fields, links, content}`, its
+ * - write_plan: `stages`, a flat list of stages, each `{key, under, kind, name, icon, fields, links}`, `under` the `key` of the one it goes into, its
  *   links naming stages of the send by their `key` or stages already there by id; under `parent`,
  *   by default the root of the run running, else of the next one prepared. Checked whole (kinds allowed where they stand, link types,
  *   loops of a type a rule reads), then written; the ids given back by key.
