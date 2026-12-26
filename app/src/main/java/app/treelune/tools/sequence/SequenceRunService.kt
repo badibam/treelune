@@ -226,8 +226,8 @@ class SequenceRunService : Service() {
             SequenceToolType.StepSignal.SOUND -> sounds.stepChange()
             SequenceToolType.StepSignal.VIBRATION -> sounds.vibrate()
         }
-        // The instruction said without its marks
-        if (settings.voice && next != null) sounds.say(listOfNotNull(next.name, next.instruction?.let { Markup.plain(it) }).joinToString(". "))
+        // The instruction said without its marks, nor what it hides
+        if (settings.voice && next != null) sounds.say(listOfNotNull(next.name, next.instruction?.let { Markup.plain(it, hidden = "") }?.ifEmpty { null }).joinToString(". "))
     }
 
     private suspend fun configOf(toolInstanceId: String): JSONObject {

@@ -724,6 +724,7 @@
     <string name="text_selection_autofill">Saisie automatique</string>
     <string name="text_selection_bold">Gras</string>
     <string name="text_selection_italic">Italique</string>
+    <string name="text_selection_hidden">Masquer</string>
     <string name="duplicate_success_tool">Outil copié</string>
     <string name="duplicate_success_routine">Routine copiée. Elle est éteinte : allume-la quand tu veux t\'en servir.</string>
     <string name="duplicate_success_task">Tâche copiée. Elle est éteinte : allume-la quand tu veux t\'en servir.</string>

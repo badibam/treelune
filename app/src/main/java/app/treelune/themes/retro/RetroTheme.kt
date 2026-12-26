@@ -379,6 +379,10 @@ object RetroTheme : ThemeContract {
         Emphasis.ITALIC -> SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
     }
 
+    /** A band on the pixel grid, where a blur would be the only thing off it. */
+    @Composable
+    override fun hiddenPassage(ink: Color, size: Float): SpanStyle = hiddenBand(ink)
+
     /**
      * A card is a frame, a highlighted one keeping its tones swapped. A section's header is no
      * frame: its title on the screen's ground over a divider, so that the tiles are the only panels
@@ -1358,7 +1362,7 @@ object RetroTheme : ThemeContract {
     /** The same, its runs keeping their emphasis. */
     @Composable
     private fun Line(text: AnnotatedString, style: TextStyle, color: Color, modifier: Modifier = Modifier, align: TextAlign? = null, maxLines: Int = Int.MAX_VALUE) {
-        BasicText(
+        app.treelune.core.markup.ui.MarkedText(
             text = text,
             modifier = modifier,
             style = style.copy(

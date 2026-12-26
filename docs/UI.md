@@ -133,11 +133,11 @@ The following constants are referenced in the JSON schemas:
 
 ### Long texts
 
-A long text (TEXT of length LONG or UNLIMITED, `TextLength.formatted`) is written in the app's small Markdown (`core/markup/Markup.kt`): headings `#` to `###`, lists `- ` or `* `, numbered lists `1. ` (numbered by their place on display, whatever the digit typed), `**bold**`, `*italic*`. The text stored is the one typed, nothing else; the schema the AI reads marks it `text with markup` (`FieldValueSchema.MARKUP`).
+A long text (TEXT of length LONG or UNLIMITED, `TextLength.formatted`) is written in the app's small Markdown (`core/markup/Markup.kt`): headings `#` to `###`, lists `- ` or `* `, numbered lists `1. ` (numbered by their place on display, whatever the digit typed), `**bold**`, `*italic*`, `||hidden||` (a passage hidden until touched, a second touch hiding it again), `{icon:name}` (an icon of the vocabulary, anywhere in a line, in the text's size and ink; an unknown name stays as typed). The text stored is the one typed, nothing else; the schema the AI reads marks it `text with markup` (`FieldValueSchema.MARKUP`).
 
-- Input (`UI.FormField`, `MarkupEditing`): a line break after a list item starts the next, on an empty item it removes its mark; two buttons at the end of the label's line, list and numbered list (`ThemeContract.LabelLine`), set or remove the mark on each line the selection touches; Bold and Italic in the bar of a selected text.
-- Reading: `MarkupText`, the same reader for the Guide, a tool's usage, an identity and the user's texts; the icon `{name}` at the head of a list line is read only in the app's texts (`icons = true`).
-- Abridged (a tile, a cell, a line of fields): `Markup.plain`, one line without marks, through `formatValue`; an entry copied keeps its marks (`describeValue`).
+- Input (`UI.FormField`, `MarkupEditing`): a line break after a list item starts the next, on an empty item it removes its mark; two buttons at the end of the label's line, list and numbered list (`ThemeContract.LabelLine`), set or remove the mark on each line the selection touches; Bold, Italic and Hide in the bar of a selected text.
+- Reading: `MarkupText`, drawn by each theme through `MarkedText`, which hides a passage the theme's way (`ThemeContract.hiddenPassage`: a blur by default, a band of ink in Retro and E-ink) and sets the icons, drawn by the theme; the same reader for the Guide, a tool's usage, an identity and the user's texts; the icon `{name}` at the head of a list line is read only in the app's texts (`icons = true`).
+- Abridged (a tile, a cell, a line of fields): `Markup.plain`, one line without marks, through `formatValue`, a hidden passage as « ••• » and no icon, as in a notification (`Markup.unmarked`); an entry copied keeps its marks (`describeValue`).
 
 ### Smart autocorrection
 - **TEXT**: Words + autocorrect

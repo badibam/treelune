@@ -261,8 +261,9 @@ internal fun Face(values: List<Pair<String, Any?>>, fields: Map<String, FieldDef
     values.forEachIndexed { index, (path, value) ->
         val field = fields[path] ?: return@forEachIndexed UI.Text(s.tool("error_field_gone_session"), TextType.ERROR)
         if (value == null) return@forEachIndexed
-        // A file is seen or heard, whichever face it heads; a text heads it large
-        if (index == 0 && field.type != FieldType.FILE) UI.Text(field.formatValue(value, context), TextType.TITLE, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        // A file is seen or heard, whichever face it heads; a text heads it large, a long one with its marks read
+        if (index == 0 && with(app.treelune.core.fields.TextLength.fromString(field.config?.get("length") as? String)) { field.type == FieldType.TEXT && formatted && !json }) MarkupText(value.toString(), icons = false, type = TextType.TITLE, selectable = false, align = androidx.compose.ui.text.style.TextAlign.Center)
+        else if (index == 0 && field.type != FieldType.FILE) UI.Text(field.formatValue(value, context), TextType.TITLE, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         else app.treelune.core.fields.FieldValue(field, value, context)
     }
 }

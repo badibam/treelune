@@ -724,6 +724,7 @@
     <string name="text_selection_autofill">Autofill</string>
     <string name="text_selection_bold">Bold</string>
     <string name="text_selection_italic">Italic</string>
+    <string name="text_selection_hidden">Hide</string>
     <string name="duplicate_success_tool">Tool copied</string>
     <string name="duplicate_success_routine">Routine copied. It is off: switch it on when you want to use it.</string>
     <string name="duplicate_success_task">Task copied. It is off: switch it on when you want to use it.</string>

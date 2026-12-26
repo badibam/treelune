@@ -211,7 +211,8 @@ interface ThemeContract {
     
     /**
      * A text in the style of its [type]. Its runs may carry the theme's own emphasis ([emphasis]),
-     * which the theme draws over that style: a theme takes the spans as they come.
+     * which the theme draws over that style: a theme takes the spans as they come. It draws it
+     * through MarkedText, its ink in the style, which blurs a hidden passage and sets the icons.
      * @param maxLines Lines shown at most, a cut text ending with an ellipsis (a tile's lines)
      */
     @Composable
@@ -239,6 +240,22 @@ interface ThemeContract {
      */
     @Composable
     fun emphasis(emphasis: Emphasis): SpanStyle
+
+    /**
+     * How a passage still hidden (`||…||`, Markup) is drawn, in a text of [ink] whose letters are
+     * [size] pixels high: its words not to be read, its place and its length seen. By default a
+     * blur, the shadow of letters not drawn: Compose's own bears on a whole composable, never on a
+     * part of a text, and does nothing before Android 12. [hiddenBand] for a theme a blur does not suit.
+     */
+    @Composable
+    fun hiddenPassage(ink: androidx.compose.ui.graphics.Color, size: Float): androidx.compose.ui.text.SpanStyle = androidx.compose.ui.text.SpanStyle(
+        color = androidx.compose.ui.graphics.Color.Transparent,
+        // Not quite opaque: an opaque shadow would take the letters' own alpha, none
+        shadow = androidx.compose.ui.graphics.Shadow(ink.copy(alpha = ink.alpha * 0.98f), androidx.compose.ui.geometry.Offset.Zero, size * 0.6f)
+    )
+
+    /** A passage hidden under a band of its [ink]. */
+    fun hiddenBand(ink: androidx.compose.ui.graphics.Color) = androidx.compose.ui.text.SpanStyle(color = ink, background = ink)
 
     @Composable
     fun Card(

@@ -627,7 +627,8 @@ object UI {
         val s = app.treelune.core.strings.Strings.`for`(context = androidx.compose.ui.platform.LocalContext.current)
         val emphases = { if (!formatted || latest.selection.collapsed) emptyList() else listOf(
             EmphasisMark.BOLD to s.shared("text_selection_bold"),
-            EmphasisMark.ITALIC to s.shared("text_selection_italic")
+            EmphasisMark.ITALIC to s.shared("text_selection_italic"),
+            EmphasisMark.HIDDEN to s.shared("text_selection_hidden")
         ).map { (emphasis, word) ->
             app.treelune.core.themes.SelectionAction(word) { change(written(MarkupEditing.toggleEmphasis(marked(latest), emphasis))) }
         } }

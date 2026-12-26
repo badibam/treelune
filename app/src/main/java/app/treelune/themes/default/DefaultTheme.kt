@@ -631,12 +631,10 @@ object DefaultTheme : ThemeContract {
         // Construction du modifier
         val textModifier = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier
         
-        androidx.compose.material3.Text(
+        app.treelune.core.markup.ui.MarkedText(
             text = text,
-            style = style,
-            color = color,
+            style = style.copy(color = color, textAlign = textAlign ?: TextAlign.Unspecified),
             modifier = textModifier,
-            textAlign = textAlign,
             maxLines = maxLines,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )

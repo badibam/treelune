@@ -1,5 +1,6 @@
 package app.treelune.themes.swiss
 
+import app.treelune.core.markup.ui.inCapitals
 import app.treelune.core.background.ui.tileGround
 import android.content.Context
 import androidx.compose.animation.core.LinearEasing
@@ -78,8 +79,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.intl.LocaleList
-import androidx.compose.ui.text.toUpperCase
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
@@ -302,7 +301,7 @@ object SwissTheme : ThemeContract {
             TextType.ERROR -> size.body to c.error.srgb
             TextType.WARNING -> size.body to c.warning.srgb
         }
-        val shown = if (type == TextType.HEADING) text.toUpperCase(LocaleList(Locale.getDefault().toLanguageTag())) else text
+        val shown = if (type == TextType.HEADING) text.inCapitals() else text
         Line(shown, style, ink, if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier, textAlign, maxLines, words = type == TextType.HEADING)
     }
 
@@ -1339,7 +1338,7 @@ object SwissTheme : ThemeContract {
     /** The same, its runs keeping their emphasis. */
     @Composable
     private fun Line(text: AnnotatedString, style: TextStyle, color: Color, modifier: Modifier = Modifier, align: TextAlign? = null, maxLines: Int = Int.MAX_VALUE, words: Boolean = false) {
-        BasicText(
+        app.treelune.core.markup.ui.MarkedText(
             text = text,
             modifier = modifier,
             style = style.copy(

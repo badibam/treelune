@@ -1371,7 +1371,7 @@ object PaperTheme : ThemeContract {
     @Composable
     private fun Line(text: AnnotatedString, style: TextStyle, color: Color, modifier: Modifier = Modifier, align: TextAlign? = null, maxLines: Int = Int.MAX_VALUE, words: Boolean = false) {
         val heading = if (words) app.treelune.core.ui.rememberHeadingBreak(text) else null
-        BasicText(
+        app.treelune.core.markup.ui.MarkedText(
             text = text,
             modifier = modifier,
             style = style.copy(

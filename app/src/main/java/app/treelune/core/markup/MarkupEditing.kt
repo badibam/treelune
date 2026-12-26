@@ -6,8 +6,8 @@ data class MarkedInput(val text: String, val start: Int, val end: Int)
 /** The two lists the input sets on its lines (docs/UI.md, « Long texts »). */
 enum class ListKind { BULLET, NUMBERED }
 
-/** The two emphases the selection bar puts around a selection, by their mark. */
-enum class EmphasisMark(val mark: String) { BOLD("**"), ITALIC("*") }
+/** What the selection bar puts around a selection, by its mark: the two emphases, and the passage hidden until touched. */
+enum class EmphasisMark(val mark: String) { BOLD("**"), ITALIC("*"), HIDDEN("||") }
 
 /**
  * The help of a long text's input, on the text as typed (Markup): never a rendering, only marks
@@ -17,7 +17,7 @@ enum class EmphasisMark(val mark: String) { BOLD("**"), ITALIC("*") }
  *   list; a new line on a line holding only its mark takes the mark off and ends the list.
  * - A list's button sets its mark on each line the selection touches, or takes it off when they
  *   all have it already.
- * - Bold and italic put their marks around the selection, line by line, or take them off when it
+ * - Bold, italic and hidden put their marks around the selection, line by line, or take them off when it
  *   is inside them already.
  */
 object MarkupEditing {
@@ -120,6 +120,11 @@ object MarkupEditing {
      */
     private fun wrapping(text: String, s: Int, e: Int, emphasis: EmphasisMark): List<Change>? {
         val m = emphasis.mark.length
+        if (emphasis == EmphasisMark.HIDDEN) return when {
+            s >= m && text.startsWith(emphasis.mark, s - m) && text.startsWith(emphasis.mark, e) -> listOf(Change(s - m, s, ""), Change(e, e + m, ""))
+            e - s > 2 * m && text.startsWith(emphasis.mark, s) && text.startsWith(emphasis.mark, e - m) -> listOf(Change(s, s + m, ""), Change(e - m, e, ""))
+            else -> null
+        }
         fun stars(from: Int, step: Int, limit: Int): Int {
             var n = 0
             var i = from

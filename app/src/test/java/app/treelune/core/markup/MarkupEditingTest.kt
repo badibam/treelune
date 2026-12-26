@@ -136,4 +136,18 @@ class MarkupEditingTest {
         val bold = MarkupEditing.toggleEmphasis(input("a [word] here"), EmphasisMark.BOLD)
         assertEquals(listOf(Run("a "), Run("word", bold = true), Run(" here")), Markup.runs(bold.text))
     }
+
+    /** The bars are the mark here: the selection is given by its words, [text] holding them once. */
+    private fun hide(text: String, selected: String): Pair<String, String> {
+        val at = text.indexOf(selected)
+        return MarkupEditing.toggleEmphasis(MarkedInput(text, at, at + selected.length), EmphasisMark.HIDDEN).let { it.text to it.text.substring(it.start, it.end) }
+    }
+
+    @Test
+    fun `hide puts its bars around the selection, line by line, and takes them off`() {
+        assertEquals("a ||word|| here" to "word", hide("a word here", "word"))
+        assertEquals("a word here" to "word", hide("a ||word|| here", "word"))
+        assertEquals("a word here" to "word", hide("a ||word|| here", "||word||"))
+        assertEquals("- ||milk||\n- ||eggs||", hide("- milk\n- eggs", "- milk\n- eggs").first)
+    }
 }

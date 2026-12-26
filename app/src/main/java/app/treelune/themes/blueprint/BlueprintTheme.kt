@@ -1,5 +1,6 @@
 package app.treelune.themes.blueprint
 
+import app.treelune.core.markup.ui.inCapitals
 import app.treelune.core.background.ui.tileGround
 import android.content.Context
 import androidx.compose.animation.core.LinearEasing
@@ -88,10 +89,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.toUpperCase
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1438,9 +1437,9 @@ object BlueprintTheme : ThemeContract {
     /** The same, its runs keeping their emphasis; [capitals] false keeps a lettering text as written (a field's hint). */
     @Composable
     private fun Line(text: AnnotatedString, style: TextStyle, color: Color, modifier: Modifier = Modifier, align: TextAlign? = null, maxLines: Int = Int.MAX_VALUE, capitals: Boolean = true, words: Boolean = false) {
-        val shown = if (capitals && style.isLettering) text.toUpperCase(LocaleList(Locale.getDefault().toLanguageTag())) else text
+        val shown = if (capitals && style.isLettering) text.inCapitals() else text
         val heading = if (words) app.treelune.core.ui.rememberHeadingBreak(shown) else null
-        BasicText(
+        app.treelune.core.markup.ui.MarkedText(
             text = shown,
             modifier = modifier,
             style = style.copy(

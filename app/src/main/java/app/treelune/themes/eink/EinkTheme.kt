@@ -1,5 +1,6 @@
 package app.treelune.themes.eink
 
+import app.treelune.core.markup.ui.inCapitals
 import app.treelune.core.background.ui.tileGround
 import android.content.Context
 import androidx.compose.animation.core.LinearEasing
@@ -84,11 +85,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.toUpperCase
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -299,7 +298,7 @@ object EinkTheme : ThemeContract {
             TextType.ERROR -> size.strong
             TextType.WARNING -> size.body.copy(fontWeight = FontWeight.SemiBold)
         }
-        val shown = if (type == TextType.HEADING && section) text.toUpperCase(LocaleList(Locale.getDefault().toLanguageTag())) else text
+        val shown = if (type == TextType.HEADING && section) text.inCapitals() else text
         Line(shown, style, ink, if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier, textAlign, maxLines, words = type == TextType.HEADING)
     }
 
@@ -309,6 +308,10 @@ object EinkTheme : ThemeContract {
         Emphasis.BOLD -> SpanStyle(fontWeight = FontWeight.Bold)
         Emphasis.ITALIC -> SpanStyle(fontStyle = FontStyle.Italic)
     }
+
+    /** A band: a blur is made of greys, and the theme has one ink. */
+    @Composable
+    override fun hiddenPassage(ink: Color, size: Float): SpanStyle = hiddenBand(ink)
 
     /**
      * A card is a frame of 2 dp round its content, on the ground, full so that a page's motif
@@ -1361,7 +1364,7 @@ object EinkTheme : ThemeContract {
     /** The same, its runs keeping their emphasis. */
     @Composable
     private fun Line(text: AnnotatedString, style: TextStyle, color: Color, modifier: Modifier = Modifier, align: TextAlign? = null, maxLines: Int = Int.MAX_VALUE, words: Boolean = false) {
-        BasicText(
+        app.treelune.core.markup.ui.MarkedText(
             text = text,
             modifier = modifier,
             style = style.copy(

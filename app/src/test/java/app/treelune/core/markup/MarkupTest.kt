@@ -105,4 +105,27 @@ class MarkupTest {
     fun `without its marks, a line for each block, a numbered line keeping its number`() {
         assertEquals("Shopping\nmilk and eggs\n1. Bake\n2. Eat", Markup.unmarked("## Shopping\n- milk *and* eggs\n\n3. **Bake**\n3. Eat"))
     }
+
+    @Test
+    fun `a hidden passage is cut out with its emphasis, its bars taken off`() {
+        assertEquals(listOf(Run("say "), Run("três ", hidden = true), Run("euros", bold = true, hidden = true), Run("!")), Markup.runs("say ||três **euros**||!"))
+        assertEquals(plain("a || b || c"), Markup.runs("a || b || c"))
+        assertEquals(plain("||not closed"), Markup.runs("||not closed"))
+    }
+
+    @Test
+    fun `an icon stands anywhere in a line, an ordinary brace stays`() {
+        assertEquals(listOf(Run("Price "), Run("{icon:tag}", icon = "tag"), Run(" low")), Markup.runs("Price {icon:tag} low"))
+        assertEquals(plain("{tag} and {icon:}"), Markup.runs("{tag} and {icon:}"))
+        assertEquals(listOf(Run("{icon:tag}", hidden = true, icon = "tag")), Markup.runs("||{icon:tag}||"))
+    }
+
+    @Test
+    fun `abridged, a hidden passage never shows its words, and an icon goes`() {
+        assertEquals("Listen: ••• then", Markup.plain("Listen: ||três **euros** e {icon:tag}|| then"))
+        assertEquals("Price low", Markup.plain("Price {icon:tag} low"))
+        assertEquals("1. •••\nend", Markup.unmarked("1. ||secret||\nend {icon:tag}"))
+        assertEquals("Listen: then", Markup.plain("Listen: ||secret|| then", hidden = ""))
+        assertEquals("next", Markup.plain("||secret||\nnext", hidden = ""))
+    }
 }
