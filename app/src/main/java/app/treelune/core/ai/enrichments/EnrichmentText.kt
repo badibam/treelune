@@ -35,7 +35,8 @@ class EnrichmentText private constructor(
     private val context: Context,
     private val zones: Map<String, PointerPlace>,
     private val tools: Map<String, PointerPlace>,
-    private val entries: Map<String, PointerPlace>
+    private val entries: Map<String, PointerPlace>,
+    private val variables: Map<String, PointerPlace>
 ) {
     private val s = Strings.`for`(context = context)
 
@@ -107,6 +108,8 @@ class EnrichmentText private constructor(
             val fields: Map<String, FieldDefinition> =
                 if (place != null && pointer.target.kind == ReferenceKind.TOOL_INSTANCE && pointer.isMention && pointer.narrowed)
                     pointer.selection.view?.let { ToolFields.ofTarget(pointer.target, it, context, s) } ?: ToolFields.filterable(pointer.target.id!!, context, s)
+                else if (place != null && pointer.target.kind == ReferenceKind.VARIABLE && pointer.isMention && !pointer.isValue)
+                    ToolFields.ofTarget(pointer.target, pointer.selection.view, context, s)
                 else emptyMap()
             PointerDescription.prompt(pointer, place, fields, s)
         }
@@ -118,7 +121,8 @@ class EnrichmentText private constructor(
         ReferenceKind.ZONE -> zones[pointer.target.id]
         ReferenceKind.TOOL_INSTANCE -> tools[pointer.target.id]
         ReferenceKind.ENTRY -> entries[pointer.target.id]
-        ReferenceKind.APP, ReferenceKind.VARIABLE, ReferenceKind.EVENT, ReferenceKind.ROW, ReferenceKind.TASK, ReferenceKind.ROUTINE, ReferenceKind.READOUT -> throw IllegalArgumentException("a pointer to ${pointer.target.kind} has no text yet")
+        ReferenceKind.VARIABLE -> variables[pointer.target.id]
+        ReferenceKind.APP, ReferenceKind.EVENT, ReferenceKind.ROW, ReferenceKind.TASK, ReferenceKind.ROUTINE, ReferenceKind.READOUT -> throw IllegalArgumentException("a pointer to ${pointer.target.kind} has no text yet")
     }
 
     companion object {
@@ -126,7 +130,7 @@ class EnrichmentText private constructor(
         fun imageLabel(id: String): String = "[image $id]"
 
         /**
-         * Reads the zones and the tools the blocks may name, and the entries [blocks] name: the
+         * Reads the zones and the tools the blocks may name, and the entries and variables [blocks] name: the
          * blocks about to be shown or sent.
          */
         suspend fun load(context: Context, blocks: List<MessageSegment.EnrichmentBlock>): EnrichmentText {
@@ -151,16 +155,18 @@ class EnrichmentText private constructor(
                     tool["id"] as String to PointerPlace(tool["name"] as? String ?: "", typeName, views)
                 }
 
-            // The entries named, as they are called now; one deleted since is absent
+            // The entries and the variables named, as they are called now; one deleted since is absent
             val s = Strings.`for`(context = context)
-            val entryIds = blocks.filter { it.type == EnrichmentType.POINTER }
+            val named = blocks.filter { it.type == EnrichmentType.POINTER }
                 .mapNotNull { runCatching { PointerConfig.fromJson(it.config) { k -> s.shared(k) } }.getOrNull() }
-                .filter { it.target.kind == ReferenceKind.ENTRY }.mapNotNull { it.target.id }.distinct()
-            val entries = app.treelune.core.fields.loadReferenceNames(entryIds.map { app.treelune.core.selection.Reference(ReferenceKind.ENTRY, it) }, context)
+                .filter { it.target.kind == ReferenceKind.ENTRY || it.target.kind == ReferenceKind.VARIABLE }
+                .map { app.treelune.core.selection.Reference(it.target.kind, it.target.id) }.distinct()
+            val names = app.treelune.core.fields.loadReferenceNames(named, context)
+            fun places(kind: ReferenceKind) = names.filterKeys { it.kind == kind }
                 .mapNotNull { (reference, name) -> (name as? app.treelune.core.fields.ReferenceName.Named)?.let { reference.id!! to PointerPlace(it.name) } }
                 .toMap()
 
-            return EnrichmentText(context, zones, tools, entries)
+            return EnrichmentText(context, zones, tools, places(ReferenceKind.ENTRY), places(ReferenceKind.VARIABLE))
         }
 
         /** The blocks of [messages], for [load]. */

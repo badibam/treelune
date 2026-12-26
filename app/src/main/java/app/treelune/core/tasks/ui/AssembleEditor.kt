@@ -111,6 +111,7 @@ internal fun AssembleEditor(step: JSONObject, earlier: Earlier, s: StringsContex
         if (pointing) app.treelune.core.ui.selectors.PointerSelector(
             reference = s.shared("task_reference_run"),
             onDismiss = { pointing = false },
+            variables = false,
             onConfirm = { config ->
                 pointing = false
                 added(s.shared("task_object_new_pointer"), JSONObject().put(StepObject.POINTER, JSONObject(config).put(StepObject.RENDERING, StepObject.READABLE)))
@@ -145,6 +146,7 @@ private fun Part(key: String, part: JSONObject, earlier: Earlier, s: StringsCont
             if (pointing) app.treelune.core.ui.selectors.PointerSelector(
                 reference = s.shared("task_reference_run"),
                 onDismiss = { pointing = false },
+                variables = false,
                 onConfirm = { config ->
                     pointing = false
                     onChange(JSONObject().put(StepObject.POINTER, JSONObject(config).put(StepObject.RENDERING, pointer.optString(StepObject.RENDERING, StepObject.READABLE))))

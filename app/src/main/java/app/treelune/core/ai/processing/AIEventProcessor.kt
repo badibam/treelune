@@ -528,19 +528,29 @@ class AIEventProcessor(
             val enrichmentProcessor = app.treelune.core.ai.enrichments.EnrichmentProcessor(context, coordinator)
             val isRelative = state.sessionType == SessionType.ROUTINE_RUN
             val allDataCommands = mutableListOf<app.treelune.core.ai.data.DataCommand>()
+            // What a block names and could not be attached: said to the AI with the rest, never left out in silence
+            val failures = mutableListOf<app.treelune.core.ai.data.CommandResult>()
+            fun failed(error: String) = failures.add(app.treelune.core.ai.data.CommandResult(command = "enrichments.attach", status = CommandStatus.FAILED,
+                details = app.treelune.core.strings.Strings.`for`(context = context).shared("ai_enrichment_not_attached"), data = null, error = error, isActionCommand = false))
 
             for (segment in richContent.segments) {
                 if (segment is app.treelune.core.ai.data.MessageSegment.EnrichmentBlock) {
-                    val commands = enrichmentProcessor.generateCommands(
-                        type = segment.type,
-                        config = segment.config,
-                        isRelative = isRelative
-                    )
-                    allDataCommands.addAll(commands)
+                    try {
+                        allDataCommands.addAll(enrichmentProcessor.generateCommands(
+                            type = segment.type,
+                            config = segment.config,
+                            isRelative = isRelative
+                        ))
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        LogManager.aiSession("executeEnrichments: a block could not be prepared: ${e.message}", "ERROR", e)
+                        failed(e.message ?: e.javaClass.simpleName)
+                    }
                 }
             }
 
-            if (allDataCommands.isEmpty()) {
+            if (allDataCommands.isEmpty() && failures.isEmpty()) {
                 LogManager.aiSession("executeEnrichments: No enrichment commands generated", "DEBUG")
                 emit(AIEvent.EnrichmentsExecuted(emptyList()))
                 return
@@ -550,17 +560,19 @@ class AIEventProcessor(
 
             // 4. Transform commands via UserCommandProcessor
             val processor = UserCommandProcessor(context)
-            val executableCommands = processor.processCommands(allDataCommands, periodReference(state, sessionId))
+            val transformed = processor.process(allDataCommands, periodReference(state, sessionId))
+            transformed.errors.forEach { failed(it) }
 
             // 5. Execute via CommandExecutor with sessionId for schema deduplication
             val executor = commandExecutor
-            val result = executor.executeCommands(
-                commands = executableCommands,
+            val executed = executor.executeCommands(
+                commands = transformed.executableCommands,
                 messageType = SystemMessageType.DATA_ADDED,
                 origin = app.treelune.core.coordinator.Source.USER,
                 level = "enrichments",
                 sessionId = sessionId  // Enable schema deduplication
             )
+            val result = executed.copy(systemMessage = executed.systemMessage.copy(commandResults = failures + executed.systemMessage.commandResults))
 
             // 6. Store SystemMessage ONLY if commands were executed (even if all CACHED)
             // Note: If all toggles unchecked, no commands generated → no SystemMessage

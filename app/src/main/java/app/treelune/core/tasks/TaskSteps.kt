@@ -1008,7 +1008,7 @@ object TaskSteps {
                         } catch (e: Exception) {
                             return refused(e.message ?: block.json.toString())
                         }
-                        pointer.selection.problem(views = true, viewFields = true) { s.shared(it) }?.let { return refused(it) }
+                        pointer.problem { s.shared(it) }?.let { return refused(it) }
                     }
                 }
                 is StepBlocks.Block.Entry, is StepBlocks.Block.Value -> {

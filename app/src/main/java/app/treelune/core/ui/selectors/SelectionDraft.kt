@@ -88,7 +88,7 @@ data class SelectionDraft(
      */
     fun selection(): EntrySelection {
         val isTool = level == ReferenceKind.TOOL_INSTANCE
-        if (level == ReferenceKind.VARIABLE) return EntrySelection(Reference(ReferenceKind.VARIABLE, variable!!.id), period, filters, sort = sort, limit = limit, view = app.treelune.core.views.Views.SERIES)
+        if (level == ReferenceKind.VARIABLE) return EntrySelection(Reference(ReferenceKind.VARIABLE, variable!!.id), period, filters, fields = fields, sort = sort, limit = limit, view = app.treelune.core.views.Views.SERIES)
         // One entry is that entry: no period, no condition, all its fields
         if (level == ReferenceKind.ENTRY) return EntrySelection(Reference(ReferenceKind.ENTRY, entry!!.id))
         return EntrySelection(

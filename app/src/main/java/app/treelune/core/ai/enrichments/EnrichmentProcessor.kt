@@ -56,6 +56,9 @@ class EnrichmentProcessor(
      * Generate DataCommands for prompt Level 4 inclusion (suspend version)
      * Returns multiple commands as enrichments can require both config and data
      * Requires coordinator for schema ID resolution
+     *
+     * @throws IllegalArgumentException or IllegalStateException when what the block names cannot be
+     *   prepared, with why: the message then says it to the AI, never sent as if nothing was missing
      */
     suspend fun generateCommands(
         type: EnrichmentType,
@@ -64,26 +67,18 @@ class EnrichmentProcessor(
     ): List<DataCommand> {
         LogManager.aiEnrichment("EnrichmentProcessor.generateCommands() called with type=$type, isRelative=$isRelative", "DEBUG")
 
-        return try {
-            val configJson = JSONObject(config)
+        val configJson = JSONObject(config)
 
-            val queries = when (type) {
-                EnrichmentType.POINTER -> generatePointerQueries(configJson, isRelative)
-                EnrichmentType.FILE -> listOf(FileEnrichment.fromJson(configJson).query(isRelative))
-            }
-
-            LogManager.aiEnrichment("Generated ${queries.size} DataCommands for $type", "DEBUG")
-            queries.forEach { query ->
-                LogManager.aiEnrichment("- id='${query.id}', type='${query.type}', isRelative=${query.isRelative}", "VERBOSE")
-            }
-
-            queries
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            LogManager.aiEnrichment("Failed to generate enrichment queries: ${e.message}", "ERROR", e)
-            emptyList()
+        val queries = when (type) {
+            EnrichmentType.POINTER -> generatePointerQueries(configJson, isRelative)
+            EnrichmentType.FILE -> listOf(FileEnrichment.fromJson(configJson).query(isRelative))
         }
+
+        LogManager.aiEnrichment("Generated ${queries.size} DataCommands for $type", "DEBUG")
+        queries.forEach { query ->
+            LogManager.aiEnrichment("- id='${query.id}', type='${query.type}', isRelative=${query.isRelative}", "VERBOSE")
+        }
+        return queries
     }
 
     // ========================================================================================
@@ -144,7 +139,7 @@ class EnrichmentProcessor(
         val pointer = PointerConfig.fromJson(config) { s.shared(it) }
         val id = pointer.target.id
         LogManager.aiEnrichment("POINTER: selection=${pointer.selection.toJson()}, config=${pointer.config}, entries=${pointer.entries}", "VERBOSE")
-        pointer.selection.problem(views = true, viewFields = true) { s.shared(it) }?.let { throw IllegalArgumentException("POINTER: $it") }
+        pointer.problem { s.shared(it) }?.let { throw IllegalArgumentException("POINTER: $it") }
 
         return when (pointer.target.kind) {
             ReferenceKind.ZONE -> buildList {
@@ -191,11 +186,23 @@ class EnrichmentProcessor(
                     addAll(entriesQueries(toolInstanceId, one, isRelative))
                 }
             }
-            // No selector designates them
-            ReferenceKind.APP, ReferenceKind.VARIABLE, ReferenceKind.EVENT, ReferenceKind.ROW, ReferenceKind.TASK, ReferenceKind.ROUTINE, ReferenceKind.READOUT -> {
-                LogManager.aiEnrichment("POINTER: a ${pointer.target.kind} target cannot be read yet", "WARN")
-                emptyList()
+            // A variable: its definition, then its value at the instant, or its series over the period,
+            // by its name as it is now
+            ReferenceKind.VARIABLE -> buildList {
+                val name = app.treelune.core.database.AppDatabase.getDatabase(context).variableDao().getById(id!!)?.name
+                    ?: return@buildList LogManager.aiEnrichment("POINTER: variable $id no longer exists, nothing attached", "INFO")
+                if (pointer.config) {
+                    val params = mapOf<String, Any>("variable" to name)
+                    add(DataCommand(id = buildQueryId("variable", params), type = "VARIABLES", params = params, isRelative = isRelative))
+                }
+                if (pointer.entries) {
+                    val params = pointer.reading(name)
+                    add(DataCommand(id = buildQueryId("reading", params), type = "READING", params = params, isRelative = isRelative))
+                }
             }
+            // No pointer designates them (PointerConfig.problem)
+            ReferenceKind.APP, ReferenceKind.EVENT, ReferenceKind.ROW, ReferenceKind.TASK, ReferenceKind.ROUTINE, ReferenceKind.READOUT ->
+                throw IllegalArgumentException("POINTER: a ${pointer.target.kind} target")
         }
     }
 

@@ -47,6 +47,9 @@ import app.treelune.core.ui.components.PeriodPicker
  *   is never empty, its default written as soon as the tool's fields are read (SelectionOrder)
  * @param offerViews Whether a tool that has views offers them in place of its entries: where a
  *   variable's series is, and where the context reads them besides
+ * @param ofVariable What of the variable chosen is read, asked here where any variable may be
+ *   chosen, with or without a series: whether it is its series, which its period and conditions then
+ *   narrow; null where a variable stands for its series alone
  */
 @Composable
 fun SelectionPicker(
@@ -60,7 +63,8 @@ fun SelectionPicker(
     offerPeriod: Boolean = true,
     fixed: Boolean = false,
     offerOrder: Boolean = false,
-    offerViews: Boolean = ReferenceKind.VARIABLE in target.kinds
+    offerViews: Boolean = ReferenceKind.VARIABLE in target.kinds,
+    ofVariable: (@Composable () -> Boolean)? = null
 ) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
@@ -81,7 +85,7 @@ fun SelectionPicker(
             ThingBrowser(open, { path ->
                 if (path.kind in target.kinds || path.kind == ReferenceKind.APP) onChange(draft.at(path))
                 browsing = if (final(path)) null else path
-            }, target, series = ReferenceKind.VARIABLE in target.kinds)
+            }, target, series = ReferenceKind.VARIABLE in target.kinds && ofVariable == null)
         } else {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
                 Box(modifier = Modifier.weight(1f)) {
@@ -97,6 +101,8 @@ fun SelectionPicker(
         }
         // One entry is that entry: nothing narrows it
         if (!chosen || draft.level == ReferenceKind.ENTRY) return@Column
+
+        if (draft.level == ReferenceKind.VARIABLE && ofVariable != null && !ofVariable()) return@Column
 
         // Where views are read (a reading), a tool that has some offers them beside its entries
         if (offerViews && draft.tool != null && !draft.isSelf) ViewChoice(draft, onChange, s)

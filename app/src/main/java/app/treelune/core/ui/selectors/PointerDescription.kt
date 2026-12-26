@@ -136,7 +136,7 @@ object PointerDescription {
     }
 
     /** The name of the place the selection reached, an entry's tool for its config. */
-    private fun targetName(draft: SelectionDraft): String = draft.tool?.name ?: draft.zone?.name ?: ""
+    private fun targetName(draft: SelectionDraft): String = draft.tool?.name ?: draft.variable?.name ?: draft.zone?.name ?: ""
 
     /**
      * The sentence that says what the pointer will send: a mention alone, a mention of the
@@ -145,6 +145,14 @@ object PointerDescription {
     fun summary(selection: PointerSelection, fields: Map<String, FieldDefinition>, s: StringsContext): String {
         val name = targetName(selection.draft)
         val narrowing = narrowing(selection.draft, fields, s)
+        // A variable: its value at the instant, or its values over the period, and its definition
+        if (selection.draft.level == ReferenceKind.VARIABLE) {
+            val value = selection.at?.let { s.shared("pointer_part_value").format(name, relative(it, s)) }
+                ?: (listOf(s.shared("pointer_part_values").format(name)) + narrowing).joinToString(", ")
+            return if (!selection.config && !selection.entries) s.shared("pointer_summary_mention_entries").format(value)
+                else s.shared("pointer_summary_attached").format(listOfNotNull(
+                    s.shared("pointer_part_definition").format(name).takeIf { selection.config }, value.takeIf { selection.entries }).joinToString(" ; "))
+        }
         val entries = selection.draft.entry?.let { s.shared("pointer_part_entry").format(it.name) }
             ?: (listOf(s.shared("pointer_part_entries").format(name)) + narrowing).joinToString(", ")
         return when {
@@ -165,6 +173,7 @@ object PointerDescription {
         val kind = s.shared(when (pointer.target.kind) {
             ReferenceKind.TOOL_INSTANCE -> "ai_enrichment_pointer_tool"
             ReferenceKind.ENTRY -> "ai_enrichment_pointer_entry"
+            ReferenceKind.VARIABLE -> "ai_enrichment_pointer_variable"
             else -> "ai_enrichment_pointer_zone"
         })
         val name = when {
@@ -172,6 +181,13 @@ object PointerDescription {
             place.typeName != null -> "${place.name} (${place.typeName})"
             else -> place.name
         }
+        if (pointer.target.kind == ReferenceKind.VARIABLE) return listOfNotNull(
+            "$kind : $name",
+            s.shared("ai_enrichment_pointer_context_definition").takeIf { pointer.config },
+            if (pointer.isValue) s.shared(if (pointer.entries) "ai_enrichment_pointer_value" else "ai_enrichment_pointer_value_mention").format(relative(pointer.at!!, s))
+                else s.shared(if (pointer.entries) "ai_enrichment_pointer_series" else "ai_enrichment_pointer_series_mention").format(period(pointer.selection.period, s) ?: ""),
+            s.shared("ai_values_filtered").takeIf { pointer.selection.filters.length() > 0 }
+        ).joinToString(", ")
         return listOfNotNull(
             "$kind : $name",
             pointer.selection.view?.let { place?.views?.get(it) ?: it },
@@ -190,7 +206,7 @@ object PointerDescription {
      */
     fun prompt(pointer: PointerConfig, place: PointerPlace?, fields: Map<String, FieldDefinition>, s: StringsContext): String {
         val base = "${block(pointer, place, s)} (id = ${pointer.target.id})"
-        if (place == null || !pointer.isMention || !pointer.narrowed) return base
+        if (place == null || !pointer.isMention || !(pointer.narrowed || pointer.isValue)) return base
         val zone = AppConfigManager.getDateTimeConfig().getZoneId()
         // Instants and durations as the AI writes them, ISO 8601, by the type of their field;
         // a relative date is written as it is stored
@@ -212,6 +228,15 @@ object PointerDescription {
             val type = if (Conditions.partOf(filter) != null) null else fields[path]?.type ?: FieldType.DATETIME.takeIf { path == "timestamp" }
             Conditions.withValues(filter) { model(type, it) }
         })
+        if (pointer.target.kind == ReferenceKind.VARIABLE) {
+            val reading = JSONObject(pointer.reading(place.name))
+            if (pointer.isValue) reading.put("at", JSONArray().put(model(FieldType.DATETIME, pointer.at!!.toJson())))
+            else {
+                reading.put("period", period)
+                if (filters.length() > 0) reading.put("filters", filters)
+            }
+            return "$base — ${s.shared("pointer_prompt_reading").format(JSONObject().put("type", "READING").put("params", reading).toString())}"
+        }
         val query = JSONObject().put("type", "TOOL_DATA").put("params", JSONObject().apply {
             put("id", pointer.target.id)
             selection.view?.let { put("view", it) }
