@@ -175,7 +175,7 @@ def gradle_tests(*args):
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
     )
     for line in process.stdout:
-        if line.startswith(BUILD_LINES) or " FAILED" in line:
+        if line.startswith(BUILD_LINES) or " FAILED" in line or "No tests found" in line:
             print(line, end="")
     return process.wait()
 
@@ -498,8 +498,17 @@ def theme_sounds_check():
     return process.returncode
 
 
-def task_test():
-    """Run the unit tests and say how many ran, after checking the naming rule.
+def test_filters(names):
+    """Gradle's filters for the tests [names] ask: a word is looked for in the class names, a
+    pattern with a star or a dot goes as it is. `--tests` between them, Gradle's own way of
+    writing it, is let through.
+    """
+    asked = [n.removeprefix("--tests=") for n in names if n != "--tests"]
+    return [arg for n in asked for arg in ("--tests", n if "*" in n or "." in n else f"*{n}*")]
+
+
+def task_test(*names):
+    """Run the unit tests, or those [names] ask alone, and say how many ran, after checking the naming rule.
 
     These are the JVM tests under app/src/test: pure decision logic -- the AI state
     machine, the schedule calculator, the field migration comparison -- with no device,
@@ -531,7 +540,7 @@ def task_test():
     # Noted before the run, so that results left by the run before cannot be read as this
     # one's. A filesystem timestamp can lag by a second, hence the margin.
     started = time.time() - 1
-    code = gradle_tests("testDebugUnitTest")
+    code = gradle_tests("testDebugUnitTest", *test_filters(names))
     tally = test_tally(not_before=started)
 
     # Nothing written by this run: trustworthy only if the build got through, in which case
@@ -1158,7 +1167,7 @@ ACTIONS = {
 
 LABELS = {
     "compile": "compile    type-check the sources, errors and verdict only",
-    "test": "test       check the naming rule, then run the unit tests",
+    "test": "test       check the naming rule, then run the unit tests, or those named: test ListOfView PointerDescription",
     "strings": "strings    regenerate the string resources",
     "build": "build      assemble the debug APK",
     "install": "install    assemble, install and start the debug build",
