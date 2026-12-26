@@ -1,6 +1,5 @@
 package app.treelune.tools.study.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -132,13 +131,11 @@ fun StudySessionView(toolInstanceId: String, toolName: String, config: JSONObjec
             state.over || shown == null || asked == null -> Over(state, s, onLeave) { if (!busy) undo() }
             known == null -> UI.LoadingIndicator()
             else -> {
-                // A line, and a question with nothing to fill in, turns at a touch anywhere on it
+                // A line, and a question with nothing to fill in, turns by its button alone: a touch on the card is for what it holds, a hidden passage among them
                 val recall = question == null || question.item.form == Form.RECALL
                 UI.Card(type = CardType.DEFAULT) {
                     Column(
-                        modifier = Modifier.fillMaxWidth()
-                            .then(if (recall && !state.turned && !state.options.atEnd) Modifier.clickable { onChange(state.corrected()) } else Modifier)
-                            .padding(UI.Space.L),
+                        modifier = Modifier.fillMaxWidth().padding(UI.Space.L),
                         verticalArrangement = Arrangement.spacedBy(UI.Space.M),
                         horizontalAlignment = if (asked is SessionState.Asked.Line) Alignment.CenterHorizontally else Alignment.Start
                     ) {
@@ -156,7 +153,7 @@ fun StudySessionView(toolInstanceId: String, toolName: String, config: JSONObjec
                                 // Each card its own inputs: what one holds never shows in the next
                                 else androidx.compose.runtime.key(shown, state.session.history.size) { QuestionAsked(asked, state.answer, state.seed, s) { onChange(state.answering(it)) } }
                         }
-                        if (recall && !state.turned) UI.Text(s.tool(if (state.options.atEnd) "session_recall_later" else "session_turn"), TextType.CAPTION)
+                        if (recall && !state.turned && state.options.atEnd) UI.Text(s.tool("session_recall_later"), TextType.CAPTION)
                     }
                 }
                 if (!state.turned) Asking(state, recall, s, onChange)
