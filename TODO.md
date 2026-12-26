@@ -60,6 +60,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - La fabrique : une recette d'API sur GitHub qui rend un fichier que l'app installe (une scène de fond, un pack d'icônes, une identité), là où l'IA de l'app ne sait pas faire seule. Pas un nouveau type de recette : il manque une étape de Tâche « Proposer l'installation », qui prend un fichier rendu par une API et ouvre l'écran d'import, rien ne s'installant sans l'accord de l'utilisateur. Commencer par un seul format, le fond de tuile (`docs/BACKGROUND_PACK.md`). Après le partage des recettes.
 - Changer la seule description d'un outil demande à l'IA de renvoyer toute sa configuration. (Relevé par le connecteur, 2026-12-25.)
 - Retirer l'horaire d'une routine demande à l'IA de retirer aussi son rattrapage. (Relevé par le connecteur, 2026-12-25.)
+- Choisir à l'écran une ligne d'une vue dans un champ Référence (un programme de Séance, un raccourci de Révision) : le champ l'accepte (`ROW`), mais le sélecteur (`ThingBrowser`, `ThingPath`) s'arrête à l'outil ou à ses entrées et ne se valide pas ; seule l'IA peut le remplir. À décider : quelles vues il montre, celle des cartes d'une Révision pouvant avoir des centaines de lignes.
 
 ## Dette de code
 
