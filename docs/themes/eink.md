@@ -54,6 +54,7 @@ What the code made precise among the decisions:
 - A texture is in full ink at both intensities (`textures.json`, its two tones brought to the ink); the discreet one erases one pixel of one dp out of two of its pattern (a checkerboard of the background laid over it), to stay in two colours.
 - A group's title is in capitals, a tile's name in bold: both are a `HEADING`, which the theme tells apart by the section header it is in.
 - A tile set aside while another moves is covered with a pattern of the background, instead of being paled.
+- A hidden passage of a read text is a band of ink (`hiddenPassage`), a blur being made of greys.
 - The timer mark lights and goes out each second; the three waiting squares fill every 400 ms.
 
 ## What stays open
