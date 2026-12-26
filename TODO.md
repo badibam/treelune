@@ -7,6 +7,10 @@ Travail ouvert, une ligne par item ; un item fait sort, le commit en est le regi
 - L'inclusion dans F-Droid, à soumettre à nouveau vers début ou mi-janvier 2027 (date estimée, à confirmer) : la merge request https://gitlab.com/fdroid/fdroiddata/-/merge_requests/53578 a été fermée sans fusion le 2026-10-25, F-Droid demandant une app maintenue depuis au moins 3 mois, compteur relancé par une longue pause du projet. La recette d'alors : `scripts/fdroid/app.treelune.yml` (avec le site en `WebSite`), recopié dans le clone `~/fdroid-test/fdroiddata-fork` (branche `app.treelune`, clé SSH réglée) et poussé, puis sa CI à regarder. Publiée, le README cesse de dire « It is not on F-Droid yet », et treelune.app s'annonce (r/fossdroid, Lemmy, forum F-Droid, Show HN, LinuxFr, Mastodon).
 - Les captures du README et de la fiche F-Droid (`fastlane/metadata/android/en-US/images`), prises le 2026-10-21 sur l'ancienne démo : à reprendre sur la démo refaite, au plus tard avant de soumettre à nouveau.
 
+## Prochaine version
+
+- À mettre dans ses notes, rien ne le réparant tout seul (décidé le 2026-12-26) : “Since 0.9.17, a Task or a routine that read the answers of a former Flashcards tool over a period, in a repeated step, an object put together or a pointer in a message, fails or no longer receives them. The app does not repair these: open it, choose the tool again, then pick the answers given instead of its entries.” À retirer d'ici une fois la version publiée.
+
 ## Textes
 
 - À relire par l'auteur, dans l'app : tous les textes réécrits le 2026-12-24 selon `docs/WRITING.md` (les textes partagés, ceux des 14 types d'outils, la démo, le Guide), appliqués sans avoir été montrés.
@@ -57,7 +61,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Dette de code
 
-- Une Tâche ou une routine écrite avant la migration 139, dont une étape répétée, un pointeur d'« Assembler » ou un pointeur de message demande une période à un outil Révision, échoue toujours : elle est à refaire sur la vue `reviews`, aucune migration ne la réécrit (la 142 ne touche que les listes envoyées à une API).
 - Dans le thème Material, une tuile d'une ligne qui écrit son nom ou sa valeur sous l'icône (`arrange` `under`, une case) coupe ce texte : vu sur le téléphone le 2026-12-24, l'icône prenant toute la hauteur. La démo l'évite. L'icône ne rétrécit jamais (décidé le 2026-12-25) : il manque environ 4 dp de haut, calculés sur une case de 90 dp, même le texte collé à l'icône.
 - Des flèches qui se gênent encore dans un Schéma ou un Parcours (`GraphLayout`) : mesuré le 2026-12-25 sur 400 dessins tirés au hasard, 68 où un trait en longe un autre de trop près ou passe dans une pointe (88 avant la correction du jour). Les causes de ces 68 ne sont pas cherchées.
 - Le banc d'essai des modèles gratuits (`scripts/bench_checks.py`) interroge des pièces que la démo refaite n'a plus (poids, sommeil, carnet d'entraînement, objectif de distance, les champs des Sorties) : ses questions sont à réécrire sur les six zones de la démo.
