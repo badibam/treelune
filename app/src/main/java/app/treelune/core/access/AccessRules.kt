@@ -218,7 +218,7 @@ object AccessRules {
                 else -> listOf(Reach.Unknown("$resource.$operation"))
             }
             // A reading of a variable by its name, or of a selection's target: a tool, a zone, one
-            // entry, a variable's series (read as the variable is, what it reads with it)
+            // entry, a variable's series (read as the variable is, by its own zone alone: what it reads is not asked)
             "readings" -> listOf(text("variable")?.let { Reach.Variable(it, true, AccessLevel.READ) }
                 ?: ((params["selection"] as? Map<*, *>)?.get("target") as? Map<*, *>)?.let { target ->
                     if (target["kind"] in setOf("TOOL_INSTANCE", "ZONE", "ENTRY", "VARIABLE")) targetRead(target, "$resource.$operation") else null
@@ -385,7 +385,8 @@ class DatabaseAccessLookups(context: Context) : AccessLookups {
     override suspend fun toolZone(toolId: String) = database.toolInstanceDao().getToolInstanceById(toolId)?.zone_id
 
     override suspend fun variableZone(idOrName: String, byName: Boolean) =
-        if (byName) database.variableDao().getAll().firstOrNull { it.name == idOrName }?.zoneId
+        // `name.key` names one of its values
+        if (byName) database.variableDao().getAll().firstOrNull { it.name == idOrName.substringBefore('.') }?.zoneId
         else database.variableDao().getById(idOrName)?.zoneId
 
     override suspend fun routineZone(routineId: String) = database.aiDao().getRoutineById(routineId)?.zoneId
