@@ -1,8 +1,9 @@
 package app.treelune.core.reading
 
-import app.treelune.core.database.entities.ToolDataEntity
 import app.treelune.core.terms.TermReader
 import app.treelune.core.variables.VariableValue
+import app.treelune.core.views.View
+import app.treelune.core.views.ViewRows
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
@@ -34,7 +35,7 @@ class ReadingScope : AbstractCoroutineContextElement(Key) {
 
         /** Forgets what the scope around holds, if there is one: something was just written. */
         suspend fun forget() {
-            coroutineContext[Key]?.let { it.values.clear(); it.terms.clear(); it.rows.clear() }
+            coroutineContext[Key]?.let { it.values.clear(); it.terms.clear(); it.views.clear(); it.rows.clear() }
         }
     }
 
@@ -44,6 +45,9 @@ class ReadingScope : AbstractCoroutineContextElement(Key) {
     /** Each term read, by its JSON and the instant. */
     val terms: MutableMap<Pair<String, Long>, TermReader.Read> = ConcurrentHashMap()
 
+    /** Each tool's view opened, by its tool and its name (Views). */
+    val views: MutableMap<Pair<String, String>, View> = ConcurrentHashMap()
+
     /** The rows of each view that takes no period, before any filter, by its tool, its name and the instant (ViewRows). */
-    val rows: MutableMap<Triple<String, String, Long>, List<ToolDataEntity>> = ConcurrentHashMap()
+    val rows: MutableMap<Triple<String, String, Long>, ViewRows.Computed> = ConcurrentHashMap()
 }

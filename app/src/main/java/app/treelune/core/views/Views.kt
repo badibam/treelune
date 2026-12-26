@@ -8,6 +8,8 @@ import app.treelune.core.fields.EntryFilter
 import app.treelune.core.fields.EntryFilters
 import app.treelune.core.fields.EntrySort
 import app.treelune.core.fields.FieldDefinition
+import app.treelune.core.fields.FieldType
+import app.treelune.core.fields.FilterOperator
 import app.treelune.core.fields.FilterTerms
 import app.treelune.core.fields.SortKey
 import app.treelune.core.selection.EntrySelection
@@ -41,6 +43,9 @@ object Views {
             VariableSeries.view(context, target.id!!, s)
         }
         ReferenceKind.TOOL_INSTANCE -> {
+            // Opened once for the whole of a piece of work (ReadingScope): its config read, its fields named
+            val opened = kotlin.coroutines.coroutineContext[app.treelune.core.reading.ReadingScope]?.views
+            opened?.get(target.id!! to name)?.let { return it }
             val tool = AppDatabase.getDatabase(context).toolInstanceDao().getToolInstanceById(target.id!!)
                 ?: throw IllegalStateException(s.shared("service_error_tool_instance_not_found"))
             val declared = ToolTypeManager.getToolType(tool.tooltype)?.views().orEmpty()
@@ -48,6 +53,7 @@ object Views {
                 ?: throw IllegalStateException(s.shared("selection_problem_view_unknown").format(name, declared.joinToString(", ") { it.name }.ifEmpty { "-" }))
             // Its fields are named in its own tool type's words, whoever reads it
             view.open(context, tool.id, JSONObject(tool.config_json), app.treelune.core.strings.Strings.`for`(tool = tool.tooltype, context = context))
+                .also { opened?.put(tool.id to name, it) }
         }
         else -> throw IllegalStateException(s.shared("selection_problem_view_target").format(target.kind.name))
     }
@@ -104,6 +110,56 @@ object Views {
 object ViewRows {
 
     /**
+     * A view's rows as it computed them, before any filter. SQL alone says which ones a filter
+     * keeps, at the price of each row sent to it: [possible] spares it those it is sure to refuse,
+     * the cards of ninety-nine sessions out of a hundred.
+     */
+    class Computed(val rows: List<ToolDataEntity>) {
+
+        /** What each row holds under `data`, read once for every filter. */
+        private val data: List<JSONObject> by lazy { rows.map { JSONObject(it.data) } }
+
+        /**
+         * The rows but those one of [filters] refuses for sure, their value under `data.` read as
+         * EntryFilters' SQL reads it: a text without the one looked for (ASCII letters alone
+         * folded, as its lower()), a yes or no that is the other, a choice out of the list; no
+         * value passes none of the three. Any other filter, or a value of another shape, refuses
+         * nothing here: the row goes to SQL.
+         */
+        fun possible(filters: List<EntryFilter>, fields: Map<String, FieldDefinition>): List<ToolDataEntity> {
+            val tests = filters.mapNotNull { test(it, fields) }
+            return if (tests.isEmpty()) rows else rows.filterIndexed { i, _ -> tests.all { it(data[i]) } }
+        }
+
+        /** Whether a row's `data` may pass [filter]; null for a filter SQL alone judges. */
+        private fun test(filter: EntryFilter, fields: Map<String, FieldDefinition>): ((JSONObject) -> Boolean)? {
+            if (filter.part != null || !filter.field.startsWith(DATA)) return null
+            val key = filter.field.removePrefix(DATA)
+            val type = fields[filter.field]?.type
+            val wanted = filter.value
+            return when {
+                filter.operator == FilterOperator.CONTAINS && wanted is String -> folded(wanted).let { text ->
+                    { data -> data.optional(key).let { it != null && (it !is String || text in folded(it)) } }
+                }
+                filter.operator == FilterOperator.EQUAL && type == FieldType.BOOLEAN && wanted is Boolean ->
+                    { data -> data.optional(key).let { it != null && (it !is Boolean || it == wanted) } }
+                filter.operator == FilterOperator.IN && type == FieldType.CHOICE && wanted is List<*> ->
+                    { data -> data.optional(key).let { it != null && (it !is String || it in wanted) } }
+                else -> null
+            }
+        }
+
+        private fun JSONObject.optional(key: String): Any? = opt(key).takeUnless { it == JSONObject.NULL }
+
+        private fun folded(text: String): String =
+            if (text.none { it in 'A'..'Z' }) text else String(CharArray(text.length) { i -> text[i].let { if (it in 'A'..'Z') it + ('a' - 'A') else it } })
+
+        private companion object {
+            const val DATA = "data."
+        }
+    }
+
+    /**
      * The rows of the view [selection] names, read whole at [at], its period and its filters resolved there,
      * with the view's fields: what a Task's step reads in place of a tool's entries.
      *
@@ -141,9 +197,10 @@ object ViewRows {
     ): List<Map<String, Any?>> {
         // The filters read once, at the first rows they judge, whatever the number of slices
         var parsed: List<EntryFilter>? = null
-        suspend fun kept(rows: List<ToolDataEntity>): List<Map<String, Any?>> {
-            val passing = if (rows.isEmpty() || filters.length() == 0) rows
-                else filtered(context, sourceId, rows, view.fields, parsed ?: parsed(context, view.fields, filters, at, s).also { parsed = it }, at)
+        suspend fun kept(computed: Computed): List<Map<String, Any?>> {
+            val passing = if (computed.rows.isEmpty() || filters.length() == 0) computed.rows
+                else (parsed ?: parsed(context, view.fields, filters, at, s).also { parsed = it })
+                    .let { filtered(context, sourceId, computed.possible(it, view.fields), view.fields, it, at) }
             return EntrySort.ordered(passing.map { ToolDataEntries.toMap(it) }, selection.sort, view.fields, app.treelune.core.selection.TimeResolver.at(at))
         }
         val limit = selection.limit
@@ -160,7 +217,7 @@ object ViewRows {
         while (from < steps.size && (limit == null || rows.size < limit) && enough?.invoke(rows) != true) {
             // Not from + size, which a huge limit would overflow
             val slice = steps.subList(from, from + minOf(size, steps.size - from))
-            rows += kept(view.rowsOf(slice))
+            rows += kept(Computed(view.rowsOf(slice)))
             from += slice.size
             // At most every step left, which a huge limit would overflow
             val grown = minOf(slice.size, steps.size) * GROWTH
@@ -175,10 +232,10 @@ object ViewRows {
      * depend on the instant alone: the reading scope around keeps them, for the readings that
      * filter them each its own way.
      */
-    private suspend fun rowsOf(view: View, sourceId: String, name: String?, start: Long?, end: Long?, at: Long): List<ToolDataEntity> {
+    private suspend fun rowsOf(view: View, sourceId: String, name: String?, start: Long?, end: Long?, at: Long): Computed {
         val kept = kotlin.coroutines.coroutineContext[app.treelune.core.reading.ReadingScope]?.rows
-        if (kept == null || name == null || view.period != ViewPeriod.NONE) return view.rows(start, end, at)
-        return kept.getOrPut(Triple(sourceId, name, at)) { view.rows(start, end, at) }
+        if (kept == null || name == null || view.period != ViewPeriod.NONE) return Computed(view.rows(start, end, at))
+        return kept.getOrPut(Triple(sourceId, name, at)) { Computed(view.rows(start, end, at)) }
     }
 
     /** [filters] as SQL judges them, a side that is a variable or a reading read at [at]. */
