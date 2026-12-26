@@ -26,7 +26,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Pouvoir placer une marqie sir un outil (via commande/tâche) ? Cohérent avec système actuel ? — Outils — Idée
 - Idée : délai de figeage des données dans un parcours ? Éviterait de tout rejouer depuis le début, garderait état passé figé jusqu'à une certaine durée (exemple : 30jours)... ?? — Core — Idée
 - La disposition ne ça pas : la poignée devrait être en dernier sur la tuile d'un item, et l'icône supprimer devrait être en dehors. Et peut être sans cadre, comme le "?". À discuter. (`tmp/inbox/d85ab235-32a0-42e7-8ade-9badb4901e15.png`)
-- Dans cette disposition (un outil dont le nom cite une personne), le bouton pourrait être en dessous. Passons en revue les autres cas de figure à traiter, qui étaient ignores jusque là. — UI — Amélioration (`tmp/inbox/307543ba-d278-4991-bdd3-7a0b1502b0e8.png`)
 
 
 

@@ -102,6 +102,18 @@ class TileLayTest {
     }
 
     @Test
+    fun twoCellsWide_aButtonStandsBesideAText_onlyWhereNoRowIsLeft_orABodyTakesIt() {
+        check("name+name@0,0 2x1; start@0,1 2x1", lay(show("name", "start"), "2x2"))
+        check("name+name@0,0 1x1; start@1,0 1x1", lay(show("name", "start"), "2x1"))
+        check("summary@0,0 2x1; add@0,1 2x1", lay(show("summary", "add"), "2x2"))
+        check("header+name@0,0 2x1; summary@0,1 2x1; add@0,2 2x1", lay(show("icon name summary", "add"), "2x3"))
+        check("header+name@0,0 2x2 stacked; add@0,2 2x1", lay(show("icon name", "add", under = true), "2x3"))
+        check("name+name@0,0 1x1; add@1,0 1x1; body@0,1 2x2", lay(show("name body", "add"), "2x3"))
+        // A drawing alone has nothing to cut
+        check("icon@0,0 1x2; add@1,0 1x2", lay(show("icon", "add"), "2x2"))
+    }
+
+    @Test
     fun aSummary_takesTwoCellsUnderItsHead_whereARowIsLeft() {
         check("icon@0,0 2x1; summary@0,1 2x1", lay(show("icon summary"), "2x2"))
         check("icon@0,0 1x1; summary@1,0 1x1; body@0,1 2x1", lay(show("icon summary body"), "2x2"))

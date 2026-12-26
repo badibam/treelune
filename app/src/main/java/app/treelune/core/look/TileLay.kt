@@ -21,6 +21,7 @@ import app.treelune.core.tools.TileSummary
  * - The body takes the whole width under the rest.
  * - Under ([TileShow.Arrange.UNDER]): small under the icon on one row; on two or more, the icon and
  *   its text, or its first button without a text, in a column at the left, the rest on its right.
+ * - Two cells wide without a body, the buttons stand beside a text only where no row is left for them.
  * - One cell wide, everything is stacked, a cell each.
  *
  * What does not hold is left out in a fixed order ([order]) and named.
@@ -122,21 +123,27 @@ object TileLay {
      * [want] on rows across the whole width, from the fewest to the most, its body on the last:
      * all on one; the summary and the buttons under the head; the summary alone under it, or with
      * the buttons after the first; the summary, then the buttons. [strict], a summary beside a head only where two cells are left
-     * for it, or on the whole width of four.
+     * for it, or on the whole width of four. Two cells wide without a body, a row of their own
+     * comes first for the text, the summary and the buttons: a text beside a button is cut.
      */
     private fun lines(want: Want, small: Boolean, width: Int, height: Int?, strict: Boolean): List<Part>? {
         val head = head(want, small)
         val buttons = buttons(want.buttons)
         val beside = summary(want, if (strict && head.isNotEmpty() && width < TileSize.FULL) 2 else 1)
         val alone = summary(want)
-        return listOf(
+        val written = want.summary || head.any { it.kind == Kind.NAME }
+        val apart = if (rowsForButtons(want, width, height) && written) listOf(listOf(head, alone, buttons)) else emptyList()
+        return (apart + listOf(
             listOf(head + beside + buttons),
             listOf(head, alone + buttons),
             listOf(head + buttons, alone),
             listOf(head + buttons.take(1), alone + buttons.drop(1)),
             listOf(head, alone, buttons)
-        ).firstNotNullOfOrNull { stack(it + body(want, 2), 0, 0, width, height) }
+        )).firstNotNullOfOrNull { stack(it + body(want, 2), 0, 0, width, height) }
     }
+
+    /** Whether the buttons are tried on a row of their own first: two cells wide, of a height given, no body to keep the rows for. */
+    private fun rowsForButtons(want: Want, width: Int, height: Int?) = width == 2 && height != null && !want.body && want.buttons.isNotEmpty()
 
     /**
      * [want] with its icon and its text in a column, two rows high, or its icon and its first
@@ -161,7 +168,9 @@ object TileLay {
                 ?.let { left(1, if (want.body || height == null) 2 else height) + it }
         }
         // Two cells wide: what is left goes under the column across the width, or on its right, a cell each, the body under both
-        fun below(): List<Part>? = stack(listOf(summary + buttons) + body(want, 2), 0, 2, width, height?.minus(2))?.let { left(width, 2) + it }
+        val apart = written && rowsForButtons(want, width, height)
+        fun below(): List<Part>? = (if (apart) listOf(listOf(summary, buttons), listOf(summary + buttons)) else listOf(listOf(summary + buttons)))
+            .firstNotNullOfOrNull { stack(it + body(want, 2), 0, 2, width, height?.minus(2)) }?.let { left(width, 2) + it }
         fun beside(): List<Part>? {
             if (summary.isEmpty() && buttons.isEmpty()) return null
             val tall = if (want.body || height == null) 2 else height
@@ -169,7 +178,7 @@ object TileLay {
             val under = if (want.body) stack(body(want, 2), 0, 2, width, height?.minus(2)) ?: return null else emptyList()
             return left(1, tall) + cells + under
         }
-        return if (want.summary) below() ?: beside() else beside() ?: below()
+        return if (want.summary || apart) below() ?: beside() else beside() ?: below()
     }
 
     /**
