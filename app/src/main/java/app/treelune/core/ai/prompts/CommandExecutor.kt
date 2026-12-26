@@ -571,6 +571,8 @@ class CommandExecutor(private val context: Context) {
             "zones.page_plan" -> zone?.let { line("page_plan_of", it) } ?: line("page_plan")
             "variables.list" -> line("variables_of", zone ?: "")
             "variables.list_all" -> line("variables")
+            "variables.get" -> line("variable", (data["variable"] as? Map<*, *>)?.get("name") as? String ?: "")
+            "readings.series" -> line("series", params["variable"] as? String ?: "", (data["rows"] as? List<*>)?.size ?: 0)
             "readings.read" -> line("reading", params["variable"] as? String ?: "")
             "routines.config" -> line("routine", resolveRoutineName(params["routine_id"] as? String))
             "routines.list" -> line("routines_of", zone ?: "")
@@ -850,9 +852,7 @@ class CommandExecutor(private val context: Context) {
                 (command.params["view"] as? String)?.let { name ->
                     reordered["view"] = name
                     val asked = (command.params["fields"] as? List<*>)?.map { it.toString() }?.toSet()
-                    reordered["fields"] = runBlocking { viewFields(command, name) }.filterKeys { asked == null || it in asked }.mapValues { (_, field) ->
-                        listOfNotNull(field.displayName, app.treelune.core.fields.FieldValueSchema.reading(field) { s.shared(it) }, field.description?.takeIf { it.isNotBlank() }).joinToString(". ")
-                    }
+                    reordered["fields"] = runBlocking { viewFields(command, name) }.filterKeys { asked == null || it in asked }.mapValues { (_, field) -> fieldMeaning(field) }
                 }
 
                 // Add pagination if present
@@ -873,19 +873,29 @@ class CommandExecutor(private val context: Context) {
                     if (key !in reordered) reordered[key] = value
                 }
             }
-            // A variable's values: each instant in ISO 8601, a duration too
+            // A variable's values: each instant in ISO 8601, a duration too; its series' rows by their
+            // fields, what each means beside them
             "readings", "variables" -> {
-                val duration = (data["field"] as? Map<*, *>)?.get("type") == "DURATION"
-                (data["values"] as? List<*>)?.let { values ->
-                    reordered["values"] = values.map { row ->
-                        (row as Map<*, *>).entries.associate { (key, value) ->
-                            key.toString() to when {
-                                key == "at" && value is Number -> DateTimeConverter.timestampToISO(value.toLong(), timezone)
-                                key == "value" && duration && value is Number -> java.time.Duration.ofMillis(value.toLong()).toString()
-                                else -> value
+                (data["results"] as? List<*>)?.let { results ->
+                    reordered["results"] = results.map { result ->
+                        val duration = ((result as Map<*, *>)["field"] as? Map<*, *>)?.get("type") == "DURATION"
+                        result + ("values" to (result["values"] as List<*>).map { row ->
+                            (row as Map<*, *>).entries.associate { (key, value) ->
+                                key.toString() to when {
+                                    key == "at" && value is Number -> DateTimeConverter.timestampToISO(value.toLong(), timezone)
+                                    key == "value" && duration && value is Number -> java.time.Duration.ofMillis(value.toLong()).toString()
+                                    else -> value
+                                }
                             }
-                        }
+                        })
                     }
+                }
+                (data["rows"] as? List<*>)?.let { rows ->
+                    val fields = app.treelune.core.fields.ToolFields.ofTarget(app.treelune.core.selection.Reference(app.treelune.core.selection.ReferenceKind.VARIABLE, data["variable_id"] as String),
+                        app.treelune.core.views.Views.SERIES, context, s)
+                    val schema = rowSchema(fields)
+                    reordered["fields"] = fields.mapValues { (_, field) -> fieldMeaning(field) }
+                    reordered["rows"] = rows.map { ModelValues.toModel(it, schema, timezone)!! }
                 }
                 // A variable's terms: the fixed bounds of their periods in ISO 8601
                 (data["variables"] as? List<*>)?.let { list -> reordered["variables"] = list.map { variableForModel(it, timezone) } }
@@ -1099,10 +1109,14 @@ class CommandExecutor(private val context: Context) {
     private suspend fun viewFields(command: ExecutableCommand, name: String): Map<String, app.treelune.core.fields.FieldDefinition> =
         app.treelune.core.fields.ToolFields.ofTarget(app.treelune.core.selection.Reference(app.treelune.core.selection.ReferenceKind.TOOL_INSTANCE, command.params["tool_instance_id"] as String), name, context, s)
 
-    /** The schema a view's rows are written for the model by: each of its fields where it stands in a row. */
-    private suspend fun rowSchema(command: ExecutableCommand, name: String): JSONObject {
+    /** What a view's [field] means, no schema saying it: its label, how its values read, its description. */
+    private fun fieldMeaning(field: app.treelune.core.fields.FieldDefinition): String =
+        listOfNotNull(field.displayName, app.treelune.core.fields.FieldValueSchema.reading(field) { s.shared(it) }, field.description?.takeIf { it.isNotBlank() }).joinToString(". ")
+
+    /** The schema a view's rows are written for the model by: each of its [fields] where it stands in a row. */
+    private fun rowSchema(fields: Map<String, app.treelune.core.fields.FieldDefinition>): JSONObject {
         val properties = JSONObject()
-        (mapOf("timestamp" to app.treelune.core.fields.FieldDefinition("timestamp", "", null, app.treelune.core.fields.FieldType.DATETIME, false, null)) + viewFields(command, name)).forEach { (path, field) ->
+        (mapOf("timestamp" to app.treelune.core.fields.FieldDefinition("timestamp", "", null, app.treelune.core.fields.FieldType.DATETIME, false, null)) + fields).forEach { (path, field) ->
             val schema = app.treelune.core.fields.FieldValueSchema.of(field)
             if ('.' !in path) properties.put(path, schema)
             else {
@@ -1115,7 +1129,7 @@ class CommandExecutor(private val context: Context) {
     }
 
     private suspend fun loadEntrySchema(command: ExecutableCommand): JSONObject {
-        (command.params["view"] as? String)?.let { return rowSchema(command, it) }
+        (command.params["view"] as? String)?.let { return rowSchema(viewFields(command, it)) }
         val toolInstanceId = command.params["tool_instance_id"] as? String
             ?: throw IllegalStateException("No tool_instance_id in ${command.resource}.${command.operation}")
         val result = coordinator.processUserAction("tools.get", mapOf("tool_instance_id" to toolInstanceId))

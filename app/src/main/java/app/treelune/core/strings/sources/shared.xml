@@ -66,6 +66,11 @@
     <string name="pointer_level_app">App</string>
     <string name="pointer_attach_config">Configuration</string>
     <string name="pointer_attach_entries">Entries</string>
+    <string name="variable_error_name_unknown">No variable is named %1$s.</string>
+    <string name="ai_error_reading_series_param">`%1$s` narrows a variable\'s series: give a `period` in place of `at`</string>
+    <string name="ai_error_reading_at_or_period">Give `at` for values at instants, or `period` for the series, not both</string>
+    <string name="ai_read_user_variable">'%1$s': definition read</string>
+    <string name="ai_read_user_series">'%1$s': %2$d values read</string>
     <string name="pointer_period">Period</string>
     <string name="selection_period_undated">This tool\'s entries have no date. Remove the period to be able to choose them.</string>
     <string name="pointer_filters_and_fields">Filters and fields…</string>

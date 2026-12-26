@@ -88,12 +88,14 @@ object CommandTransformer {
                     )
                     "CURRENT_DATETIME" -> transformCurrentDatetimeCommand(command)
                     "ICONS" -> transformIconsCommand(command)
-                    "VARIABLES" -> ExecutableCommand(
+                    "VARIABLES" -> (command.params["variable"] as? String)?.let { name ->
+                        ExecutableCommand(resource = "variables", operation = "get", params = mapOf("variable_id" to variableId(name, context, s)))
+                    } ?: ExecutableCommand(
                         resource = "variables",
                         operation = if (command.params["zone_id"] is String) "list" else "list_all",
                         params = command.params.filterKeys { it == "zone_id" }.mapValues { it.value!! }
                     )
-                    "READING" -> transformReadingCommand(command, s, reference)
+                    "READING" -> if (command.params["period"] != null) transformSeriesCommand(command, context, s, reference) else transformReadingCommand(command, s, reference)
                     "TASK_CONFIG" -> (command.params["id"] as? String)?.let { id ->
                         ExecutableCommand(resource = "tasks", operation = "get", params = mapOf("task_id" to id))
                     }
@@ -232,6 +234,8 @@ object CommandTransformer {
      */
     private fun transformReadingCommand(command: DataCommand, s: StringsContext, reference: Long): ExecutableCommand? {
         val name = command.params["variable"] as? String ?: return null
+        // What narrows a series says nothing of a value at an instant
+        SERIES_PARAMS.firstOrNull { command.params[it] != null }?.let { throw IllegalArgumentException(s.shared("ai_error_reading_series_param").format(it)) }
         val resolver = TimeResolver.at(reference)
         val at = (command.params["at"] as? List<*> ?: throw IllegalArgumentException(s.shared("service_error_reading_param").format("at"))).map { instant ->
             when {
@@ -242,6 +246,39 @@ object CommandTransformer {
             }
         }
         return ExecutableCommand(resource = "readings", operation = "read", params = mapOf("variable" to name, "at" to at))
+    }
+
+    /** The params of READING that narrow a series. */
+    private val SERIES_PARAMS = listOf("filters", "fields", "sort", "limit")
+
+    /** The id of the variable called [name] now. */
+    private suspend fun variableId(name: String, context: Context, s: StringsContext): String =
+        app.treelune.core.database.AppDatabase.getDatabase(context).variableDao().getAll().firstOrNull { it.name == name }?.id
+            ?: throw IllegalArgumentException(s.shared("variable_error_name_unknown").format(name))
+
+    /**
+     * A variable's series over a period, as TOOL_DATA reads a view: its period and its filters in
+     * their stored form, resolved against [reference], the instant its last step is computed at.
+     */
+    private suspend fun transformSeriesCommand(command: DataCommand, context: Context, s: StringsContext, reference: Long): ExecutableCommand {
+        if (command.params["at"] != null) throw IllegalArgumentException(s.shared("ai_error_reading_at_or_period"))
+        val name = command.params["variable"] as String
+        val id = variableId(name.substringBefore('.'), context, s)
+        val resolver = TimeResolver.at(reference)
+        val period = app.treelune.core.ai.processing.ModelPeriod.read(command.params["period"] as Map<*, *>, resolver.zone) { s.shared(it) }
+        val (start, end) = period.instants(resolver)
+        val filters = (command.params["filters"] as? List<*>)?.let { filters ->
+            val fields = ToolFields.ofTarget(app.treelune.core.selection.Reference(app.treelune.core.selection.ReferenceKind.VARIABLE, id), app.treelune.core.views.Views.SERIES, context, s)
+            FilterValues.toStored(filters, fields, resolver) { s.shared(it) }
+        }.orEmpty()
+        return ExecutableCommand(resource = "readings", operation = "series", params = buildMap {
+            put("variable", name)
+            put("reference", reference)
+            start?.let { put("start", it) }
+            end?.let { put("end", it) }
+            (period.timestampFilters(resolver) + filters).takeIf { it.isNotEmpty() }?.let { put("filters", it) }
+            listOf("fields", "sort", "limit").forEach { key -> command.params[key]?.let { put(key, it) } }
+        })
     }
 
     /**

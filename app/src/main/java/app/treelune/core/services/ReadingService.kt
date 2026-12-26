@@ -42,6 +42,9 @@ import org.json.JSONObject
  *   range at (a chart's grid, a step each); `field` once, and `values`, a value or a failure per
  *   instant in the same order, `{"at", "value" | "failure"}`. One read of the entries serves them
  *   all when the filters say no relative date: only the period then moves with the instant.
+ * - series, a variable's series over a period, its rows themselves, for the AI: `variable` (its name,
+ *   or `name.key`), `start` and `end` (milliseconds, a start needed), `filters`, `sort`, `limit`,
+ *   `fields` as tool_data.get takes them, `reference` the instant its last step is computed at.
  * - `if_none` (Term.IfNone), set by hand: `NOW` makes a date and time read from no entry the
  *   instant read at, rather than a failure (the first meal of today not taken yet); an entry
  *   without its value stays a failure.
@@ -58,7 +61,45 @@ class ReadingService(private val context: Context) : ExecutableService {
         if (token.isCancelled) return OperationResult.cancelled()
         return when (operation) {
             "read" -> app.treelune.core.reading.ReadingScope.around { read(params) }
+            "series" -> app.treelune.core.reading.ReadingScope.around { series(params) }
             else -> OperationResult.error(s.shared("service_error_unknown_operation").format(operation))
+        }
+    }
+
+    /** A variable's series over a period, its steps with a value alone (VariableSeries), each its `timestamp` and its values under `data`. */
+    private suspend fun series(params: JSONObject): OperationResult {
+        val written = params.optString("variable")
+        val name = written.substringBefore('.')
+        val variable = app.treelune.core.database.AppDatabase.getDatabase(context).variableDao().getAll().firstOrNull { it.name == name }
+            ?: return OperationResult.error(s.shared("variable_error_name_unknown").format(name))
+        val at = (params.opt("reference") as? Number)?.toLong() ?: return OperationResult.error(s.shared("service_error_reading_param").format("reference"))
+        val start = (params.opt("start") as? Number)?.toLong()
+        val end = (params.opt("end") as? Number)?.toLong()
+        val target = app.treelune.core.selection.Reference(ReferenceKind.VARIABLE, variable.id)
+        return try {
+            val view = app.treelune.core.views.Views.of(target, app.treelune.core.views.Views.SERIES, context, s)
+            // `name.key` for one of its values, as a value at an instant is asked
+            val asked = params.optJSONArray("fields")?.let { array -> (0 until array.length()).map { array.getString(it) } }
+                ?: written.substringAfter('.', "").takeIf { it.isNotEmpty() }?.let { listOf(app.treelune.core.variables.VariableSeries.path(it)) }
+            asked?.firstOrNull { it !in view.fields }?.let {
+                return OperationResult.error(s.shared("service_error_view_field").format(app.treelune.core.views.Views.SERIES, it, view.fields.keys.joinToString(", ")))
+            }
+            val sort = when (val parsed = app.treelune.core.fields.EntrySort.parse(params.optJSONArray("sort") ?: org.json.JSONArray(), view.fields) { s.shared(it) }) {
+                is app.treelune.core.fields.EntrySort.Parsed.Refused -> return OperationResult.error(parsed.error)
+                is app.treelune.core.fields.EntrySort.Parsed.Ready -> parsed.keys.ifEmpty { app.treelune.core.variables.VariableSeries.DEFAULT_SORT }
+            }
+            val selection = EntrySelection(target, period = EntryPeriod(start?.let { TimePoint.Fixed(it) }, end?.let { TimePoint.Fixed(it) }), sort = sort,
+                limit = (params.opt("limit") as? Number)?.toInt(), view = app.treelune.core.views.Views.SERIES)
+            (selection.problem(views = true) { s.shared(it) } ?: app.treelune.core.views.Views.periodProblem(view, selection, s))?.let { return OperationResult.error(it) }
+            val rows = app.treelune.core.views.ViewRows.read(context, view, variable.id, selection, start, end, params.optJSONArray("filters") ?: org.json.JSONArray(), at, s)
+            OperationResult.success(mapOf("variable_id" to variable.id, "name" to variable.name, "label" to variable.label, "rows" to rows.map { row ->
+                // The step's date always goes, which says what the value is of
+                mapOf("timestamp" to row["timestamp"], "data" to (row["data"] as? Map<*, *>).orEmpty().filterKeys { asked == null || app.treelune.core.variables.VariableSeries.path(it.toString()) in asked })
+            }))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: IllegalStateException) {
+            OperationResult.error(e.message ?: s.shared("error_unknown"))
         }
     }
 
@@ -297,7 +338,7 @@ class ReadingService(private val context: Context) : ExecutableService {
     override suspend fun verbalize(operation: String, params: JSONObject, context: Context): String {
         val s = Strings.`for`(context = context)
         return when (operation) {
-            "read" -> s.shared("action_verbalize_readings_read")
+            "read", "series" -> s.shared("action_verbalize_readings_read")
             else -> s.shared("action_verbalize_unknown")
         }
     }
