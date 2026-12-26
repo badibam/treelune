@@ -144,7 +144,7 @@ class EnrichmentProcessor(
         val pointer = PointerConfig.fromJson(config) { s.shared(it) }
         val id = pointer.target.id
         LogManager.aiEnrichment("POINTER: selection=${pointer.selection.toJson()}, config=${pointer.config}, entries=${pointer.entries}", "VERBOSE")
-        pointer.selection.problem { s.shared(it) }?.let { throw IllegalArgumentException("POINTER: $it") }
+        pointer.selection.problem(views = true, viewFields = true) { s.shared(it) }?.let { throw IllegalArgumentException("POINTER: $it") }
 
         return when (pointer.target.kind) {
             ReferenceKind.ZONE -> buildList {
@@ -201,19 +201,21 @@ class EnrichmentProcessor(
 
     /**
      * The entries of [toolInstanceId] with the selection's period, filters, fields, order and
-     * count, then their schema. A zone's selection brings its period alone.
+     * count, then their schema; the rows of the view it names, whose fields come said with them.
+     * A zone's selection brings its period alone.
      */
     private fun entriesQueries(toolInstanceId: String, selection: EntrySelection, isRelative: Boolean): List<DataCommand> {
         val params = mutableMapOf<String, Any>("id" to toolInstanceId)
+        selection.view?.let { params["view"] = it }
         if (!selection.period.isEmpty) params["period"] = JsonUtils.toMap(selection.period.toJson())
         if (selection.filters.length() > 0) params["filters"] = JsonUtils.toList(selection.filters)
         // The id always goes, for the AI to act on an entry it is shown
         selection.fields?.let { params["fields"] = (listOf("id") + it).distinct() }
         // Its order and its count: the first entries of that order, a page of that many
         params.putAll(selection.orderParams())
-        return listOf(
+        return listOfNotNull(
             DataCommand(id = buildQueryId("tool_data", params), type = "TOOL_DATA", params = params, isRelative = isRelative),
-            entriesSchemaQuery(toolInstanceId, isRelative)
+            entriesSchemaQuery(toolInstanceId, isRelative).takeIf { selection.view == null }
         )
     }
 

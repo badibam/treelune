@@ -293,6 +293,7 @@ Retrieves the entries of one tool.
 - `limit` (integer, optional): entries per page; with `sort` and page 1, the first entries of that order (the 3 best rated: `"sort": [{"field": "extra.rating", "direction": "desc"}], "limit": 3`)
 - `page` (integer, optional): page number, starting at 1 (there is no `offset`)
 - `running` (boolean, optional): `true` for the entries with a DURATION field running now, to find a stopwatch to stop
+- `view` (string, optional): one of the tool\'s views in place of its entries, rows the tool computes when they are read (a Study tool\'s `cards` and `reviews`, a Path\'s `stages` and `moves`: the tool type\'s description says them). `fields`, `period`, `filters` and `sort` then name the view\'s own fields, `id`, `name` and `timestamp` besides; without `sort`, the view\'s own order. The answer says what each field read means, no schema being needed; a view or a field that does not exist is refused, naming those that do. A row is no entry: its `id` designates none
 
 **Reading the values**: the data schema of the tool (`SCHEMA` with `tool_instance_id`) says what each value means: its label (`title`), and in its description its unit, what the bounds of a scale or the two answers of a boolean mean, the options of a choice and whether others are accepted.
 

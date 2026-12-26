@@ -28,8 +28,8 @@ data class PointerConfig(
     /** Neither config nor entries: the AI is told of the target and reads what it wants. */
     val isMention: Boolean get() = !config && !entries
 
-    /** Whether the entries are narrowed, by a period or a value filter. */
-    val narrowed: Boolean get() = !selection.period.isEmpty || selection.filters.length() > 0
+    /** Whether what the target holds is narrowed: by a period, a value filter, or one of its views in place of its entries. */
+    val narrowed: Boolean get() = selection.view != null || !selection.period.isEmpty || selection.filters.length() > 0
 
     fun toJson(): JSONObject = JSONObject()
         .put("selection", selection.toJson())

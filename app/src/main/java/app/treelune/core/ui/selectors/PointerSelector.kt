@@ -36,14 +36,11 @@ private val PointerSelectionSaver: Saver<PointerSelection, String> = Saver(
  * @param reference The name of what its relative dates resolve against when the pointer is
  *   replayed later (a routine's starting message: its scheduled time); null in a chat, where
  *   a date is fixed when it is chosen
- * @param offerViews Whether a tool that has views offers them in place of its entries: a Task's
- *   object, which the app renders itself; a message's pointer is read by the AI, as entries
  * @param onConfirm The pointer's stored form, its text written each time the message is read
  */
 @Composable
 fun PointerSelector(
     reference: String?,
-    offerViews: Boolean = false,
     onDismiss: () -> Unit,
     onConfirm: (config: String) -> Unit
 ) {
@@ -68,7 +65,7 @@ fun PointerSelector(
         ) {
             UI.Text(text = s.shared("pointer_enrichment_selector_title"), type = TextType.TITLE, fillMaxWidth = true)
 
-            SelectionPicker(selection.draft, { selection = selection.copy(draft = it) }, POINTED, fields, reference, offerFields = true, offerOrder = true, offerViews = offerViews)
+            SelectionPicker(selection.draft, { selection = selection.copy(draft = it) }, POINTED, fields, reference, offerFields = true, offerOrder = true, offerViews = true)
 
             if (selection.complete) {
                 Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.L)) {

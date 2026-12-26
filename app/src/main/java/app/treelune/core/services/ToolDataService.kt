@@ -55,7 +55,9 @@ class ToolDataService(private val context: Context) : ExecutableService {
 
     companion object {
         /** The parameters of tool_data.get. */
-        private val GET_PARAMS = setOf(app.treelune.core.fields.ComputedFields.KEY, "tool_instance_id", "fields", "filters", "sort", "limit", "page", "running", "reference")
+        private val GET_PARAMS = setOf(app.treelune.core.fields.ComputedFields.KEY, "tool_instance_id", "fields", "filters", "sort", "limit", "page", "running", "reference", "view", "start", "end")
+        /** What a view's row has of an entry, besides the view's own fields. */
+        private val ROW_FIELDS = listOf("id", "name", "timestamp")
         private val VALUES_PARAMS = setOf("tool_instance_id", "field", "limit")
         /** How many values a text field offers at most, the most frequent. */
         private const val VALUES_LIMIT = 20
@@ -574,6 +576,8 @@ class ToolDataService(private val context: Context) : ExecutableService {
         }
         val offset = (page - 1) * limit
 
+        params.optString("view").takeIf { it.isNotEmpty() }?.let { return getRows(params, toolInstanceId, it, if (hasLimit) limit else null, page) }
+
         val dao = getToolDataDao()
 
         // Only the entries with a DURATION field running, for a screen to show and stop them
@@ -684,6 +688,50 @@ class ToolDataService(private val context: Context) : ExecutableService {
                 }
             )
         )
+    }
+
+    /**
+     * The rows of the view [name] of the tool [toolInstanceId] (core/views) in place of its entries, computed between
+     * `start` and `end`, kept by `filters` (the period's bounds among them, as for entries), in
+     * `sort` or the view's own order, then the page asked. `fields`, when given, are the view's or
+     * what a row has of an entry (its id, its name, its date).
+     */
+    private suspend fun getRows(params: JSONObject, toolInstanceId: String, name: String, limit: Int?, page: Int): OperationResult {
+        if (params.optBoolean("running", false)) return OperationResult.error(s.shared("service_error_view_running").format(name))
+        val target = app.treelune.core.selection.Reference(app.treelune.core.selection.ReferenceKind.TOOL_INSTANCE, toolInstanceId)
+        val at = (params.opt("reference") as? Number)?.toLong() ?: System.currentTimeMillis()
+        val start = (params.opt("start") as? Number)?.toLong()
+        val end = (params.opt("end") as? Number)?.toLong()
+        val fields = params.optJSONArray("fields")?.let { array -> (0 until array.length()).map { array.getString(it) } }
+        fields?.let { FieldPatternGrammar.parse(it).invalid.firstOrNull() }?.let { return OperationResult.error(s.shared("ai_error_field_invalid_pattern").format(it)) }
+        val rows = try {
+            val view = app.treelune.core.views.Views.of(target, name, context, s)
+            fields?.firstOrNull { it !in view.fields && it !in ROW_FIELDS }?.let {
+                return OperationResult.error(s.shared("service_error_view_field").format(name, it, (ROW_FIELDS + view.fields.keys).distinct().joinToString(", ")))
+            }
+            val sort = when (val parsed = app.treelune.core.fields.EntrySort.parse(params.optJSONArray("sort") ?: JSONArray(), view.fields) { s.shared(it) }) {
+                is app.treelune.core.fields.EntrySort.Parsed.Refused -> return OperationResult.error(parsed.error)
+                is app.treelune.core.fields.EntrySort.Parsed.Ready -> parsed.keys.ifEmpty { app.treelune.core.views.Views.defaultSort(target, name, context).orEmpty() }
+            }
+            val selection = app.treelune.core.selection.EntrySelection(target, sort = sort, view = name, period = app.treelune.core.selection.EntryPeriod(
+                start?.let { app.treelune.core.selection.TimePoint.Fixed(it) }, end?.let { app.treelune.core.selection.TimePoint.Fixed(it) }))
+            app.treelune.core.views.Views.periodProblem(view, selection, s)?.let { return OperationResult.error(it) }
+            app.treelune.core.views.ViewRows.read(context, view, toolInstanceId, selection, start, end, params.optJSONArray("filters") ?: JSONArray(), at, s)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: IllegalStateException) {
+            return OperationResult.error(e.message ?: s.shared("error_unknown"))
+        }
+        val shown = if (limit == null) rows else rows.drop((page - 1) * limit).take(limit)
+        return OperationResult.success(data = mapOf(
+            "entries" to shown.map { row -> fields?.let { filterEntryFields(row, it) } ?: row },
+            "pagination" to buildMap {
+                put("current_page", page)
+                put("total_pages", if (rows.isEmpty() || limit == null) 1 else (rows.size - 1) / limit + 1)
+                put("total_entries", rows.size)
+                limit?.let { put("entries_per_page", it) }
+            }
+        ))
     }
 
     /**

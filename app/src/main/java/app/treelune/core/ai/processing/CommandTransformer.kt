@@ -357,11 +357,22 @@ object CommandTransformer {
         // as the tool's fields type them; relative dates resolve against the reference
         val resolver = TimeResolver.at(reference)
         @Suppress("UNCHECKED_CAST")
-        val periodFilters = (command.params["period"] as? Map<String, Any?>)
-            ?.let { ModelPeriod.read(it, app.treelune.core.utils.AppConfigManager.getDateTimeConfig().getZoneId()) { key -> s.shared(key) }.timestampFilters(resolver) }
-            ?: emptyList()
+        val period = (command.params["period"] as? Map<String, Any?>)
+            ?.let { ModelPeriod.read(it, app.treelune.core.utils.AppConfigManager.getDateTimeConfig().getZoneId()) { key -> s.shared(key) } }
+        val periodFilters = period?.timestampFilters(resolver) ?: emptyList()
+        // One of the tool's views in place of its entries: its own fields, computed between the period's bounds
+        val view = command.params["view"] as? String
+        if (view != null) {
+            params["view"] = view
+            period?.instants(resolver)?.let { (start, end) ->
+                start?.let { params["start"] = it }
+                end?.let { params["end"] = it }
+            }
+        }
         val valueFilters = (command.params["filters"] as? List<*>)?.let { filters ->
-            FilterValues.toStored(filters, ToolFields.filterable(toolInstanceId, context, s), resolver) { s.shared(it) }
+            val fields = if (view == null) ToolFields.filterable(toolInstanceId, context, s)
+                else ToolFields.ofTarget(app.treelune.core.selection.Reference(app.treelune.core.selection.ReferenceKind.TOOL_INSTANCE, toolInstanceId), view, context, s)
+            FilterValues.toStored(filters, fields, resolver) { s.shared(it) }
         } ?: emptyList()
         if (periodFilters.isNotEmpty() || valueFilters.isNotEmpty()) params["filters"] = periodFilters + valueFilters
 

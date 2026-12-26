@@ -17,9 +17,10 @@ import app.treelune.core.tools.ToolTypeManager
 import app.treelune.core.ui.selectors.PointerDescription
 
 /**
- * A zone or a tool as a pointer names it when it is read: its name, and a tool's type as shown.
+ * A zone or a tool as a pointer names it when it is read: its name, and a tool's type as shown,
+ * with the names of its views as its type says them.
  */
-data class PointerPlace(val name: String, val typeName: String? = null)
+data class PointerPlace(val name: String, val typeName: String? = null, val views: Map<String, String> = emptyMap())
 
 /**
  * The text of a message's enrichments, written when the message is read: for the screen, and for
@@ -105,7 +106,7 @@ class EnrichmentText private constructor(
             val place = place(pointer)
             val fields: Map<String, FieldDefinition> =
                 if (place != null && pointer.target.kind == ReferenceKind.TOOL_INSTANCE && pointer.isMention && pointer.narrowed)
-                    ToolFields.filterable(pointer.target.id!!, context, s)
+                    pointer.selection.view?.let { ToolFields.ofTarget(pointer.target, it, context, s) } ?: ToolFields.filterable(pointer.target.id!!, context, s)
                 else emptyMap()
             PointerDescription.prompt(pointer, place, fields, s)
         }
@@ -143,7 +144,11 @@ class EnrichmentText private constructor(
                 .filterIsInstance<Map<*, *>>()
                 .associate { tool ->
                     val typeName = (tool["tooltype"] as? String)?.let { ToolTypeManager.getToolType(it)?.getDisplayName(context) ?: it }
-                    tool["id"] as String to PointerPlace(tool["name"] as? String ?: "", typeName)
+                    val views = (tool["tooltype"] as? String)?.let { type ->
+                        val own = Strings.`for`(tool = type, context = context)
+                        app.treelune.core.views.Views.namesOf(type).associateWith { own.tool("view_$it") }
+                    }.orEmpty()
+                    tool["id"] as String to PointerPlace(tool["name"] as? String ?: "", typeName, views)
                 }
 
             // The entries named, as they are called now; one deleted since is absent

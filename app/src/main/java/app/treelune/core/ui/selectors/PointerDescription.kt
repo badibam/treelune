@@ -174,6 +174,7 @@ object PointerDescription {
         }
         return listOfNotNull(
             "$kind : $name",
+            pointer.selection.view?.let { place?.views?.get(it) ?: it },
             s.shared("ai_enrichment_pointer_context_config").takeIf { pointer.config },
             s.shared("ai_enrichment_pointer_context_data").takeIf { pointer.entries },
             s.shared("ai_period_filtered").takeIf { !pointer.selection.period.isEmpty },
@@ -213,6 +214,7 @@ object PointerDescription {
         })
         val query = JSONObject().put("type", "TOOL_DATA").put("params", JSONObject().apply {
             put("id", pointer.target.id)
+            selection.view?.let { put("view", it) }
             if (period.length() > 0) put("period", period)
             if (filters.length() > 0) put("filters", filters)
             selection.fields?.let { put("fields", JSONArray((listOf("id") + it).distinct())) }

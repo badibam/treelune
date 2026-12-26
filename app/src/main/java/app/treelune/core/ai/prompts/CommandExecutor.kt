@@ -111,7 +111,8 @@ class CommandExecutor(private val context: Context) {
                 .mapNotNull { readTarget(it) }
                 .toSet()
             val queriedTools = commands
-                .filter { it.resource == "tool_data" && it.operation == "get" }
+                // A view's rows are none of the tool's entries: what its fields mean comes with them
+                .filter { it.resource == "tool_data" && it.operation == "get" && it.params["view"] == null }
                 .mapNotNull { it.params["tool_instance_id"] as? String ?: it.params["id"] as? String }
                 .filter { SessionReads.entriesSchemaTarget(it) !in askedInBatch }
             val missingSchemas = missingEntrySchemas(queriedTools, sent)
@@ -845,6 +846,15 @@ class CommandExecutor(private val context: Context) {
                     reordered["entries"] = converted.map { ModelValues.withFileDescriptions(ModelValues.withReferenceNames(it, schema, names), schema, files)!! }
                 }
 
+                // What each field of a view means, no schema saying it
+                (command.params["view"] as? String)?.let { name ->
+                    reordered["view"] = name
+                    val asked = (command.params["fields"] as? List<*>)?.map { it.toString() }?.toSet()
+                    reordered["fields"] = runBlocking { viewFields(command, name) }.filterKeys { asked == null || it in asked }.mapValues { (_, field) ->
+                        listOfNotNull(field.displayName, app.treelune.core.fields.FieldValueSchema.reading(field) { s.shared(it) }, field.description?.takeIf { it.isNotBlank() }).joinToString(". ")
+                    }
+                }
+
                 // Add pagination if present
                 data["pagination"]?.let { reordered["pagination"] = it }
             }
@@ -1085,7 +1095,27 @@ class CommandExecutor(private val context: Context) {
         }
     }
 
+    /** The fields of the view [name] a tool_data command reads, by path. */
+    private suspend fun viewFields(command: ExecutableCommand, name: String): Map<String, app.treelune.core.fields.FieldDefinition> =
+        app.treelune.core.fields.ToolFields.ofTarget(app.treelune.core.selection.Reference(app.treelune.core.selection.ReferenceKind.TOOL_INSTANCE, command.params["tool_instance_id"] as String), name, context, s)
+
+    /** The schema a view's rows are written for the model by: each of its fields where it stands in a row. */
+    private suspend fun rowSchema(command: ExecutableCommand, name: String): JSONObject {
+        val properties = JSONObject()
+        (mapOf("timestamp" to app.treelune.core.fields.FieldDefinition("timestamp", "", null, app.treelune.core.fields.FieldType.DATETIME, false, null)) + viewFields(command, name)).forEach { (path, field) ->
+            val schema = app.treelune.core.fields.FieldValueSchema.of(field)
+            if ('.' !in path) properties.put(path, schema)
+            else {
+                val container = path.substringBefore('.')
+                if (!properties.has(container)) properties.put(container, JSONObject().put("type", "object").put("properties", JSONObject()))
+                properties.getJSONObject(container).getJSONObject("properties").put(path.substringAfter('.'), schema)
+            }
+        }
+        return JSONObject().put("type", "object").put("properties", properties)
+    }
+
     private suspend fun loadEntrySchema(command: ExecutableCommand): JSONObject {
+        (command.params["view"] as? String)?.let { return rowSchema(command, it) }
         val toolInstanceId = command.params["tool_instance_id"] as? String
             ?: throw IllegalStateException("No tool_instance_id in ${command.resource}.${command.operation}")
         val result = coordinator.processUserAction("tools.get", mapOf("tool_instance_id" to toolInstanceId))

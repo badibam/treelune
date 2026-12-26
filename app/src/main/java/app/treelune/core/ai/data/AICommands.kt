@@ -98,7 +98,7 @@ object AICommands {
 
     val ALL: List<AICommand> = listOf(
         query("TOOL_DATA",
-            p("id", "string", true), p("fields", "array", true), p("period", "object"), p("filters", "array"),
+            p("id", "string", true), p("fields", "array", true), p("view", "string"), p("period", "object"), p("filters", "array"),
             p("sort", "array"), p("limit", "integer"), p("page", "integer"), p("running", "boolean")),
         query("TOOL_CONFIG", p("id", "string", true)),
         query("ZONE_CONTENTS", p("zone_id", "string")),
