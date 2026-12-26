@@ -60,6 +60,16 @@ class SessionReadsTest {
     }
 
     @Test
+    fun `the design guide is read in parts, its basics first, each chapter asked once`() {
+        val reads = DesignGuide.reads(listOf("watch", "ai", "watch"))
+        assertEquals(
+            listOf("design_guide:", "design_guide:watch", "design_guide:ai"),
+            reads.map { SessionReads.target(it.resource, it.operation, it.params) }
+        )
+        assertEquals(listOf(true, false, false), reads.map { DesignGuide.isBasics(it) })
+    }
+
+    @Test
     fun `any other command is sent every time`() {
         assertNull(SessionReads.target("tool_data", "get", mapOf("tool_instance_id" to "t1")))
         assertNull(SessionReads.target("identities", "list", emptyMap()))

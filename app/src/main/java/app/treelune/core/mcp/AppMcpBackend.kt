@@ -1,5 +1,6 @@
 package app.treelune.core.mcp
 
+import app.treelune.core.ai.prompts.DesignGuide
 import android.content.Context
 import app.treelune.core.ai.data.AICommands
 import app.treelune.core.ai.data.CommandKind
@@ -115,7 +116,7 @@ class AppMcpBackend(private val context: Context) : McpBackend {
         }
     }
 
-    override suspend fun call(name: String, arguments: JSONObject, caller: McpCaller): McpToolResult {
+    override suspend fun call(name: String, arguments: JSONObject, caller: McpCaller, conversation: String): McpToolResult {
         if (name == UPLOAD_TOOL) return upload(arguments)
         if (name == DOWNLOAD_TOOL) return download(arguments, caller)
         val command = AICommands.find(name.uppercase())
@@ -154,11 +155,20 @@ class AppMcpBackend(private val context: Context) : McpBackend {
         }
         if (transformation.errors.isNotEmpty()) return McpToolResult(transformation.errors.joinToString("\n"), isError = true)
 
+        // The design guide's basics go once in a conversation, with the first chapters asked; the
+        // same call made again, for its next slice, holds them too. A chapter asked again is sent
+        // again: only the client knows what its model still holds
+        val commands = if (command.type != DESIGN_GUIDE) transformation.executableCommands else {
+            val first = synchronized(basicsSentWith) { basicsSentWith.getOrPut(conversation) { dataCommand.params } }
+            if (first == dataCommand.params) transformation.executableCommands
+            else transformation.executableCommands.filterNot { DesignGuide.isBasics(it) }
+        }
+
         // Under the client's access, which the coordinator holds every command to
         val access = app.treelune.core.access.AccessScope(McpClientAccess.read(context, caller.id), caller.name)
         val executed = kotlinx.coroutines.withContext(access) {
             CommandExecutor(context).executeCommands(
-                commands = transformation.executableCommands,
+                commands = commands,
                 messageType = if (command.kind == CommandKind.QUERY) SystemMessageType.DATA_ADDED else SystemMessageType.ACTIONS_EXECUTED,
                 origin = Source.EXTERNAL,
                 level = "mcp",
@@ -223,6 +233,11 @@ class AppMcpBackend(private val context: Context) : McpBackend {
         const val UPLOAD_TOOL = "upload_address"
         const val DOWNLOAD_TOOL = "download_address"
         const val IMAGES = "IMAGES"
+        const val DESIGN_GUIDE = "DESIGN_GUIDE"
+        /** The params of the DESIGN_GUIDE call that carried the basics, by conversation (its context token), the latest hundred. */
+        val basicsSentWith = object : LinkedHashMap<String, Map<String, Any?>>() {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Map<String, Any?>>?) = size > 100
+        }
         /** The most bytes of images one answer carries through the relay, under its 1 MB once in base64. */
         const val RELAY_IMAGES_BYTES = 700_000
         /** The same through the Tailscale node, where the bound is what a client takes in; chosen, not measured. */

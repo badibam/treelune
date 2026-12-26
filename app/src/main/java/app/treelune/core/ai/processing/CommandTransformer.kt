@@ -1,6 +1,7 @@
 package app.treelune.core.ai.processing
 
 import android.content.Context
+import app.treelune.core.ai.prompts.DesignGuide
 import app.treelune.core.ai.data.DataCommand
 import app.treelune.core.ai.data.ExecutableCommand
 import app.treelune.core.fields.ToolFields
@@ -58,6 +59,15 @@ object CommandTransformer {
 
         for ((index, command) in commands.withIndex()) {
             try {
+                // The design guide is read in parts: its basics, then each chapter asked (DesignGuide)
+                if (command.type == "DESIGN_GUIDE") {
+                    val chapters = (command.params["chapters"] as List<*>).map { it.toString() }
+                    val unknown = chapters - DesignGuide.CHAPTERS.toSet()
+                    if (unknown.isEmpty()) executableCommands.addAll(DesignGuide.reads(chapters))
+                    else errors.add(s.shared("ai_error_command_prefix").format(index, command.type,
+                        s.shared("service_error_design_guide_chapter").format(unknown.joinToString(", "), DesignGuide.CHAPTERS.joinToString(", "))))
+                    continue
+                }
                 val executableCommand = when (command.type) {
                     "SCHEMA" -> transformSchemaCommand(command)
                     "TOOL_CONFIG" -> transformToolConfigCommand(command)
@@ -77,8 +87,6 @@ object CommandTransformer {
                         params = command.params.filterKeys { it == "zone_id" || it == "home" }.mapValues { it.value!! }
                     )
                     "CURRENT_DATETIME" -> transformCurrentDatetimeCommand(command)
-                    // The design guide (ai_design_guide), the same text for every caller
-                    "DESIGN_GUIDE" -> ExecutableCommand(resource = "app_config", operation = "design_guide", params = emptyMap())
                     "ICONS" -> transformIconsCommand(command)
                     "VARIABLES" -> ExecutableCommand(
                         resource = "variables",

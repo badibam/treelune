@@ -1197,6 +1197,7 @@
     <string name="service_error_no_results_found">Aucun résultat trouvé pour l'opération %1$s</string>
     <string name="service_error_invalid_phase">Phase invalide: %1$s</string>
     <string name="service_error_category_closed">La catégorie %1$s n\'est pas ouverte à l\'IA ; elle lit et change : %2$s</string>
+    <string name="service_error_design_guide_chapter">Chapitre inconnu du guide de conception : %1$s. Ses chapitres : %2$s</string>
     <string name="service_error_unknown_category">Catégorie inconnue: %1$s</string>
     <string name="service_error_schema_target_missing">Un schéma se demande par un tooltype, un tool_instance_id ou un id</string>
     <string name="service_error_schema_not_found">Aucun schéma pour %1$s</string>
@@ -2495,6 +2496,7 @@
     <string name="ai_read_user_datetime">Date et heure lues</string>
     <string name="ai_read_user_settings">Réglages lus</string>
     <string name="ai_read_user_design_guide">Guide de conception lu</string>
+    <string name="ai_read_user_design_guide_chapter">Guide de conception lu : %1$s</string>
     <string name="ai_read_user_icons">Icônes lues</string>
     <string name="ai_read_user_identities">Identités lues</string>
     <string name="ai_read_user_identity">« %1$s » : identité lue</string>

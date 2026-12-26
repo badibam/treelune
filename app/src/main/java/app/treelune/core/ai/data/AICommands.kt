@@ -128,7 +128,7 @@ object AICommands {
         query("EXPECT_FILES", p("files", "array", true)),
         query("IMPORT_PLAN", p("file", "string", true), p("tool_instance_id", "string", true)),
         query("CURRENT_DATETIME"),
-        query("DESIGN_GUIDE"),
+        query("DESIGN_GUIDE", p("chapters", "array", true)),
         query("SCHEMA", p("tooltype", "string"), p("tool_instance_id", "string"), p("id", "string")),
         query("ICONS", p("categories", "array"), p("query", "array"), p("pack", "string")),
         query("APP_CONFIG", p("category", "string", true)),

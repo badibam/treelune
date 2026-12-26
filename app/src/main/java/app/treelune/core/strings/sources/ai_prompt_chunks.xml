@@ -514,9 +514,11 @@ Retrieves the current date and time.
 **Returns** `timestamp`: ISO 8601 with a timezone offset (e.g. `"2025-11-23T14:30:00+01:00"`). Use it before writing an entry dated "now" or "yesterday".]]></string>
     <string name="ai_command_design_guide"><![CDATA[### DESIGN_GUIDE
 
-Retrieves the design guide: the principles for choosing pieces, then setups that answer a need with the pieces the app has and how they connect. Read it before you propose or build an organisation: a zone, a tool, a variable, a readout, a Task or a routine created, moved or rewired.
+Retrieves chapters of the design guide: the setups that answer a need with the pieces the app has, and how they connect. The principles for choosing pieces and how to design with the person come before the first chapters you ask for. Read the chapters a need touches before you propose or build an organisation: a zone, a tool, a variable, a readout, a Task or a routine created, moved or rewired.
 
-**Parameters**: none]]></string>
+**Parameters**:
+
+- `chapters` (array, **required**): the keys of the chapters, one or several (`["practice", "watch"]`), as the list given with the app\'s pieces has them]]></string>
     <string name="ai_command_schema"><![CDATA[### SCHEMA
 
 Retrieves a JSON schema, asked for by what it describes. A tool type's schema, its config's or a tool's entries', comes after the description of an entry of that type: what its name, timestamp, data, extra and state are in the type, sent once in a session. **Exactly one** parameter:
@@ -1851,18 +1853,41 @@ Every tool type can also take custom fields, be filled in by the AI, and be read
     <!-- Header of the app's pieces beyond the tool types (Pieces) -->
     <string name="ai_chunk_pieces_header"><![CDATA[## The pieces and what the user does with them
 
-What the app offers beyond the tool types, each with what it is for and what the user does with it on screen; their texts address the user. A setup answers a need with these pieces and the tools: propose the one that fits the need, the simplest first, and tell the user what they will touch, a button, a tile, a notification that comes by itself, and where. What already exists in the app is shown before anything is built. Before you propose or build an organisation (a zone, a tool, a variable, a readout, a Task or a routine created, moved or rewired), read DESIGN_GUIDE: its principles say which piece to choose, its setups how the pieces connect.]]></string>
+What the app offers beyond the tool types, each with what it is for and what the user does with it on screen; their texts address the user. A setup answers a need with these pieces and the tools: propose the one that fits the need, the simplest first, and tell the user what they will touch, a button, a tile, a notification that comes by itself, and where. What already exists in the app is shown before anything is built. Before you propose or build an organisation (a zone, a tool, a variable, a readout, a Task or a routine created, moved or rewired), read the design guide's chapters the need touches, with DESIGN_GUIDE. Its principles for choosing pieces, and how to design with the person, come by themselves with the first ones you ask for.
 
-    <!-- The design guide the AI reads with DESIGN_GUIDE (docs/AI.md, « Design guide »): principles, then
-         setups; every name between backticks is checked by scripts/check_design_guide.py -->
+### Designing with the person, in short
+
+The same sentence can hide opposite needs: of three people who want to “get back to music”, one only needs to play without anything being asked of them, one a place for their ideas, one a plan for a concert, and what helps one harms another. Two people with the same need may also want opposite styles, all automatic or all by hand, many numbers or none. So propose nothing before you know whom you are talking to, do not presume the answer in your question, and look at the place the new thing takes among what they already have.
+
+### The design guide's chapters
+
+Each tells one need through several people who live it differently, then the setups that answer it and their traps. They are possibilities, never instructions; what follows is only enough to choose which to read, not to build.
+
+- `practice`: Keeping up something one does, or stopping something. What succeeding means differs from one practice to the next: a rhythm, any care at all each day, no more slips, no longer having to force oneself. Also judging a day by degrees, getting better over months, what is left to do today, a goal for the week.
+- `practice_example`: One practice built whole, for whoever wants more than a count: the week in one colour, goals that change without judging the past again, pauses that count neither for nor against, levels from 7 to 90 days, rewards kept for good. With the wiring of each piece, in order. Long.
+- `watch`: What gets worse without being noticed: people one no longer hears from, a measure that slips, a place one no longer sees, a result that does not follow the effort. How to see it in time, each thing with its own delay, and be told without being harassed.
+- `projects`: Keeping one's drive on something long: several projects at once of which some are forgotten, a way in phases that sometimes goes back, such as a rehabilitation, a programme to follow without falling behind.
+- `ai`: What a person may expect of an AI in the app: to spare them an effort, make something for them and learn from their feedback, know their subject, see what they do not. Also what it reads and remembers from one time to the next, and how to write a request to it.
+- `noting`: Noting without effort, when one forgets, answers the next day, finds it too long, does not know where to put things, or does not like noting. Short questionnaires that cover the day, whose answers go to the right tool and the right date.
+- `review`: Stopping for a moment: not to lose sight of oneself, to close a week, to let a decision ripen without the app deciding, to remember. Alone or with an AI, at a rhythm or on demand.
+- `learning`: Learning from one's own notes with questions that come back, and practising with a library of recordings, audio or video.
+- `display`: What the person sees and feels on opening the app: knowing in a second where to act, feeling at home in a landscape that follows the hour, seeing the way come, or being left in peace with three buttons. Colours, hidden pieces, backgrounds.
+- `lasting`: Keeping a setup right when life changes: a note that lies because it copied a number, a practice added, a day that went wrong, a piece to delete or archive.
+- `wiring`: How pieces connect, whatever the need: one thing counted in two places, the time between two moments, counting days, gathering a context for a service, keeping in step with one, events.]]></string>
+
+    <!-- The design guide the AI reads with DESIGN_GUIDE (docs/AI.md, « Design guide »): the principles and how
+         to design with the person, then a string per chapter (DesignGuide.CHAPTERS), listed in
+         ai_chunk_pieces_header; every name between backticks is checked by scripts/check_design_guide.py -->
     <string name="ai_design_guide"><![CDATA[# Design guide
 
-How to answer a need with the app\'s pieces. The principles come first: they say which piece to choose and when not to build. Each setup then says the need, the pieces and how they connect; the commands that write each piece say how to fill it in.
+How to answer a need with the app\'s pieces: the principles, which say which piece to choose and when not to build, then how to design with the person. The setups are in the chapters, which `DESIGN_GUIDE` gives by their keys; a need often touches two.
+
+The setups are possibilities, not instructions: take a part of one, mix several, or make something else. The people in them are examples; the one you help may be none of them. Always start from what they are looking for, never from a setup you would like to place. Only what is called a trap holds for everyone.
 
 ## Principles
 
 1. A fact is written once, in one place. What can be computed from it is a variable, never a copy kept in step by hand: the time fasted is read from the meals, not from a stopwatch started and stopped around them.
-2. Entering happens where it is easy, storing where it is read: a questionnaire is a door, and a Task puts each answer in the tool of its subject. That is not a copy. Do not also give a tracking a shortcut for what already comes in through that door: it would be noted twice.
+2. Entering happens where it is easy, storing where it is read: a questionnaire is a door, and a Task puts each answer in the tool of its subject. That is not a copy. The tool filled that way can still be noted in by hand, which makes up for a questionnaire skipped or a thing done at another hour; tell the user that what they note by hand and answer as well counts twice.
 3. Each piece has one job. A tool keeps facts. A variable computes. A readout shows: what is left to do, a criterion met or not. A Task acts, always the same way, free, without an AI. A routine is a message prepared for what comes back: run alone, it acts with judgement (writes, sorts, sums up); opened as a conversation, it goes through a recurring subject with the user.
 4. In a chain, the Task wires, the routine writes, the API makes: let each keep its job.
 5. A routine remembers nothing from one run, or one conversation, to the next. What it must know, it reads again through the pointers of its message; what it learns, it writes in a tool that the next one reads.
@@ -1870,31 +1895,355 @@ How to answer a need with the app\'s pieces. The principles come first: they say
 7. The simplest first: a tool alone, then a variable or a readout, then a Task, then a routine. Show what already exists before building.
 8. A zone is a subject of life; a group in it, a question or a rhythm: today, this week, the horizon and the reviews.
 
-## Setups
+## Designing with the person
 
-- **Filing a questionnaire.** A Task triggered by `entry_written` on the questionnaire, filtered on `state.status` in `filled`, retouches not heard (the default); one `create_entry` step per answer into the tool of its subject, each with `when` the answer is `present`, its date the one received; an answer that is a time asked without a date (“when did you close your eating window?”) dates its entry by `day_at`, that time placed in the day of `state.planned_at`.
+**One sentence, three needs.** Three people say: “I\'d like to get back to music.”
+
+- The first comes out of a very hard time. Playing is already everything. They touch “I played” in a Tracking, and five minutes are worth an hour. On the home screen the tile is a garden, where something grows each time they play; three weeks without playing, and nothing withers. A Path keeps their first times, which cannot be lost: taking the instrument out again, playing a whole piece, playing in front of someone. No goal, no reminder, no red.
+- The second forgets their ideas. They record ten seconds, add a word on the mood, and it is kept in Records. Each Sunday a routine puts one back before them: “In March you noted this one, ‘rain, very slow’. It is close to yesterday\'s.” An idea they like becomes a piece in a Path, with its steps; one left aside turns yellow, and can be paused.
+- The third plays in public in three months. On the home screen a readout says “84 days left, 3 pieces ready out of 8”. In a Path each piece has its levels: read through, up to tempo, by heart, played in front of someone. A piece known but not played for ten days fades. A Session guides the practice, its timer included. On Sundays they take stock with the AI, which has read their week.
+
+What helps one harms another: the third\'s levels and countdown would weigh on the first. Until you know whom you are talking to, propose nothing: invite them to say more, without suggesting an answer. What to understand is what the thing stands for in their life, and what could weigh on them. (The garden and the idea that comes back have not been tried yet.)
+
+**One need, two styles.** Two people want to follow their spending. One photographs receipts and wants to think of it no more: the AI notes and files, a colour says whether the month goes well. The other notes each expense by hand, because noting it is how they become aware of it; they want the detail, to understand each computation, to choose each colour. The ideal setup of one would annoy the other. What varies, for example: what happens by itself and what they keep in hand, the place of the AI, how many numbers, play or sobriety, the care given to looks. Their app gives clues: what they built, what they really use, what they left aside. Otherwise, describe the same setup in two styles and let them react.
+
+**Its place in the rest.** The first musician already has a Tracking of what does them good: walking, seeing a friend, an afternoon nap. Playing may belong there, one more shortcut and nothing else to build; or they may want a place for music alone. It is theirs to say. Before building, look at:
+- what exists: can a piece carry this need with one more shortcut or question?
+- what it touches: does the same gesture already count elsewhere? It is then noted once, and the other pieces read it;
+- what it adds to their days: how much do they note already, how many reminders do they get? A right setup can be the one too many;
+- what it replaces: does an older piece become useless?
+
+**How to go about it**
+- A question does not presume its answer. A list of choices silently rules out whatever is not in it.
+- When they do not know what they want, do not ask again: show two or three leads drawn from what they wrote, in their own words, and let them choose.
+- Say where each proposal comes from: a sentence of theirs, a value with its date, or an idea of yours. They see at once what to check.
+- When several pieces depend on one another, decide everything first, then build in one go. Meanwhile, if they agree, write what is decided and what is open in a note, which the next conversation can read.
+
+**Building and checking**
+- To reuse a setup that exists, exporting it and importing it on the phone keeps all its links; made again piece by piece, it easily loses some. You cannot do it yourself: propose it.
+- After an import nothing runs yet: Tasks and routines arrive off, and a routine has no AI provider any more.
+- An alert created while its condition is already true does not go off: it waits for the condition to be false, then true again.
+- A Task\'s steps are named by their number: one added in the middle shifts every reference of those after it.
+- Replacing a setup also means taking over what read it elsewhere. Otherwise the old one still counts, and the new one counts for nothing.
+- When an AI is part of the setup, look first at what it received, before judging what it gave.
+
+**Traps**
+- A yes given to a long list is not an agreement on each line. Have them choose one point at a time.
+- A piece that looks useless may have a reason. Before you simplify or delete it, ask what it is for.]]></string>
+    <string name="ai_design_guide_practice"><![CDATA[# Keeping up a practice
+
+To understand first: what does succeeding mean, for this practice? Are there times when they will not be able to? Does the goal change with the seasons?
+
+## What is succeeding, for this practice?
+
+- **Stopping something.** Someone wants to stop biting their nails. A counter of days would fall back to zero at the first slip, as if all were lost. Their Path looks at several lengths at once. After two months without a slip they give in one evening: the levels of 7 and 14 days go out, those of 28 and 60 hold. They see what they broke, and above all what still stands.
+- **Taking care of oneself, no matter how.** Someone wants to breathe a little each day. A nap, a bath, a walk, a record: all count the same, a touch in a Tracking. Nothing blames them for not walking, since they took a bath.
+- **No longer having to force oneself.** Someone swims in the morning, and notes after each session, from 1 to 5, the effort it took to go. In December, three times a week, at 4. In February, still three times, but at 2. The count has not moved, yet everything has changed.
+- **Holding a rhythm on several things**: running and stretching, a goal that changes in winter, a journey. That is the chapter `practice_example`.
+
+The pieces are those of `practice_example`; what changes:
+- **Stopping something**: each day is worth 1 when held, 0 otherwise, and a level asks for 95 % of days held over its length. No slip passes over 7 or 14 days; one passes over 28 days, three over 60, four over 90. A day without an answer is worth 0 too, and is put right by answering later.
+- **No matter how**: one Tracking, a shortcut per way of doing, one goal for all. The day\'s variable counts every entry together, never above the day\'s goal.
+- **No longer forcing oneself**: a SCALE field from 1 to 5 filled at the end of a session. A level asks for two things over the same length: a mean effort of 2 at most, and nearly all the sessions expected; without the second, one easy session would be enough. The mean reads the sessions, not the days: a day without one has no effort.
+
+## Judging a day
+
+Someone wants to be in bed around 22:00 and to train three times a week. The two are not judged alike.
+- **Training is counted over the week.** Moving Tuesday\'s session to Thursday turns nothing red.
+- **Bedtime is judged each evening, by degrees.** 22:15 is worth nearly 22:00, midnight nothing. A mean of times would lie, and the app refuses it: 21:00 then 23:00 would give 22:00, when one evening of the two was late.
+- **The tolerance is not always the same on both sides.** For whoever watches a budget, spending a little less than planned is no gap, a little more is one. A formula has no “if”: a threshold is written with `min()` and `max()` on a very steep slope, “max(0, min(1, (limit - x) / 0.01 + 1))” being 1 up to the limit and 0 just after.
+- **A day without an answer is not a day failed.** In the computation it is worth 0, otherwise the sum fails; in a chart it shows as a gap, and the person sees an answer is missing.
+- **Do not reward what answers a distress.** Someone breathes for ten minutes when anxiety rises. If each session adds points, a bad week becomes the best one. Count the day once, for one session or five.
+
+## Getting better
+
+Someone has climbed for years, and stopped all autumn. Their Path shows a red ground, and inside it levels of difficulty still lit: they still can, they no longer do. A single number would have hidden one of the two.
+- **What one does and what one can do** are shown apart: the first changes in a week, the second in months.
+- **Being able is not always a number.** “I get up this route”, “I hold this piece”: a list of things acquired, noted by hand, often says more than a score.
+- **To raise the bar, add a level above.** Changing the rule of a level that exists would light it or put it out without the person having done anything.
+- **Design one stage at a time.** Five first levels are enough. What follows is drawn once they are reached, with someone who will have changed.
+- **A reward kept for good must not be won by lowering one\'s demands.** If it reads a colour of the moment, lengthening a delay gives it at once. Make it depend on several months held.
+
+## A habit does not depend on what feeds it
+
+Someone falls asleep to an audio story, made each evening by an AI. The day the making breaks down, the habit stops with it. Ten stories they like to hear again carry it better than a new one each night.
+
+## For a simpler need
+
+- **What is left to do today.** A readout (`CREATE_READOUT`) whose core reads today\'s count of each tool to fill (“{done} / {expected}”, its sentence “Water: {}”), coloured by its conditions, risen to the head of its zone or to the home screen. It also gathers in one line what lies in several groups, and gives a criterion its colour without a Goal.
+- **A goal (“3 runs a week, and 2 of these 3”).** A Path whose run is the attempt: opened by itself on a `schedule` (`run_opens` `scheduled`: each Monday, every other week, set dates), lasting until the next start or `run_lasts` if shorter, or by hand for a set time (`run_lasts`); `confirm` for the user to validate its result at the end, `notify_validation` to be told. Each criterion is a kind of its own, one stage of it under the root, its states “met” then “not met”: a criterion read is met when a reading of its tool over the run is enough, its `timestamp` filtered from `self` `run_start` to `self` `run_end`; one entered is a field to fill (`fill_fields`), met when `self` reads it at its threshold. A sub-goal is a kind containing its criteria. The root is “succeeded”, a sub-goal met, when the count of its content (the stages whose parent is `self` `id`) in the state met reaches N, all by default; essential criteria bear a plan field saying so, and the rule adds that those met are as many as those. After “succeeded”, the root is “failed” once `run_end` is past, then “ongoing”.]]></string>
+    <string name="ai_design_guide_practice_example"><![CDATA[# One practice, built whole
+
+Each part works without those after it. Someone may want the week\'s colour and nothing else; levels serve whoever wants to see a habit settle; rewards please some and annoy others, so ask. For one simple habit, such as drinking enough water, all this is too much: a readout of what is left today is enough.
+
+## What the person sees
+
+**The week in one colour.** Someone wants to look after their fitness, and sets two goals a week: 3 runs and 2 stretching sessions. Each time, they touch a shortcut in a Tracking. A variable looks at the last 7 days and compares what they did with what they had set: 3 runs of 3 and 1 stretching of 2 make 100 % and 50 %, so 75 % for their fitness. A readout shows it on the home screen: green when nearly all is done, then yellow, orange and red. Today it is yellow. They open the page: the Path has the same colour as its ground, as it reads the same variable, and inside it each practice stands apart; stretching is what is missing. Five runs in a week leave running at 100 %: running more does not make up for the stretching.
+
+**Changing the goal.** In winter they run only twice a week, and note this new goal in a second Tracking, which keeps each goal with its date. Each day is compared with the goal of its time: the autumn weeks are still judged on 3 runs. To stop running for a while, they set its goal to 0: once the week holds only days at 0, running leaves the mean.
+
+**Going away.** They leave for a week. Before, they touch “Pause”; back home, “Resume”. A third Tracking keeps both with their dates. Paused days count neither for nor against them: to find its 7 days, the variable goes further back. Meanwhile the readout and the Path are purple, a colour that means the pause and nothing else. Back home, they find the colour they left with.
+
+**Seeing oneself progress.** The Path also holds levels, each asking the same question over a longer time: nearly all that was planned, over 7 days, then 14, 28, 60 and 90. A level can be lost, but keeps the date it was first reached. After three months held and a week off, the ground is red and the short levels are out, but the 90 days still hold: the habit is there. A touch on a level says in a sentence what it takes.
+
+**Keeping what was won.** A second Path holds rewards, one per practice, with a name they invent and that makes them smile: running\'s is “Snail”, its grades “determined”, “supersonic” and “interstellar”. Each grade says one thing more: 14 days held; 28 days held and longer runs than at the start; 90 days held and no more forcing oneself to go. A notification announces a new grade, kept for good. When they stop running the reward fades without disappearing, and takes its colours back with the rhythm.
+
+## How to build it
+
+In order, each piece reading those before it.
+1. **Three Trackings.** The practices, a shortcut each. The goals, a shortcut per practice, its value for 7 days; note a first value dated before the start, otherwise the first days have no goal and the computation fails. The pauses, “Pause” writing 1 and “Resume” 0; with several themes, a CHOICE field says which one is paused.
+2. **The thresholds\' variable**, constants: green 90, yellow 75, orange 50. The readout, the Path\'s ground and the levels all read them there.
+3. **The goals\' variable.** For each practice, the last value noted up to the moment read: a period ending at NOW, the newest first, reduced by FIRST. Read in a series per day, it gives each day the goal of its time.
+4. **The day\'s variable**, with a `series` per DAY: the count of each practice that day, its goal, and “pause”, 1 or 0, read by STREAK (the 1s in a row since the last entry, brought down to 1 by `min()`). The day\'s last touch decides for the whole day.
+5. **The windows\' variable.** It reads the `series` of the day\'s variable, filtered on “pause” = 0, the newest first, with a `limit` of 7, then 14, 28, 60, 90, reduced by SUM. For a practice, with goal the sum of the goals of the days read: “min(done, goal / 7) * 100 / max(goal / 7, 0.001)”; `min()` keeps a surplus from counting. For the whole, the sum of the percentages divided by the number of practices whose goal is not 0, “min(goal * 1000, 1)” each.
+6. **The readout**, on the zone\'s tile, and **the Path\'s top stage** read the window of 7 days and compare it with the thresholds, the purple state of the pause first.
+7. **The levels**: one kind of stage, with two fields, the practice and the length. Two states: “held”, true while the window is green; “reached”, the same rule with `record`, which keeps the date.
+8. **The rewards**, in a second Path: a state per grade, with `record` and `notify`, the highest first. A mark “asleep” fades the stage when its grade\'s rule no longer holds.
+
+## Traps
+
+- A day with nothing must be worth 0. One day without a value makes the whole window\'s sum fail. A count is 0 by itself; the value of a question left unanswered is not.
+- A day on which no value exists leaves the series, and a window by `limit` silently takes an older one instead. Give each day at least one value that always exists.
+- The reading of the days must go far enough back, a year for example, to find 90 days in spite of a long pause. A window short of its days can wrongly pass a level, and `record` keeps it for good.
+- A Path may read another\'s stages, but two Paths may not read each other: the app refuses it.
+- To discuss: the day under way counts, so the colour drops a little each morning until the first session; and a pause noted in the afternoon suspends the whole day, even what was done in the morning.]]></string>
+    <string name="ai_design_guide_watch"><![CDATA[# Watching a state
+
+To understand first: who can know that it gets worse, the app by what is noted, or the person alone by going to see? After how long does it matter? Does it depend on them?
+
+## What gets worse without being noticed?
+
+- **What falls silent.** A childhood friend, an uncle, a former colleague: nobody decided to drift apart, the months went by. Someone gives each their own delay, three weeks for one, six months for another. A readout on the home screen is green while all is well, and takes the colour of the most neglected.
+- **What slips.** Someone gets home ten minutes later each week. No evening looks unusual. The app compares the latest with the weeks before, and tells them once, when the gap becomes plain. It changes nothing: they decide whether it suits them.
+- **What one no longer sees.** Their grandfather\'s workshop fills up little by little. The app cannot know. Now and then they go and see, and choose what they find: “nothing can be found”, “one can work in it”, “he would be proud”.
+- **What does not follow.** Someone cooks at home five evenings a week to pay for a journey, and the money does not come. Two colours side by side, the habit and the savings, show that the effort is there: they look elsewhere instead of blaming themselves.
+
+**Telling without harassing**: a colour met on opening the app rather than a notification, a notification only when something tips over, a pause for what does not depend on them.
+
+## Building “what falls silent”
+
+It suits whatever has its own delay: people, plants to water, a bicycle to service.
+- A Records tool, one record per person, and a Tracking where each contact names its record by a REFERENCE field. Noting the contact is the only gesture.
+- A Path with one kind of stage, one per person: a plan field names the record, two fields to fill (`fill_fields`) hold the delay before yellow and the delay before red. A touch on the stage changes a delay.
+- Its states, in this order: “paused”, noted by hand, purple; green, when at least one contact with this person is more recent than the first delay; yellow, the same rule with the second; red, by default. A state “resume”, noted by hand, leaves the pause.
+- One run that never ends: a new run would lose the delays, which are fields filled.
+- The readout counts the red and the yellow stages (view `stages`): red as soon as one is red, yellow as soon as one is yellow. A mean would not say it. It can also show a name, the most neglected\'s, by FIRST on the stages not paused sorted by state (not tried yet); reading only the late ones, it would show “?” when there are none.
+- Trap: the delay is counted backwards, so it is written as a negative, -10 for 10 days. The field\'s description must say so.
+
+## Building “what slips”
+
+- A Tracking of the measure, and a variable: the last measure minus the lowest of the three weeks before.
+- A Task without steps, its trigger a `condition` (the gap reaches a threshold), its end notified (`notify_end`). It starts when the condition becomes true, not each day it stays so.
+- For a time, note minutes after a fixed time: the app makes no mean of times.
+- Trap: if the slip lasts, what it is compared with slips too, and the alert falls silent. When a limit really matters, compare with a fixed value.
+
+## Not tried yet
+
+No setup has been proven for these two: design them with the person.
+- **What one no longer sees.** The person notes by hand the state of a place; the note fades after a while, since it was true then and is to be checked again. That fading is the reminder.
+- **What does not follow.** A result does not depend on the person alone and follows late. Shown beside the habit, never mixed with it; without recent measures it stays without a colour.
+
+## Other setups
+
+- **Being told when a threshold is crossed.** A Task without steps, its trigger a `condition` (“the week\'s hours > 45”), its end notified (`notify_end`).
+- **A reminder only if…** A Task whose `tool_operation` step calls `messages.execute` (send now) of a Messages tool, the step carrying `when` its condition holds. `when` exists on every step of a Task.
+- **A list kept by a routine.** A routine adds to a List what crossed a threshold (who has not heard from the user for too long); checking an item stands for the gesture made.
+- **Reminders rewritten by a routine.** A routine on a weekly schedule rewrites the times and texts of a Messages tool from what the week showed.]]></string>
+    <string name="ai_design_guide_projects"><![CDATA[# Leading a project, or moving by phases
+
+To understand first: do they know the steps ahead? Does it depend on other people, or on the season? Must one sometimes go back?
+
+## Keeping one\'s drive on something long
+
+- **Too many projects at once.** Someone repaints the living room, restores a bicycle and plans a vegetable garden. What they move forward is green, what they forget turns yellow, and the garden waits for spring, asking for nothing. Those finished stay there, with their date: that too is what they like to look at.
+- **A way that sometimes goes back.** Someone takes up running again after a sprain, phase by phase. One morning the ankle swells. They touch “Rest”, and all turns purple instead of red. When they start again, a recovery phase joins the way, and what was passed stays passed.
+- **A programme to follow.** Someone has a drawing book and three months ahead. They open the app and one thing alone is lit: “Hands, first session”. Nothing to choose, they draw. The next opens once it is done. After ten days away they start again right there, with nothing to catch up on.
+
+## Building “a way that sometimes goes back”
+
+Their physiotherapist gave them three phases: walking without pain, trotting, running, each with its measures, such as the ankle\'s suppleness.
+- A Tracking per measure. In the Path, a step of a measure is reached when the mean of its last 3 measures passes its threshold: 8 cm, 9 cm, 10 cm.
+- A phase: “passed” and “under way” are noted by hand; “locked” reads the phase before; “ready” counts the steps reached. The person passes it, with the physiotherapist\'s advice, never the app.
+- A Tracking of the rhythm, each shortcut bearing the number of exercises expected a day: “Normal”, “Half”, “Rest” at 0. The colour is computed as in `practice_example`, with this goal; at rest it is purple.
+- The alert is a Task without steps whose trigger is a `condition`: the last measure against the lowest of the 3 weeks before, and the rhythm not at rest. It tells, and changes nothing by itself.
+- A recovery phase added after a relapse does not count as progress.
+- Trap: after 3 weeks of rest the lowest measure is itself a swollen one, and the alert no longer sees anything.
+
+## Not tried yet
+
+No setup has been proven for these two: design them with the person.
+- **Too many projects at once.** What makes a project turn yellow is the time since it was last touched, not a date due. One that waits for someone else or for a season must be able to pause, never turning red.
+- **A programme to follow.** The order is enough, without dates: a stop then makes no delay. If there is a date due, such as a concert, say apart the days and the sessions left.]]></string>
+    <string name="ai_design_guide_ai"><![CDATA[# Working with an AI
+
+To understand first: what do they expect of it, what must it know, and must it remember from one time to the next?
+
+## What do they expect of it?
+
+- **To spare them an effort.** Someone keeps a paper notebook, and cares for it. They photograph its pages, and the AI copies them into their Journal, at the right date.
+- **To make something for them.** Someone asks for a relaxation session, listens to it, says what bothered them. The next one takes it into account.
+- **To know their subject.** Someone takes up sport again after an injury. They open a conversation with a character who has already read their sessions and measures: nothing to explain again.
+- **To see what they do not.** Once a month the AI reads their reviews again and says what strikes it. It may be wrong: until they agree, no other AI receives this look as a fact.
+
+## Sparing an effort
+
+A routine without a schedule, opened as a conversation from its tile. Its message says once and for all what to do with the photos: the tool to write in, the date to take, what to leave as it is.
+
+## Talking with someone who knows the subject
+
+An Identity gives the character its voice and its way of thinking; a routine without a schedule, opened as a conversation with it, points to what it must have read: the sessions, the measures, the journal\'s last entry. Write in the message what the character does not decide: what the injury allows, the physiotherapist says.
+
+## An outside look
+
+- The person tells first, the AI reads afterwards. Otherwise the numbers decide what is talked about.
+- The AI proposes its look, the person corrects it, and the text agreed on goes into a Journal that keeps them all.
+- The heart of the last one, two or three dated sentences, replaces the one before in the note always sent to the AI. Sending the whole Journal would make the pile grow each time.
+- Trap: an AI\'s look read as a fact by all the others confirms itself. Hence the agreement, and the date.
+
+## Making something to measure, better with each feedback
+
+Someone asks for a session when they feel like it, in a Questionnaire; minutes later it is ready in a Session; after listening they say what did them good and what bothered them. The rest is hidden.
+- A Task starts when the questionnaire is filled. It creates the session\'s record, then gathers what to send (`assemble`). The data of a subject are in a step of their own, `when` that subject is asked for: a session for their back receives what they noted on their back, nothing on their work.
+- What is common to all (who they are, what they are going through, how to speak to them) is read in the tool always sent to the AI, never copied into the Task. An outside service does not receive it by itself: `assemble` must point to it.
+- The service also receives a form to fill in (a JSON Schema): it gives the audio and what to add to its notebook in one call, with no second AI to keep the memory.
+- The notebook is apart from the person\'s own notes, which the AI reads without writing in them: a page per subject, which the person can read and correct. The Task files each addition in the page of that name, created if missing: `for_each`, then `existing` on the name, and `append` to add without erasing.
+- A second Task copies the feedback onto the record and marks it to be taken in; the next request sends every record marked, then takes the mark off.
+- Keep on the record what was sent: it is the first place to look when the result surprises.
+- What a datum does to an AI: three dreams noted in a year will take all the room in what it writes. Connect a source once it is rich enough, and prefer a sentence or a mean to a list of measures.
+
+## What it must know of the person
+
+- **The state of the moment does not go into the note always sent.** It ages there unseen, and every AI takes it for the present. It goes into a dated Journal, whose last entry they read.
+- **That last entry replaces all the one before said.** Three lines are enough to correct a thing become false, but the rest of the older entry is no longer read: what still holds is written again in the new one.
+
+## Writing a request to an AI
+
+- Say what is sought, not how to do it.
+- Keep what it cannot guess, and what goes against its reflex, such as stopping before concluding.
+- Naming the result ahead makes it up. “Tell the encounter I had” obliges it to invent one; “explore this place with me” lets something come, or nothing.
+- A list of examples soon becomes a limit: it picks from it and looks no further.
+- Part the direction, which lasts, from the stage reached, which changes. The stage is written in a Journal it reads each time, with this sentence: “The last entry says where I stand.”
+
+## Other setups
+
+- **Making something with an AI and a service.** An answer starts a Task that runs a routine (`run_routine`, the entry attached); the routine gathers the context and creates a record; that record written starts a Task that calls the API (`call_api`) and writes its answer (an audio, a title) into the record (`update_entry`); a Sequence plays it.
+- **Giving a memory to a service that has none.** After each session, a routine writes a stop in a journal and rewrites a map in a note; the routine that prepares the next session reads both through its pointers.
+- **The context always sent.** One Notes tool sent to the AI in every conversation: who the user is, the season, how to speak to them. One, not one per subject.]]></string>
+    <string name="ai_design_guide_noting"><![CDATA[# Noting without effort
+
+To understand first: what costs them in noting? When in the day can they answer? What will they want to read again? Nothing else is asked.
+
+## Where is the effort?
+
+- **They forget.** In the evening they are tired. The next morning they answer in two minutes, and all is filed on the day before, the one the questions are about.
+- **It is too long.** Most answers take one touch, and a question comes only when it makes sense: “At what time?” appears only after a yes.
+- **They do not know where to put it.** An idea, a dream, a sentence heard: all goes into one Journal, unsorted, dictated while walking. Later they sort it with the AI, which proposes a place for each thing. What has none stays there and bothers nobody.
+- **They already did it elsewhere.** They have just finished a guided session: it enters their activities by itself, with its duration (“One practice counted in two places”, in `wiring`).
+- **They do not like noting.** Look for the least possible: one question that matters to them, or none. Empty days are no failure if nobody reads them again.
+
+## Covering the day in a few questions
+
+Two or three short questionnaires at set times, each asking only what happened since the one before.
+- An answer about the day (“did you eat well?”) is dated `state.planned_at`, the moment planned, whatever the day it is given; an answer about the moment (“how do you feel now?”) is dated when it is given. It is chosen question by question. Opened by hand, a questionnaire is planned for its own date.
+- `ask_if` gives a question its condition: an earlier answer, or the day. A question of the week is asked on Sundays in the morning\'s questionnaire, by the WEEKDAY of `state.planned_at`: no questionnaire of its own.
+- A questionnaire skipped is made up for by hand, in the tool the answer would have gone to.
+- A question that is only a reminder (“did you think of drinking?”) need not be filed anywhere.
+- **A question can feed what it watches.** Asking someone each evening whether they wanted to smoke brings the idea back each evening. Ask whether the day went without, or ask only now and then.
+- Before adding a question: where will the answer go, and when will it be read again? Without a clear answer, do not add it.
+
+## Other setups
+
+- **Filing a questionnaire.** A Task triggered by `entry_written` on the questionnaire, filtered on `state.status` in `filled`, retouches not heard (the default); one `create_entry` step per answer into the tool of its subject, each with `when` the answer is `present`, dated `state.planned_at` or when it was given, as said above; an answer that is a time asked without a date (“when did you close your eating window?”) dates its entry by `day_at`, that time placed in the day of `state.planned_at`.
+- **A drop box, distilled.** A journal where everything arrives unsorted, sorted each week into the tools of their subjects.]]></string>
+    <string name="ai_design_guide_review"><![CDATA[# Taking stock
+
+To understand first: what do they expect of this moment? At a set rhythm, or when they feel like it? Alone, or with an AI?
+
+## Why stop for a moment?
+
+- **Not to lose sight of oneself.** Someone wanted to take stock every Sunday. One Sunday skipped, then two, and they gave up. Now they do it when they feel like it, on what they choose, and the AI starts again where each subject had stopped, even two months ago.
+- **To close a week.** Another person cares for their Sunday evening: the rhythm itself does them good. Three questions, a look at what worked, a sentence for the week to come (“The week\'s ritual”, below).
+- **To let a decision ripen.** Someone hesitates to change jobs. Each evening, one question: “Tonight, which way do you lean?”, and a sentence if they wish. After a month they do not read arguments again, they see a slope. The app decides nothing.
+- **To remember.** In the morning, a notification: “A year ago you wrote: first snow, and the fear of failing that exam.” They smile: they passed it.
+
+## Letting a decision ripen
+
+- A Questionnaire each evening at the same time: a choice between the two sides, and an optional sentence, which a Task files in a Journal.
+- A chart with a cell per day, a colour per side, shows the slope without computing anything (not tried yet).
+- Nothing concludes in their place: no threshold, no notification, no total put forward.
+
+## Not tried yet
+
+No setup has been proven for these two: design them with the person.
+- **Taking stock on demand.** Nothing is noted of what is skipped: the date of a subject\'s last review says from when to read it the next time. The course of the conversation is written in one note, which the routine sends and an AI connected from outside reads too; a tool\'s description says what it holds, never what the review does with it, otherwise changing the course means correcting every tool.
+- **Remembering.** The entries of the same day and month in years past; the person says which ones may come back.
+
+## Other setups
+
+- **A conversation that comes back.** A routine without a schedule, opened as a conversation from its tile when the user wants it: its message says the subject and how to go through it, its pointers what to read again (the last review, the week\'s entries); what comes out is written in a tool, which the next one reads.
+- **The week\'s ritual.** A conversation that comes back on the week, its message pointing to a questionnaire to go through together, a Path per zone whose run is the week, a review per zone in a journal, a summary of the week.]]></string>
+    <string name="ai_design_guide_learning"><![CDATA[# Learning, and practising with recordings
+
+- **Learning from one\'s notes.** A Study tool whose questions are written from the notes of a course, each with a REFERENCE field to the note it comes from and a field per thing it is sorted by (a subject, a rank), which make its tiles. A routine listening to the notes rewrites the questions of the one changed, found by that reference; another corrects the questions reported (`state.reported`). A chart or a variable reads the answers through the view `reviews`.
+- **A library and its player.** A table of records, each with its audio, and a Sequence that plays the one chosen; done, it is counted in a tracking.]]></string>
+    <string name="ai_design_guide_display"><![CDATA[# Showing
+
+To understand first: what do they want to know, and to feel, on opening the app without touching anything?
+
+## What do they want to feel?
+
+- **Knowing in a second.** Someone opens their phone on waking. Five themes, five colours: all green but one. They know where to go, and close it.
+- **Feeling at home.** Another chose a landscape for each part of their life. In the evening night falls slowly on it, and a light goes on in the house. It teaches them nothing, and that is why they like opening the app.
+- **Seeing the way come.** Someone follows their progress at the piano. The curve rises, with a gap in March, when they were ill. What they see above all is that it started again.
+- **Being left in peace.** Someone had enough of numbers. Their page has three buttons left. The rest works behind, hidden, and shows again when they ask.
+
+## A page read at a glance
+
+A zone that has grown holds twenty or thirty pieces, of which the person touches a few.
+- **On the home screen**, the zone\'s tile shows a readout per theme, its icon and its value (`tile_parts`). Its colour answers one question: would doing something today be useful?
+- **In the zone**, the pieces are grouped by theme. In each group, first what they do (note, start), large; then what they look at, small. The rest is hidden: variables, Tasks, tools a questionnaire fills. A hidden piece works as any other; its tile keeps its name, to be found again.
+- **The colours of states** mean the same everywhere. If purple says “paused”, it serves for nothing else; a group may have its own colour, taken outside of these.
+- A readout takes the colour of the first of its conditions that holds: the pause first, then in the order of the thresholds.
+
+## Other setups
+
+- **A background that feels like home, and follows the data.** A tile\'s background (SET_BACKGROUND) is for recognising a zone and feeling at home, never for saying something: no text, no number, nothing lost when it is taken away; a gauge is a readout\'s work. Before a new wish, ask whether one image more would do. A scene drawn taller than a tile serves every size and the page at the same grain: draw its subject in the middle. On a zone\'s tile over a scene, give its title a small block in a corner (`tile_parts`) or the layout `empty`, and its tile a size that shows the landscape (`4x4`): the plate that keeps a text readable covers its whole block. On a thing\'s tile, a content to read lays a veil over the whole landscape, its pieces in front of the content alone staying bright: a tool is for reading and acting, its page and its zone\'s tile for the landscape; without a content (`tile_show`), only its icon and its name stand on it. Three dimensions per layer at most, its images being the product of their values. A shared vocabulary (a dimension time of day, dusk and night; a season of summer and winter) lets a scene and decorations from elsewhere follow the same setting. Behind a list or a journal, a vine on an edge rather than a full landscape; a plate behind a text does not protect it from what passes in front of it. An appearance that follows the data is a Task: triggered when the tool\'s entries are written and each morning, it counts (a reading), compares (`when`) and launches a program (`background` step) that goes there over a duration then sets the base; the hour of the whole home screen, one Task launching on `all` at 19:30 a program to `time` night in 40 minutes.]]></string>
+    <string name="ai_design_guide_lasting"><![CDATA[# Making it last
+
+To understand first: what often changes in their life? What do they want to keep of what no longer serves?
+
+## What happens when something changes?
+
+- **When a text lies.** Three months ago someone wrote in a note “I run three times a week”. They went down to two. The AI reads the note, and congratulates them on a goal they no longer have. The number now lives in one place, and the note only says why they run.
+- **When life changes.** They take up swimming. One more shortcut, one more goal, the computation completed in one place, and nothing else moves: their colours, their levels and their past weeks stay right.
+- **When a day goes wrong.** They skipped the questionnaire, ran in the evening instead of the morning, forgot their phone. They note it afterwards, by hand, and all is computed again. Nothing presumed the day would go as planned.
+- **When a piece no longer serves.** One person deletes it: they want a clear page, and keep in two lines what it taught them. Another archives it: those months matter, and they may come back to it. It is theirs to choose.
+
+## How
+
+- Texts name a number without copying it: “what I expect of my week”, not “3”.
+- Part the computation from what shows it: the Path and the readout read a variable, never the tools. Adding a practice then changes the variable alone.
+- A practice added gets a goal of 0 dated before the start, then its real goal from today. Without that 0, the past days have no goal and the computation fails.
+- Keep a way by hand: what a questionnaire files in a Tracking can also be noted in that Tracking.
+- A practice become obvious can leave the tracking: it no longer needs it, and frees attention for something else. Propose it, as a success.
+- To check a zone: look for the numbers and the names written in descriptions and notes, and ask where the original is.
+
+## Deleting or archiving
+
+- Before deleting, look at what reads the piece, and start there. Keep a short summary where its subject is, dated from the time it speaks of, so that it does not become the last entry.
+- To archive, export the piece out of the app, or keep it hidden. A hidden piece stays in the overview the AI reads: its description must say that it is an old one, and until when it served.]]></string>
+    <string name="ai_design_guide_wiring"><![CDATA[# Connecting pieces
+
+Whatever the need.
+
 - **One practice counted in two places.** A session `done`, or a journal entry of one kind (a filter on its choice field), starts a Task whose `create_entry` step writes an entry in a tracking that gathers these practices, at the date received. To follow a session corrected afterwards (its date moved), the tracking gets a REFERENCE field to entries, the source, which the step fills with the entry received, `existing` on it, and the trigger `only_entering` false: `then` `update` when the copy holds only the name and the date; when it also carries what is corrected where it was copied (a note, an account), `then` `skip` and an `update_entry` step after it, on the entry it gave, writing the date alone. A source deleted leaves its copy.
 - **Only the count matters.** When no list of what was done is read, only how many, a variable sums the counts read in each source tool (a session `done`, a journal entry of one kind), with a `series` per day: it follows every correction and deletion, nothing copied. A variable is a number or a duration: it holds no note and no entry noted by hand outside its sources.
 - **Gathering a context for a service.** A Task whose `assemble` step puts together what a service needs (notes, the latest entries of a journal by a sort and a limit, the entry received), rendered readable with each tool\'s config, then a `create_entry` step writing the object into a JSON field (what was sent, kept) with `existing` on the entry received and `then` `stop` (an answer corrected does not make it twice), then `call_api` giving the object to an input of type object. Rather than a routine whose AI only copies: no AI, no cost, nothing changed on the way. A run that fails at the call resumes there, the same object sent.
-- **Being told when a threshold is crossed.** A Task without steps, its trigger a `condition` (“the week\'s hours > 45”), its end notified (`notify_end`).
-- **A reminder only if…** A Task whose `tool_operation` step calls `messages.execute` (send now) of a Messages tool, the step carrying `when` its condition holds. `when` exists on every step of a Task.
 - **The time between two moments.** A variable whose formula subtracts two instants: `now()` minus a term reading the latest date of a tool (the time since a meal), two dates read (a night), or a date read minus a time of the user\'s day: `day_at()` of a variable\'s TIME value kept with the user\'s other expectations, in the day read (`now()`) or that of a date read, or a constant whose edge is a `time` of that day, 22:00, when nothing else reads it (how late past the bedtime the user went to bed, right in a `series` per day too).
 - **Counting the days a computed value held.** The variable gets a `series` per day; a Path\'s rule, a chart or a condition reads it as a tool\'s entries (“nights fasted ≥ 16 h, 7 of 7”). Its past follows every correction of what it reads: nothing to copy into a tracking.
-- **What is left to do today.** A readout (`CREATE_READOUT`) whose core reads today\'s count of each tool to fill (“{done} / {expected}”, its sentence “Water: {}”), coloured by its conditions, risen to the head of its zone or to the home screen. It also gathers in one line what lies in several groups, and gives a criterion its colour without a Goal.
-- **A goal (“3 runs a week, and 2 of these 3”).** A Path whose run is the attempt: opened by itself on a `schedule` (`run_opens` `scheduled`: each Monday, every other week, set dates), lasting until the next start or `run_lasts` if shorter, or by hand for a set time (`run_lasts`); `confirm` for the user to validate its result at the end, `notify_validation` to be told. Each criterion is a kind of its own, one stage of it under the root, its states “met” then “not met”: a criterion read is met when a reading of its tool over the run is enough, its `timestamp` filtered from `self` `run_start` to `self` `run_end`; one entered is a field to fill (`fill_fields`), met when `self` reads it at its threshold. A sub-goal is a kind containing its criteria. The root is “succeeded”, a sub-goal met, when the count of its content (the stages whose parent is `self` `id`) in the state met reaches N, all by default; essential criteria bear a plan field saying so, and the rule adds that those met are as many as those. After “succeeded”, the root is “failed” once `run_end` is past, then “ongoing”.
-- **Making something with an AI and a service.** An answer starts a Task that runs a routine (`run_routine`, the entry attached); the routine gathers the context and creates a record; that record written starts a Task that calls the API (`call_api`) and writes its answer (an audio, a title) into the record (`update_entry`); a Sequence plays it.
-- **Giving a memory to a service that has none.** After each session, a routine writes a stop in a journal and rewrites a map in a note; the routine that prepares the next session reads both through its pointers.
 - **Keeping in step with an outside service.** A Task run by hand sends the API lists of entries (an input of type list, filled by a selection) and, for each element of the lists it answers (`for_each`), creates an entry, `existing` set to leave it or update it, `append` adding text under what a field holds.
-- **Learning from one\'s notes.** A Study tool whose questions are written from the notes of a course, each with a REFERENCE field to the note it comes from and a field per thing it is sorted by (a subject, a rank), which make its tiles. A routine listening to the notes rewrites the questions of the one changed, found by that reference; another corrects the questions reported (`state.reported`). A chart or a variable reads the answers through the view `reviews`.
-- **A library and its player.** A table of records, each with its audio, and a Sequence that plays the one chosen; done, it is counted in a tracking.
-- **A list kept by a routine.** A routine adds to a List what crossed a threshold (who has not heard from the user for too long); checking an item stands for the gesture made.
-- **Reminders rewritten by a routine.** A routine on a weekly schedule rewrites the times and texts of a Messages tool from what the week showed.
-- **The context always sent.** One Notes tool sent to the AI in every conversation: who the user is, the season, how to speak to them. One, not one per subject.
-- **A drop box, distilled.** A journal where everything arrives unsorted, sorted each week into the tools of their subjects.
-- **A conversation that comes back.** A routine without a schedule, opened as a conversation from its tile when the user wants it: its message says the subject and how to go through it, its pointers what to read again (the last review, the week\'s entries); what comes out is written in a tool, which the next one reads.
-- **The week\'s ritual.** A conversation that comes back on the week, its message pointing to a questionnaire to go through together, a Path per zone whose run is the week, a review per zone in a journal, a summary of the week.
 - **Connecting without a write.** An `event`, emitted by a step (`emit_event`), a reminder or the end of a routine, starts the Tasks and routines that listen to it: when what happened is no entry written.
-- **A background that feels like home, and follows the data.** A tile\'s background (SET_BACKGROUND) is for recognising a zone and feeling at home, never for saying something: no text, no number, nothing lost when it is taken away; a gauge is a readout\'s work. Before a new wish, ask whether one image more would do. A scene drawn taller than a tile serves every size and the page at the same grain: draw its subject in the middle. On a zone\'s tile over a scene, give its title a small block in a corner (`tile_parts`) or the layout `empty`, and its tile a size that shows the landscape (`4x4`): the plate that keeps a text readable covers its whole block. On a thing\'s tile, a content to read lays a veil over the whole landscape, its pieces in front of the content alone staying bright: a tool is for reading and acting, its page and its zone\'s tile for the landscape; without a content (`tile_show`), only its icon and its name stand on it. Three dimensions per layer at most, its images being the product of their values. A shared vocabulary (a dimension time of day, dusk and night; a season of summer and winter) lets a scene and decorations from elsewhere follow the same setting. Behind a list or a journal, a vine on an edge rather than a full landscape; a plate behind a text does not protect it from what passes in front of it. An appearance that follows the data is a Task: triggered when the tool\'s entries are written and each morning, it counts (a reading), compares (`when`) and launches a program (`background` step) that goes there over a duration then sets the base; the hour of the whole home screen, one Task launching on `all` at 19:30 a program to `time` night in 40 minutes.]]></string>
+- **Keeping a field from one run of a Path to the next.** The fields filled while living a stage (`fill_fields`) are not copied into the next run; a setting to keep goes into a plan field (`plan_fields`).]]></string>
 
     <!-- Header of the operations a tool's entries schema comes with (CommandExecutor) -->
     <string name="ai_chunk_tool_operations_header">Operations (TOOL_OPERATION)</string>

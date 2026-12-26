@@ -94,7 +94,7 @@ class PastDataValidationTest {
         val caller = McpCaller(id, "Claude")
         val arguments = JSONObject(app.treelune.core.utils.JsonUtils.toJSONObject(tightening().params).toString())
 
-        val call = async { AppMcpBackend(context).call("update_tool", arguments, caller) }
+        val call = async { AppMcpBackend(context).call("update_tool", arguments, caller, "conversation") }
         val manager = shadowOf(context.getSystemService(NotificationManager::class.java))
         val asked = withTimeout(10_000) {
             while (manager.allNotifications.isEmpty()) delay(20)

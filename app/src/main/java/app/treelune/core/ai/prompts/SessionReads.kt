@@ -6,7 +6,8 @@ import app.treelune.core.ai.data.SystemMessageType
 import java.security.MessageDigest
 
 /**
- * The reads a session sends once: a schema, an identity, a resource of its bagage. A text the
+ * The reads a session sends once: a schema, an identity, a resource of its bagage, a
+ * part of the design guide. A text the
  * model already holds for the same target is not sent again; one that changed since — by the AI
  * or on screen — is sent whole, saying it replaces the earlier read.
  *
@@ -27,6 +28,7 @@ object SessionReads {
     fun target(resource: String, operation: String, params: Map<String, Any?>): String? = when {
         resource == "schemas" && operation == "get" -> schemaTarget(params)
         resource == "identities" && operation in setOf("read", "read_resource") -> identityTarget(operation, params)
+        resource == "app_config" && operation == "design_guide" -> "design_guide:${params["chapter"] as? String ?: ""}"
         else -> null
     }
 

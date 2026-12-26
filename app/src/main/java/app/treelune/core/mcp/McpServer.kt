@@ -33,8 +33,11 @@ interface McpBackend {
     /** A read's [text] held to the data threshold, in slices from [from] (McpReads). */
     suspend fun hold(text: String, from: Int?): McpToolResult
 
-    /** Runs the tool [name] with [arguments] for [caller], the context token already taken out. */
-    suspend fun call(name: String, arguments: JSONObject, caller: McpCaller): McpToolResult
+    /**
+     * Runs the tool [name] with [arguments] for [caller], the context token already taken out and
+     * given as [conversation]: one is handed out per conversation.
+     */
+    suspend fun call(name: String, arguments: JSONObject, caller: McpCaller, conversation: String): McpToolResult
 
     /** The current date and time line, in the app's timezone, which opens every tool's answer. */
     fun dateLine(): String
@@ -142,11 +145,11 @@ class McpServer(
 
         // The token is the server's business: the command never sees it
         val token = arguments.opt(CONTEXT_TOKEN) as? String
-        if (!tokens.isValid(token, ContextTokens.CONTEXT)) {
+        if (token == null || !tokens.isValid(token, ContextTokens.CONTEXT)) {
             return result(id, toolResult(McpToolResult(backend.text("ai_mcp_context_token_missing"), isError = true)))
         }
         val commandArguments = JSONObject(arguments.toString()).apply { remove(CONTEXT_TOKEN) }
-        return result(id, toolResult(backend.call(name, commandArguments, caller)))
+        return result(id, toolResult(backend.call(name, commandArguments, caller, token)))
     }
 
     private fun toolResult(result: McpToolResult) = JSONObject()

@@ -54,7 +54,7 @@ class McpHttpTest {
         override suspend fun appDoc(caller: McpCaller) = "DOC"
         override suspend fun appContext(caller: McpCaller) = "APP"
         override suspend fun hold(text: String, from: Int?) = McpToolResult(text, false)
-        override suspend fun call(name: String, arguments: JSONObject, caller: McpCaller) = McpToolResult("", false)
+        override suspend fun call(name: String, arguments: JSONObject, caller: McpCaller, conversation: String) = McpToolResult("", false)
         override fun dateLine() = "NOW"
         override fun text(key: String) = if (key == "ai_mcp_context_token_line") "%1\$s" else key
     }

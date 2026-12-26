@@ -31,7 +31,7 @@ class McpServerTest {
             held += from
             return McpToolResult(if (from == null) text else text.substring(from), isError = false)
         }
-        override suspend fun call(name: String, arguments: JSONObject, caller: McpCaller): McpToolResult {
+        override suspend fun call(name: String, arguments: JSONObject, caller: McpCaller, conversation: String): McpToolResult {
             calls += name to arguments
             return McpToolResult("done $name", isError = false, images = images)
         }

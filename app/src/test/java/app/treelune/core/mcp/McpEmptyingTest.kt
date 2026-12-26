@@ -56,7 +56,7 @@ class McpEmptyingTest {
         val caller = McpCaller(clientId, "Claude")
 
         val cleared = backend.call("update_variable", JSONObject().put("variable_id", variableId)
-            .put("icon_color", JSONObject.NULL).put("texture", JSONObject.NULL).put("description", JSONObject.NULL), caller)
+            .put("icon_color", JSONObject.NULL).put("texture", JSONObject.NULL).put("description", JSONObject.NULL), caller, "conversation")
         assertFalse(cleared.text, cleared.isError)
         val after = AppDatabase.getDatabase(context).variableDao().getById(variableId)!!
         assertNull(after.iconColor)
@@ -64,7 +64,7 @@ class McpEmptyingTest {
         assertNull(after.description)
 
         val zoneCleared = backend.call("update_zone", JSONObject().put("zone_id", zoneId)
-            .put("icon_color", JSONObject.NULL).put("texture", JSONObject.NULL).put("description", JSONObject.NULL), caller)
+            .put("icon_color", JSONObject.NULL).put("texture", JSONObject.NULL).put("description", JSONObject.NULL), caller, "conversation")
         assertFalse(zoneCleared.text, zoneCleared.isError)
         val zoneAfter = AppDatabase.getDatabase(context).zoneDao().getZoneById(zoneId)!!
         assertNull(zoneAfter.icon_color)

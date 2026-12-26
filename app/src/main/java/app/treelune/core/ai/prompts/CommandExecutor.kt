@@ -332,12 +332,12 @@ class CommandExecutor(private val context: Context) {
                     // - Actions: filter to minimal data (ID, name)
                     // - Queries: filter to essential metadata (exclude large content fields like schema.content)
                     // - A read sent once: its target and its text's fingerprint besides, for the
-                    //   session to know what the model holds; an identity read nothing else
+                    //   session to know what the model holds; an identity or the design guide nothing else
                     val target = readTarget(command)
                     val storedData = if (command.isActionCommand) {
                         filterActionResultData(command.operation, data)
                     } else if (target != null) {
-                        val kept = if (command.resource == "identities") emptyMap() else filterQueryResultData(command.resource, data) ?: emptyMap()
+                        val kept = if (command.resource == "identities" || command.resource == "app_config") emptyMap() else filterQueryResultData(command.resource, data) ?: emptyMap()
                         kept + mapOf(SessionReads.TARGET to target, SessionReads.FINGERPRINT to SessionReads.fingerprint(formattedData))
                     } else {
                         filterQueryResultData(command.resource, data)
@@ -594,7 +594,7 @@ class CommandExecutor(private val context: Context) {
             "files.expect" -> line("expect", (data["files"] as? List<*>)?.size ?: 0)
             "imports.detect" -> line("import_plan")
             "app_config.get_current_datetime" -> line("datetime")
-            "app_config.design_guide" -> line("design_guide")
+            "app_config.design_guide" -> (params["chapter"] as? String)?.let { line("design_guide_chapter", it) } ?: line("design_guide")
             "app_config.get" -> line("settings")
             "icons.overview", "icons.search" -> line("icons")
             "identities.list" -> line("identities")
@@ -747,7 +747,7 @@ class CommandExecutor(private val context: Context) {
                 val zone = (command.params["zone_id"] as? String)?.let { " of zone '${resolveZoneName(it)}'" }
                 "Steps of the history${tool ?: zone ?: ""}, the most recent first"
             }
-            "app_config" -> if (command.operation == "design_guide") "Design guide" else "Data from ${command.resource}.${command.operation}"
+            "app_config" -> if (command.operation == "design_guide") "Design guide${command.params["chapter"]?.let { ", chapter $it" } ?: ""}" else "Data from ${command.resource}.${command.operation}"
             "icons" -> when (command.operation) {
                 "overview" -> "Icons: overview"
                 else -> {

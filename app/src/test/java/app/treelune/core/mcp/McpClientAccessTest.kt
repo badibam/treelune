@@ -75,7 +75,7 @@ class McpClientAccessTest {
         return tool.data!!["tool_instance_id"] as String
     }
 
-    private fun call(name: String, arguments: JSONObject) = runBlocking { AppMcpBackend(context).call(name, arguments, caller) }
+    private fun call(name: String, arguments: JSONObject) = runBlocking { AppMcpBackend(context).call(name, arguments, caller, "conversation") }
 
     @Test
     fun `a read outside the client's access is refused, one inside it answers`() {

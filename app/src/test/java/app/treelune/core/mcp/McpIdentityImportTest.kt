@@ -78,7 +78,7 @@ class McpIdentityImportTest {
     private suspend fun import(caller: McpCaller, replace: Boolean? = null): McpToolResult {
         val arguments = JSONObject().put("text", file).put("language", "fr")
         replace?.let { arguments.put("replace", it) }
-        return AppMcpBackend(context).call("import_identity", arguments, caller)
+        return AppMcpBackend(context).call("import_identity", arguments, caller, "conversation")
     }
 
     private suspend fun voice() = dao.getById("teacher")!!.toIdentity().languages.getValue("fr").voice!!

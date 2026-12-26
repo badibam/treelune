@@ -1,5 +1,6 @@
 package app.treelune.core.services
 
+import app.treelune.core.ai.prompts.DesignGuide
 import app.treelune.core.database.transaction
 import android.content.Context
 import app.treelune.core.config.DateTimeConfig
@@ -187,8 +188,13 @@ class AppConfigService(private val context: Context) : ExecutableService {
                 setSettings(category, settings, Groups.renames(params, "zone_groups"))?.let { return OperationResult.error(it) }
                 OperationResult.success(mapOf("category" to category))
             }
-            // The principles and setups the AI reads before it builds an organisation (DESIGN_GUIDE)
-            "design_guide" -> OperationResult.success(mapOf("guide" to s.shared("ai_design_guide")))
+            // What the AI reads before it builds an organisation (DESIGN_GUIDE): the guide's basics, or one of its chapters
+            "design_guide" -> {
+                val chapter = params.optString("chapter").takeIf { params.has("chapter") }
+                val key = DesignGuide.textKey(chapter)
+                    ?: return OperationResult.error(s.shared("service_error_design_guide_chapter").format(chapter, DesignGuide.CHAPTERS.joinToString(", ")))
+                OperationResult.success(mapOf("guide" to s.shared(key)))
+            }
             "get_current_datetime" -> {
                 // Milliseconds, as everything inside speaks: CommandExecutor turns the timestamp
                 // into the ISO 8601 the model reads, in the app's timezone
