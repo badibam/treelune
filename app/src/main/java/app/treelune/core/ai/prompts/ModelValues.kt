@@ -3,6 +3,7 @@ package app.treelune.core.ai.prompts
 import app.treelune.core.fields.FieldValueSchema
 import app.treelune.core.fields.ReferenceTarget
 import app.treelune.core.selection.Reference
+import app.treelune.core.utils.JsonUtils
 import app.treelune.core.utils.DateTimeConverter
 import org.json.JSONArray
 import org.json.JSONObject
@@ -51,7 +52,7 @@ object ModelValues {
     fun fromModel(value: Any?, schema: JSONObject, zone: ZoneId): Any? =
         walk(value, schema) { format, leaf ->
             // A reference sent back as it was read carries the name it was shown with: only
-            // its kind and id are stored
+            // what designates the thing is stored
             if (format == FieldValueSchema.REFERENCE) return@walk withoutName(leaf)
             // Files sent back as they were read, each with its description: only the ids are stored
             if (format == FieldValueSchema.FILES) return@walk idsOf(leaf).let { if (leaf is JSONArray) JSONArray(it) else it }
@@ -81,9 +82,8 @@ object ModelValues {
     fun withReferenceNames(value: Any?, schema: JSONObject, names: Map<Reference, String?>): Any? =
         walk(value, schema) { format, node ->
             val reference = ReferenceTarget.referenceOf(node).takeIf { format == FieldValueSchema.REFERENCE } ?: return@walk node
-            val shown = linkedMapOf<String, Any?>("kind" to reference.kind.name)
-            reference.id?.let { shown["id"] = it }
-            reference.field?.let { shown["field"] = it }
+            // Whole, a row with its view and its row
+            val shown = LinkedHashMap<String, Any?>(JsonUtils.toMap(reference.toJson()))
             names[reference]?.let { shown["name"] = it } ?: run { shown["deleted"] = true }
             shown
         }

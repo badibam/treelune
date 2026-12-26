@@ -90,6 +90,13 @@ class ReferenceFieldTest {
         assertEquals(FieldValueSchema.REFERENCE, schema.getString("format"))
     }
 
+    @Test
+    fun `a view's row is written with its view and its row, where the field takes one alone`() {
+        fun properties(vararg kinds: String) = FieldValueSchema.of(field(config(kinds.toList()))).getJSONObject("properties").keys().asSequence().toSet()
+        assertEquals(setOf("kind", "id", "field", "view", "row"), properties("ENTRY", "ROW"))
+        assertEquals(setOf("kind", "id", "field"), properties("ENTRY"))
+    }
+
     // Migration: what a narrowed target does to the stored values
 
     private val instances = mapOf("apple" to "foods", "cake" to "recipes")
@@ -182,6 +189,17 @@ class ReferenceFieldTest {
         val sent = mapOf("extra" to mapOf("food" to mapOf("kind" to "ENTRY", "id" to "apple", "name" to "Apple")))
         val stored = ModelValues.fromModel(sent, entrySchema, ZoneId.of("Europe/Paris")) as Map<*, *>
         assertEquals(appleValue, (stored["extra"] as Map<*, *>)["food"])
+    }
+
+    @Test
+    fun `a view's row is read by the model with its view and its row, and sent back whole`() {
+        val rows = JSONObject().put("type", "object").put("properties", JSONObject().put("review", FieldValueSchema.of(field(config(listOf("ROW")), "review"))))
+        val row = Reference(ReferenceKind.ROW, "deck", view = "shortcuts", row = "s_travel")
+        val value = mapOf("kind" to "ROW", "id" to "deck", "view" to "shortcuts", "row" to "s_travel")
+        val read = ModelValues.withReferenceNames(mapOf("review" to value), rows, mapOf(row to "Travel")) as Map<*, *>
+        assertEquals(value + ("name" to "Travel"), read["review"])
+        assertEquals(mapOf("review" to value), ModelValues.fromModel(read, rows, ZoneId.of("Europe/Paris")))
+        assertTrue(SchemaNotation.render(rows), SchemaNotation.render(rows).contains("review: reference {kind: ROW, id, view and row for a ROW}"))
     }
 
     @Test

@@ -1633,7 +1633,7 @@
     <string name="field_type_duration_units_description">The units entered and shown, from the largest to the smallest. Days for a delay on the calendar; hours for time spent, whose total reads wrong in days. The value is always stored in milliseconds.</string>
     <string name="field_type_reference_display_name">Reference</string>
     <string name="field_type_reference_description">A link to another thing of the app (an entry, a tool, a zone), shown by its current name</string>
-    <string name="field_type_reference_kinds_description">What a value may point to: APP, ZONE, TOOL_INSTANCE, ENTRY, VARIABLE, one or several</string>
+    <string name="field_type_reference_kinds_description">What a value may point to: APP, ZONE, TOOL_INSTANCE, ENTRY, VARIABLE, ROW (a row of a view), one or several</string>
     <string name="field_type_reference_tool_instances_description">With ENTRY, only the entries of these tools; any entry when left empty. A meal naming its foods: ENTRY, with the foods\' tool</string>
     <string name="field_config_reference_target">Target</string>
     <string name="field_config_reference_kinds">Can point to</string>
@@ -1646,6 +1646,7 @@
     <string name="reference_kind_row">Row of a view</string>
     <string name="reference_kind_variable">Variable</string>
     <string name="field_reading_reference">Points to: %1$s, written {"kind", "id"}.</string>
+    <string name="field_reading_reference_row">A row of a view is written {"kind": "ROW", "id", "view", "row"}: its tool\'s id, the view\'s name, the row\'s id.</string>
     <string name="field_reading_reference_multiple">A list of them, each once.</string>
     <string name="field_reading_reference_tools">Only the entries of the tools %1$s.</string>
     <string name="field_type_file_display_name">File</string>
@@ -1685,7 +1686,7 @@
     <string name="field_file_input_label_max">%1$s (%2$d of %3$d)</string>
     <string name="field_validation_reference_kinds">Choose at least one thing this field can point to.</string>
     <string name="field_validation_reference_tool_instances">You chose tools, but not the type “Entry”. Tick it, or remove the tools.</string>
-    <string name="field_value_reference_invalid">Not a reference: %1$s. Expected {"kind": "ENTRY", "id": "..."}, with no id for the app.</string>
+    <string name="field_value_reference_invalid">Not a reference: %1$s. Expected {"kind": "ENTRY", "id": "..."}, with no id for the app, and {"kind": "ROW", "id": "...", "view": "...", "row": "..."} for a row of a view.</string>
     <string name="field_value_json_invalid">A JSON field holds a JSON object or list, written whole: “%1$s” does not read as one</string>
     <string name="field_value_reference_kind">Points to a %1$s, which this field does not take (it takes %2$s).</string>
     <string name="field_value_reference_not_found">Nothing of kind %1$s has the id %2$s.</string>

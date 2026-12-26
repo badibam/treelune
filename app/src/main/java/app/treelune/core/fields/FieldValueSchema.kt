@@ -1,5 +1,6 @@
 package app.treelune.core.fields
 
+import app.treelune.core.selection.ReferenceKind
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -24,7 +25,7 @@ object FieldValueSchema {
     const val DURATION_MILLIS = "duration-millis"
 
     /**
-     * The mark of a value that is a reference to another thing of the app, `{kind, id}`: who
+     * The mark of a value that is a reference to another thing of the app, `{kind, id}`, with `view` and `row` for a view's row: who
      * shows it to the model adds the thing's current name (ReferenceNames).
      */
     const val REFERENCE = "reference"
@@ -105,6 +106,7 @@ object FieldValueSchema {
                 val target = ReferenceTarget.fromConfig(config)
                 listOfNotNull(
                     text("field_reading_reference").format(target.kinds.joinToString(", ") { it.name }),
+                    text("field_reading_reference_row").takeIf { ReferenceKind.ROW in target.kinds },
                     text("field_reading_reference_multiple").takeIf { ReferenceTarget.isMultiple(config) },
                     target.toolInstances.takeIf { it.isNotEmpty() }?.let { text("field_reading_reference_tools").format(it.joinToString(", ")) }
                 )
@@ -310,6 +312,7 @@ object FieldValueSchema {
             }
 
             FieldType.REFERENCE -> {
+                val kinds = ReferenceTarget.fromConfig(fieldDef.config).kinds
                 val reference = JSONObject().apply {
                     // The thing's kind and id, never its name: the kinds the field takes, an id
                     // for anything but the app (FieldValueValidator), whose existence the service
@@ -317,10 +320,15 @@ object FieldValueSchema {
                     put("type", "object")
                     put("properties", JSONObject()
                         .put("kind", JSONObject().put("type", "string")
-                            .put("enum", JSONArray(ReferenceTarget.fromConfig(fieldDef.config).kinds.map { it.name })))
+                            .put("enum", JSONArray(kinds.map { it.name })))
                         .put("id", JSONObject().put("type", "string").put("minLength", 1))
-                        // An entry designated down to one of its fields, by its path
-                        .put("field", JSONObject().put("type", "string").put("minLength", 1)))
+                        // An entry or a row designated down to one of its fields, by its path
+                        .put("field", JSONObject().put("type", "string").put("minLength", 1))
+                        .apply {
+                            // A view's row, by its view and its id there, where the field takes one;
+                            // that a row, and a row alone, names both is FieldValueValidator's to check
+                            if (ReferenceKind.ROW in kinds) for (key in listOf("view", "row")) put(key, JSONObject().put("type", "string").put("minLength", 1))
+                        })
                     put("required", JSONArray().put("kind"))
                     put("additionalProperties", false)
                     put("format", REFERENCE)

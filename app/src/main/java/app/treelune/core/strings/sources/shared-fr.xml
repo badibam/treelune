@@ -1633,7 +1633,7 @@
     <string name="field_type_duration_units_description">Les unités saisies et affichées, de la plus grande à la plus petite. Les jours pour un délai sur le calendrier ; les heures pour du temps passé, dont un total se lit mal en jours. La valeur est toujours stockée en millisecondes.</string>
     <string name="field_type_reference_display_name">Référence</string>
     <string name="field_type_reference_description">Un lien vers une autre chose de l\'app (une entrée, un outil, une zone), affiché sous son nom actuel</string>
-    <string name="field_type_reference_kinds_description">Ce qu\'une valeur peut désigner : APP, ZONE, TOOL_INSTANCE, ENTRY, VARIABLE, une ou plusieurs</string>
+    <string name="field_type_reference_kinds_description">Ce qu\'une valeur peut désigner : APP, ZONE, TOOL_INSTANCE, ENTRY, VARIABLE, ROW (une ligne d\'une vue), une ou plusieurs</string>
     <string name="field_type_reference_tool_instances_description">Avec ENTRY, seulement les entrées de ces outils ; n\'importe quelle entrée si la liste est vide. Un repas qui nomme ses aliments : ENTRY, avec l\'outil des aliments</string>
     <string name="field_config_reference_target">Cible</string>
     <string name="field_config_reference_kinds">Peut désigner</string>
@@ -1646,6 +1646,7 @@
     <string name="reference_kind_row">Ligne d\'une vue</string>
     <string name="reference_kind_variable">Variable</string>
     <string name="field_reading_reference">Désigne : %1$s, écrit {"kind", "id"}.</string>
+    <string name="field_reading_reference_row">Une ligne d\'une vue s\'écrit {"kind": "ROW", "id", "view", "row"} : l\'id de son outil, le nom de la vue, l\'id de la ligne.</string>
     <string name="field_reading_reference_multiple">Une liste de références, chacune une fois.</string>
     <string name="field_reading_reference_tools">Seulement les entrées des outils %1$s.</string>
     <string name="field_type_file_display_name">Fichier</string>
@@ -1685,7 +1686,7 @@
     <string name="field_file_input_label_max">%1$s (%2$d sur %3$d)</string>
     <string name="field_validation_reference_kinds">Choisis au moins une chose que ce champ peut désigner.</string>
     <string name="field_validation_reference_tool_instances">Tu as choisi des outils, mais pas le type « Entrée ». Coche-le, ou retire les outils.</string>
-    <string name="field_value_reference_invalid">Pas une référence : %1$s. Attendu {"kind": "ENTRY", "id": "..."}, sans id pour l\'app.</string>
+    <string name="field_value_reference_invalid">Pas une référence : %1$s. Attendu {"kind": "ENTRY", "id": "..."}, sans id pour l\'app, et {"kind": "ROW", "id": "...", "view": "...", "row": "..."} pour une ligne d\'une vue.</string>
     <string name="field_value_json_invalid">Un champ JSON tient un objet ou une liste JSON, écrit en entier : « %1$s » ne se lit pas ainsi</string>
     <string name="field_value_reference_kind">Désigne un %1$s, que ce champ n\'accepte pas (il accepte %2$s).</string>
     <string name="field_value_reference_not_found">Rien de la sorte %1$s n\'a l\'id %2$s.</string>

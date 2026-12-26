@@ -323,7 +323,9 @@ object SchemaNotation {
             FieldValueSchema.REFERENCE -> {
                 val kinds = schema.optJSONObject("properties")?.optJSONObject("kind")?.optJSONArray("enum")
                     ?.let { options -> (0 until options.length()).joinToString("|") { options.getString(it) } } ?: "any"
-                return "reference {kind: $kinds, id}"
+                // A row alone names its view and its row
+                val row = if (schema.optJSONObject("properties")?.has("row") == true) ", view and row for a ROW" else ""
+                return "reference {kind: $kinds, id$row}"
             }
         }
         // A JSON field: an object or a list, written as a text

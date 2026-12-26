@@ -1213,7 +1213,7 @@ Every value of the app is a field of a field type. A **field definition** says a
 
 A CHOICE lists its options as `{ "value", "label"?, "color"? }`; the value is what an entry stores. `"multiple": true` takes several options, `"ordered": true` a ranking of them, `"open": true` accepts a value that is not an option yet: writing it adds it to the options.
 
-A REFERENCE points to another thing of the app by its kind and id, never its name: `{ "kind": "ENTRY", "id": "..." }` (no id for `APP`); the kinds are `APP`, `ZONE`, `TOOL_INSTANCE`, `ENTRY`, `VARIABLE`. Its config says what it takes: `"target": { "kinds": ["ENTRY"], "tool_instances": [{ "kind": "TOOL_INSTANCE", "id": "..." }] }`, the tools restricting an entry to theirs. You read a reference with the current `name` of what it points to, or `"deleted": true`; you write it with its kind and id only, and the app checks that the thing exists. To find an entry\'s id, read the entries of its tool.
+A REFERENCE points to another thing of the app by its kind and id, never its name: `{ "kind": "ENTRY", "id": "..." }` (no id for `APP`); the kinds are `APP`, `ZONE`, `TOOL_INSTANCE`, `ENTRY`, `VARIABLE`, and `ROW`, a row of a tool\'s view, `{ "kind": "ROW", "id": "<the tool>", "view": "...", "row": "<the row\'s id>" }`. Its config says what it takes: `"target": { "kinds": ["ENTRY"], "tool_instances": [{ "kind": "TOOL_INSTANCE", "id": "..." }] }`, the tools restricting an entry to theirs. You read a reference with the current `name` of what it points to, or `"deleted": true`; you write it without either, and the app checks that the thing exists. To find an entry\'s id, read the entries of its tool.
 
 ```json
 {
