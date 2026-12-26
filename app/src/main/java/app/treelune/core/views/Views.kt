@@ -165,7 +165,7 @@ object ViewRows {
             // At most every step left, which a huge limit would overflow
             val grown = minOf(slice.size, steps.size) * GROWTH
             size = if (limit == null || rows.isEmpty()) grown
-                else (((limit - rows.size).toLong() * from + rows.size - 1) / rows.size).coerceIn(LEAST_SLICE.toLong(), grown.toLong()).toInt()
+                else (((limit - rows.size).toLong() * from + rows.size - 1) / rows.size).coerceIn(LEAST_SLICE.toLong(), maxOf(grown, LEAST_SLICE).toLong()).toInt()
         }
         return limit?.let { rows.take(it) } ?: rows
     }
