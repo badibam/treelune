@@ -63,6 +63,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Dette de code
 
+- Une réponse de Révision à une carte déjà vue ne fait rejuger aucun Parcours et ne lance aucun déclencheur avant le prochain réveil du planificateur : `EntryWrites.ofStep` lit ce qui a été écrit dans l'historique, qui laisse de côté le journal des réponses, `last_rating` compris (`StateField.journal`) ; seule la première réponse d'une carte est entendue. Un Parcours qui compte les cartes dont la dernière note n'est pas AGAIN reste donc en retard. Mesuré le 2026-12-26.
 - Dans le thème Material, une tuile d'une ligne qui écrit son nom ou sa valeur sous l'icône (`arrange` `under`, une case) coupe ce texte : vu sur le téléphone le 2026-12-24, l'icône prenant toute la hauteur. La démo l'évite. L'icône ne rétrécit jamais (décidé le 2026-12-25) : il manque environ 4 dp de haut, calculés sur une case de 90 dp, même le texte collé à l'icône.
 - Des flèches qui se gênent encore dans un Schéma ou un Parcours (`GraphLayout`) : mesuré le 2026-12-25 sur 400 dessins tirés au hasard, 68 où un trait en longe un autre de trop près ou passe dans une pointe (88 avant la correction du jour). Les causes de ces 68 ne sont pas cherchées.
 - Le banc d'essai des modèles gratuits (`scripts/bench_checks.py`) interroge des pièces que la démo refaite n'a plus (poids, sommeil, carnet d'entraînement, objectif de distance, les champs des Sorties) : ses questions sont à réécrire sur les six zones de la démo.
