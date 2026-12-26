@@ -26,7 +26,8 @@ import org.json.JSONObject
  *   is due and new (StudyDue), every card, or `count` of them at random —, each with what it asks
  * - counts: what the page shows: the cards due and new in the tiles chosen, what each tile would
  *   give if touched, the shortcuts, the cards reported
- * - review: an answer written, judged where the app judges, its state computed by FSRS
+ * - review: an answer written, judged where the app judges, its state computed by FSRS, in the
+ *   manual rhythm too, which shows nothing of it: the tool may change rhythm later
  * - undo: a card's last answer taken out
  * - report, resolve: a card set aside until it is corrected, or put back
  * - accept: one more answer accepted for a short text
@@ -109,8 +110,10 @@ class StudyService(private val context: Context) : ExecutableService {
             StudyDue.Rule.ALL -> StudyDue.Offer(read.all(scope))
             StudyDue.Rule.RANDOM -> StudyDue.Offer(read.all(scope).shuffled().take(count))
         }
-        return OperationResult.success(mapOf("due" to offer.due, "new" to offer.new, "cards" to offer.cards.map { card(deck, read.source, it) }))
+        return OperationResult.success(mapOf(StudyDeck.RHYTHM to rhythm(deck), "due" to offer.due, "new" to offer.new, "cards" to offer.cards.map { card(deck, read.source, it) }))
     }
+
+    private fun rhythm(deck: StudyDeck) = if (deck.manual) StudyDeck.MANUAL else StudyDeck.AUTOMATIC
 
     /** A card as [due] gives it: what designates it, why it comes, and what it asks. */
     private fun card(deck: StudyDeck, source: StudySource, offered: StudyDue.Offered): Map<String, Any?> {
@@ -131,23 +134,25 @@ class StudyService(private val context: Context) : ExecutableService {
         val chosen = read.offer(scope)
         /** How many cards the session would have with the tiles of [scope]. */
         fun offered(scope: StudyDeck.Scope) = read.offer(scope).cards.size
-        return OperationResult.success(mapOf(
+        /** Every card of [scope], and how many were passed at their last answer. */
+        fun held(scope: StudyDeck.Scope) = read.all(scope).let { mapOf("cards" to it.size, "passed" to StudyDue.passed(it, read.journal.cards)) }
+        return OperationResult.success(held(scope) + mapOf(
+            StudyDeck.RHYTHM to rhythm(deck),
             "due" to chosen.due,
             "new" to chosen.new,
-            "cards" to read.all(scope).size,
             "total" to read.source.things.sumOf { it.asks.size },
             "reported" to read.present(read.journal.reports.map { it.key }).size,
             "series" to deck.filterFields.map { path ->
                 val field = read.source.fields.getValue(path)
                 mapOf("field" to path, "label" to field.displayName, "values" to read.source.valuesOf(path).map { value ->
                     mapOf("value" to value, "label" to OptionValues.label(field, value, context),
-                        "chosen" to (value in scope.values[path].orEmpty()), "with" to offered(scope.toggled(path, value)))
+                        "chosen" to (value in scope.values[path].orEmpty()), "with" to offered(scope.toggled(path, value))) + held(scope.toggled(path, value))
                 })
             },
             "directions" to deck.directions.map { d ->
-                mapOf("direction" to d.key, "name" to d.name, "chosen" to (d.key in scope.directions), "with" to offered(scope.toggledDirection(d.key)))
+                mapOf("direction" to d.key, "name" to d.name, "chosen" to (d.key in scope.directions), "with" to offered(scope.toggledDirection(d.key))) + held(scope.toggledDirection(d.key))
             },
-            "shortcuts" to deck.shortcuts.map { shortcut -> read.offer(shortcut.scope).let { mapOf("name" to shortcut.name, "due" to it.due, "new" to it.new) } }
+            "shortcuts" to deck.shortcuts.map { shortcut -> read.offer(shortcut.scope).let { mapOf("name" to shortcut.name, "due" to it.due, "new" to it.new) } + held(shortcut.scope) }
         ))
     }
 
@@ -214,6 +219,8 @@ class StudyService(private val context: Context) : ExecutableService {
         val rating = when {
             // Judged wrong, or in part: to review again, whoever rates it
             right == false -> if (given == null || given == Fsrs.Rating.AGAIN) Fsrs.Rating.AGAIN else throw Refused(s.tool("error_rating_wrong"))
+            // The manual rhythm asks no one how easy it was
+            given == null && right == true && deck.manual -> Fsrs.Rating.GOOD
             given == null -> throw Refused(s.shared("service_error_missing_required_params").format(StudyJournal.RATING))
             right == true && given == Fsrs.Rating.AGAIN -> throw Refused(s.tool("error_rating_right"))
             else -> given
@@ -297,7 +304,7 @@ class StudyService(private val context: Context) : ExecutableService {
         fun offer(scope: StudyDeck.Scope): StudyDue.Offer =
             StudyDue.offer(deck, source.things, journal.cards, journal.reported, dayStart, dayEnd, scope)
 
-        fun all(scope: StudyDeck.Scope): List<StudyDue.Offered> = StudyDue.all(source.things, journal.cards, journal.reported, dayEnd, scope)
+        fun all(scope: StudyDeck.Scope): List<StudyDue.Offered> = StudyDue.all(source.things, journal.cards, journal.reported, dayEnd, scope, deck.manual)
 
         /** Those of [keys] still studied: what a line gone from the source was asked is left out. */
         fun present(keys: List<StudyDue.CardKey>): List<StudyDue.CardKey> {

@@ -33,7 +33,8 @@ import app.treelune.tools.study.StudyDeck
 import kotlinx.coroutines.launch
 
 /**
- * A Study tool's tile. The summary is what is left for today: « 14 to review · 6 new », and the
+ * A Study tool's tile. The summary is what is left for today: « 14 to review · 6 new », or in the
+ * manual rhythm how many cards were passed at their last answer, « 7 passed out of 40 »; and the
  * cards reported when there are some; the body a line per shortcut with its own, then per value of
  * the first series of tiles. Its button starts the day's cards, all of them, and opens the page on
  * them; during a session, it opens the page. A touch opens the tool. Read again when any tool's entries change,
@@ -70,13 +71,13 @@ fun rememberStudyTile(tool: ToolInstance): ToolTile {
             override fun Summary() {
                 problem?.let { return UI.Text(it, TextType.CAPTION, maxLines = 2) }
                 val loaded = counts ?: return
-                val text = listOfNotNull(countsText(loaded.due, loaded.new, s), s.tool("count_reported").format(loaded.reported).takeIf { loaded.reported > 0 }).joinToString(" · ")
+                val text = listOfNotNull(loaded.text(s), s.tool("count_reported").format(loaded.reported).takeIf { loaded.reported > 0 }).joinToString(" · ")
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { UI.Text(text, TextType.BODY, maxLines = 2) }
             }
 
-            // Under its icon: the cards left for today, none when there are none
+            // Under its icon: the cards left for today, none when there are none; nothing is left to do in the manual rhythm
             @Composable
-            override fun Value(): String? = counts?.offered?.takeIf { it > 0 }?.toString()
+            override fun Value(): String? = counts?.takeIf { !it.manual }?.offered?.takeIf { it > 0 }?.toString()
 
             // Its one gesture, start: the day's cards reviewed, or the session going on opened
             @Composable
@@ -95,8 +96,8 @@ fun rememberStudyTile(tool: ToolInstance): ToolTile {
             override fun Body(room: app.treelune.core.look.TileSize.Room) {
                 val loaded = counts ?: return
                 // With nothing chosen, what a tile would give is what its value has for today
-                val lines = loaded.shortcuts.map { it.name to countsText(it.due, it.new, s) } +
-                    loaded.series.firstOrNull { it.path != null }?.tiles.orEmpty().map { it.label to it.with.toString() }
+                val lines = loaded.shortcuts.map { it.name to loaded.textOf(it, s) } +
+                    loaded.series.firstOrNull { it.path != null }?.tiles.orEmpty().map { it.label to loaded.textOf(it, s) }
                 TileGrid(room, lines) { (label, count) ->
                     TileLine(label, trailing = { UI.Text(count, TextType.CAPTION, maxLines = 1) })
                 }

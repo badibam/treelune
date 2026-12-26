@@ -2,6 +2,7 @@ package app.treelune.tools.study
 
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
+import app.treelune.tools.study.ui.SessionState
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -85,8 +86,9 @@ class StudyServiceTest {
         assertEquals((counts["due"] as Number).toInt(), ((waiting["tools"] as Map<*, *>)[deck] as Number).toInt())
     }
 
-    private suspend fun tool(): String = done("tools.create", mapOf("zone_id" to "demo-italian", "tooltype" to "study", "config" to mapOf(
+    private suspend fun tool(rhythm: String? = null): String = done("tools.create", mapOf("zone_id" to "demo-italian", "tooltype" to "study", "config" to mapOf(
         "name" to "Cardiology", "content" to "written", "new_per_day" to 20, "reviews_per_day" to 200, "desired_retention" to 0.9,
+        "rhythm" to (rhythm ?: "automatic"),
         "extra_fields" to listOf(mapOf("display_name" to "Rank", "type" to "TEXT", "config" to mapOf("length" to "SHORT")))
     )))["tool_instance_id"] as String
 
@@ -138,6 +140,48 @@ class StudyServiceTest {
             "filters" to listOf(mapOf("left" to mapOf("field" to "data.rating"), "op" to "in", "right" to mapOf("constant" to listOf("GOOD", "HARD")))),
             "sort" to listOf(mapOf("field" to "timestamp", "direction" to "desc"))), "reduction" to "COUNT", "reference" to System.currentTimeMillis()))
         assertEquals(2, (read["value"] as Number).toInt())
+    }
+
+    @Test
+    fun `in the manual rhythm a session is done again at will, and its last attempt read`() = runBlocking {
+        app.treelune.core.demo.DemoFixture.installed(context)
+        val tool = tool("manual")
+        val id = done("tool_data.create", mapOf("tool_instance_id" to tool, "data" to mapOf("type" to "questions", "questions" to listOf(
+            short("Which valve?", "Mitral"), mapOf("text" to "Why?", "back" to mapOf("text" to "Because"))))))["id"] as String
+        val (valve, why) = items(entry(id)).map { it["id"] as String }
+        fun on(item: String) = mapOf("tool_instance_id" to tool, "entry" to id, "item" to item)
+        suspend fun counts() = done("study.counts", mapOf("tool_instance_id" to tool)).let { c -> listOf("due", "cards", "passed").map { (c[it] as Number).toInt() } }
+        suspend fun session(options: SessionState.Options = SessionState.Options()) = SessionState.started(done("study.due", mapOf("tool_instance_id" to tool)), options, 0L)
+        assertEquals(listOf(0, 2, 0), counts())
+
+        // Right as the app judges it: no one is asked how easy it was
+        assertEquals("GOOD", done("study.review", on(valve) + ("answer" to "mitral"))["rating"])
+        assertFalse("rated by the person alone", act("study.review", on(why)).isSuccess)
+        done("study.review", on(why) + ("rating" to "AGAIN"))
+        assertEquals("a failed card is not due", listOf(0, 2, 1), counts())
+
+        // Both cards asked again at once, once each, the failed one not coming back
+        var session = session()
+        assertEquals(2, session.total)
+        session = session.rated(Fsrs.Rating.AGAIN, null, 1L).rated(Fsrs.Rating.GOOD, null, 2L)
+        assertTrue(session.over)
+        assertEquals(1 to 2, session.passed)
+
+        // The last attempt alone counts
+        done("study.review", on(valve) + ("answer" to "aortic"))
+        assertEquals(listOf(0, 2, 0), counts())
+
+        // Nothing due in the view either, until the rhythm is automatic: the memory was kept all along
+        suspend fun due() = (done("readings.read", mapOf("selection" to mapOf("target" to mapOf("kind" to "TOOL_INSTANCE", "id" to tool), "view" to "cards",
+            "filters" to listOf(mapOf("left" to mapOf("field" to "data.due"), "op" to "=", "right" to mapOf("constant" to true))),
+            "sort" to listOf(mapOf("field" to "timestamp", "direction" to "desc"))),
+            "reduction" to "COUNT", "reference" to System.currentTimeMillis()))["value"] as Number).toInt()
+        assertEquals(0, due())
+        @Suppress("UNCHECKED_CAST")
+        val config = (done("tools.get", mapOf("tool_instance_id" to tool))["tool_instance"] as Map<*, *>)["config"] as Map<String, Any?>
+        done("tools.update", mapOf("tool_instance_id" to tool, "config" to config + ("rhythm" to "automatic")))
+        assertEquals(2, due())
+        assertEquals(3, reviews(entry(id)).size)
     }
 
     @Test

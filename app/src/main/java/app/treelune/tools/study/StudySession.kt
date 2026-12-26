@@ -5,7 +5,7 @@ package app.treelune.tools.study
  * rated. A failed card comes back later in the session, after [GAP] other cards and at least [WAIT]
  * ms; when nothing else waits, it comes back at once: a session never makes one wait. The session
  * is over when no card is left on a failure — Hard, Good and Easy pass a card. One corrected at its
- * end asks each card once ([comesBack] false).
+ * end, or in the manual rhythm, asks each card once ([comesBack] false).
  *
  * Undoing goes back to the card before, the session as it stood before its rating; several times
  * over, up the session. The answer written is taken back by the screen.

@@ -180,4 +180,19 @@ class StudyDueTest {
         val all = StudyDue.all(listOf(written("q1", "q2")), cards, emptySet(), dayEnd, StudyDeck.Scope())
         assertEquals(listOf(Kind.LATER, Kind.NEW), all.map { it.kind })
     }
+
+    @Test
+    fun inTheManualRhythmEveryCardIsOfferedInOrderWhateverTheDayAndNoneIsDue() {
+        val cards = mapOf(
+            CardKey("a", "it_fr") to card(dayStart - 5 * day, dayStart + hour, dayEnd + 9 * day),
+            CardKey("b", "it_fr") to card(dayStart - 5 * day, dayStart + hour, dayStart, Fsrs.Rating.AGAIN)
+        )
+        // No limit, no sister kept away, no direction waiting for another
+        val manual = deck(newPerDay = 0, reviewsPerDay = 0, afterAnother = true).copy(manual = true)
+        val offered = offer(manual, listOf(line("a"), line("b")), cards)
+        assertEquals(listOf("a" to "it_fr", "a" to "fr_it", "b" to "it_fr", "b" to "fr_it"), offered.cards.map { it.key.thing to it.key.part })
+        assertEquals(listOf(Kind.AGAIN, Kind.NEW, Kind.AGAIN, Kind.NEW), offered.cards.map { it.kind })
+        assertEquals(0, offered.due)
+        assertEquals("one passed, one failed, two never answered", 1, StudyDue.passed(offered.cards, cards))
+    }
 }

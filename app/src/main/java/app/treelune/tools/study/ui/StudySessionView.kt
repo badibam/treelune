@@ -52,7 +52,8 @@ private val TYPED = setOf(Form.SHORT_TEXT, Form.NUMBER, Form.HOLE, Form.COVER)
  * answered before, then corrected, with its ratings. Each rating is written at once (study.review);
  * undoing goes back to the card before, its answer taken out. « Report » sets a card aside, its
  * answer not counted. Leaving stops the session where it stands: a failed card not passed again
- * stays due.
+ * stays due. In the manual rhythm a card is failed or passed, nothing between: the app writes what
+ * it judged, the person says which of the two when they judge themself.
  *
  * @param onChange The session's next state
  */
@@ -163,8 +164,20 @@ fun StudySessionView(toolInstanceId: String, toolName: String, config: JSONObjec
                         if (question?.item?.form in TYPED) UI.Button(type = ButtonType.DEFAULT, onClick = { onChange(state.claiming()) }) { UI.Text(s.tool("session_claim"), TextType.LABEL) }
                     } else {
                         if (state.claimed && question?.item?.form != Form.NUMBER) UI.Checkbox(accepting, { accepting = it }, s.tool("session_accept"))
-                        UI.Text(s.tool(if (right == true) "session_rate_right" else "session_rate"), TextType.CAPTION)
-                        Ratings(withAgain = right == null, s = s) { rate(it) }
+                        when {
+                            !state.manual -> {
+                                UI.Text(s.tool(if (right == true) "session_rate_right" else "session_rate"), TextType.CAPTION)
+                                Ratings(withAgain = right == null, s = s) { rate(it) }
+                            }
+                            right == true -> ButtonRow { UI.Button(type = ButtonType.PRIMARY, onClick = { rate(Fsrs.Rating.GOOD) }) { UI.Text(s.tool("session_go_on"), TextType.LABEL) } }
+                            else -> {
+                                UI.Text(s.tool("session_rate_manual"), TextType.CAPTION)
+                                ButtonRow {
+                                    UI.Button(type = ButtonType.DANGER, onClick = { rate(Fsrs.Rating.AGAIN) }) { UI.Text(s.tool("rate_failed"), TextType.LABEL) }
+                                    UI.Button(type = ButtonType.PRIMARY, onClick = { rate(Fsrs.Rating.GOOD) }) { UI.Text(s.tool("rate_passed"), TextType.LABEL) }
+                                }
+                            }
+                        }
                     }
                 }
                 ButtonRow {
@@ -239,15 +252,20 @@ private fun Elapsed(state: SessionState, s: StringsContext) {
     UI.Text(s.tool("session_time").format(text), TextType.CAPTION)
 }
 
-/** The session's end: its score, when the app judged some of its cards, and how many were reviewed, the new ones apart. */
+/**
+ * The session's end: its score, when the app judged some of its cards, and how many were reviewed,
+ * the new ones apart; in the manual rhythm, how many were passed out of all it asked.
+ */
 @Composable
 private fun Over(state: SessionState, s: StringsContext, onLeave: () -> Unit, onUndo: () -> Unit) {
-    state.score?.let { (points, over) ->
+    if (state.manual && state.rated.isNotEmpty()) state.passed.let { (passed, over) ->
+        UI.Text(s.tool(if (passed < 2) "count_passed_singular" else "count_passed_plural").format(passed, over), TextType.TITLE)
+    } else state.score?.let { (points, over) ->
         val shown = java.math.BigDecimal(points).setScale(1, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
             .replace('.', java.text.DecimalFormatSymbols.getInstance(app.treelune.core.utils.LocaleUtils.getAppLocale()).decimalSeparator)
         UI.Text(s.tool("session_score").format(shown, over), TextType.TITLE)
     }
-    UI.Text(overText(state, s), TextType.BODY)
+    if (!state.manual || state.rated.isEmpty()) UI.Text(overText(state, s), TextType.BODY)
     ButtonRow {
         UI.Button(type = ButtonType.PRIMARY, onClick = onLeave) { UI.Text(s.tool("session_back"), TextType.LABEL) }
         if (state.session.history.isNotEmpty()) UI.Button(type = ButtonType.DEFAULT, onClick = onUndo) { UI.Text(s.tool("action_undo"), TextType.LABEL) }

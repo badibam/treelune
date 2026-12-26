@@ -20,6 +20,7 @@ import org.json.JSONObject
  * @property newPerDay How many new cards the tool takes on in a day, whatever the tiles chosen
  * @property reviewsPerDay How many cards already seen it reviews in a day, whatever the tiles chosen
  * @property shortcuts The choices of tiles kept under a name
+ * @property manual Whether its cards are asked whenever the person starts a session, all of those chosen, once each; the app chooses their day otherwise
  */
 data class StudyDeck(
     val source: EntrySelection?,
@@ -30,7 +31,8 @@ data class StudyDeck(
     val newPerDay: Int,
     val reviewsPerDay: Int,
     val desiredRetention: Double,
-    val shortcuts: List<Shortcut> = emptyList()
+    val shortcuts: List<Shortcut> = emptyList(),
+    val manual: Boolean = false
 ) {
     /**
      * One way of asking a line: its fields on the front, those on the back, by path. The first
@@ -137,6 +139,9 @@ data class StudyDeck(
         const val FRONT = "front"
         const val BACK = "back"
         const val AFTER_ANOTHER = "one_direction_after_another"
+        const val RHYTHM = "rhythm"
+        const val AUTOMATIC = "automatic"
+        const val MANUAL = "manual"
         const val NEW_ORDER = "new_order"
         const val NEW_PER_DAY = "new_per_day"
         const val REVIEWS_PER_DAY = "reviews_per_day"
@@ -146,6 +151,9 @@ data class StudyDeck(
 
         /** Whether [config] takes its cards from another tool's lines; its questions are written in it otherwise. */
         fun readsLines(config: JSONObject): Boolean = config.optString(CONTENT) == LINES
+
+        /** Whether the person chooses when to review ([MANUAL]); the app does otherwise. */
+        fun isManual(config: JSONObject): Boolean = config.optString(RHYTHM) == MANUAL
 
         /**
          * [config] read, as the schema, its defaults and completeConfig leave it; [text] the
@@ -167,7 +175,8 @@ data class StudyDeck(
                 newPerDay = config.getInt(NEW_PER_DAY),
                 reviewsPerDay = config.getInt(REVIEWS_PER_DAY),
                 desiredRetention = config.getDouble(DESIRED_RETENTION),
-                shortcuts = objects(config.optJSONArray(SHORTCUTS)).map { Shortcut(it.optString(NAME), Scope.of(it, own)) }
+                shortcuts = objects(config.optJSONArray(SHORTCUTS)).map { Shortcut(it.optString(NAME), Scope.of(it, own)) },
+                manual = isManual(config)
             )
         }
 

@@ -31,6 +31,7 @@ import org.json.JSONObject
  * @property answer The answer given to the card shown
  * @property claimed Whether the person said they were right though the app judged the answer wrong
  * @property correcting Whether a session corrected at its end has come to its corrections
+ * @property manual Whether the tool's rhythm is manual: each card is asked once, a failed one not coming back, and rated failed or passed alone
  * @property seed What the order of the options it draws depends on, the same as long as the session lasts
  */
 data class SessionState(
@@ -41,6 +42,7 @@ data class SessionState(
     val options: Options,
     val startedAt: Long,
     val seed: Long,
+    val manual: Boolean = false,
     val turned: Boolean = false,
     val answer: Any? = null,
     val claimed: Boolean = false,
@@ -74,6 +76,9 @@ data class SessionState(
         val judged = if (options.atEnd) cards.values.count { it is Asked.Question && it.item.form.judged } else session.points.size
         return if (judged == 0) null else session.points.values.sum() to judged
     }
+
+    /** How many cards were passed, and out of how many the session has. */
+    val passed: Pair<Int, Int> get() = rated.values.count { it != Fsrs.Rating.AGAIN } to total
 
     private fun showing(session: StudySession, now: Long): SessionState =
         copy(session = session, shown = session.next(now), turned = false, answer = null, claimed = false, endedAt = if (session.over) endedAt ?: now else null)
@@ -145,8 +150,9 @@ data class SessionState(
                     CardKey(card[StudyService.ENTRY] as String, id) to Asked.Question(new, card["name"] as? String, asked, StudyQuestions.items(asked).first { it.id == id })
                 }
             }
-            val session = StudySession.of(cards.keys.toList(), comesBack = !options.atEnd)
-            return SessionState(cards, session, session.next(now), cards.size, options, now, seed = now)
+            val manual = data?.get(StudyDeck.RHYTHM) == StudyDeck.MANUAL
+            val session = StudySession.of(cards.keys.toList(), comesBack = !options.atEnd && !manual)
+            return SessionState(cards, session, session.next(now), cards.size, options, now, seed = now, manual = manual)
         }
     }
 }
@@ -169,7 +175,7 @@ object StudySessions {
             (count?.let { mapOf("count" to it) } ?: emptyMap()) + JsonUtils.toMap(choice.toJson()))
         if (!result.isSuccess) return result.error ?: s.shared("message_error_simple")
         val started = SessionState.started(result.data, options, System.currentTimeMillis())
-        if (started.over) return s.tool("session_nothing")
+        if (started.over) return s.tool(if (started.manual) "session_nothing_manual" else "session_nothing")
         running[toolId] = started
         return null
     }

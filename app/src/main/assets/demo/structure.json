@@ -2298,6 +2298,7 @@
           }
         ],
         "one_direction_after_another": false,
+        "rhythm": "automatic",
         "new_per_day": 6,
         "reviews_per_day": 200,
         "desired_retention": 0.9,

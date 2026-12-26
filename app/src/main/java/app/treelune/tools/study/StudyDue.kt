@@ -18,6 +18,8 @@ package app.treelune.tools.study
  *   here are not sisters: each comes back on its own.
  * - One direction after another: a line's next direction enters once the one before it is acquired
  *   for that line, a stability of [ACQUIRED_DAYS] days at least.
+ * - In the manual rhythm (StudyDeck.manual), none of this: every card chosen is offered, whenever
+ *   asked, in the order of the new ones, and none is ever due.
  *
  * Pure: the caller reads what is studied and the journal, and gives today's bounds.
  */
@@ -54,10 +56,10 @@ object StudyDue {
      */
     data class Card(val first: Long, val last: Fsrs.State, val lastRating: Fsrs.Rating, val answers: Int = 1)
 
-    /** Why a card is offered: it falls due, it was never seen, or the session asks for more than the day's ([LATER]). */
-    enum class Kind { DUE, NEW, LATER }
+    /** Why a card is offered: it falls due, it was never seen, the session asks for more than the day's ([LATER]), or it is asked again at will ([AGAIN], the manual rhythm). */
+    enum class Kind { DUE, NEW, LATER, AGAIN }
 
-    /** What a session asks: what is due and new today, every card of its tiles, or so many of them at random. */
+    /** What a session asks: what is due and new today (every card in the manual rhythm), every card of its tiles, or so many of them at random. */
     enum class Rule { DUE, ALL, RANDOM }
 
     data class Offered(val key: CardKey, val kind: Kind)
@@ -83,13 +85,17 @@ object StudyDue {
 
     /**
      * Every card of [scope], whatever the day says, but those [reported]: what a session on the
-     * whole, or on some at random, is made of.
+     * whole, or on some at random, is made of, and any session in the [manual] rhythm.
      */
-    fun all(things: List<Thing>, cards: Map<CardKey, Card>, reported: Set<CardKey>, dayEnd: Long, scope: StudyDeck.Scope): List<Offered> =
+    fun all(things: List<Thing>, cards: Map<CardKey, Card>, reported: Set<CardKey>, dayEnd: Long, scope: StudyDeck.Scope, manual: Boolean = false): List<Offered> =
         things.filter { scope.takes(it) }.flatMap { thing -> scope.parts(thing).map { CardKey(thing.id, it) } }.filter { it !in reported }.map { key ->
             val card = cards[key]
-            Offered(key, if (card == null) Kind.NEW else if (isDue(card, dayEnd)) Kind.DUE else Kind.LATER)
+            Offered(key, if (card == null) Kind.NEW else if (manual) Kind.AGAIN else if (isDue(card, dayEnd)) Kind.DUE else Kind.LATER)
         }
+
+    /** How many of the cards [offered] were passed at their last answer; one never answered is not. */
+    fun passed(offered: List<Offered>, cards: Map<CardKey, Card>): Int =
+        offered.count { card -> cards[card.key]?.let { it.lastRating != Fsrs.Rating.AGAIN } == true }
 
     /**
      * The cards to offer in [scope], today being [dayStart] (included) to [dayEnd] (excluded).
@@ -106,6 +112,7 @@ object StudyDue {
         dayEnd: Long,
         scope: StudyDeck.Scope = StudyDeck.Scope()
     ): Offer {
+        if (deck.manual) return Offer(all(things, cards, reported, dayEnd, scope, manual = true))
         val present = things.map { it.id }.toSet()
         // The day's limits, over the whole tool: only what is still there counts
         val ofToday = cards.filter { (key, card) -> key.thing in present && card.last.reviewedAt >= dayStart }

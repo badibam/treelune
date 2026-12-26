@@ -5,7 +5,7 @@
     <!-- Metadata -->
     <string name="display_name">Study</string>
     <string name="tagline">Cards and questions the app corrects, and asks again just before you forget the answer</string>
-    <string name="usage">For learning and not forgetting, whatever the subject: questions the app corrects, texts and images with parts hidden, or the lines of another tool as flashcards (a vocabulary, capitals, dates). Each question comes back just before it is forgotten, later and later with each right answer.\n## What it does\n- Questions written in the tool, by you or by the AI: one or several right options, a short text, a number, an order, pairs, a zone to touch on an image, or a plain front and back\n- A text with holes, or an image with covered zones, each hole and each zone coming back on its own\n- The lines of another tool, asked one way or several (Italian to French, and back), the words staying in that tool\n- Tiles to choose what to review by subject or level, and shortcuts to find a choice again\n- A mock exam: cards at random, a timer, the correction at the end\n## Not made for\n- Questions about yourself, without a right answer (Questionnaire)\n- Keeping the words themselves (Records)</string>
+    <string name="usage">For learning and not forgetting, whatever the subject: questions the app corrects, texts and images with parts hidden, or the lines of another tool as flashcards (a vocabulary, capitals, dates). Each question comes back just before it is forgotten, later and later with each right answer.\n## What it does\n- Questions written in the tool, by you or by the AI: one or several right options, a short text, a number, an order, pairs, a zone to touch on an image, or a plain front and back\n- A text with holes, or an image with covered zones, each hole and each zone coming back on its own\n- The lines of another tool, asked one way or several (Italian to French, and back), the words staying in that tool\n- Tiles to choose what to review by subject or level, and shortcuts to find a choice again\n- A mock exam: cards at random, a timer, the correction at the end\n- Exercises to do again whenever you like: in the manual rhythm, the app asks all the questions you chose at each session, and shows how many you got right\n## Not made for\n- Questions about yourself, without a right answer (Questionnaire)\n- Keeping the words themselves (Records)</string>
 
     <!-- Config -->
     <string name="section_content">What you want to review</string>
@@ -30,7 +30,7 @@
     <string name="field_back">Back of the card</string>
     <string name="schema_back">What is shown on the back: the paths of the source\'s fields, the answer first; for a question written here, a text and its media</string>
     <string name="field_after_another">Ask all the cards one way first, then the other</string>
-    <string name="schema_after_another">A line\'s next direction comes in only once the one before is learnt for it, in the order of the directions</string>
+    <string name="schema_after_another">A line\'s next direction comes in only once the one before is learnt for it, in the order of the directions; without effect in the manual rhythm</string>
     <string name="section_choosing">Choose what you review</string>
     <string name="field_filter_fields">Fields to choose what I review</string>
     <string name="schema_filter_fields">The fields whose values make the filter tiles of the page, a series per field (a subject, a level): choices, yes/no, scales or short texts. Paths of the tool\'s own fields (`extra.subject`), or of the source\'s</string>
@@ -44,15 +44,19 @@
     <string name="field_shortcut_values">What the shortcut chooses</string>
     <string name="schema_shortcut_values">The values chosen, by the path of their field among `filter_fields`, each a list of stored values: `{"extra.subject": ["cardio", "neuro"]}`. Those of one field add up, the fields narrow each other; a field left out takes everything</string>
     <string name="schema_shortcut_directions">The keys of the directions chosen, for the lines of another tool; none for every direction</string>
-    <string name="section_day">How much to review each day</string>
+    <string name="section_day">When to review</string>
+    <string name="field_rhythm">Review rhythm</string>
+    <string name="schema_rhythm">Who chooses when a question comes back: `automatic`, the app, just before it is forgotten; `manual`, the person, each session asking every card chosen once. May change at any time, the answers kept</string>
+    <string name="rhythm_automatic">Automatic</string>
+    <string name="rhythm_manual">Manual</string>
     <string name="field_new_per_day">New cards per day</string>
-    <string name="schema_new_per_day">How many cards never seen come in a day, for the whole tool</string>
-    <string name="field_new_order">In which order to learn the new cards</string>
-    <string name="schema_new_order">The order the cards never seen come in, by one or more fields; empty, the order they were added</string>
+    <string name="schema_new_per_day">How many cards never seen come in a day, for the whole tool; without effect in the manual rhythm</string>
+    <string name="field_new_order">In which order to ask the new cards, or all of them in the manual rhythm</string>
+    <string name="schema_new_order">The order the cards never seen come in, and all the cards in the manual rhythm, by one or more fields; empty, the order they were added</string>
     <string name="field_reviews_per_day">Cards to review per day, at most</string>
-    <string name="schema_reviews_per_day">How many cards already seen are reviewed a day at most, for the whole tool</string>
+    <string name="schema_reviews_per_day">How many cards already seen are reviewed a day at most, for the whole tool; without effect in the manual rhythm</string>
     <string name="field_desired_retention">Share of the answers I want to remember</string>
-    <string name="schema_desired_retention">The chance of remembering at which a card comes back, between 0.7 and 0.99</string>
+    <string name="schema_desired_retention">The chance of remembering at which a card comes back, between 0.7 and 0.99; without visible effect in the manual rhythm</string>
     <string name="removed_direction">The app deleted %1$d card(s) of the direction “%2$s”, with your answers</string>
     <string name="removed_source_changed">The app deleted %1$d card(s) and your answers, because you chose another tool to review</string>
     <string name="removed_content_changed">The app deleted %1$d question(s) and your answers, because you chose to review something else</string>
@@ -156,7 +160,7 @@
     <string name="schema_review_reported_at">When it was reported</string>
     <string name="schema_review_note">What is wrong with it, as the person noted it</string>
     <string name="field_rating">Rating</string>
-    <string name="schema_rating">AGAIN (to review again), HARD, GOOD or EASY: how well it was remembered</string>
+    <string name="schema_rating">AGAIN (to review again), HARD, GOOD or EASY: how well it was remembered. In the manual rhythm, AGAIN (failed) or GOOD (passed), needless when the app judged the answer</string>
     <string name="rating_again">I had forgotten</string>
     <string name="rating_hard">It was hard</string>
     <string name="rating_good">I thought a little</string>
@@ -188,7 +192,7 @@
 
     <!-- Operations -->
     <string name="operation_due">The cards to offer now for a choice of tiles, each with what it asks and its answer</string>
-    <string name="operation_counts">The cards to review and the new ones for a choice of tiles, what each tile would give, each shortcut\'s, and the cards reported</string>
+    <string name="operation_counts">The cards to review and the new ones for a choice of tiles, what each tile would give, each shortcut\'s, how many were passed at their last answer, and the cards reported</string>
     <string name="operation_review">Write an answer: judged by the app where it judges, the card\'s return computed by FSRS</string>
     <string name="operation_undo">Take back a card\'s last answer</string>
     <string name="operation_report">Set a question aside as wrong, until it is corrected</string>
@@ -206,7 +210,7 @@
     <string name="schema_param_shortcut">The name of one of the tool\'s shortcuts, in place of `values` and `directions`</string>
     <string name="error_shortcut_unknown">There is no shortcut %1$s. Those of the tool: %2$s.</string>
     <string name="param_rule">Cards</string>
-    <string name="schema_param_rule">DUE, those to review and the new ones of the day; ALL, every card of the tiles; RANDOM, `count` of them at random</string>
+    <string name="schema_param_rule">DUE, those to review and the new ones of the day, or every card of the tiles in the manual rhythm; ALL, every card of the tiles; RANDOM, `count` of them at random</string>
     <string name="rule_due">The cards to review today</string>
     <string name="rule_all">All</string>
     <string name="rule_random">At random</string>
@@ -292,6 +296,9 @@
     <string name="count_new_plural">%1$d new</string>
     <string name="count_reported">%1$d reported</string>
     <string name="count_nothing">Nothing to review today</string>
+    <string name="count_passed_singular">%1$d right out of %2$d</string>
+    <string name="count_passed_plural">%1$d right out of %2$d</string>
+    <string name="count_passed_short">%1$d / %2$d</string>
     <string name="page_empty_written">There is no question yet. Write the first one here, or ask the AI to write some.</string>
     <string name="page_empty_lines">The tool you want to review is still empty.</string>
     <string name="page_shortcuts">Shortcuts</string>
@@ -319,6 +326,7 @@
 
     <!-- Session -->
     <string name="session_nothing">You have nothing to review today</string>
+    <string name="session_nothing_manual">There is no card to review in what you chose</string>
     <string name="session_progress">%1$d / %2$d</string>
     <string name="session_correcting">Correction, %1$d / %2$d</string>
     <string name="session_time">Time: %1$s</string>
@@ -343,6 +351,9 @@
     <string name="session_accept">Accept this answer too, from now on</string>
     <string name="session_rate">Did you remember it easily?</string>
     <string name="session_rate_right">Was it easy?</string>
+    <string name="session_rate_manual">Did you get it right?</string>
+    <string name="rate_failed">Failed</string>
+    <string name="rate_passed">Got it</string>
     <string name="option_right">You ticked right</string>
     <string name="option_wrong">You ticked wrong</string>
     <string name="option_forgotten">Right answer, missed</string>
@@ -416,12 +427,13 @@
     <string name="entry_data">The questions, written here; or, for a tool that reads another\'s lines, which line in which direction</string>
     <string name="entry_extra">What sorts the questions: a subject, a level, the note they were drawn from. Those of `filter_fields` make the tiles</string>
     <string name="entry_state">The journal of the answers given, and the reports</string>
-    <string name="ai_detail">Its content is either `written`, each entry holding its questions, or `lines`, the lines of another tool asked as a front and a back. You never judge an answer: the app judges what it can, the person rates the rest.\nWriting questions: create ordinary entries whose `data.type` is `questions`, `text_holes` or `image_holes`. One question tests one thing. Give wrong options that could be believed, an explanation when the reason is worth knowing, and `accepted` for the synonyms and abbreviations of a short text. A QRM is a CHOICE with `multiple`. Group in one entry only the questions that share a context. To rewrite an entry, read it first and send its questions back whole, each with its `id`: a question without its id loses its answers, and `data.type` goes with them. An image\'s zones are placed from 0 to 1 on the image, which you read with IMAGES. Ids of files go in `media` and `image`.\nReported questions: entries filtered on `state.reported`, each of their `state.reports` naming its `item` and the person\'s `note`. Correct the question, which puts it back by itself; if it was right, study.resolve puts it back.\nReviewing with the person: study.due gives the cards of a choice of tiles, study.review writes an answer, study.undo takes back the last one. A card is designated as study.due gives it, `entry` and `item`, or `source_entry` and `direction`.\nReading it: a reading names a view beside the tool. `"view": "cards"` has one row per card, those never seen included: `data.new`, `data.due` (to review today), `data.acquired` (a stability of 7 days or more), `data.reported`, `data.due_at`, `data.started`, `data.last_rating`, `data.reviews`, `data.groups` (its tiles\' values as one text), without a period. `"view": "reviews"` has one row per answer, dated: `data.rating`, `data.answer`, `data.stability`, `data.difficulty`, `data.due`. “Cards to review” is a COUNT of `cards` filtered on `data.due`. `"view": "shortcuts"` has one row per shortcut, by its `id`. A Reference field that takes ROW designates one, `{"kind": "ROW", "id": "...", "view": "shortcuts", "row": "..."}`, and opens the page with its tiles chosen.</string>
+    <string name="ai_detail">Its content is either `written`, each entry holding its questions, or `lines`, the lines of another tool asked as a front and a back. You never judge an answer: the app judges what it can, the person rates the rest.\nWriting questions: create ordinary entries whose `data.type` is `questions`, `text_holes` or `image_holes`. One question tests one thing. Give wrong options that could be believed, an explanation when the reason is worth knowing, and `accepted` for the synonyms and abbreviations of a short text. A QRM is a CHOICE with `multiple`. Group in one entry only the questions that share a context. To rewrite an entry, read it first and send its questions back whole, each with its `id`: a question without its id loses its answers, and `data.type` goes with them. An image\'s zones are placed from 0 to 1 on the image, which you read with IMAGES. Ids of files go in `media` and `image`.\nReported questions: entries filtered on `state.reported`, each of their `state.reports` naming its `item` and the person\'s `note`. Correct the question, which puts it back by itself; if it was right, study.resolve puts it back.\nReviewing with the person: study.due gives the cards of a choice of tiles, study.review writes an answer, study.undo takes back the last one. A card is designated as study.due gives it, `entry` and `item`, or `source_entry` and `direction`.\nRhythm: `rhythm` is `automatic`, the app choosing the day each card comes back, or `manual`, for exercises done again at will: each session then asks every card of the tiles once, a failed one not coming back, nothing is ever due (`data.due` false, `data.due_at` empty), and study.review needs no `rating` for a right answer the app judged. How the last attempt went is `data.last_rating` in the view `cards`: AGAIN is failed, any other passed, none never answered. The rhythm may change at any time, the answers kept.\nReading it: a reading names a view beside the tool. `"view": "cards"` has one row per card, those never seen included: `data.new`, `data.due` (to review today), `data.acquired` (a stability of 7 days or more), `data.reported`, `data.due_at`, `data.started`, `data.last_rating`, `data.reviews`, `data.groups` (its tiles\' values as one text), without a period. `"view": "reviews"` has one row per answer, dated: `data.rating`, `data.answer`, `data.stability`, `data.difficulty`, `data.due`. “Cards to review” is a COUNT of `cards` filtered on `data.due`. `"view": "shortcuts"` has one row per shortcut, by its `id`. A Reference field that takes ROW designates one, `{"kind": "ROW", "id": "...", "view": "shortcuts", "row": "..."}`, and opens the page with its tiles chosen.</string>
     <string name="guide_text">## What it is for\nLearn something with questions the app corrects. It asks each question again just before you forget the answer. You write the questions, the AI writes them, or the app makes them from your records.\n\n## When to choose something else\nFor questions about yourself, without a right answer, take a Questionnaire.\n\n## Where to see it at Camille\'s\nIn the zone Rome, Ripasso. It reviews the words of Lessico.</string>
-    <string name="guide_screen">## The page\n- Tiles: touch those to review. In one series they add up, from one series to the next they narrow the choice. With nothing chosen, everything is taken\n- Review: starts with the cards to review and the new ones of the day\n- Another session: every card, or a few at random, with a timer or the correction at the end, as in an exam\n- Keep as a shortcut: finds the tiles chosen again at a touch. Hold a shortcut to delete it\n- Reported: the questions you found wrong, to correct\n- Questions: the list of those written here, to change them\n- Write a question: questions, a text with holes, or an image with covered zones\n\n## The session\nAnswer, then touch Check. Where there is nothing to fill in, answer in your head, then touch See the answer. A card you have never seen bears the mark New.\n- Again: the card comes back later in the session. A wrong answer is one by itself\n- Hard, Medium, Easy: it comes back another day, the later the easier it was\n- I was right: when a slip of the finger made a right answer wrong\n- Report: the question is wrong. It leaves the review until it is corrected\n- Go back: undoes the last rating and shows the card again\n- {arrow-left} Stops the session: a failed card not passed again stays to review</string>
+    <string name="guide_screen">## The page\n- Tiles: touch those to review. In one series they add up, from one series to the next they narrow the choice. With nothing chosen, everything is taken\n- Review: starts with the cards to review and the new ones of the day. In the manual rhythm, starts with all the cards you chose\n- Another session: every card, or a few at random, with a timer or the correction at the end, as in an exam\n- Keep as a shortcut: finds the tiles chosen again at a touch. Hold a shortcut to delete it\n- Reported: the questions you found wrong, to correct\n- Questions: the list of those written here, to change them\n- Write a question: questions, a text with holes, or an image with covered zones\n\n## The session\nAnswer, then touch Check. Where there is nothing to fill in, answer in your head, then touch See the answer. A card you have never seen bears the mark New.\n- Again: the card comes back later in the session. A wrong answer is one by itself\n- Hard, Medium, Easy: it comes back another day, the later the easier it was\n- I was right: when a slip of the finger made a right answer wrong\n- Report: the question is wrong. It leaves the review until it is corrected\n- Go back: undoes the last rating and shows the card again\n- In the manual rhythm, the app asks each card only once. If you judge your answer yourself, touch Failed or Got it. At the end, you see how many you got right\n- {arrow-left} Stops the session: a failed card not passed again stays to review. In the manual rhythm, the app keeps the answers already given, and the next session starts again from the beginning</string>
     <string name="help_directions">For each way, choose what you see first and what you have to find. Example: the Italian word first one way, the English word first the other.</string>
     <string name="help_shortcuts">A shortcut starts a review with what you chose. Example: only the words of the theme “Travel”.</string>
     <string name="help_new_per_day">Start gently: each new card comes back several times over the next days. Example: with 10 new cards a day, you will soon see 50 or more every day.</string>
+    <string name="help_rhythm">When the rhythm is automatic, the app chooses the day each question comes back, just before you forget it. When it is manual, you do a session whenever you like, and you can do it again as many times as you like.</string>
     <string name="help_reviews_per_day">If there are more to review, the app keeps the others for the next day.</string>
     <string name="help_desired_retention">Example: 0.9 means remembering 9 answers out of 10. The greater this number, the more often the app asks you the questions again.</string>
 </resources>

@@ -74,7 +74,8 @@ private object StudyRows {
  *
  * Its rows say the tool's own rules (StudyDue): due as the session offers it (its last answer
  * falling due before today ends, or failed), acquired from a stability of StudyDue.ACQUIRED_DAYS
- * days, whatever the day's limits; a card reported is not due.
+ * days, whatever the day's limits; a card reported is not due, nor is any in the manual rhythm,
+ * where none has a date it comes back.
  */
 object StudyCards : ToolView {
 
@@ -152,9 +153,9 @@ object StudyCards : ToolView {
                     .put(if (deck.readsLines) DIRECTION else ITEM, part)
                     .put(GROUPS, groups.ifEmpty { null } ?: JSONObject.NULL)
                     .put(NEW, card == null)
-                    .put(DUE, card != null && !reported && StudyDue.isDue(card, read.dayEnd))
+                    .put(DUE, !deck.manual && card != null && !reported && StudyDue.isDue(card, read.dayEnd))
                     .put(ACQUIRED, card != null && card.last.stability >= StudyDue.ACQUIRED_DAYS)
-                    .put(DUE_AT, card?.last?.due ?: JSONObject.NULL)
+                    .put(DUE_AT, card?.last?.due?.takeIf { !deck.manual } ?: JSONObject.NULL)
                     .put(STARTED, card?.first ?: JSONObject.NULL)
                     .put(LAST_RATING, card?.lastRating?.name ?: JSONObject.NULL)
                     .put(REVIEWS, card?.answers ?: 0)

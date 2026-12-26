@@ -38,7 +38,8 @@ import org.json.JSONObject
 
 /**
  * A Study tool (docs/TOOLS.md, « Study »): questions written in it, or the lines of another tool,
- * reviewed by spaced repetition, each coming back just before it is forgotten (Fsrs).
+ * reviewed by spaced repetition, each coming back just before it is forgotten (Fsrs), or, in the
+ * manual rhythm, whenever the person starts a session.
  *
  * An entry is a thing to review, and keeps in its state the journal of its answers (StudyJournal).
  * Questions written here: the entry holds them (StudyQuestions), written by the user or the AI as
@@ -85,6 +86,8 @@ object StudyToolType : ToolTypeContract {
         fun paths(name: String, label: String, description: String, element: String, required: Boolean) =
             SettingNode.ListOf(name, label, SettingNode.Item.Value(field(name, s.tool("field_face_field"), FieldType.TEXT, element, short()), rowField = true),
                 required = required, minItems = if (required) 1 else 0, distinct = true, description = description)
+        // What only the app's choice of the day uses
+        val automatic = SettingNode.ShownWith(StudyDeck.RHYTHM, StudyDeck.AUTOMATIC)
         return listOf(
             SettingNode.Section(s.tool("section_content"), listOf(SettingNode.Variant(
                 selector = SettingNode.Field(field(StudyDeck.CONTENT, s.tool("field_content"), FieldType.CHOICE, s.tool("schema_content"),
@@ -100,7 +103,7 @@ object StudyToolType : ToolTypeContract {
                             paths(StudyDeck.BACK, s.tool("field_back"), s.tool("schema_back"), s.tool("schema_face_field"), required = true)
                         ), description = s.tool("schema_direction_element")), required = true, minItems = 1, summary = listOf(StudyDeck.NAME),
                             description = s.tool("schema_directions"), help = SettingNode.Help(s.tool("help_directions"))),
-                        SettingNode.Field(field(StudyDeck.AFTER_ANOTHER, s.tool("field_after_another"), FieldType.BOOLEAN, s.tool("schema_after_another")), required = true, default = false)
+                        SettingNode.Field(field(StudyDeck.AFTER_ANOTHER, s.tool("field_after_another"), FieldType.BOOLEAN, s.tool("schema_after_another")), required = true, default = false, shownWith = automatic)
                     )
                 ),
                 descriptions = mapOf(StudyDeck.WRITTEN to s.tool("schema_content_written"), StudyDeck.LINES to s.tool("schema_content_lines"))
@@ -117,10 +120,12 @@ object StudyToolType : ToolTypeContract {
                 ), description = s.tool("schema_shortcut")), summary = listOf(StudyDeck.NAME), description = s.tool("schema_shortcuts"), help = SettingNode.Help(s.tool("help_shortcuts")))
             )),
             SettingNode.Section(s.tool("section_day"), listOf(
-                SettingNode.Field(field(StudyDeck.NEW_PER_DAY, s.tool("field_new_per_day"), FieldType.NUMERIC, s.tool("schema_new_per_day"), mapOf("min" to 0, "max" to 9999, "decimals" to 0)), required = true, default = 20, help = SettingNode.Help(s.tool("help_new_per_day"))),
+                SettingNode.Field(field(StudyDeck.RHYTHM, s.tool("field_rhythm"), FieldType.CHOICE, s.tool("schema_rhythm"),
+                    options(listOf(StudyDeck.AUTOMATIC, StudyDeck.MANUAL)) { s.tool("rhythm_$it") }), required = true, default = StudyDeck.AUTOMATIC, help = SettingNode.Help(s.tool("help_rhythm"))),
+                SettingNode.Field(field(StudyDeck.NEW_PER_DAY, s.tool("field_new_per_day"), FieldType.NUMERIC, s.tool("schema_new_per_day"), mapOf("min" to 0, "max" to 9999, "decimals" to 0)), required = true, default = 20, shownWith = automatic, help = SettingNode.Help(s.tool("help_new_per_day"))),
                 SettingNode.Sort(StudyDeck.NEW_ORDER, s.tool("field_new_order"), s.tool("schema_new_order"), rowField = true),
-                SettingNode.Field(field(StudyDeck.REVIEWS_PER_DAY, s.tool("field_reviews_per_day"), FieldType.NUMERIC, s.tool("schema_reviews_per_day"), mapOf("min" to 0, "max" to 9999, "decimals" to 0)), required = true, default = 200, help = SettingNode.Help(s.tool("help_reviews_per_day"))),
-                SettingNode.Field(field(StudyDeck.DESIRED_RETENTION, s.tool("field_desired_retention"), FieldType.NUMERIC, s.tool("schema_desired_retention"), mapOf("min" to 0.7, "max" to 0.99, "decimals" to 2)), required = true, default = 0.9, help = SettingNode.Help(s.tool("help_desired_retention")))
+                SettingNode.Field(field(StudyDeck.REVIEWS_PER_DAY, s.tool("field_reviews_per_day"), FieldType.NUMERIC, s.tool("schema_reviews_per_day"), mapOf("min" to 0, "max" to 9999, "decimals" to 0)), required = true, default = 200, shownWith = automatic, help = SettingNode.Help(s.tool("help_reviews_per_day"))),
+                SettingNode.Field(field(StudyDeck.DESIRED_RETENTION, s.tool("field_desired_retention"), FieldType.NUMERIC, s.tool("schema_desired_retention"), mapOf("min" to 0.7, "max" to 0.99, "decimals" to 2)), required = true, default = 0.9, shownWith = automatic, help = SettingNode.Help(s.tool("help_desired_retention")))
             ))
         )
     }
@@ -336,12 +341,13 @@ object StudyToolType : ToolTypeContract {
         )
     }
 
-    /** The cards due today wait: the tool counts them itself, a due card being no entry. */
+    /** The cards due today wait: the tool counts them itself, a due card being no entry. None is ever due in the manual rhythm. */
     override suspend fun countWaiting(tool: ToolInstance, context: Context): Int? {
         val s = s(context)
         val deck = try { StudyDeck.of(JSONObject(tool.config_json), s::shared, s::tool) } catch (e: IllegalArgumentException) {
             throw IllegalStateException(e.message)
         }
+        if (deck.manual) return 0
         return StudyService.read(context, tool.id, deck, System.currentTimeMillis()).offer(StudyDeck.Scope()).due
     }
 

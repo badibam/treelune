@@ -180,7 +180,7 @@ fun StudyScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureC
             val scopes = StudyDeck.objects(loaded.optJSONArray(StudyDeck.SHORTCUTS)).associate { it.optString(StudyDeck.NAME) to StudyDeck.Scope.of(it, s::tool) }
             UI.Text(s.tool("page_shortcuts"), TextType.SUBTITLE)
             read.shortcuts.forEach { shortcut ->
-                ShortcutLine(shortcut.name, countsText(shortcut.due, shortcut.new, s), onTouch = { scopes[shortcut.name]?.let { start(it) } }, onLong = { removing = shortcut.name })
+                ShortcutLine(shortcut.name, read.textOf(shortcut, s), onTouch = { scopes[shortcut.name]?.let { start(it) } }, onLong = { removing = shortcut.name })
             }
             UI.Text(s.tool("page_shortcuts_note"), TextType.CAPTION)
         }
@@ -200,9 +200,9 @@ fun StudyScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureC
         }
 
         if (read.total > 0) {
-            UI.Text(countsText(read.due, read.new, s), TextType.BODY)
+            UI.Text(read.text(s), TextType.BODY)
             ButtonRow {
-                UI.Button(type = ButtonType.PRIMARY, state = if (read.offered > 0) ComponentState.NORMAL else ComponentState.DISABLED, refusal = s.tool("session_nothing"), onClick = { start(chosen) }) {
+                UI.Button(type = ButtonType.PRIMARY, state = if (read.offered > 0) ComponentState.NORMAL else ComponentState.DISABLED, refusal = s.tool(if (read.manual) "session_nothing_manual" else "session_nothing"), onClick = { start(chosen) }) {
                     UI.Text(s.tool(if (read.offered == 1) "page_review_one" else "page_review").format(read.offered), TextType.LABEL)
                 }
                 UI.Button(type = ButtonType.DEFAULT, onClick = { launching = true }) { UI.Text(s.tool("page_other_session"), TextType.LABEL) }
@@ -218,7 +218,7 @@ fun StudyScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureC
     }
 
     val read = counts
-    if (launching && read != null) LaunchDialog(read.offered, read.cards, s, onCancel = { launching = false }) { rule, count, options -> start(chosen, rule, count, options) }
+    if (launching && read != null) LaunchDialog(read.offered, read.cards, read.manual, s, onCancel = { launching = false }) { rule, count, options -> start(chosen, rule, count, options) }
     if (naming) {
         var label by rememberSaveable { mutableStateOf("") }
         UI.Dialog(type = DialogType.CREATE, confirmEnabled = label.isNotBlank(), onCancel = { naming = false }, onConfirm = {
@@ -266,15 +266,15 @@ internal fun PageLine(label: String, count: String, onTouch: () -> Unit) {
     }
 }
 
-/** A session set up otherwise than « Review »: which cards of those chosen, its time shown, its correction after each or at the end. */
+/** A session set up otherwise than « Review »: which cards of those chosen, its time shown, its correction after each or at the end. In the [manual] rhythm no card is due: all, or some at random. */
 @Composable
-private fun LaunchDialog(due: Int, all: Int, s: StringsContext, onCancel: () -> Unit, onStart: (StudyDue.Rule, Int?, SessionState.Options) -> Unit) {
-    var rule by rememberSaveable { mutableStateOf(StudyDue.Rule.DUE) }
+private fun LaunchDialog(due: Int, all: Int, manual: Boolean, s: StringsContext, onCancel: () -> Unit, onStart: (StudyDue.Rule, Int?, SessionState.Options) -> Unit) {
+    var rule by rememberSaveable { mutableStateOf(if (manual) StudyDue.Rule.ALL else StudyDue.Rule.DUE) }
     var count by rememberSaveable { mutableStateOf("20") }
     var timed by rememberSaveable { mutableStateOf(false) }
     var atEnd by rememberSaveable { mutableStateOf(false) }
     val number = count.toIntOrNull()?.takeIf { it > 0 }
-    val labels = mapOf(StudyDue.Rule.DUE to s.tool("rule_due_count").format(due), StudyDue.Rule.ALL to s.tool("rule_all_count").format(all), StudyDue.Rule.RANDOM to s.tool("rule_random"))
+    val labels = mapOf(StudyDue.Rule.DUE to s.tool("rule_due_count").format(due), StudyDue.Rule.ALL to s.tool("rule_all_count").format(all), StudyDue.Rule.RANDOM to s.tool("rule_random")).filterKeys { !manual || it != StudyDue.Rule.DUE }
     UI.Dialog(type = DialogType.CONFIRM, confirmEnabled = rule != StudyDue.Rule.RANDOM || number != null, onCancel = onCancel, onConfirm = {
         onStart(rule, number.takeIf { rule == StudyDue.Rule.RANDOM }, SessionState.Options(atEnd = atEnd, timed = timed))
     }) {
@@ -284,7 +284,7 @@ private fun LaunchDialog(due: Int, all: Int, s: StringsContext, onCancel: () -> 
             if (rule == StudyDue.Rule.RANDOM) UI.FormField(s.tool("param_count"), count, { count = it }, app.treelune.core.ui.FieldType.NUMERIC, required = true)
             UI.Checkbox(timed, { timed = it }, s.tool("launch_timed"))
             UI.Checkbox(atEnd, { atEnd = it }, s.tool("launch_at_end"))
-            UI.Text(s.tool("launch_note"), TextType.CAPTION)
+            if (!manual) UI.Text(s.tool("launch_note"), TextType.CAPTION)
         }
     }
 }
