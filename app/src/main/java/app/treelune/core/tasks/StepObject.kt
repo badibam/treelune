@@ -18,6 +18,8 @@ import app.treelune.core.selection.ReferenceKind
 import app.treelune.core.selection.TimeResolver
 import app.treelune.core.strings.StringsContext
 import app.treelune.core.utils.JsonUtils
+import app.treelune.core.views.ViewRows
+import app.treelune.core.views.Views
 import org.json.JSONObject
 
 /**
@@ -172,8 +174,8 @@ object StepObject {
     }
 
     /**
-     * Why a pointer of the object cannot be rendered; null when it can: entries of a tool, in
-     * their order, or one entry; Readable, no two fields it keeps under one label — one key would
+     * Why a pointer of the object cannot be rendered; null when it can: entries of a tool or the
+     * rows of one of its views, in their order, or one entry; a period on what has a date; Readable, no two fields it keeps under one label — one key would
      * hide the other.
      */
     suspend fun pointerRefusal(path: String, part: Part.Pointer, context: Context, s: StringsContext): String? {
@@ -181,16 +183,19 @@ object StepObject {
         if (selection.target.kind != ReferenceKind.TOOL_INSTANCE && selection.target.kind != ReferenceKind.ENTRY) {
             return s.shared("task_error_object_pointer_target").format(path)
         }
-        (selection.problem { s.shared(it) } ?: selection.unordered { s.shared(it) })?.let { return "$path: $it" }
-        if (!part.readable) return null
+        (selection.problem(views = true, viewFields = true) { s.shared(it) } ?: selection.unordered { s.shared(it) })?.let { return "$path: $it" }
         val toolId = toolOf(selection.target, context) ?: return s.shared("service_error_entry_not_found").format(selection.target.id)
         val fields = try {
-            shown(ToolFields.filterable(toolId, context, s), selection.fields)
+            val all = if (selection.view == null) ToolFields.filterable(toolId, context, s).also { all -> TaskSteps.undatedPeriod(selection, all, s)?.let { return "$path: $it" } }
+                else Views.of(selection.target, selection.view, context, s).let { view -> Views.periodProblem(view, selection, s)?.let { return "$path: $it" }; view.fields }
+            selection.fields?.firstOrNull { it !in all }?.let { return s.shared("condition_error_field").format(path, it, all.keys.joinToString(", ")) }
+            shown(all, selection.fields)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: IllegalStateException) {
             return "$path: ${e.message}"
         }
+        if (!part.readable) return null
         return fields.values.groupBy { it.displayName.trim().lowercase() }.values.firstOrNull { it.size > 1 }
             ?.let { same -> s.shared("task_error_object_labels").format(path, same.first().displayName) }
     }
@@ -282,13 +287,9 @@ object StepObject {
         if (kept != null) kept.mapNotNull { path -> fields[path]?.let { path to it } }.toMap()
         else fields.filterKeys { it == "name" || it == "timestamp" || it.startsWith("data.") || it.startsWith("extra.") }
 
-    /** A pointer's entries rendered, with its tool when its config is attached. */
-    private suspend fun pointer(pointer: PointerConfig, readable: Boolean, at: Long, context: Context, s: StringsContext): Any? {
-        val selection = pointer.selection
-        val toolId = toolOf(selection.target, context) ?: throw IllegalStateException(s.shared("service_error_entry_not_found").format(selection.target.id))
+    /** The entries of [toolId] a pointer's [selection] reads at [at], [one] designated or those it keeps, with the tool's fields. */
+    private suspend fun entries(selection: EntrySelection, toolId: String, one: Boolean, at: Long, context: Context, s: StringsContext): Pair<Map<String, FieldDefinition>, List<Map<String, Any?>>> {
         val all = ToolFields.filterable(toolId, context, s)
-        val fields = shown(all, selection.fields)
-        val one = selection.target.kind == ReferenceKind.ENTRY
         val filters = if (one) org.json.JSONArray().put(app.treelune.core.conditions.Conditions.onField(app.treelune.core.fields.EntryFilters.ID, "=", selection.target.id))
             else selection.storedFilters(all, TimeResolver.at(at)) { s.shared(it) }
         val read = Coordinator(context).processTaskStep("tool_data.get", mapOf(
@@ -298,7 +299,16 @@ object StepObject {
         ) + (if (one) emptyMap() else selection.orderParams()))
         if (!read.isSuccess) throw IllegalStateException(read.error ?: s.shared("error_unknown"))
         @Suppress("UNCHECKED_CAST")
-        val rows = (read.data?.get("entries") as? List<Map<String, Any?>>).orEmpty()
+        return all to (read.data?.get("entries") as? List<Map<String, Any?>>).orEmpty()
+    }
+
+    /** A pointer's entries, or its view's rows, rendered, with its tool when its config is attached. */
+    private suspend fun pointer(pointer: PointerConfig, readable: Boolean, at: Long, context: Context, s: StringsContext): Any? {
+        val selection = pointer.selection
+        val toolId = toolOf(selection.target, context) ?: throw IllegalStateException(s.shared("service_error_entry_not_found").format(selection.target.id))
+        val one = selection.target.kind == ReferenceKind.ENTRY
+        val (all, rows) = if (selection.view != null) ViewRows.of(context, selection, at, s) else entries(selection, toolId, one, at, context, s)
+        val fields = shown(all, selection.fields)
         val names = if (readable) referenceNames(rows, fields, context) else emptyMap()
         val entries = rows.map { row -> if (readable) readableEntry(row, fields, names, context, s) else technicalEntry(row, fields) }
         val body: Any? = if (one) entries.firstOrNull() else entries

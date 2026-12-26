@@ -110,6 +110,7 @@ internal fun AssembleEditor(step: JSONObject, earlier: Earlier, s: StringsContex
         }
         if (pointing) app.treelune.core.ui.selectors.PointerSelector(
             reference = s.shared("task_reference_run"),
+            offerViews = true,
             onDismiss = { pointing = false },
             onConfirm = { config ->
                 pointing = false
@@ -144,6 +145,7 @@ private fun Part(key: String, part: JSONObject, earlier: Earlier, s: StringsCont
             UI.Text(s.shared(if (pointer.optString(StepObject.RENDERING, StepObject.READABLE) == StepObject.TECHNICAL) "task_object_technical_help" else "task_object_readable_help"), TextType.CAPTION)
             if (pointing) app.treelune.core.ui.selectors.PointerSelector(
                 reference = s.shared("task_reference_run"),
+                offerViews = true,
                 onDismiss = { pointing = false },
                 onConfirm = { config ->
                     pointing = false

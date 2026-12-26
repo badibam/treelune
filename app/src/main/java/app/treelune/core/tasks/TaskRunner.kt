@@ -635,17 +635,9 @@ object TaskRunner {
         val fields: Map<String, app.treelune.core.fields.FieldDefinition>
         val rows: List<*>
         if (selection.view != null) {
-            try {
-                val view = app.treelune.core.views.Views.of(selection.target, selection.view, context, s)
-                app.treelune.core.views.Views.periodProblem(view, selection, s)?.let { throw StepFailed(it) }
-                fields = view.fields
-                val (start, end) = selection.period.instants(resolver)
-                rows = app.treelune.core.views.ViewRows.read(context, view, toolId, selection, start, end, selection.storedFilters(fields, resolver) { s.shared(it) }, at, s)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: IllegalStateException) {
-                throw StepFailed(e.message ?: s.shared("error_unknown"))
-            }
+            val read = viewed(context, selection, at, s)
+            fields = read.first
+            rows = read.second
         } else {
             fields = try {
                 app.treelune.core.fields.ToolFields.filterable(toolId, context, s)
@@ -671,13 +663,14 @@ object TaskRunner {
     }
 
     /**
-     * The entries of [selection] read at [at], in its order and its count, each whole, as a step
+     * The entries of [selection], or its view's rows, read at [at], in its order and its count, each whole, as a step
      * repeated over them reads it (TaskSteps.entryItemFields): its fields under their paths, the
      * [computed] ones too, an emptied one absent.
      */
     private suspend fun entries(context: Context, selection: app.treelune.core.selection.EntrySelection, computed: Set<String>, at: Long): List<Map<String, Any?>> {
         val s = Strings.`for`(context = context)
         val toolId = selection.target.id ?: throw StepFailed(s.shared("task_error_list_selection").format(""))
+        if (selection.view != null) return viewed(context, selection, at, s).second.map(::filled)
         val fields = try {
             app.treelune.core.fields.ToolFields.filterable(toolId, context, s)
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -689,11 +682,21 @@ object TaskRunner {
             "filters" to JsonUtils.toList(selection.storedFilters(fields, app.treelune.core.selection.TimeResolver.at(at)) { s.shared(it) }),
             app.treelune.core.fields.ComputedFields.KEY to computed.toList()) + selection.orderParams())
         if (!read.isSuccess) throw StepFailed(read.error ?: s.shared("error_unknown"))
-        return (read.data?.get("entries") as? List<*>).orEmpty().map { entry ->
-            (entry as Map<*, *>).entries.associate { (key, held) ->
-                key.toString() to if (held is Map<*, *>) held.filterValues { it != "" && (it as? List<*>)?.isEmpty() != true } else held
-            }
-        }
+        return (read.data?.get("entries") as? List<*>).orEmpty().map { filled(it as Map<*, *>) }
+    }
+
+    /** [entry] with its emptied fields absent. */
+    private fun filled(entry: Map<*, *>): Map<String, Any?> = entry.entries.associate { (key, held) ->
+        key.toString() to if (held is Map<*, *>) held.filterValues { it != "" && (it as? List<*>)?.isEmpty() != true } else held
+    }
+
+    /** The rows of the view [selection] names, with its fields (ViewRows.of); what it cannot read fails the step. */
+    private suspend fun viewed(context: Context, selection: app.treelune.core.selection.EntrySelection, at: Long, s: app.treelune.core.strings.StringsContext) = try {
+        app.treelune.core.views.ViewRows.of(context, selection, at, s)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: IllegalStateException) {
+        throw StepFailed(e.message ?: s.shared("error_unknown"))
     }
 
     /**

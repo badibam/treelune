@@ -359,11 +359,13 @@ object TaskSteps {
     /**
      * The fields a step repeated over the entries of [selection] reads of each, by path: the
      * tool's, computed ones included, those the selection keeps alone when it names some, and
-     * the entry itself under [ENTRY_ID]; null when the selection or its tool does not read.
+     * the entry itself under [ENTRY_ID]; a view's own fields where it names one, whose rows are
+     * no entries; null when the selection or its tool does not read.
      */
     private suspend fun entryItemFields(selection: JSONObject, context: Context, s: StringsContext): Map<String, FieldDefinition>? = try {
         val read = app.treelune.core.selection.EntrySelection.fromJson(selection) { s.shared(it) }
-        read.target.id?.let { toolId ->
+        if (read.view != null) app.treelune.core.views.Views.of(read.target, read.view, context, s).fields.filterKeys { path -> read.fields?.let { path in it } ?: true }
+        else read.target.id?.let { toolId ->
             val fields = ToolFields.readable(toolId, context, s).filterKeys { path -> read.fields?.let { path in it } ?: true }
             mapOf(ENTRY_ID to entryOf(ENTRY_ID, s.shared("task_input_item_entry"), toolId)) + fields
         }
@@ -933,11 +935,16 @@ object TaskSteps {
         try { java.time.LocalTime.parse(it, java.time.format.DateTimeFormatter.ofPattern("HH:mm")) } catch (e: java.time.format.DateTimeParseException) { null }
     }
 
+    /** Why the period of [selection] cannot be read on a tool's entries of [fields]: they have no date; null when it can. */
+    fun undatedPeriod(selection: app.treelune.core.selection.EntrySelection, fields: Map<String, FieldDefinition>, s: StringsContext): String? =
+        if (!selection.period.isEmpty && "timestamp" !in fields) s.shared("selection_period_undated") else null
+
     /**
      * Why the entries [json] gives an API's list input, or a step repeated over them ([name] says
      * which), cannot be read; null when they can: a tool's, its fields kept being the tool's or the
      * entry's id, one at least unless each entry is read [whole], its order naming fields with an
-     * order of the tool. An API's list may read one of the tool's views, its fields then the view's.
+     * order of the tool. One of the tool's views may be read, its fields then the view's; a period
+     * takes entries that have a date.
      */
     private suspend fun selectionRefusal(json: JSONObject, name: String, context: Context, s: StringsContext, whole: Boolean = false): String? {
         val selection = try {
@@ -947,8 +954,7 @@ object TaskSteps {
         }
         val toolId = selection.target.id
         if (selection.target.kind != app.treelune.core.selection.ReferenceKind.TOOL_INSTANCE || toolId == null) return s.shared("task_error_list_selection").format(name)
-        // Whether a view is read here comes before opening it
-        selection.problem(views = !whole, viewFields = true) { s.shared(it) }?.let { return "$name: $it" }
+        selection.problem(views = true, viewFields = true) { s.shared(it) }?.let { return "$name: $it" }
         val view = try {
             selection.view?.let { app.treelune.core.views.Views.of(selection.target, it, context, s) }
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -964,6 +970,7 @@ object TaskSteps {
         } catch (e: IllegalStateException) {
             return s.shared("task_error_tool").format(name, toolId)
         }
+        if (view == null) undatedPeriod(selection, fields, s)?.let { return "$name: $it" }
         val kept = selection.fields.orEmpty()
         if (kept.isEmpty() && !whole) return s.shared("task_error_list_fields").format(name)
         kept.firstOrNull { it != ENTRY_ID && it !in fields }?.let { return s.shared("condition_error_field").format(name, it, fields.keys.joinToString(", ")) }

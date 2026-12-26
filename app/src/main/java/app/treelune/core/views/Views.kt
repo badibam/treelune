@@ -104,6 +104,20 @@ object Views {
 object ViewRows {
 
     /**
+     * The rows of the view [selection] names, read whole at [at], its period and its filters resolved there,
+     * with the view's fields: what a Task's step reads in place of a tool's entries.
+     *
+     * @throws IllegalStateException when the view is gone, does not take the period, or cannot be read
+     */
+    suspend fun of(context: Context, selection: EntrySelection, at: Long, s: StringsContext): Pair<Map<String, FieldDefinition>, List<Map<String, Any?>>> {
+        val view = Views.of(selection.target, selection.view!!, context, s)
+        Views.periodProblem(view, selection, s)?.let { throw IllegalStateException(it) }
+        val resolver = app.treelune.core.selection.TimeResolver.at(at)
+        val (start, end) = selection.period.instants(resolver)
+        return view.fields to read(context, view, selection.target.id!!, selection, start, end, selection.storedFilters(view.fields, resolver) { s.shared(it) }, at, s)
+    }
+
+    /**
      * The rows of [view] [selection] reads at [at], its period bounds [start] to [end], kept by
      * the stored [filters] (EntrySelection.storedFilters, the period's bounds among them), as
      * entries are given (ToolDataEntries.toMap). [sourceId] stands for the tool the rows are

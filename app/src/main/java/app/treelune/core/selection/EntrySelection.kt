@@ -82,8 +82,8 @@ data class EntrySelection(
      * What the target does not take, in words ([text], the shared strings); null when it all fits.
      *
      * @param views Whether a view may be read: a Reading's selection, a view standing for a tool's
-     * entries (core/views), whose existence is checked where it is read; a pointer reads entries only
-     * @param viewFields Whether a view's rows are read by the fields kept: an API's list, which sends
+     * entries (core/views), whose existence is checked where it is read, or a Task's step; a message's pointer reads entries only
+     * @param viewFields Whether a view's rows are read by the fields kept: an API's list or an object's pointer, which send
      * those alone; a reading keeps them all
      * @param trigger Whether it says which entry written a trigger hears: one entry judged alone,
      * with no order to put it in nor count to keep

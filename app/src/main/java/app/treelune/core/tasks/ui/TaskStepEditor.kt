@@ -115,7 +115,7 @@ private fun ForEach(step: JSONObject, earlier: Earlier, s: StringsContext, with:
         // Each entry is read whole: no field to keep
         app.treelune.core.ui.selectors.SelectionSetting(s.shared("task_for_each_entries"), selection.takeIf { it.length() > 0 }, s.shared("task_reference_run"), { picked ->
             with { put(TaskSteps.FOR_EACH, JSONObject().put(TaskSteps.SELECTION, picked?.apply { remove("fields") } ?: JSONObject())) }
-        }, offerPeriod = true, offerFields = false)
+        }, offerPeriod = true, offerFields = false, offerViews = true)
         return
     }
     val type = chosen?.optJSONObject(TaskSteps.RESULT)?.let { result ->
