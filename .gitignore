@@ -71,9 +71,12 @@ __pycache__/
 
 # My own setup of the app, kept on this machine only: it names its real data
 MY_SETUP.md
+# And the setups of others I help, as private
+/SETUP_*.md
 
 # What is this machine's alone: the commands and notes that name the app's real data
 .claude/local.md
 .claude/commands/inbox.md
 .claude/commands/setup.md
+.claude/commands/setup-*.md
 .claude/commands/moisson.md

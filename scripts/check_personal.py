@@ -6,10 +6,11 @@ commit message may name a person, a zone, a tool, a habit of the user's. Gone fr
 stays readable in the history, so every line the commits add is looked at, not the files as
 they are.
 
-The words looked for come from the notes on the user's own setup, MY_SETUP.md, which git does not
-follow: its names (a capital inside a sentence, a text between « ») that the pushed repository does
-not already hold. This finds candidates, it does not judge them, and misses what those notes do
-not name: the added lines of TODO.md and docs/design/ are read by eye too (--lines prints them).
+The words looked for come from the notes on the user's own setup, MY_SETUP.md, and on the setups of
+others, SETUP_*.md, which git does not follow: their names (a capital inside a sentence, a text
+between « ») that the pushed repository does not already hold. This finds candidates, it does not
+judge them, and misses what those notes do not name: the added lines of TODO.md and docs/design/
+are read by eye too (--lines prints them).
 
 Usage:
     ./scripts/check_personal.py            the candidates, where and in which commit
@@ -22,7 +23,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-NOTES = ROOT / "MY_SETUP.md"
+NOTES = [path for path in (ROOT / "MY_SETUP.md", *sorted(ROOT.glob("SETUP_*.md"))) if path.exists()]
 PUSHED = "origin/develop"
 NAME = r"[A-ZÉÈÀ][a-zéèêëàâçîïôûù-]{3,}"
 DESIGN = ["TODO.md", "docs/design"]
@@ -57,10 +58,10 @@ def main():
                 seen.add(line)
                 print(f"{commit} {path}: {line}")
         return 0
-    if not NOTES.exists():
-        print(f"{NOTES.name} is not here: nothing to look for. Read the lines by eye (--lines).")
+    if not NOTES:
+        print("No setup notes here: nothing to look for. Read the lines by eye (--lines).")
         return 1
-    notes = NOTES.read_text(encoding="utf-8")
+    notes = "\n".join(path.read_text(encoding="utf-8") for path in NOTES)
     known = set(git("grep", "-hoE", "[[:upper:]][[:lower:]-]{3,}", PUSHED).split())
     words = set(re.findall(rf"(?<=[a-zéèà,'’(] ){NAME}", notes)) - known
     quoted = {text for text in re.findall(r"« ([^»]{4,40}) »", notes) if text[0].isupper()}
