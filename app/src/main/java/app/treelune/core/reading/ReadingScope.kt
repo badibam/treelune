@@ -1,5 +1,6 @@
 package app.treelune.core.reading
 
+import app.treelune.core.database.entities.ToolDataEntity
 import app.treelune.core.terms.TermReader
 import app.treelune.core.variables.VariableValue
 import java.util.concurrent.ConcurrentHashMap
@@ -11,9 +12,11 @@ import kotlinx.coroutines.withContext
 /**
  * What one reader computes once for the whole of one piece of work, carried by its coroutine as
  * the origin of an operation is (Origin), down through the services it calls: a variable's value
- * by variable, value and instant, and a term read by the term and the instant. A Path's judge
+ * by variable, value and instant, a term read by the term and the instant, and the rows of a
+ * tool's view by tool, view and instant. A Path's judge
  * replays its runs several times, each rule reading the same variables, whose series read the
- * same days: computed once, they are found here by every replay.
+ * same days: computed once, they are found here by every replay. A hundred stages that each count
+ * the cards of their own session read the cards once, each keeping its own by its filters.
  *
  * Valid while nothing is written: any write made inside it (Writes, the one door) empties it,
  * whatever it writes, so a value read after the write is computed again. A write made elsewhere
@@ -31,7 +34,7 @@ class ReadingScope : AbstractCoroutineContextElement(Key) {
 
         /** Forgets what the scope around holds, if there is one: something was just written. */
         suspend fun forget() {
-            coroutineContext[Key]?.let { it.values.clear(); it.terms.clear() }
+            coroutineContext[Key]?.let { it.values.clear(); it.terms.clear(); it.rows.clear() }
         }
     }
 
@@ -40,4 +43,7 @@ class ReadingScope : AbstractCoroutineContextElement(Key) {
 
     /** Each term read, by its JSON and the instant. */
     val terms: MutableMap<Pair<String, Long>, TermReader.Read> = ConcurrentHashMap()
+
+    /** The rows of each view that takes no period, before any filter, by its tool, its name and the instant (ViewRows). */
+    val rows: MutableMap<Triple<String, String, Long>, List<ToolDataEntity>> = ConcurrentHashMap()
 }

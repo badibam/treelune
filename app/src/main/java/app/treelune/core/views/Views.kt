@@ -150,7 +150,7 @@ object ViewRows {
         // No two steps share a date: the first key alone orders them
         val byDate = selection.sort.firstOrNull()?.takeIf { it.field == "timestamp" }
         if (view !is SteppedView || byDate == null || (limit == null && enough == null)) {
-            val rows = kept(view.rows(start, end, at))
+            val rows = kept(rowsOf(view, sourceId, selection.view, start, end, at))
             return limit?.let { rows.take(it) } ?: rows
         }
         val steps = view.steps(start, end, at).let { if (byDate.ascending) it else it.reversed() }
@@ -168,6 +168,17 @@ object ViewRows {
                 else (((limit - rows.size).toLong() * from + rows.size - 1) / rows.size).coerceIn(LEAST_SLICE.toLong(), maxOf(grown, LEAST_SLICE).toLong()).toInt()
         }
         return limit?.let { rows.take(it) } ?: rows
+    }
+
+    /**
+     * The rows of [view], the view [name] of [sourceId], before any filter. Without a period they
+     * depend on the instant alone: the reading scope around keeps them, for the readings that
+     * filter them each its own way.
+     */
+    private suspend fun rowsOf(view: View, sourceId: String, name: String?, start: Long?, end: Long?, at: Long): List<ToolDataEntity> {
+        val kept = kotlin.coroutines.coroutineContext[app.treelune.core.reading.ReadingScope]?.rows
+        if (kept == null || name == null || view.period != ViewPeriod.NONE) return view.rows(start, end, at)
+        return kept.getOrPut(Triple(sourceId, name, at)) { view.rows(start, end, at) }
     }
 
     /** [filters] as SQL judges them, a side that is a variable or a reading read at [at]. */
