@@ -1,6 +1,8 @@
 package app.treelune.core.background.ui
 
 import app.treelune.core.ui.components.Beside
+import app.treelune.core.ui.components.Removable
+import app.treelune.core.ui.components.RemoveMark
 import app.treelune.core.ui.components.SideBySide
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,39 +75,40 @@ internal fun ProgramEditor(given: JSONObject, keys: List<String>, dimensions: Li
             }
             (0 until steps.length()).forEach { i ->
                 val step = steps.getJSONObject(i)
-                UI.Card(type = CardType.DEFAULT, size = Size.S) {
-                    Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.weight(1f)) { UI.Text(s.shared("background_step_n").format(i + 1), TextType.LABEL) }
-                            if (i > 0) UI.ActionButton(ButtonAction.UP, display = ButtonDisplay.ICON, onClick = { swap(steps, i, i - 1); unfolded.clear(); changed() })
-                            if (i < steps.length() - 1) UI.ActionButton(ButtonAction.DOWN, display = ButtonDisplay.ICON, onClick = { swap(steps, i, i + 1); unfolded.clear(); changed() })
-                            UI.ActionButton(ButtonAction.DELETE, display = ButtonDisplay.ICON, onClick = { steps.remove(i); unfolded.clear(); changed() })
-                        }
-                        // Folded: one line saying the step, the dice before it when a value is drawn; touched, it unfolds
-                        if (i !in unfolded) {
-                            UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = { unfolded.add(i) }) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
-                                    if (drawn(step)) UI.Icon(iconName = "dices", size = androidx.compose.ui.unit.Dp(16f))
-                                    UI.Text(summary(step, s), TextType.BODY)
+                Removable({ steps.remove(i); unfolded.clear(); changed() }, top = true) {
+                    UI.Card(type = CardType.DEFAULT, size = Size.S) {
+                        Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(modifier = Modifier.weight(1f)) { UI.Text(s.shared("background_step_n").format(i + 1), TextType.LABEL) }
+                                if (i > 0) UI.ActionButton(ButtonAction.UP, display = ButtonDisplay.ICON, onClick = { swap(steps, i, i - 1); unfolded.clear(); changed() })
+                                if (i < steps.length() - 1) UI.ActionButton(ButtonAction.DOWN, display = ButtonDisplay.ICON, onClick = { swap(steps, i, i + 1); unfolded.clear(); changed() })
+                            }
+                            // Folded: one line saying the step, the dice before it when a value is drawn; touched, it unfolds
+                            if (i !in unfolded) {
+                                UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = { unfolded.add(i) }) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
+                                        if (drawn(step)) UI.Icon(iconName = "dices", size = androidx.compose.ui.unit.Dp(16f))
+                                        UI.Text(summary(step, s), TextType.BODY)
+                                    }
+                                }
+                                return@Column
+                            }
+                            val kinds = listOf("go", "wait", BackgroundJson.BASE)
+                            val kind = kinds.firstOrNull { step.has(it) } ?: "go"
+                            UI.Tabs(kinds.map { s.shared("background_step_$it") }, kinds.indexOf(kind)) { k ->
+                                if (kinds[k] != kind) {
+                                    steps.put(i, when (kinds[k]) { "wait" -> JSONObject().put("wait", 60_000); else -> JSONObject().put(kinds[k], JSONObject()) })
+                                    changed()
                                 }
                             }
-                            return@Column
-                        }
-                        val kinds = listOf("go", "wait", BackgroundJson.BASE)
-                        val kind = kinds.firstOrNull { step.has(it) } ?: "go"
-                        UI.Tabs(kinds.map { s.shared("background_step_$it") }, kinds.indexOf(kind)) { k ->
-                            if (kinds[k] != kind) {
-                                steps.put(i, when (kinds[k]) { "wait" -> JSONObject().put("wait", 60_000); else -> JSONObject().put(kinds[k], JSONObject()) })
-                                changed()
+                            when (kind) {
+                                "go" -> {
+                                    Lines(step.getJSONObject("go"), keys, values, s, allowBase = true, changed)
+                                    Duration(s.shared("background_step_duration"), step.opt("duration"), optional = true, s) { d -> if (d == null) step.remove("duration") else step.put("duration", d); changed() }
+                                }
+                                "wait" -> Duration(s.shared("background_step_wait_for"), step.opt("wait"), optional = false, s) { d -> step.put("wait", d ?: 60_000); changed() }
+                                else -> Lines(step.getJSONObject(BackgroundJson.BASE), keys, values, s, allowBase = false, changed)
                             }
-                        }
-                        when (kind) {
-                            "go" -> {
-                                Lines(step.getJSONObject("go"), keys, values, s, allowBase = true, changed)
-                                Duration(s.shared("background_step_duration"), step.opt("duration"), optional = true, s) { d -> if (d == null) step.remove("duration") else step.put("duration", d); changed() }
-                            }
-                            "wait" -> Duration(s.shared("background_step_wait_for"), step.opt("wait"), optional = false, s) { d -> step.put("wait", d ?: 60_000); changed() }
-                            else -> Lines(step.getJSONObject(BackgroundJson.BASE), keys, values, s, allowBase = false, changed)
                         }
                     }
                 }
@@ -156,7 +159,7 @@ private fun Lines(goals: JSONObject, keys: List<String>, dimensions: Map<String,
                         if (next != key) { goals.remove(key); goals.put(next, defaultGoal(next, dimensions)); changed() }
                     }, required = true)
                 }
-                UI.ActionButton(ButtonAction.DELETE, display = ButtonDisplay.ICON, onClick = { goals.remove(key); changed() })
+                RemoveMark { goals.remove(key); changed() }
             }
             Goal(key, goals.opt(key), kindOf(key, dimensions), dimensions[key].orEmpty(), allowBase, s) { goals.put(key, it); changed() }
         }

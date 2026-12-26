@@ -49,10 +49,10 @@ internal fun RunsDialog(toolId: String, shown: PathShown.Run, onShow: (String) -
         val state = shown.state(root)?.name
         val deletable = root.status() == RunStatus.PREPARED || root.status() == RunStatus.DONE
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
-            handle?.invoke()
             Box(Modifier.weight(1f).clickable { onShow(root.id) }) {
                 UI.Text(listOfNotNull(root.name, state).joinToString(" · "), if (root.id == shown.root.id) TextType.STRONG else TextType.BODY, fillMaxWidth = true)
             }
+            handle?.invoke()
             if (deletable) UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = { deleting = root.id })
         }
     }

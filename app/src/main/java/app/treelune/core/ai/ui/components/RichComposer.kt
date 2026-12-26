@@ -25,6 +25,7 @@ import app.treelune.core.ai.data.*
 import app.treelune.core.ai.enrichments.EnrichmentProcessor
 import app.treelune.core.strings.Strings
 import app.treelune.core.ui.*
+import app.treelune.core.ui.components.RemoveMark
 import app.treelune.core.ui.selectors.PointerSelector
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
@@ -528,12 +529,7 @@ internal fun BlockCard(
                     .padding(start = UI.Space.XS, end = UI.Space.XS, bottom = UI.Space.XS)
             ) {
                 bar {
-                    UI.ActionButton(
-                        action = ButtonAction.DELETE,
-                        display = ButtonDisplay.ICON,
-                        size = Size.S,
-                        onClick = onDelete
-                    )
+                    RemoveMark(onDelete)
                 }
                 content()
             }

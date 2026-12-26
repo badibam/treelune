@@ -550,19 +550,19 @@ private fun Composition(background: JSONObject, scenes: List<Map<*, *>>, s: app.
                         }
                     }
                     key == "content" -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.weight(1f)) { UI.Text(s.shared("background_content"), TextType.STRONG) }
                         DragHandle()
-                        UI.Text(s.shared("background_content"), TextType.STRONG)
                     }
                     else -> {
                         val piece = key.removePrefix("piece:")
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                DragHandle()
                                 Box(modifier = Modifier.weight(1f)) {
                                     UI.Button(type = if (piece == selected) ButtonType.PRIMARY else ButtonType.DEFAULT, size = Size.S, onClick = { onSelect(piece.takeIf { it != selected }) }) {
                                         UI.Text(piece, TextType.LABEL)
                                     }
                                 }
+                                DragHandle()
                                 if (piece == selected) UI.ActionButton(ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, requireConfirmation = true,
                                     confirmMessage = s.shared("background_piece_remove_confirm").format(piece), onClick = { onRemove(piece) })
                             }

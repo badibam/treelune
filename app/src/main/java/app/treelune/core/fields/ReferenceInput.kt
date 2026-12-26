@@ -26,6 +26,7 @@ import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.DialogType
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.components.RemoveMark
 import app.treelune.core.ui.selectors.Named
 import app.treelune.core.ui.selectors.ThingBrowser
 import app.treelune.core.ui.selectors.ThingPath
@@ -94,12 +95,7 @@ fun ReferenceInput(fieldDef: FieldDefinition, value: Any?, onChange: (Any?) -> U
             )
         }
         if (!required && reference != null) {
-            UI.ActionButton(
-                action = ButtonAction.DELETE,
-                display = app.treelune.core.ui.ButtonDisplay.ICON,
-                size = app.treelune.core.ui.Size.S,
-                onClick = { onChange(null) }
-            )
+            RemoveMark { onChange(null) }
         }
     }
 
@@ -136,12 +132,7 @@ private fun MultipleReferenceInput(fieldDef: FieldDefinition, value: Any?, onCha
                 Box(modifier = Modifier.weight(1f)) {
                     UI.Text(text = rememberReferenceName(reference, context) ?: "", type = TextType.BODY)
                 }
-                UI.ActionButton(
-                    action = ButtonAction.DELETE,
-                    display = app.treelune.core.ui.ButtonDisplay.ICON,
-                    size = app.treelune.core.ui.Size.S,
-                    onClick = { onChange((references - reference).map { stored(it) }.ifEmpty { null }) }
-                )
+                RemoveMark { onChange((references - reference).map { stored(it) }.ifEmpty { null }) }
             }
         }
         UI.ActionButton(

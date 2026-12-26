@@ -28,6 +28,7 @@ import app.treelune.core.tools.ToolTypeManager
 import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.components.RemoveMark
 import app.treelune.core.ui.selectors.ReadingContext
 import app.treelune.core.ui.selectors.TermPicker
 import app.treelune.core.utils.JsonUtils
@@ -655,9 +656,9 @@ private fun StepWhen(step: JSONObject, earlier: Earlier, s: StringsContext, with
                 androidx.compose.foundation.layout.Box(modifier = androidx.compose.ui.Modifier.weight(1f)) {
                     UI.Text(s.shared("task_when_line").format(index + 1), TextType.STRONG)
                 }
-                UI.ActionButton(action = app.treelune.core.ui.ButtonAction.DELETE, display = app.treelune.core.ui.ButtonDisplay.ICON, size = app.treelune.core.ui.Size.S, onClick = {
+                RemoveMark {
                     put(org.json.JSONArray().apply { for (i in 0 until list.length()) if (i != index) put(list.get(i)) })
-                })
+                }
             }
             StepCondition(condition, earlier, s) { next -> put(org.json.JSONArray(list.toString()).put(index, next)) }
         }

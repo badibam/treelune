@@ -23,10 +23,7 @@ import app.treelune.core.gestures.PieceGestures
 import app.treelune.core.look.TilePieces
 import app.treelune.core.strings.StringsContext
 import app.treelune.core.themes.IconColor
-import app.treelune.core.ui.ButtonAction
-import app.treelune.core.ui.ButtonDisplay
 import app.treelune.core.ui.CardType
-import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import org.json.JSONArray
@@ -54,7 +51,6 @@ fun PiecesEditor(title: String, pieces: List<TilePieces.Piece>, held: List<Secti
             ) { _, piece ->
                 val tile = byId[piece.id]
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UI.Space.S), verticalAlignment = Alignment.CenterVertically) {
-                    DragHandle()
                     tile?.look?.iconName?.let { UI.ItemIcon(it, IconColor.of(tile.look.iconColor), 20.dp) }
                     Column(modifier = Modifier.weight(1f)) {
                         UI.Text(tile?.look?.name ?: piece.id, TextType.BODY, maxLines = 2)
@@ -70,8 +66,8 @@ fun PiecesEditor(title: String, pieces: List<TilePieces.Piece>, held: List<Secti
                             }
                         }
                     }
-                    UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S,
-                        onClick = { set(pieces.filter { it.id != piece.id }) })
+                    DragHandle()
+                    RemoveMark { set(pieces.filter { it.id != piece.id }) }
                 }
             }
             // A piece not listed yet, chosen through the browser, added at the end

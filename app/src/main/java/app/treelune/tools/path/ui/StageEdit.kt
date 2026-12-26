@@ -25,13 +25,13 @@ import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.fields.CustomFieldsInput
 import app.treelune.core.strings.Strings
 import app.treelune.core.ui.ButtonAction
-import app.treelune.core.ui.ButtonDisplay
 import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.FieldValuesSaver
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.StringListSaver
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.components.RemoveMark
 import app.treelune.core.ui.rememberLoadOnce
 import app.treelune.core.ui.LoadState
 import app.treelune.tools.path.Link
@@ -131,7 +131,7 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
                 val name = read.grammar.linkTypes.firstOrNull { it.key == type }?.name ?: type
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { UI.Text(s.tool(if (way == TO) "link_to" else "link_from").format(name, read.stage(other)?.name ?: other), TextType.BODY) }
-                    UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = { links = links - link })
+                    RemoveMark { links = links - link }
                 }
             }
             UI.Button(type = ButtonType.DEFAULT, size = Size.S, onClick = { linking = true }) { UI.Text(s.tool("plan_add").format(s.tool("edit_link")), TextType.LABEL) }

@@ -1,6 +1,7 @@
 package app.treelune.core.fields
 
 import app.treelune.core.ui.components.Beside
+import app.treelune.core.ui.components.RemoveMark
 import app.treelune.core.ui.components.SideBySide
 import app.treelune.core.utils.JsonUtils
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -241,12 +242,7 @@ private fun Clearable(showClear: Boolean, onClear: () -> Unit, content: @Composa
     ) {
         Box(modifier = Modifier.weight(1f)) { content() }
         if (showClear) {
-            UI.ActionButton(
-                action = app.treelune.core.ui.ButtonAction.DELETE,
-                display = app.treelune.core.ui.ButtonDisplay.ICON,
-                size = app.treelune.core.ui.Size.S,
-                onClick = onClear
-            )
+            RemoveMark(onClear)
         }
     }
 }

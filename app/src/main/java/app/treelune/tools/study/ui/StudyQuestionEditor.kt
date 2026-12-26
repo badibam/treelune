@@ -33,6 +33,8 @@ import app.treelune.core.ui.CardType
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.components.Removable
+import app.treelune.core.ui.components.RemoveMark
 import app.treelune.core.utils.JsonUtils
 import app.treelune.tools.study.StudyDeck
 import app.treelune.tools.study.StudyQuestions
@@ -55,13 +57,14 @@ internal fun QuestionsEditor(data: JSONObject, s: StringsContext, onChange: (JSO
         Optional(s.tool("editor_add_context"), s.tool("field_context"), data.optJSONObject(StudyQuestions.CONTEXT), s) { onChange(data.with(StudyQuestions.CONTEXT, it)) }
         questions.forEachIndexed { index, question ->
             key(index) {
-                UI.Card(type = CardType.DEFAULT) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(UI.Space.M), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-                        if (questions.size > 1) Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.weight(1f)) { UI.Text(s.tool("editor_question").format(index + 1), TextType.SUBTITLE) }
-                            UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = { write(questions.filterIndexed { i, _ -> i != index }) })
+                Removable(if (questions.size > 1) ({ write(questions.filterIndexed { i, _ -> i != index }) }) else null, top = true) {
+                    UI.Card(type = CardType.DEFAULT) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(UI.Space.M), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+                            if (questions.size > 1) Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(modifier = Modifier.weight(1f)) { UI.Text(s.tool("editor_question").format(index + 1), TextType.SUBTITLE) }
+                            }
+                            QuestionEditor(question, s) { changed -> write(questions.toMutableList().also { it[index] = changed }) }
                         }
-                        QuestionEditor(question, s) { changed -> write(questions.toMutableList().also { it[index] = changed }) }
                     }
                 }
             }
@@ -189,11 +192,11 @@ private fun OptionsEditor(question: JSONObject, several: Boolean, s: StringsCont
                             write(options.toMutableList().also { it[index] = JSONObject(option.toString()).put("label", text) })
                         }, app.treelune.core.ui.FieldType.TEXT_LONG, required = false)
                     }
-                    UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = {
+                    RemoveMark {
                         val next = question.configured(JSONObject(config.toString()).put("options", JSONArray(options.filterIndexed { i, _ -> i != index })))
                             .with(StudyQuestions.OPTION_NOTES, JSONArray(notes.filter { it.optString(StudyQuestions.OPTION) != value }))
                         onChange(next.with(StudyQuestions.ANSWER, if (several) JSONArray(right - value) else right.firstOrNull { it != value }))
-                    })
+                    }
                 }
                 UI.Checkbox(checked = value in right, label = s.tool("editor_right"), onCheckedChange = { on ->
                     onChange(question.with(StudyQuestions.ANSWER, when {
@@ -254,7 +257,7 @@ private fun OrderEditor(question: JSONObject, s: StringsContext, onChange: (JSON
                 }, app.treelune.core.ui.FieldType.TEXT_LONG, required = false)
             }
             DragHandle()
-            UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = { write(options.filterIndexed { i, _ -> i != index }) })
+            RemoveMark { write(options.filterIndexed { i, _ -> i != index }) }
         }
     }
     UI.ActionButton(action = ButtonAction.ADD, display = ButtonDisplay.ICON, size = Size.S, onClick = { write(options + option()) })
@@ -275,7 +278,7 @@ private fun PairsEditor(question: JSONObject, s: StringsContext, onChange: (JSON
                         }, app.treelune.core.ui.FieldType.TEXT_MEDIUM, required = true)
                     }
                 }
-                UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = { write(pairs.filterIndexed { i, _ -> i != index }) })
+                RemoveMark { write(pairs.filterIndexed { i, _ -> i != index }) }
             }
         }
     }
@@ -342,7 +345,7 @@ internal fun Texts(label: String, add: String, values: List<String>, onChange: (
         values.forEach { value ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.weight(1f)) { UI.Text(value, TextType.BODY) }
-                UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = { onChange(values - value) })
+                RemoveMark { onChange(values - value) }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {

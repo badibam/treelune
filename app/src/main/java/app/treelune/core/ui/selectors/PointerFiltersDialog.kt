@@ -13,12 +13,12 @@ import app.treelune.core.fields.EntryFilters
 import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.strings.Strings
 import app.treelune.core.ui.ButtonAction
-import app.treelune.core.ui.ButtonDisplay
 import app.treelune.core.ui.DialogType
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import org.json.JSONArray
 import org.json.JSONObject
+import app.treelune.core.ui.components.RemoveMark
 
 /**
  * The value filters and the fields of a tool's entries, edited apart from the selector.
@@ -87,9 +87,9 @@ fun PointerFiltersDialog(
                     Box(modifier = Modifier.weight(1f)) {
                         UI.Text(text = PointerDescription.filter(list.getJSONObject(i), fields, s, own?.keys), type = TextType.BODY)
                     }
-                    UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, onClick = {
+                    RemoveMark {
                         current = JSONArray((0 until list.length()).filter { it != i }.map { list.get(it) }).toString()
-                    })
+                    }
                 }
             }
 

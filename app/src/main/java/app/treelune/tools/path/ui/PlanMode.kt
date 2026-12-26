@@ -61,12 +61,12 @@ internal fun PlanMode(toolInstanceId: String, run: PathShown.Run) {
                 val holds = run.grammar.kind(stage.kind)?.contains.orEmpty().isNotEmpty() || children[stage.id] != null
                 val closed = stage.id in folded
                 Row(Modifier.fillMaxWidth().padding(start = UI.Space.L * depth), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
-                    DragHandle()
                     if (holds) UI.ActionButton(action = if (closed) ButtonAction.RIGHT else ButtonAction.DOWN, display = ButtonDisplay.ICON, size = Size.S,
                         onClick = { folded = if (closed) folded - stage.id else folded + stage.id })
                     Box(Modifier.weight(1f).clickable { parts.open(PathParts.edit(stage.id)) }) {
                         UI.Text(listOfNotNull(stage.name, run.state(stage)?.name).joinToString(" · "), TextType.BODY)
                     }
+                    DragHandle()
                 }
                 if (holds && !closed) Group(stage, depth + 1)
             }

@@ -25,6 +25,8 @@ import androidx.compose.runtime.setValue
 import app.treelune.core.fields.FieldValue
 import app.treelune.core.fields.formatValue
 import app.treelune.core.strings.Strings
+import app.treelune.core.ui.components.Removable
+import app.treelune.core.ui.components.RemoveMark
 import app.treelune.core.utils.JsonUtils
 import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.ButtonDisplay
@@ -892,17 +894,19 @@ private fun NodeForm(
             val onRemove = if (!node.required && config.has(node.name)) {{ set(node.name, null) }} else null
             val pages = LocalPages.current
             if (editor != null) editor.Edit(config.optJSONObject(node.name)) { set(node.name, it) }
-            else if (pages != null && node.nodes.isPage()) UI.Card(type = CardType.DEFAULT) {
-                Into(node.name) {
-                    PageLine(
-                        title = { UI.Text(node.label, TextType.SUBTITLE) },
-                        summary = {},
-                        nodes = node.nodes,
-                        config = config.optJSONObject(node.name) ?: JSONObject(),
-                        context = context,
-                        onOpen = { pages.open(Step.Group(node.name)) },
-                        onChange = { set(node.name, it) }
-                    ) { onRemove?.let { UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = it) } }
+            else if (pages != null && node.nodes.isPage()) Removable(onRemove) {
+                UI.Card(type = CardType.DEFAULT) {
+                    Into(node.name) {
+                        PageLine(
+                            title = { UI.Text(node.label, TextType.SUBTITLE) },
+                            summary = {},
+                            nodes = node.nodes,
+                            config = config.optJSONObject(node.name) ?: JSONObject(),
+                            context = context,
+                            onOpen = { pages.open(Step.Group(node.name)) },
+                            onChange = { set(node.name, it) }
+                        ) {}
+                    }
                 }
             }
             else Titled(node.label, onRemove = onRemove) {
@@ -1141,8 +1145,7 @@ private fun InstantsForm(node: SettingNode.Instants, items: JSONArray, onChange:
                         )
                     }
                 }
-                UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S,
-                    onClick = { publish(values.filterIndexed { i, _ -> i != index }) })
+                RemoveMark { publish(values.filterIndexed { i, _ -> i != index }) }
             }
         }
         UI.ActionButton(action = ButtonAction.ADD, display = ButtonDisplay.LABEL, onClick = {
@@ -1250,9 +1253,9 @@ private fun ListForm(
                     }, context)
                 }
                 DragHandle()
-                UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = { remove() })
+                RemoveMark { remove() }
             }
-            is SettingNode.Item.Of -> UI.Card(type = CardType.DEFAULT) {
+            is SettingNode.Item.Of -> Removable({ remove() }, top = index in open) { UI.Card(type = CardType.DEFAULT) {
                 val element = item as? JSONObject ?: JSONObject()
                 val pages = LocalPages.current
                 // An element holding more than values is a line opening its page
@@ -1268,15 +1271,14 @@ private fun ListForm(
                             onChange = { changed -> publish(values.toMutableList().also { it[index] = changed }) }
                         ) {
                             DragHandle()
-                            UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = { remove() })
                         }
                     }
                     return@Card
                 }
                 val isOpen = index in open
                 Column {
-                    // The summary line opens and closes the element; the handle and the delete button keep
-                    // their own gestures
+                    // The summary line opens and closes the element; the handle keeps its own
+                    // gesture, as the cross outside the card
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Row(
                             modifier = Modifier
@@ -1289,7 +1291,6 @@ private fun ListForm(
                             UI.Icon(if (isOpen) "chevron-up" else "chevron-down", size = 20.dp)
                         }
                         DragHandle()
-                        UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = { remove() })
                     }
                     if (isOpen) {
                         Column(modifier = Modifier.padding(start = UI.Space.M, end = UI.Space.M, bottom = UI.Space.M)) {
@@ -1301,7 +1302,7 @@ private fun ListForm(
                         }
                     }
                 }
-            }
+            } }
         }
     }
     val pages = LocalPages.current
@@ -1414,7 +1415,7 @@ private fun Titled(label: String, onRemove: (() -> Unit)? = null, help: SettingN
             // Without a help of its own, its title takes the one it stands in
             val head: @Composable () -> Unit = { Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.weight(1f)) { app.treelune.core.ui.components.HelpBeside { UI.Text(label, TextType.SUBTITLE) } }
-                onRemove?.let { UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = it) }
+                onRemove?.let { RemoveMark(it) }
             } }
             if (help == null) head() else app.treelune.core.ui.components.WithHelp(help, head)
             content()

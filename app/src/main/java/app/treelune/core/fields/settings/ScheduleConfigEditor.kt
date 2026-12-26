@@ -1,6 +1,7 @@
 package app.treelune.core.fields.settings
 
 import kotlinx.serialization.builtins.serializer
+import app.treelune.core.ui.components.RemoveMark
 import app.treelune.core.utils.DateUtils
 import app.treelune.core.ui.StringListSaver
 import app.treelune.core.ui.serializableSaver
@@ -388,16 +389,11 @@ private fun DailyMultipleEditor(
                     )
                 }
 
-                UI.ActionButton(
-                    action = ButtonAction.DELETE,
-                    display = ButtonDisplay.ICON,
-                    size = Size.S,
-                    onClick = {
-                        if (times.size > 1) {
-                            onTimesChange(times.filterIndexed { i, _ -> i != index })
-                        }
+                RemoveMark {
+                    if (times.size > 1) {
+                        onTimesChange(times.filterIndexed { i, _ -> i != index })
                     }
-                )
+                }
             }
         }
 
@@ -543,16 +539,11 @@ private fun MonthlyRecurrentEditor(
                     )
                 }
 
-                UI.ActionButton(
-                    action = ButtonAction.DELETE,
-                    display = ButtonDisplay.ICON,
-                    size = Size.S,
-                    onClick = {
-                        if (days.size > 1) {
-                            onDaysChange(days.filterIndexed { i, _ -> i != index })
-                        }
+                RemoveMark {
+                    if (days.size > 1) {
+                        onDaysChange(days.filterIndexed { i, _ -> i != index })
                     }
-                )
+                }
             }
         }
 
@@ -636,16 +627,11 @@ private fun WeeklyCustomEditor(
                             )
                         }
 
-                        UI.ActionButton(
-                            action = ButtonAction.DELETE,
-                            display = ButtonDisplay.ICON,
-                            size = Size.S,
-                            onClick = {
-                                if (moments.size > 1) {
-                                    onMomentsChange(moments.filterIndexed { i, _ -> i != index })
-                                }
+                        RemoveMark {
+                            if (moments.size > 1) {
+                                onMomentsChange(moments.filterIndexed { i, _ -> i != index })
                             }
-                        )
+                        }
                     }
                 }
             }
@@ -742,16 +728,11 @@ private fun YearlyRecurrentEditor(
                             )
                         }
 
-                        UI.ActionButton(
-                            action = ButtonAction.DELETE,
-                            display = ButtonDisplay.ICON,
-                            size = Size.S,
-                            onClick = {
-                                if (dates.size > 1) {
-                                    onDatesChange(dates.filterIndexed { i, _ -> i != index })
-                                }
+                        RemoveMark {
+                            if (dates.size > 1) {
+                                onDatesChange(dates.filterIndexed { i, _ -> i != index })
                             }
-                        )
+                        }
                     }
                 }
             }
@@ -802,16 +783,11 @@ private fun SpecificDatesEditor(
                     )
                 }
 
-                UI.ActionButton(
-                    action = ButtonAction.DELETE,
-                    display = ButtonDisplay.ICON,
-                    size = Size.S,
-                    onClick = {
-                        if (timestamps.size > 1) {
-                            onTimestampsChange(timestamps.filterIndexed { i, _ -> i != index })
-                        }
+                RemoveMark {
+                    if (timestamps.size > 1) {
+                        onTimestampsChange(timestamps.filterIndexed { i, _ -> i != index })
                     }
-                )
+                }
             }
         }
 

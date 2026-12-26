@@ -1,6 +1,7 @@
 package app.treelune.core.ui.variables
 
 import app.treelune.core.ui.components.Beside
+import app.treelune.core.ui.components.Removable
 import app.treelune.core.ui.components.SideBySide
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.Arrangement
@@ -208,52 +209,53 @@ fun VariableScreen(zoneId: String, variableId: String?, onDone: () -> Unit) {
         (0 until values.length()).forEach { index ->
             val value = values.getJSONObject(index)
             fun editValue(change: JSONObject.() -> Unit) = edit { getJSONArray(Def.VALUES).getJSONObject(index).apply(change) }
-            UI.Card(type = CardType.DEFAULT) {
-                Column(modifier = Modifier.padding(UI.Space.M), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-                    if (several) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-                            androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
-                                UI.FormField(label = s.shared("variable_value_label"), value = value.optString(Def.LABEL), onChange = { t -> editValue { put(Def.LABEL, t) } }, required = true)
+            Removable(if (several) ({ edit { getJSONArray(Def.VALUES).remove(index) } }) else null, top = true) {
+                UI.Card(type = CardType.DEFAULT) {
+                    Column(modifier = Modifier.padding(UI.Space.M), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+                        if (several) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+                                androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
+                                    UI.FormField(label = s.shared("variable_value_label"), value = value.optString(Def.LABEL), onChange = { t -> editValue { put(Def.LABEL, t) } }, required = true)
+                                }
                             }
-                            UI.ActionButton(action = ButtonAction.DELETE, display = app.treelune.core.ui.ButtonDisplay.ICON, onClick = { edit { getJSONArray(Def.VALUES).remove(index) } })
+                            UI.FormField(label = s.shared("variable_value_key"), value = value.optString(Def.KEY), onChange = { t -> editValue { put(Def.KEY, t.trim()) } }, required = true)
                         }
-                        UI.FormField(label = s.shared("variable_value_key"), value = value.optString(Def.KEY), onChange = { t -> editValue { put(Def.KEY, t.trim()) } }, required = true)
-                    }
-                    val isFormula = !value.has(Def.CONSTANT)
-                    val kinds = listOf(true to s.shared("variable_kind_formula"), false to s.shared("variable_kind_constant"))
-                    UI.FormSelection(
-                        label = s.shared("variable_kind"),
-                        options = kinds.map { it.second },
-                        selected = kinds.first { it.first == isFormula }.second,
-                        onSelect = { label ->
-                            val formula = kinds.first { it.second == label }.first
+                        val isFormula = !value.has(Def.CONSTANT)
+                        val kinds = listOf(true to s.shared("variable_kind_formula"), false to s.shared("variable_kind_constant"))
+                        UI.FormSelection(
+                            label = s.shared("variable_kind"),
+                            options = kinds.map { it.second },
+                            selected = kinds.first { it.first == isFormula }.second,
+                            onSelect = { label ->
+                                val formula = kinds.first { it.second == label }.first
+                                editValue {
+                                    if (formula) { remove(Def.CONSTANT); remove(Def.FIELD); put(Def.FORMULA, "") }
+                                    else { remove(Def.FORMULA); put(Def.CONSTANT, 0); put(Def.FIELD, JSONObject().put("type", "NUMERIC").put("config", JSONObject().put("decimals", 0))) }
+                                }
+                            },
+                            required = true
+                        )
+                        if (!isFormula) {
+                            val field = fieldOf(name, JsonUtils.toMap(value.optJSONObject(Def.FIELD) ?: JSONObject()))
+                            if (field != null) {
+                                FieldInput(field.copy(displayName = s.shared("variable_value")), value.opt(Def.CONSTANT), { v -> editValue { put(Def.CONSTANT, v ?: 0) } }, context, required = true)
+                            }
+                        } else {
+                            FormulaEditor(value.optString(Def.FORMULA), terms.keys().asSequence().toList(), variableTokens, others, writing == index, { writing = index }, s) { text -> editValue { put(Def.FORMULA, text) } }
+                        }
+                        ValueTypeEditor(value.optJSONObject(Def.FIELD), isFormula, s) { field ->
                             editValue {
-                                if (formula) { remove(Def.CONSTANT); remove(Def.FIELD); put(Def.FORMULA, "") }
-                                else { remove(Def.FORMULA); put(Def.CONSTANT, 0); put(Def.FIELD, JSONObject().put("type", "NUMERIC").put("config", JSONObject().put("decimals", 0))) }
-                            }
-                        },
-                        required = true
-                    )
-                    if (!isFormula) {
-                        val field = fieldOf(name, JsonUtils.toMap(value.optJSONObject(Def.FIELD) ?: JSONObject()))
-                        if (field != null) {
-                            FieldInput(field.copy(displayName = s.shared("variable_value")), value.opt(Def.CONSTANT), { v -> editValue { put(Def.CONSTANT, v ?: 0) } }, context, required = true)
-                        }
-                    } else {
-                        FormulaEditor(value.optString(Def.FORMULA), terms.keys().asSequence().toList(), variableTokens, others, writing == index, { writing = index }, s) { text -> editValue { put(Def.FORMULA, text) } }
-                    }
-                    ValueTypeEditor(value.optJSONObject(Def.FIELD), isFormula, s) { field ->
-                        editValue {
-                            if (field == null) remove(Def.FIELD) else put(Def.FIELD, field)
-                            // A constant follows its type: a time written « 22:00 », a number otherwise
-                            if (has(Def.CONSTANT)) {
-                                val time = field?.optString("type") == FieldType.TIME.name
-                                if (time != (opt(Def.CONSTANT) is String)) put(Def.CONSTANT, if (time) DEFAULT_TIME else 0)
+                                if (field == null) remove(Def.FIELD) else put(Def.FIELD, field)
+                                // A constant follows its type: a time written « 22:00 », a number otherwise
+                                if (has(Def.CONSTANT)) {
+                                    val time = field?.optString("type") == FieldType.TIME.name
+                                    if (time != (opt(Def.CONSTANT) is String)) put(Def.CONSTANT, if (time) DEFAULT_TIME else 0)
+                                }
                             }
                         }
+                        if (several) UI.BooleanField(label = s.shared("variable_value_on_tile"), value = value.optBoolean(Def.ON_TILE, true),
+                            onValueChange = { on -> editValue { if (on == false) put(Def.ON_TILE, false) else remove(Def.ON_TILE) } }, required = true)
                     }
-                    if (several) UI.BooleanField(label = s.shared("variable_value_on_tile"), value = value.optBoolean(Def.ON_TILE, true),
-                        onValueChange = { on -> editValue { if (on == false) put(Def.ON_TILE, false) else remove(Def.ON_TILE) } }, required = true)
                 }
             }
         }
@@ -435,16 +437,17 @@ private fun TermEditor(
     onRemove: () -> Unit
 ) {
     var shownName by remember(name) { mutableStateOf(name) }
-    UI.Card(type = CardType.DEFAULT) {
-        Column(modifier = Modifier.padding(UI.Space.M), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-                androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
-                    UI.FormField(label = s.shared("variable_term_name"), value = shownName, onChange = { shownName = it }, required = true,
-                        fieldModifier = app.treelune.core.ui.FieldModifier(onFocusChanged = { state -> if (!state.isFocused && shownName != name && shownName.isNotBlank()) onRename(shownName) }))
+    Removable(onRemove, top = true) {
+        UI.Card(type = CardType.DEFAULT) {
+            Column(modifier = Modifier.padding(UI.Space.M), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+                    androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
+                        UI.FormField(label = s.shared("variable_term_name"), value = shownName, onChange = { shownName = it }, required = true,
+                            fieldModifier = app.treelune.core.ui.FieldModifier(onFocusChanged = { state -> if (!state.isFocused && shownName != name && shownName.isNotBlank()) onRename(shownName) }))
+                    }
                 }
-                UI.ActionButton(action = ButtonAction.DELETE, display = app.treelune.core.ui.ButtonDisplay.ICON, onClick = onRemove)
+                TermPicker(term, remember { FieldDefinition(name, name, null, FieldType.NUMERIC, false, null) }, onChange, s, ReadingContext(s.shared("instant_reference_reading")), instants = true)
             }
-            TermPicker(term, remember { FieldDefinition(name, name, null, FieldType.NUMERIC, false, null) }, onChange, s, ReadingContext(s.shared("instant_reference_reading")), instants = true)
         }
     }
 }

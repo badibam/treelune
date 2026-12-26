@@ -24,6 +24,7 @@ import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import org.json.JSONObject
+import app.treelune.core.ui.components.Removable
 
 /**
  * The form of an `assemble` step (StepObject): the keys of the object, each with what it holds —
@@ -69,18 +70,19 @@ internal fun AssembleEditor(step: JSONObject, earlier: Earlier, s: StringsContex
 
         shown.keys().asSequence().toList().forEach { key ->
             val part = shown.optJSONObject(key) ?: JSONObject()
-            UI.Card(type = CardType.DEFAULT, size = Size.S) {
-                Column(modifier = Modifier.fillMaxWidth().padding(UI.Space.M), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            UI.FormField(label = s.shared("task_object_key"), value = key, required = true, onChange = { name ->
-                                // Two keys of one name would be one: the rename waits for a name of its own
-                                if (name.isNotBlank() && (name == key || !shown.has(name))) change(key, name, part)
-                            })
+            Removable({ change(key, part = null) }, top = true) {
+                UI.Card(type = CardType.DEFAULT, size = Size.S) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(UI.Space.M), verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UI.Space.S)) {
+                            Box(modifier = Modifier.weight(1f)) {
+                                UI.FormField(label = s.shared("task_object_key"), value = key, required = true, onChange = { name ->
+                                    // Two keys of one name would be one: the rename waits for a name of its own
+                                    if (name.isNotBlank() && (name == key || !shown.has(name))) change(key, name, part)
+                                })
+                            }
                         }
-                        UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = { change(key, part = null) })
+                        Part(key, part, earlier, s, onChange = { change(key, part = it) }, onOpen = { path = at + key })
                     }
-                    Part(key, part, earlier, s, onChange = { change(key, part = it) }, onOpen = { path = at + key })
                 }
             }
         }

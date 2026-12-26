@@ -27,13 +27,11 @@ import app.treelune.core.fields.rememberReferenceName
 import app.treelune.core.selection.ReferenceKind
 import app.treelune.core.fields.ReferenceTarget
 import app.treelune.core.strings.Strings
-import app.treelune.core.ui.ButtonAction
-import app.treelune.core.ui.ButtonDisplay
 import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.CardType
-import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.components.RemoveMark
 
 /**
  * What an AI acting without the user may reach (AccessMask, docs/AI.md, « Levels »): an
@@ -74,9 +72,9 @@ fun AccessCard(title: String, help: String, access: AccessMask, onChange: (Acces
                         val kind = s.shared(if (grant.target.kind == ReferenceKind.ZONE) "ai_enrichment_pointer_zone" else "ai_enrichment_pointer_tool")
                         val name = rememberReferenceName(grant.target, context) ?: s.shared("tools_loading")
                         Box(modifier = Modifier.weight(1f)) { UI.Text("$kind · $name", TextType.BODY) }
-                        UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = {
+                        RemoveMark {
                             onChange(access.copy(grants = access.grants.filterIndexed { i, _ -> i != index }))
-                        })
+                        }
                     }
                     FieldInput(levels, grant.level.key, { chosen ->
                         (chosen as? String)?.let { key ->

@@ -1,6 +1,7 @@
 package app.treelune.core.ui.selectors
 
 import app.treelune.core.ui.components.Beside
+import app.treelune.core.ui.components.RemoveMark
 import app.treelune.core.ui.components.SideBySide
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +19,6 @@ import app.treelune.core.fields.SortKey
 import app.treelune.core.strings.Strings
 import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.ButtonDisplay
-import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 
@@ -63,8 +63,7 @@ fun SortSetting(label: String, sort: List<SortKey>, fields: Map<String, FieldDef
                         )
                     }))
                 }
-                if (sort.size > 1) UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S,
-                    onClick = { onChange(sort.filterIndexed { i, _ -> i != index }) })
+                if (sort.size > 1) RemoveMark { onChange(sort.filterIndexed { i, _ -> i != index }) }
             }
         }
         // A new key on the first field not used yet, smallest first

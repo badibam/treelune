@@ -383,7 +383,7 @@ private fun CustomDate(fixed: TimePoint.Fixed?, precision: FieldType, clearable:
             } else null
         ), modifier = Modifier.weight(1f))
         if (clearable && fixed != null) {
-            UI.ActionButton(action = ButtonAction.DELETE, display = ButtonDisplay.ICON, size = Size.S, onClick = { onChange(null) })
+            RemoveMark { onChange(null) }
         }
     }
 

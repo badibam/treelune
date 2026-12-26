@@ -32,6 +32,7 @@ import app.treelune.core.ui.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import app.treelune.core.ui.components.RemoveMark
 
 /**
  * The input of a FILE field (docs/DATA.md, « FILE »): its files in a row, each with buttons to
@@ -218,12 +219,7 @@ fun FileInput(fieldDef: FieldDefinition, value: Any?, onChange: (Any?) -> Unit, 
                                 enabled = index > 0,
                                 onClick = { changed(ids.toMutableList().apply { add(index - 1, removeAt(index)) }) }
                             )
-                            UI.ActionButton(
-                                action = ButtonAction.DELETE,
-                                display = ButtonDisplay.ICON,
-                                size = Size.S,
-                                onClick = { changed(ids - id) }
-                            )
+                            RemoveMark { changed(ids - id) }
                             UI.ActionButton(
                                 action = ButtonAction.RIGHT,
                                 display = ButtonDisplay.ICON,
