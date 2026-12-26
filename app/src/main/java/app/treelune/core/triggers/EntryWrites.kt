@@ -6,14 +6,16 @@ import app.treelune.core.database.AppDatabase
 import app.treelune.core.fields.EntryFilters
 import app.treelune.core.fields.ToolFields
 import app.treelune.core.history.CoveredTable
+import app.treelune.core.history.Step
 import app.treelune.core.strings.Strings
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * The entries a step of the history wrote (docs/DATA.md, « History of writes »), read from its
- * copies: what a trigger on an entry written listens to. A change the history does not keep (a
- * part the app alone writes, a reminder marked sent) is not one.
+ * copies: what a trigger on an entry written listens to. An entry whose journal alone was written (a
+ * Study card answered) is one too, though the history does not keep it (Step.journaled); a note the
+ * app keeps for itself (a reminder marked sent) is not.
  */
 object EntryWrites {
 
@@ -24,8 +26,17 @@ object EntryWrites {
      */
     data class EntryWrite(val entryId: String, val toolInstanceId: String, val write: Triggers.Write, val row: JSONObject, val before: JSONObject? = null)
 
+    /** What [step], just done, wrote of the entries: what the history keeps of it, then the entries whose journal alone it wrote. */
+    suspend fun ofStep(context: Context, step: Step): List<EntryWrite> {
+        val kept = ofStep(context, step.id)
+        val known = kept.map { it.entryId }.toSet()
+        return kept + step.journaled.filter { it.entryId !in known }.groupBy { it.entryId }.map { (id, touched) ->
+            EntryWrite(id, touched.last().after.getString("tool_instance_id"), Triggers.Write.UPDATED, touched.last().after, touched.first().before)
+        }
+    }
+
     /**
-     * What the step [stepId] wrote of the entries, one per entry, in the order they were first
+     * What the step [stepId] wrote of the entries, as the history keeps it, one per entry, in the order they were first
      * touched; [undone] reads it backwards, as its undo writes it.
      */
     suspend fun ofStep(context: Context, stepId: String, undone: Boolean = false): List<EntryWrite> {

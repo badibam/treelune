@@ -275,7 +275,7 @@ class Writes(private val context: Context) {
             val parts = t.parts
             val unchanged = t.before != null && t.after != null &&
                 kept.same(kept.without(t.before, parts), kept.without(t.after, parts))
-            if (unchanged) null else t
+            if (unchanged) null.also { noteJournal(t) } else t
         }
         if (changed.isEmpty()) return
         val step = currentStep()
@@ -312,6 +312,15 @@ class Writes(private val context: Context) {
                 }
             }
         }
+    }
+
+    /** Tells the step running that [t], a row the history finds unchanged, had its journal written (Step.journaled), if it had. */
+    private suspend fun noteJournal(t: Touched) {
+        val journals = kept.journals(t.table, t.before!!)
+        if (journals.isEmpty()) return
+        val others = t.parts - journals.toSet()
+        if (kept.same(kept.without(t.before, others), kept.without(t.after!!, others))) return
+        currentStep().journaled += Step.Journaled(t.id, t.before, t.after)
     }
 
     /** A row's copy as the history keeps it: whole, but for its secrets. */

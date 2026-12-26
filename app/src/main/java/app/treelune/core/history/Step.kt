@@ -2,9 +2,11 @@ package app.treelune.core.history
 
 import app.treelune.core.coordinator.Source
 import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
+import org.json.JSONObject
 
 /**
  * The step of the history an operation writes into, carried by the coroutine running it as its
@@ -31,6 +33,16 @@ class Step(
     val at: Long = System.currentTimeMillis()
 ) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<Step>
+
+    /** An entry whose journal alone a write changed: its copies before and after. */
+    class Journaled(val entryId: String, val before: JSONObject, val after: JSONObject)
+
+    /**
+     * The entries whose journal alone its operation wrote (StateField.journal), in order: nothing
+     * the history keeps, but what listens to the entries hears them (EntryWrites.ofStep). Held for
+     * the time of the operation.
+     */
+    val journaled: MutableCollection<Journaled> = ConcurrentLinkedQueue()
 }
 
 /**

@@ -100,5 +100,8 @@ class PathStudyReadsTest {
             assertEquals(2, started())
         }
         assertEquals(setOf("S1", "S2"), won())
+
+        // A card already seen, answered again: its journal alone changes, and the Path is judged all the same
+        assertEquals(1, reads(study) { answer("S1") })
     }
 }

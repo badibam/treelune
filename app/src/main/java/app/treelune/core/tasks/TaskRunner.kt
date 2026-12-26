@@ -472,7 +472,7 @@ object TaskRunner {
         val summary = summary(context, step)
         app.treelune.core.history.Steps.close(context, history) { summary }
         try {
-            app.treelune.core.triggers.EntryTriggers.dispatch(context) { app.treelune.core.triggers.EntryWrites.ofStep(context, history.id) }
+            app.treelune.core.triggers.EntryTriggers.dispatch(context) { app.treelune.core.triggers.EntryWrites.ofStep(context, history) }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
