@@ -1,6 +1,7 @@
 package app.treelune.core.fields
 
 import app.treelune.core.conditions.Conditions
+import app.treelune.core.selection.Reference
 import app.treelune.core.selection.TimeResolver
 import org.json.JSONArray
 import org.json.JSONObject
@@ -34,7 +35,8 @@ enum class FilterOperator(val key: String) {
  * @property field The field's path, as FieldPatternGrammar reads it ("timestamp", "data.value")
  * @property operator The condition
  * @property value The value in its stored form: milliseconds for an instant or a duration, a
- *   list of two for BETWEEN, a list of options for IN, null for ABSENT and PRESENT
+ *   list of two for BETWEEN, a list of options for IN, null for ABSENT and PRESENT; for a
+ *   reference, the thing it designates (Reference.thing), or a list of them
  * @property part What it reads of a date or an instant (its weekday, its time), null for the whole of it
  */
 data class EntryFilter(val field: String, val operator: FilterOperator, val value: Any?, val part: FieldPart? = null)
@@ -86,7 +88,7 @@ object EntryFilters {
 
     /**
      * The conditions [field] can be filtered with: its type's, and for a multiple reference
-     * « contains one of », as a multiple choice, its references compared by their ids.
+     * « contains one of », as a multiple choice, its references compared by the things they designate.
      */
     fun operatorsFor(field: FieldDefinition): Set<FilterOperator> =
         if (field.type == FieldType.REFERENCE && ReferenceTarget.isMultiple(field.config)) setOf(FilterOperator.IN) + PRESENCE
@@ -105,7 +107,7 @@ object EntryFilters {
         FieldType.BOOLEAN -> setOf(FilterOperator.EQUAL) + PRESENCE
         // A pair of numbers: which of the two a comparison would be about is not said by the field
         FieldType.RANGE -> PRESENCE
-        // The same thing, by its id
+        // The same thing
         FieldType.REFERENCE -> setOf(FilterOperator.EQUAL) + PRESENCE
         // Images or none: what is in them is no value to compare
         FieldType.FILE -> PRESENCE
@@ -202,7 +204,7 @@ object EntryFilters {
 
     /**
      * [value] as the query binds it, or null when it does not suit the field and the condition:
-     * a list for BETWEEN (two values) and IN (options, or the ids of references). ABSENT and
+     * a list for BETWEEN (two values) and IN (options, or the things references designate). ABSENT and
      * PRESENT reach here only with a value, which they do not take.
      */
     private fun checkValue(field: FieldDefinition, operator: FilterOperator, value: Any?): Any? = when (operator) {
@@ -212,7 +214,7 @@ object EntryFilters {
             ?.let { pair -> listOf(pair.opt(0), pair.opt(1)).map { single(field.type, it) ?: return null } }
         FilterOperator.IN -> (value as? JSONArray)
             ?.takeIf { it.length() > 0 }
-            ?.let { list -> (0 until list.length()).map { (if (field.type == FieldType.REFERENCE) single(field.type, list.opt(it)) else list.opt(it)) as? String ?: return null } }
+            ?.let { list -> (0 until list.length()).map { (if (field.type == FieldType.REFERENCE) single(field.type, list.opt(it)) else list.opt(it) as? String) ?: return null } }
         FilterOperator.CONTAINS -> (value as? String)?.takeIf { it.isNotEmpty() }
         else -> single(field.type, value)
     }
@@ -225,8 +227,8 @@ object EntryFilters {
         FieldType.TIME -> (value as? String)?.takeIf { TIME_PATTERN.matches(it) }
         FieldType.TEXT -> value as? String
         FieldType.BOOLEAN -> value as? Boolean
-        // A reference is compared by the id of what it designates, ids being unique across kinds
-        FieldType.REFERENCE -> ReferenceTarget.referenceOf(value)?.id
+        // A reference is compared by what it designates; the app, which has no id, is not compared
+        FieldType.REFERENCE -> ReferenceTarget.referenceOf(value)?.takeIf { it.id != null }?.thing
         FieldType.CHOICE, FieldType.IMAGE_ZONE, FieldType.RANGE, FieldType.FILE -> null
     }
 
@@ -389,10 +391,11 @@ object EntryFilters {
                 val options = filter.value as List<*>
                 val placeholders = options.joinToString(", ") { "?" }
                 if (field.type == FieldType.REFERENCE) {
-                    // One of the references of the list, by the id it holds
+                    // One of the references of the list designates one of the things
+                    val things = options.map { designates("json_each.value", "$", it as Reference) }
                     SqlCondition(
-                        "EXISTS (SELECT 1 FROM json_each($container, ?) WHERE json_extract(json_each.value, '$.id') IN ($placeholders))",
-                        listOf(jsonPath) + options.map { it as String }
+                        "EXISTS (SELECT 1 FROM json_each($container, ?) WHERE ${things.joinToString(" OR ") { "(${it.clause})" }})",
+                        listOf(jsonPath) + things.flatMap { it.args }
                     )
                 } else if (isList) {
                     SqlCondition(
@@ -408,13 +411,20 @@ object EntryFilters {
             // A unique name is found as uniqueness compares it: the case and the spaces around not counted
             FilterOperator.EQUAL if field.config?.get(CoreFields.UNIQUE) == true ->
                 SqlCondition("lower(trim($expr)) = lower(trim(?))", exprArgs + (filter.value as String))
-            // A reference is compared by the id it holds
-            else -> if (field.type == FieldType.REFERENCE) {
-                SqlCondition("json_extract($container, ?) = ?", listOf("$jsonPath.id", filter.value!!))
-            } else {
+            else -> if (field.type == FieldType.REFERENCE) designates(container, jsonPath, filter.value as Reference) else {
                 SqlCondition("$compared ${filter.operator.key} ?", comparedArgs + bound(filter.value!!))
             }
         }
+    }
+
+    /**
+     * The reference stored in [json] at [at] designates [thing], as SQL: by its id, unique across
+     * kinds, and for a view's row by its view and its row too; a thing is none of its rows.
+     */
+    private fun designates(json: String, at: String, thing: Reference): SqlCondition {
+        val same = SqlCondition("json_extract($json, ?) = ?", listOf("$at.id", thing.id!!))
+        return if (thing.row == null) SqlCondition("${same.clause} AND json_extract($json, ?) IS NULL", same.args + "$at.row")
+        else SqlCondition("${same.clause} AND json_extract($json, ?) = ? AND json_extract($json, ?) = ?", same.args + listOf("$at.view", thing.view!!, "$at.row", thing.row))
     }
 
     /**

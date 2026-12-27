@@ -60,6 +60,12 @@ data class Reference(val kind: ReferenceKind, val id: String?, val field: String
         require((kind == ReferenceKind.ROW) == (view != null && row != null)) { "a row, and a row alone, names its view and its row" }
     }
 
+    /**
+     * The thing itself, whatever the field it is designated down to: what two references are
+     * compared and grouped by. Two rows of one view are two things, though they name the same tool.
+     */
+    val thing: Reference get() = if (this.field == null) this else copy(field = null)
+
     fun toJson(): JSONObject = JSONObject().put("kind", kind.name).apply {
         id?.let { put("id", it) }
         view?.let { put("view", it) }

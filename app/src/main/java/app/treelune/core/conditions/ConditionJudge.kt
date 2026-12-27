@@ -36,16 +36,16 @@ object ConditionJudge {
         if (YearlyDays.isYearly(field)) return YearlyDays.of(values.first().toString(), values.last().toString()).holds(left.toString())
         return when (op) {
             FilterOperator.IN -> if (type == FieldType.REFERENCE) {
-                // A multiple reference holds one of the references, by its id
-                val ids = ReferenceTarget.referencesOf(list(values.single())).map { it.id }
-                ReferenceTarget.referencesOf(left).any { it.id in ids }
+                // A multiple reference holds one of the things
+                val things = ReferenceTarget.referencesOf(list(values.single())).map { it.thing }
+                ReferenceTarget.referencesOf(left).any { it.thing in things }
             } else {
                 val options = list(values.single())
                 list(left).any { it in options }
             }
             FilterOperator.CONTAINS -> left.toString().lowercase().contains(values.single().toString().lowercase())
             FilterOperator.EQUAL -> when (type) {
-                FieldType.REFERENCE -> ReferenceTarget.referenceOf(left)?.id == ReferenceTarget.referenceOf(values.single())?.id
+                FieldType.REFERENCE -> ReferenceTarget.referenceOf(left)?.thing == ReferenceTarget.referenceOf(values.single())?.thing
                 FieldType.CHOICE, FieldType.IMAGE_ZONE -> list(left) == list(values.single())
                 FieldType.BOOLEAN, FieldType.TEXT -> left == values.single()
                 else -> compare(type, left!!, values.single(), resolver) == 0

@@ -179,12 +179,12 @@ object GroupedReading {
 
     /**
      * The groups an entry's [value] goes into: none without an answer, one per value of a list,
-     * a reference by its id, a date or an instant by the start of the [unit] holding it, as the
+     * a reference by the thing it designates, a date or an instant by the start of the [unit] holding it, as the
      * user's [calendar] cuts it.
      */
     fun keysOf(value: Any?, by: FieldDefinition, unit: PeriodType?, calendar: TimeResolver): List<Any> {
         if (value == null) return emptyList()
-        if (by.type == FieldType.REFERENCE) return ReferenceTarget.referencesOf(value).mapNotNull { it.id }
+        if (by.type == FieldType.REFERENCE) return ReferenceTarget.referencesOf(value).map { it.thing }
         if (value is List<*>) return value.flatMap { keysOf(it, by, unit, calendar) }
         if (value is org.json.JSONArray) return (0 until value.length()).flatMap { keysOf(value.opt(it), by, unit, calendar) }
         return listOf(when {

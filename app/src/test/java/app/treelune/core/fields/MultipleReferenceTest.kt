@@ -118,7 +118,7 @@ class MultipleReferenceTest {
 
     private val fields = mapOf("extra.people" to field(multiple = true))
 
-    private fun ids(json: String): List<String> {
+    private fun ids(json: String, fields: Map<String, FieldDefinition> = this.fields): List<String> {
         val filters = (EntryFilters.parse(JSONArray(json), fields) { it } as EntryFilters.Parsed.Ready).filters
         val query = EntryFilters.select("journal", filters, fields, null, 0, app.treelune.core.selection.TimeResolver(0L, java.time.ZoneOffset.UTC, 0, "monday"))
         val statement = db.prepareStatement(query.clause)
@@ -132,6 +132,32 @@ class MultipleReferenceTest {
         assertEquals(listOf("j1"), ids("""[{"left": {"field": "extra.people"}, "op": "in", "right": {"constant": [{"kind": "ENTRY", "id": "anna"}]}}]"""))
         assertEquals(listOf("j1", "j2"), ids("""[{"left": {"field": "extra.people"}, "op": "in", "right": {"constant": [{"kind": "ENTRY", "id": "anna"}, {"kind": "ENTRY", "id": "ben"}]}}]"""))
         assertEquals(listOf("j3", "j4"), ids("""[{"left": {"field": "extra.people"}, "op": "absent"}]"""))
+    }
+
+    @Test
+    fun `two rows of one view are two things, for a filter, a condition and a grouping, and a tool is none of its rows`() {
+        val verbs = mapOf("kind" to "ROW", "id" to "italian", "view" to "shortcuts", "row" to "verbs")
+        val words = verbs + ("row" to "words")
+        val tool = mapOf("kind" to "TOOL_INSTANCE", "id" to "italian")
+        listOf("r1" to verbs, "r2" to words, "r3" to tool).forEachIndexed { i, (id, value) ->
+            db.prepareStatement("INSERT INTO tool_data VALUES (?, 'journal', 'journal', ?, NULL, '{}', 0, 0, ?, NULL)").apply {
+                setString(1, id); setLong(2, 10L + i); setString(3, JSONObject().put("people", JSONArray().put(JSONObject(value))).put("one", JSONObject(value)).toString()); executeUpdate()
+            }
+        }
+        val single = mapOf("extra.one" to field(multiple = false))
+        fun equal(value: Map<String, String>) = ids("[" + JSONObject().put("left", JSONObject().put("field", "extra.one")).put("op", "=").put("right", JSONObject().put("constant", JSONObject(value))) + "]", single)
+        fun among(vararg values: Map<String, String>) = ids("[" + JSONObject().put("left", JSONObject().put("field", "extra.people")).put("op", "in").put("right", JSONObject().put("constant", JSONArray(values.map { JSONObject(it) }))) + "]")
+        assertEquals(listOf("r1"), equal(verbs))
+        assertEquals(listOf("r3"), equal(tool))
+        assertEquals(listOf("r2"), among(words))
+        assertEquals(listOf("r1", "r3"), among(verbs, tool))
+
+        val resolver = TimeResolver(0L, ZoneId.of("Europe/Paris"), dayStartHour = 4, weekStartDay = "MONDAY")
+        assertEquals(false, ConditionJudge.holds(field(false), FilterOperator.EQUAL, verbs, listOf(words), resolver) { it })
+        assertEquals(true, ConditionJudge.holds(field(false), FilterOperator.EQUAL, verbs, listOf(verbs), resolver) { it })
+        assertEquals(false, ConditionJudge.holds(field(true), FilterOperator.IN, listOf(verbs), listOf(listOf(words, tool)), resolver) { it })
+        val keys = app.treelune.core.reading.GroupedReading.keysOf(listOf(verbs, words, verbs), field(true), null, resolver)
+        assertEquals(2, keys.distinct().size)
     }
 
     @Test
