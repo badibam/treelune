@@ -216,7 +216,7 @@ class ValidationResolver(private val context: Context) {
      * change (docs/DATA.md, « Config change »).
      */
     private suspend fun pastDataReason(action: DataCommand, levels: Levels): String? {
-        if (!levels.app.validatePastData || action.params["config"] == null) return null
+        if (!levels.app.validatePastData || (action.params["config"] == null && action.params["changes"] == null)) return null
         // The change as it would run: its dates and durations, written ISO by the AI, in their
         // stored form; a change that does not transform is refused at its execution, saying why
         val transformed = app.treelune.core.ai.processing.AICommandProcessor(context).processActionCommands(listOf(action))

@@ -383,7 +383,8 @@ object CommandTransformer {
         return ExecutableCommand(
             resource = "tools",
             operation = "get",
-            params = mapOf("tool_instance_id" to toolInstanceId)
+            // A part of it, or its outline (ConfigChanges)
+            params = mapOf("tool_instance_id" to toolInstanceId) + command.params.filterKeys { it == "path" || it == "outline" }
         )
     }
 

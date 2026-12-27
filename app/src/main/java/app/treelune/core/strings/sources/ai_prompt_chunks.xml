@@ -300,11 +300,13 @@ Retrieves the entries of one tool.
 **Ask only what the task needs**: to count entries → `["id"]`, to analyse values → `["id", "timestamp", "data.value"]`.]]></string>
     <string name="ai_command_tool_config"><![CDATA[### TOOL_CONFIG
 
-Retrieves the configuration of a tool.
+Retrieves the configuration of a tool, whole, or a part of a long one.
 
 **Parameters**:
 
-- `id` (string, **required**): the tool_instance_id]]></string>
+- `id` (string, **required**): the tool_instance_id
+- `path` (array, optional): that part alone, by the names that lead to it, as in UPDATE_TOOL\'s `changes`: `["kinds", "level"]`
+- `outline` (boolean, optional): `true` for the paths alone, each with how many characters it holds, to choose what to read of a long configuration]]></string>
     <string name="ai_command_zone_contents"><![CDATA[### ZONE_CONTENTS
 
 What a zone holds, to understand its organisation before changing it or adding to it: its sections in the zone\'s order, the ungrouped one last, each with every tile of its grid in reading order (row by row, left to right) — tools, variables, routines, Tasks, readouts —, each with its `kind`, `id`, `name`, `tile_size`, `icon_name`, `icon_color`, `texture` and `tile_show`; a tool also with its `tooltype`, its description and `fields`, the keys of all its fields by where they stand (`{"data": ["value"], "extra": ["calories"], "state": ["read"]}`, read by TOOL_DATA as `data.value`, `extra.calories`, `state.read`; their types and constraints are in its SCHEMA), a variable with the name formulas write; then the zone\'s events. A hidden tile (`hidden` true) comes after the shown ones of its section: it works as any other, only its page does not show it until the user asks, and it is never to be made again nor its wiring broken. Without `zone_id`, every zone, in the home screen\'s order, a hidden zone marked the same way. A tile\'s whole definition is read with its own command (TOOL_CONFIG, VARIABLES, ROUTINE_CONFIG, TASK_CONFIG, READOUTS).
@@ -658,9 +660,13 @@ Changes the configuration of a tool, or moves it to another zone.
 **Parameters**:
 
 - `tool_instance_id` (string, **required**)
-- `config` (object, optional): the **whole** new configuration, which replaces the old one: read it with TOOL_CONFIG, change what you mean to, send it all back
+- `config` (object, optional): the **whole** new configuration, which replaces the old one: read it with TOOL_CONFIG, change what you mean to, send it all back; to change only a part, `changes`
 - `look` (object, optional), in place of `config`: only its place and appearance, merged into its configuration, the rest left as it is: any of `group`, `tile_size`, `tile_show`, `icon_name`, `icon_color`, `texture`, `null` taking one out; to rearrange or recolour tools without reading their configuration. Hiding a tile or showing it again is not a look: ARRANGE_PAGE with `"hidden"`
-- `element` (object, optional), in place of `config`: one element of a list of its configuration whose elements have an `id` (a schema's `nodes`, a session's `programs`), written alone, the rest left as it is: `{"list": "nodes", "id": "kitchen", "value": {…}}` replaces the element of that id, or adds it when there is none; without `id`, it is added and the app gives it one, returned as `element_id`; `"value": null` takes the element of that id out. The whole configuration is then checked as with `config`. To change one element of a long list without reading and sending back all the others
+- `changes` (array, optional), in place of `config`: parts of the configuration written alone, whatever is not named staying as it is; for any change that is not the whole of it. Each has a `path`, the names met going down the configuration as TOOL_CONFIG shows it, an element of a list named by its `id`, else its `key`, else its `name`, never by its rank; and one of:
+  - `value`: what stands there from now on, whole: `{"path": ["description"], "value": "…"}`, `{"path": ["kinds", "level", "states", "reached", "when"], "value": {…}}`
+  - `add`: one more element of the list that stands there, last, or before the one `before` names: `{"path": ["programs"], "add": {…}, "before": "short"}`; the app gives it its id when it has one to give, returned
+  - `"remove": true`: taken out: `{"path": ["nodes", "kitchen"], "remove": true}`. Nothing is taken out by being left out
+  They apply in their order, all or none, and the configuration they make is checked as with `config`. The elements of a list that have neither `id`, `key` nor `name` are changed with their whole list
 - `zone_id` (string, optional): the zone to move the tool to; its group stays behind, unless `config` or `look` names one of the new zone's tool groups
 - `confirm_migration` (boolean, optional): `true` to agree to what the change does to the recorded entries; needed only while the protection of recorded data is off
 - `fill_values` (object, optional): the values to give the entries a change leaves without a required value, `{"data": {"value": 3}}`

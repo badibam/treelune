@@ -453,6 +453,8 @@ class CommandExecutor(private val context: Context) {
 
                 // A group left behind by a change of zone (Groups)
                 data["group_emptied"]?.let { filtered["group_emptied"] = it }
+                // What each change of a config did, an element added with the id it was given
+                data["changes"]?.let { filtered["changes"] = it }
 
                 if (filtered.isEmpty()) null else filtered
             }
@@ -881,7 +883,7 @@ class CommandExecutor(private val context: Context) {
                 data["tooltype"]?.let { reordered["tooltype"] = it }
 
                 // A config's dates and durations in ISO 8601, found by its tooltype's config schema
-                data["tool_instance"]?.let { reordered["tool_instance"] = configForModel(it, timezone)!! }
+                data["tool_instance"]?.let { reordered["tool_instance"] = configPart(configForModel(it, timezone), command.params)!! }
                 (data["tool_instances"] as? List<*>)?.let { list -> reordered["tool_instances"] = list.map { configForModel(it, timezone) } }
 
                 // Add remaining fields (except tool_instance if already processed)
@@ -1068,7 +1070,7 @@ class CommandExecutor(private val context: Context) {
 
     /**
      * A tool instance of a result, its config in the form the model reads, its conditions' values
-     * (ConditionValues) and the values of its fields (FieldValuesForModel) included.
+     * and the values of its fields included (ConfigForms).
      */
     private suspend fun configForModel(instance: Any?, timezone: java.time.ZoneId): Any? {
         val map = instance as? Map<*, *> ?: return instance
@@ -1076,13 +1078,28 @@ class CommandExecutor(private val context: Context) {
         val tooltype = map["tooltype"] as? String ?: return instance
         val toolType = app.treelune.core.tools.ToolTypeManager.getToolType(tooltype)
             ?: throw IllegalStateException("Unknown tooltype $tooltype")
-        val schema = JSONObject(app.treelune.core.tools.ToolConfigSettings.schema(toolType, "${tooltype}_config", context).content)
-        val nodes = app.treelune.core.tools.ToolConfigSettings.nodes(toolType, context)
-        val stored = JsonUtils.toJSONObject(JsonUtils.toMap(config))
-        val conditions = app.treelune.core.ai.processing.ConditionValues(toolType.conditionSources(app.treelune.core.conditions.AppConditionSources(context, toolType.getRowFields()), stored, context), timezone) { s.shared(it) }
-            .toModel(nodes, stored)
-        val values = app.treelune.core.ai.processing.FieldValuesForModel.toModel(nodes, conditions, timezone)
-        return map.toMutableMap().apply { put("config", ModelValues.toModel(JsonUtils.toMap(values), schema, timezone)) }
+        val shown = app.treelune.core.ai.processing.ConfigForms(context).toModel(JsonUtils.toJSONObject(JsonUtils.toMap(config)), toolType, tooltype)
+        return map.toMutableMap().apply { put("config", shown) }
+    }
+
+    /**
+     * The part of a tool read as the model reads it ([instance], configForModel) a TOOL_CONFIG asks
+     * (ConfigChanges): what stands at its `path`, in place of the whole config; with `outline`, the
+     * paths under it instead of what they hold. The service has checked that the path leads somewhere.
+     */
+    private fun configPart(instance: Any?, params: Map<String, Any?>): Any? {
+        val path = params["path"] as? List<*>
+        val outline = params["outline"] == true
+        if (path == null && !outline) return instance
+        val map = instance as Map<*, *>
+        @Suppress("UNCHECKED_CAST")
+        val config = JsonUtils.toJSONObject(map["config"] as Map<String, Any?>)
+        val part = if (path == null) config else when (val found = app.treelune.core.fields.settings.ConfigChanges.find(config, org.json.JSONArray(path)) { s.shared(it) }) {
+            is app.treelune.core.fields.settings.ConfigChanges.Found.Value -> found.value
+            is app.treelune.core.fields.settings.ConfigChanges.Found.Refused -> throw IllegalStateException(found.message)
+        }
+        return (map - "config") + listOfNotNull(path?.let { "path" to it },
+            if (outline) "outline" to app.treelune.core.fields.settings.ConfigChanges.outline(part, path.orEmpty().map { it.toString() }) else "value" to JsonUtils.toValue(part))
     }
 
     /**

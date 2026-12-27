@@ -136,13 +136,13 @@ class SequenceVariantsTest {
 
         // One program added alone, its id given from its name and returned; the others untouched
         val added = coordinator.processUserAction("tools.update", mapOf("tool_instance_id" to sequenceId,
-            "element" to mapOf("list" to SequenceVariants.PROGRAMS, "value" to mapOf(SequenceVariants.PROGRAM_NAME to "Séance 2", "steps" to listOf(step("Vases"))))))
+            "changes" to listOf(mapOf("path" to listOf(SequenceVariants.PROGRAMS), "add" to mapOf(SequenceVariants.PROGRAM_NAME to "Séance 2", "steps" to listOf(step("Vases")))))))
         assertTrue(added.error, added.isSuccess)
-        assertEquals("seance_2", added.data!!["element_id"])
+        assertEquals("seance_2", ((added.data!!["changes"] as List<*>).single() as Map<*, *>)["id"])
         assertEquals(listOf("Séance 1", "Séance 1", "Séance 2"), SequenceVariants.programs(config()).map { it.getString(SequenceVariants.PROGRAM_NAME) })
         // A program whose step would never end is refused, written alone as whole
-        val endless = coordinator.processUserAction("tools.update", mapOf("tool_instance_id" to sequenceId, "element" to mapOf("list" to SequenceVariants.PROGRAMS, "id" to "seance_2",
-            "value" to mapOf(SequenceVariants.PROGRAM_NAME to "Séance 2", "steps" to listOf(step("Vases") + mapOf("length" to "none", "auto_next" to true))))))
+        val endless = coordinator.processUserAction("tools.update", mapOf("tool_instance_id" to sequenceId, "changes" to listOf(mapOf("path" to listOf(SequenceVariants.PROGRAMS, "seance_2"),
+            "value" to mapOf(SequenceVariants.PROGRAM_NAME to "Séance 2", "steps" to listOf(step("Vases") + mapOf("length" to "none", "auto_next" to true)))))))
         assertFalse(endless.isSuccess)
 
         assertFalse(coordinator.processUserAction("sequence.complete", mapOf("tool_instance_id" to sequenceId, "timestamp" to 1_000L)).isSuccess)
@@ -166,7 +166,7 @@ class SequenceVariantsTest {
         val sequenceId = created.data!!["tool_instance_id"] as String
 
         val read = AICommandProcessor(context).processActionCommands(listOf(DataCommand("c", "UPDATE_TOOL", mapOf("tool_instance_id" to sequenceId,
-            "element" to mapOf("list" to SequenceVariants.PROGRAMS, "id" to "short", "value" to program("Short", "PT5M"))))))
+            "changes" to listOf(mapOf("path" to listOf(SequenceVariants.PROGRAMS, "short"), "value" to program("Short", "PT5M")))))))
         assertEquals(emptyList<String>(), read.errors)
         val command = read.executableCommands.single()
         val written = coordinator.processUserAction("${command.resource}.${command.operation}", command.params)
@@ -191,8 +191,8 @@ class SequenceVariantsTest {
             .let { @Suppress("UNCHECKED_CAST") app.treelune.core.utils.JsonUtils.toJSONObject(it["config"] as Map<String, Any?>) }.toString())
         assertEquals("niveau", config().getJSONArray(SequenceVariants.PROGRAM_FIELDS).getJSONObject(0).getString("name"))
 
-        fun program(values: Map<String, Any?>) = mapOf("tool_instance_id" to sequenceId, "element" to mapOf("list" to SequenceVariants.PROGRAMS, "id" to "doux",
-            "value" to mapOf(SequenceVariants.PROGRAM_NAME to "Doux", SequenceVariants.PROGRAM_VALUES to values, "steps" to listOf(step))))
+        fun program(values: Map<String, Any?>) = mapOf("tool_instance_id" to sequenceId, "changes" to listOf(mapOf("path" to listOf(SequenceVariants.PROGRAMS, "doux"),
+            "value" to mapOf(SequenceVariants.PROGRAM_NAME to "Doux", SequenceVariants.PROGRAM_VALUES to values, "steps" to listOf(step)))))
         val given = coordinator.processUserAction("tools.update", program(mapOf("niveau" to 2)))
         assertTrue(given.error, given.isSuccess)
         assertEquals(2, SequenceVariants.program(config(), "doux")!!.getJSONObject(SequenceVariants.PROGRAM_VALUES).getInt("niveau"))

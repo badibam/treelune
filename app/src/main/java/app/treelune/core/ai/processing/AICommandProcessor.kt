@@ -731,55 +731,25 @@ class AICommandProcessor(private val context: Context) {
     private suspend fun configToStoredForm(params: Map<String, Any?>): Map<String, Any?> {
         val tooltype = params["tooltype"] as? String ?: return params
         val toolType = ToolTypeManager.getToolType(tooltype) ?: return params
-        // One element written alone (ConfigElements): its value read as it would be in its list,
-        // beside the settings the tool stores, which say the variant its list belongs to
-        val element = params["element"] as? Map<*, *>
-        val value = element?.get(app.treelune.core.fields.settings.ConfigElements.VALUE) as? Map<*, *>
-        val list = element?.get(app.treelune.core.fields.settings.ConfigElements.LIST) as? String
-        if (element != null && value != null && list != null) {
-            val stored = storedForm(storedChoices(params["tool_instance_id"] as? String) + (list to listOf(value)), toolType, tooltype) ?: return params
-            return params + ("element" to element + (app.treelune.core.fields.settings.ConfigElements.VALUE to (stored[list] as? List<*>)?.firstOrNull()))
+        // Parts written alone (ConfigChanges), read as they would be in the whole config
+        (params["changes"] as? List<*>)?.let { changes ->
+            val tool = (params["tool_instance_id"] as? String)?.let { app.treelune.core.database.AppDatabase.getDatabase(context).toolInstanceDao().getToolInstanceById(it) } ?: return params
+            val changed = ConfigForms(context).changesToStored(changes, JSONObject(tool.config_json), toolType, tooltype) ?: return params
+            return withFillValues(params + ("changes" to changed.changes), changed.config, toolType)
         }
         val config = params["config"] ?: return params
-        val storedConfig = storedForm(config, toolType, tooltype) ?: return params
-        return params.toMutableMap().apply {
-            put("config", storedConfig)
-            // The values given for fields the change makes required are entry values: read with
-            // the schema of the entries the new config makes
-            params["fill_values"]?.let { fill ->
-                @Suppress("UNCHECKED_CAST")
-                val newConfig = JsonUtils.toJSONObject(storedConfig as Map<String, Any?>)
-                val entrySchema = JSONObject(BaseSchemas.getEntrySchemaOrThrow(toolType, newConfig, params["tool_instance_id"] as? String, context))
-                put("fill_values", ModelValues.fromModel(fill, entrySchema, AppConfigManager.getDateTimeConfig().getZoneId()))
-            }
-        }
+        val storedConfig = ConfigForms(context).toStored(config, toolType, tooltype) ?: return params
+        return withFillValues(params + ("config" to storedConfig), storedConfig, toolType)
     }
 
     /**
-     * The single values the config of the tool [toolInstanceId] stores at its first level, a
-     * variant's selector among them; its lists and groups are left out, being in their stored
-     * form already, which is not the one the model writes. None for a tool that is not found:
-     * the service refuses the write.
+     * [params] with the values given for fields a change makes required, which are entry values:
+     * read with the schema of the entries the [newConfig] makes.
      */
-    private suspend fun storedChoices(toolInstanceId: String?): Map<String, Any?> {
-        val tool = toolInstanceId?.let { app.treelune.core.database.AppDatabase.getDatabase(context).toolInstanceDao().getToolInstanceById(it) } ?: return emptyMap()
-        return JsonUtils.toMap(JSONObject(tool.config_json)).filterValues { it != null && it !is Map<*, *> && it !is List<*> }
-    }
-
-    /** [config] as the model wrote it, in its stored form; null when it is not an object. */
-    private suspend fun storedForm(config: Any, toolType: app.treelune.core.tools.ToolTypeContract, tooltype: String): Map<String, Any?>? {
-        val schema = JSONObject(app.treelune.core.tools.ToolConfigSettings.schema(toolType, "${tooltype}_config", context).content)
-        val zone = AppConfigManager.getDateTimeConfig().getZoneId()
-        // The written values of its conditions, by the type each faces (ConditionValues)
-        @Suppress("UNCHECKED_CAST")
-        return (ModelValues.fromModel(config, schema, zone) as? Map<String, Any?>)?.let { values ->
-            val nodes = app.treelune.core.tools.ToolConfigSettings.nodes(toolType, context)
-            val written = JsonUtils.toJSONObject(values)
-            val conditions = ConditionValues(toolType.conditionSources(app.treelune.core.conditions.AppConditionSources(context, toolType.getRowFields()), written, context), zone) { s.shared(it) }
-                .toStored(nodes, written)
-            // The values of its fields, by the field each is given for (FieldValuesForModel)
-            JsonUtils.toMap(FieldValuesForModel.toStored(nodes, conditions, zone))
-        }
+    private suspend fun withFillValues(params: Map<String, Any?>, newConfig: Map<String, Any?>, toolType: app.treelune.core.tools.ToolTypeContract): Map<String, Any?> {
+        val fill = params["fill_values"] ?: return params
+        val entrySchema = JSONObject(BaseSchemas.getEntrySchemaOrThrow(toolType, JsonUtils.toJSONObject(newConfig), params["tool_instance_id"] as? String, context))
+        return params + ("fill_values" to ModelValues.fromModel(fill, entrySchema, AppConfigManager.getDateTimeConfig().getZoneId()))
     }
 
     /**

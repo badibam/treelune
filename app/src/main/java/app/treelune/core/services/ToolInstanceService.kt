@@ -240,17 +240,15 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
             configJson = merged.toString()
         }
 
-        // One element of one of its lists, by its id, written into the config it has: a box or a
-        // program changed without the rest sent back (ConfigElements)
-        val element = params.optJSONObject(ELEMENT)
-        if (element != null) {
-            if (configJson.isNotBlank()) return OperationResult.error(s.shared("service_error_tool_element_and_config"))
-            val type = ToolTypeManager.getToolType(existingTool.tooltype)
-                ?: return OperationResult.error(s.shared("error_tooltype_not_found").format(existingTool.tooltype))
-            when (val written = app.treelune.core.fields.settings.ConfigElements.write(
-                app.treelune.core.tools.ToolConfigSettings.nodes(type, context), JSONObject(existingTool.config_json), element) { s.shared(it) }) {
-                is app.treelune.core.fields.settings.ConfigElements.Written.Refused -> return OperationResult.error(written.message)
-                is app.treelune.core.fields.settings.ConfigElements.Written.Config -> configJson = written.config.toString()
+        // Parts of its config, each by where it stands, written into the config it has: a rule or a
+        // description changed without the rest sent back (ConfigChanges)
+        val changes = params.optJSONArray(CHANGES)
+        var places = emptyList<List<Any>?>()
+        if (params.has(CHANGES)) {
+            if (configJson.isNotBlank()) return OperationResult.error(s.shared("service_error_tool_changes_and_config"))
+            when (val applied = app.treelune.core.fields.settings.ConfigChanges.apply(JSONObject(existingTool.config_json), changes ?: org.json.JSONArray()) { s.shared(it) }) {
+                is app.treelune.core.fields.settings.ConfigChanges.Applied.Refused -> return OperationResult.error(applied.message)
+                is app.treelune.core.fields.settings.ConfigChanges.Applied.Config -> { configJson = applied.config.toString(); places = applied.places }
             }
         }
 
@@ -447,18 +445,22 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
             + (emptiedGroup?.let { mapOf("group_emptied" to it) } ?: emptyMap())
             + (filtersRenamed.takeIf { it.isNotEmpty() }?.let { tools -> mapOf("filters_renamed" to tools.map { JSONObject(it.config_json).getString("name") }) } ?: emptyMap())
             + (removedFieldValues.takeIf { it > 0 }?.let { mapOf("removed_field_values" to it) } ?: emptyMap())
-            + (element?.let { written -> elementId(written, JSONObject(updatedTool.config_json))?.let { mapOf("element_id" to it) } } ?: emptyMap()))
+            + (changes?.let { mapOf("changes" to changesDone(it, places, JSONObject(updatedTool.config_json))) } ?: emptyMap()))
     }
 
     /**
-     * The id of the element [element] wrote, as the stored [config] holds it: the one it was given,
-     * or for one added without, the one the tool gave the last of its list; null for one taken out.
+     * What each of [changes] did, for whoever asked: its path, `set`, `added` or `removed`, and for
+     * an element added, what names it in its list as the stored [config] holds it ([places]), the
+     * tool giving one to an element that came without.
      */
-    private fun elementId(element: JSONObject, config: JSONObject): String? {
-        if (element.optJSONObject(app.treelune.core.fields.settings.ConfigElements.VALUE) == null) return null
-        element.optString(app.treelune.core.fields.settings.ConfigElements.ID).takeIf { it.isNotBlank() }?.let { return it }
-        val list = config.optJSONArray(element.optString(app.treelune.core.fields.settings.ConfigElements.LIST)) ?: return null
-        return list.optJSONObject(list.length() - 1)?.optString(app.treelune.core.fields.settings.ConfigElements.ID)?.takeIf { it.isNotEmpty() }
+    private fun changesDone(changes: org.json.JSONArray, places: List<List<Any>?>, config: JSONObject): List<Map<String, Any?>> = (0 until changes.length()).map { i ->
+        val change = changes.getJSONObject(i)
+        val added = change.has(app.treelune.core.fields.settings.ConfigChanges.ADD)
+        buildMap {
+            put("path", JsonUtils.toList(change.getJSONArray(app.treelune.core.fields.settings.ConfigChanges.PATH)))
+            put("done", if (added) "added" else if (change.has(app.treelune.core.fields.settings.ConfigChanges.REMOVE)) "removed" else "set")
+            if (added) places[i]?.let { app.treelune.core.fields.settings.ConfigChanges.identity(app.treelune.core.fields.settings.ConfigChanges.at(config, it)) }?.let { put("id", it.second) }
+        }
     }
 
     /**
@@ -1158,6 +1160,13 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
         val toolInstance = toolInstanceDao.getToolInstanceById(toolInstanceId)
             ?: return OperationResult.error(s.shared("service_error_tool_instance_not_found"))
 
+        // A part of its config asked by its path (ConfigChanges), which whoever shows it cuts in its
+        // own form: refused here when it leads nowhere
+        if (params.has("path")) {
+            val found = app.treelune.core.fields.settings.ConfigChanges.find(JSONObject(toolInstance.config_json), params.optJSONArray("path") ?: org.json.JSONArray()) { s.shared(it) }
+            if (found is app.treelune.core.fields.settings.ConfigChanges.Found.Refused) return OperationResult.error(found.message)
+        }
+
         // Extract name from config JSON
         val name = try {
             JSONObject(toolInstance.config_json).optString("name", "")
@@ -1423,10 +1432,10 @@ class ToolInstanceService(private val context: Context) : ExecutableService {
     companion object {
         /** An update's look alone (`look`), merged into the tool's config. */
         const val LOOK = "look"
-        /** One element of a list of its config, written alone (ConfigElements) */
-        const val ELEMENT = "element"
+        /** Parts of its config, written alone (ConfigChanges) */
+        const val CHANGES = "changes"
 
-        /** What a look alone may change: the tool's group, its tile's size, its icon, the icon's colour, its texture. */
-        val LOOK_KEYS = listOf("group", "tile_size", "icon_name", app.treelune.core.themes.IconColor.KEY, app.treelune.core.themes.Texture.KEY)
+        /** What a look alone may change: the tool's group, its tile's size and what it shows, its icon, the icon's colour, its texture. */
+        val LOOK_KEYS = listOf("group", "tile_size", app.treelune.core.look.TileShow.KEY, "icon_name", app.treelune.core.themes.IconColor.KEY, app.treelune.core.themes.Texture.KEY)
     }
 }

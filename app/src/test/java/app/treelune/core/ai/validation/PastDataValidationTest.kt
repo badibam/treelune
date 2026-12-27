@@ -88,6 +88,16 @@ class PastDataValidationTest {
     }
 
     @Test
+    fun `asked too when the part that tightens it is written alone`() = runBlocking {
+        val alone = DataCommand(id = "alone", type = "UPDATE_TOOL", params = mapOf("tool_instance_id" to toolId,
+            "changes" to listOf(mapOf("path" to listOf("value", "max"), "value" to 5))))
+        val reason = ValidationResolver(context).reasons(listOf(alone), SessionValidation()).single()
+        assertTrue("asked: $reason", reason != null && reason.contains("1"))
+        val harmless = alone.copy(params = alone.params + ("changes" to listOf(mapOf("path" to listOf("description"), "value" to "Each morning"))))
+        assertEquals(null, ValidationResolver(context).reasons(listOf(harmless), SessionValidation()).single())
+    }
+
+    @Test
     fun `through the connector, the approval's notification asks first`() = runBlocking {
         val id = UUID.randomUUID().toString()
         RoomOAuthStore(context).addClient(OAuthClient(id, "Claude", listOf("https://claude.ai/cb"), "hash-of-secret", 1L, null))
