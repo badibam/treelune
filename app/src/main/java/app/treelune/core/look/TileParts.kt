@@ -38,7 +38,7 @@ object TileParts {
     const val SHOW = "show"
     const val LAYOUT = "layout"
 
-    /** How a zone's title lays its icon and its name, together, centred in its block. */
+    /** How a zone's title lays its icon and its name: beside, the icon at the start of its block; the others, centred in it. */
     enum class Layout(val key: String) {
         ICON("icon"), ICON_NAME_BESIDE("icon_name_beside"), ICON_NAME_UNDER("icon_name_under"), NAME("name"),
         /** Nothing drawn: the block keeps its cells and opens the zone, its background showing there (docs/BACKGROUNDS.md, « Legibility »). */

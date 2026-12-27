@@ -1041,7 +1041,7 @@
     <string name="label_tile_part_thing">Chose</string>
     <string name="tile_part_title">Titre</string>
     <string name="label_tile_part_layout">Comment l\'afficher</string>
-    <string name="tile_schema_part_layout">Un titre seulement : comment il pose l\'icône et le nom de la zone, ensemble, centrés dans le bloc : `icon`, `icon_name_beside`, `icon_name_under`, `name`, `empty` (rien de dessiné, son fond se voit : la zone se reconnaît à son paysage) ; sans icône, son nom</string>
+    <string name="tile_schema_part_layout">Un titre seulement : comment il pose l\'icône et le nom de la zone dans le bloc : `icon_name_beside` (l\'icône à gauche, le nom dans la largeur qui reste), `icon`, `icon_name_under`, `name` (ces trois-là centrés), `empty` (rien de dessiné, son fond se voit : la zone se reconnaît à son paysage) ; sans icône, son nom</string>
     <string name="tile_title_layout_icon">L\'icône</string>
     <string name="tile_title_layout_icon_name_beside">L\'icône et le nom à côté</string>
     <string name="tile_title_layout_icon_name_under">L\'icône et le nom en dessous</string>

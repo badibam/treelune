@@ -891,14 +891,14 @@ object UI {
     /**
      * A tile's icon with a text, the one way every tile draws them together (its name, a
      * variable's value, a readout's core, a zone's title): side by side, the icon at its own
-     * size ([TileIcon], the same on every tile of a screen, two thirds on a piece) at the start and
-     * [text] right after it in the width left, or both [centred] together in the space; [stacked],
+     * size ([TileIcon], the same on every tile of a screen, two thirds on a piece) at the start, so
+     * that the icons of tiles one under the other line up, and [text] in the width left; [stacked],
      * the icon over the text, the two centred together both ways. Without an icon or a mark to
      * show, the text alone. Laid straight on a background (LocalDecor), the two keep their own size
      * at their place, on one plate (OnGround).
      */
     @Composable
-    fun IconWithText(iconName: String?, iconColor: TagColor?, waiting: Boolean, running: Boolean, stacked: Boolean, centred: Boolean = false, text: @Composable () -> Unit) {
+    fun IconWithText(iconName: String?, iconColor: TagColor?, waiting: Boolean, running: Boolean, stacked: Boolean, text: @Composable () -> Unit) {
         val iconShown = !iconName.isNullOrBlank() || waiting || running
         if (app.treelune.core.background.ui.LocalDecor.current != null) {
             @Composable
@@ -906,7 +906,7 @@ object UI {
                 if (iconShown) Box(modifier = Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) { TileIcon(iconName, iconColor, waiting, running) }
                 text()
             }
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = if (stacked || centred) Alignment.Center else Alignment.CenterStart) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = if (stacked) Alignment.Center else Alignment.CenterStart) {
                 app.treelune.core.background.ui.OnGround {
                     if (stacked) Column(verticalArrangement = Arrangement.spacedBy(Space.S), horizontalAlignment = Alignment.CenterHorizontally) { Both { text() } }
                     else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.M)) { Both { Box(modifier = Modifier.weight(1f, fill = false)) { text() } } }
@@ -920,15 +920,6 @@ object UI {
                 // The icon fills the height it is given: here only its own
                 if (iconShown) Box(modifier = Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) { TileIcon(iconName, iconColor, waiting, running) }
                 Box(contentAlignment = Alignment.Center) { text() }
-            }
-            return
-        }
-        if (centred) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.M)) {
-                    if (iconShown) Box(modifier = Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) { TileIcon(iconName, iconColor, waiting, running) }
-                    Box(modifier = Modifier.weight(1f, fill = false)) { text() }
-                }
             }
             return
         }
@@ -1168,7 +1159,7 @@ object UI {
      * - The summary: [summary] where the tile shows a body, [glance] where it does not, what its
      *   body shows where its owner has no summary now (a variable of several values).
      * - The body, in the room of its cells, as tall as its content where it grows.
-     * - A zone's title, its icon and its name together, centred; and its pieces, drawn by [piece].
+     * - A zone's title, its icon and its name as a header lays them, or one alone, centred; and its pieces, drawn by [piece].
      *
      * Drawn as a piece of a zone's tile (LocalInnerParts), its parts are those its piece's choices
      * lay in the piece's block, without a frame: a touch still answers on the whole of it, a long
@@ -1276,7 +1267,7 @@ object UI {
                 app.treelune.core.look.TileParts.Kind.BODY -> androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.components.LocalTileInk provides ink) {
                     body(app.treelune.core.look.TileSize.Room(part.width, if (part.grows) null else part.height))
                 }
-                // A zone's title: its icon and its name together, centred in the block; without an icon, its name
+                // A zone's title: side by side as a tool's header, the icon at the start; stacked or alone, centred in the block; without an icon, its name
                 app.treelune.core.look.TileParts.Kind.TITLE -> {
                     val iconShown = !look.iconName.isNullOrBlank()
                     when {
@@ -1289,7 +1280,7 @@ object UI {
                         part.layout == app.treelune.core.look.TileParts.Layout.ICON_NAME_UNDER && iconShown ->
                             TileHeader(look.iconName, color, look.name, waiting, running, TextType.HEADING, stacked = true)
                         part.layout == app.treelune.core.look.TileParts.Layout.ICON_NAME_BESIDE && iconShown ->
-                            IconWithText(look.iconName, color, waiting, running, stacked = false, centred = true) { Text(look.name, TextType.HEADING, maxLines = 2) }
+                            TileHeader(look.iconName, color, look.name, waiting, running, TextType.HEADING)
                         else -> Box(modifier = Modifier.fillMaxSize().padding(horizontal = Space.XS), contentAlignment = Alignment.Center) {
                             Text(look.name, TextType.HEADING, maxLines = 2, textAlign = TextAlign.Center)
                         }
