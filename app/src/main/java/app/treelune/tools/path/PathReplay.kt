@@ -18,9 +18,9 @@ import org.json.JSONArray
  * true gives its virtual moves at the same instant, and the states are computed again while an
  * effect goes off — at most [CEILING] virtual moves per real move. After the last, the states are
  * judged once more at the instant read; when it judges, the Path's judge writes there each
- * `record` state whose rule holds on a stage not in it, one per stage, the stages computed after
- * it seeing it. Then the marks, top-down. A run done computes nothing: its stages show the
- * state frozen on them; nor does a run prepared, whose stages have no state yet. A state given by
+ * `record` state whose rule holds on a stage neither in it nor given it by its last move (a
+ * computed state above may hide it), one per stage, the stages computed after it seeing it.
+ * Then the marks, top-down. A run done computes nothing: its stages show the state frozen on them; nor does a run prepared, whose stages have no state yet. A state given by
  * a move has its date (`since`); one its rule computes has none.
  *
  * @param grammar The Path's config read
@@ -212,8 +212,10 @@ class PathReplay(
                 if (!judge) continue
                 val kind = grammar.kind(stage.kind) ?: continue
                 val current = states[stage.id]?.first
+                // The state its last move gives, which a computed state above it may hide: written already
+                val moved = lastApplied(stage.id)?.first?.state
                 val written = kind.states.firstOrNull { rule ->
-                    rule.record && rule.whenRule != null && rule.key != current && holds(rule.whenRule, stage, at, "${kind.name} › ${rule.name}") == true
+                    rule.record && rule.whenRule != null && rule.key != current && rule.key != moved && holds(rule.whenRule, stage, at, "${kind.name} › ${rule.name}") == true
                 } ?: continue
                 val move = Move(at, written.key)
                 applied.getValue(stage.id) += move to false

@@ -96,6 +96,33 @@ class PathReplayTest {
     }
 
     @Test
+    fun `a recorded state hidden by a computed one is written once, dated the first time, and again only after another move`() {
+        var stages = listOf(root(kind = "run"), stage("n1", "level", "root"))
+        /** The judge's pass at [at], what it writes stored as PathService does. */
+        fun judge(at: Long): PathReplay.Outcome = replay(HELD, stages, at, judge = true).also { outcome ->
+            stages = stages.map { stage -> stage.copy(moves = stage.moves + outcome.records.filter { it.first == stage.id }.map { it.second }) }
+        }
+        fun moves() = stages.last().moves
+
+        // Held through three passes: shown held, reached written at the first alone
+        counts["n1"] = 5
+        (1..3).forEach { assertEquals("held", judge(t0 + it * day).states.of("n1")) }
+        assertEquals(listOf(Move(t0 + day, "reached")), moves())
+
+        // No longer held: reached shows, since the first time
+        counts["n1"] = 0
+        val lost = judge(t0 + 4 * day).states.getValue("n1")
+        assertEquals("reached" to t0 + day, lost.state to lost.since)
+
+        // Another state noted since, then held again: reached is written anew, once
+        stages = stages.map { if (it.id == "n1") it.copy(moves = it.moves + Move(t0 + 5 * day, "dropped")) else it }
+        assertEquals("dropped", judge(t0 + 6 * day).states.of("n1"))
+        counts["n1"] = 5
+        (7..8).forEach { judge(t0 + it * day) }
+        assertEquals(listOf(Move(t0 + day, "reached"), Move(t0 + 5 * day, "dropped"), Move(t0 + 7 * day, "reached")), moves())
+    }
+
+    @Test
     fun `a tree, available when every stage required is done, none required being available at once`() {
         val stages = listOf(
             root(kind = "tree"),
@@ -408,6 +435,19 @@ class PathReplayTest {
                     "filters": [${filter("data.level", "=", """{"self": "id"}""")}]}, "reduction": "COUNT"}}, "op": ">=", "right": {"constant": 5}}},
                 {"key": "current", "when": {"left": ${stages("$PREVIOUS, ${filter("data.state", "in", """{"constant": ["passed"]}""")}")}, "op": "=", "right": ${stages(PREVIOUS)}}},
                 {"key": "locked"}], "default_state": "locked"}]}"""
+
+        /** The practice names the level five times. */
+        val PRACTISED = """{"left": {"reading": {"selection": {"target": {"kind": "TOOL_INSTANCE", "id": "$PRACTICE"},
+            "filters": [${filter("data.level", "=", """{"self": "id"}""")}]}, "reduction": "COUNT"}}, "op": ">=", "right": {"constant": 5}}"""
+
+        /** Levels held as long as they are practised, reached for good (record) by the same rule, or dropped by hand. */
+        val HELD = """{"root_kind": "run", "kinds": [
+            {"key": "run", "contains": ["level"], "states": [{"key": "ongoing"}], "default_state": "ongoing"},
+            {"key": "level", "states": [
+                {"key": "held", "when": $PRACTISED},
+                {"key": "reached", "record": true, "when": $PRACTISED},
+                {"key": "dropped", "manual": true},
+                {"key": "coming"}], "default_state": "coming"}]}"""
 
         val REQUIRED = filter("id", "in", """{"self": "links", "type": "required"}""")
 
