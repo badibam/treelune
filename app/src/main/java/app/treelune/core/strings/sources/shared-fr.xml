@@ -351,6 +351,7 @@
     <string name="ai_failure_app_shown">Une erreur de l\'app a empêché d\'appeler l\'IA.</string>
     <string name="ai_provider_not_ready_shown">L\'app n\'a pas d\'IA à appeler. Ajoute un fournisseur dans Réglages › Fournisseurs IA.</string>
     <string name="ai_system_details">Détails</string>
+    <string name="ai_received_more">Voir la suite (encore %1$d caractères)</string>
     <string name="ai_format_error_shown">L\'IA n\'a pas répondu dans la forme attendue, et rien n\'a été fait. L\'app lui explique l\'erreur pour qu\'elle réponde à nouveau.</string>
     <string name="ai_command_error_shown">L\'app ne comprend pas ce que l\'IA a demandé, et rien n\'a été fait. Elle lui explique l\'erreur pour qu\'elle la corrige.</string>
     <string name="ai_error_command_transformation">Commandes refusées, rien n\'a été exécuté : %1$s. Corrige-les et renvoie-les.</string>

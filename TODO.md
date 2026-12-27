@@ -26,7 +26,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 (titre à laisser en place, même une fois la section vidée : `/inbox` y ajoute les notes prises sur le téléphone)
 ## En provenance du tel
-- Un clic sur une ligne de resumé de lecture ou autre d'un message susteme dans une conversation : ouvre le détail ? — UI — Idée
 - Pouvoir placer une marqie sir un outil (via commande/tâche) ? Cohérent avec système actuel ? — Outils — Idée
 - Idée : délai de figeage des données dans un parcours ? Éviterait de tout rejouer depuis le début, garderait état passé figé jusqu'à une certaine durée (exemple : 30jours)... ?? — Core — Idée
 

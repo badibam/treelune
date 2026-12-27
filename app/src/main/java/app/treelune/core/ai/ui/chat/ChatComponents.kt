@@ -226,7 +226,10 @@ fun ChatMessageBubble(
                                             emptyMap()
                                         }
 
-                                    results.forEach { commandResult ->
+                                    results.forEachIndexed { index, commandResult ->
+                                        // What a read gave the AI, folded under its line: a touch on the line opens it
+                                        val received = remember(message.id, index, message.systemMessage) { message.systemMessage.received(commandResult) }
+                                        var open by androidx.compose.runtime.saveable.rememberSaveable(message.id, index) { mutableStateOf(false) }
                                         UI.Card(type = CardType.DEFAULT) {
                                             Column(
                                                 modifier = Modifier.padding(UI.Space.S),
@@ -234,6 +237,7 @@ fun ChatMessageBubble(
                                             ) {
                                                 // Status icon + details
                                                 Row(
+                                                    modifier = if (received != null) Modifier.clickable { open = !open } else Modifier,
                                                     horizontalArrangement = Arrangement.spacedBy(UI.Space.S),
                                                     verticalAlignment = Alignment.Top
                                                 ) {
@@ -283,7 +287,9 @@ fun ChatMessageBubble(
                                                             )
                                                         }
                                                     }
+                                                    if (received != null) UI.Icon(if (open) "chevron-up" else "chevron-down", size = 16.dp)
                                                 }
+                                                if (received != null && open) ReceivedText(received)
                                             }
                                         }
                                     }
@@ -499,7 +505,7 @@ private fun SessionReasoningSettings(providerId: String, reasoning: SessionReaso
  * What a bubble shows, as text to paste elsewhere: the user's message; the AI's text, the
  * questions of its module and the actions waiting for validation ([waitingActions]); a system
  * message's summary, its command lines (✓ or ✗, what was done, what came back, the error) and
- * its details. The entries an action wrote, shown by their fields, are not copied.
+ * its details. The entries an action wrote, shown by their fields, and what a read gave the AI are not copied.
  */
 private fun copyText(
     message: SessionMessage,
@@ -549,6 +555,24 @@ private fun SystemDetails(messageId: String, details: String) {
             UI.Icon(if (open) "chevron-up" else "chevron-down", size = 16.dp)
         }
         if (open) UI.Text(text = details, type = TextType.CAPTION)
+    }
+}
+
+/** The characters of a read's text shown at once: a read may hold tens of thousands. */
+private const val RECEIVED_STEP = 3000
+
+/** What a read gave the AI, word for word, its start first, a button showing what follows. */
+@Composable
+private fun ReceivedText(text: String) {
+    val context = LocalContext.current
+    val s = remember { Strings.`for`(context = context) }
+    var shown by remember(text) { mutableStateOf(RECEIVED_STEP) }
+    // A text each step, so that showing more lays out only what is new
+    Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
+        text.take(shown).chunked(RECEIVED_STEP).forEach { UI.Text(text = it, type = TextType.CAPTION) }
+        if (text.length > shown) UI.Button(type = app.treelune.core.ui.ButtonType.SECONDARY, onClick = { shown += RECEIVED_STEP }) {
+            UI.Text(s.shared("ai_received_more").format(text.length - shown), TextType.LABEL)
+        }
     }
 }
 

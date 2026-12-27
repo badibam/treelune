@@ -351,6 +351,7 @@
     <string name="ai_failure_app_shown">An error in the app prevented the call to the AI.</string>
     <string name="ai_provider_not_ready_shown">The app has no AI to call. Add a provider in Settings › AI providers.</string>
     <string name="ai_system_details">Details</string>
+    <string name="ai_received_more">Show more (%1$d characters left)</string>
     <string name="ai_format_error_shown">The AI did not answer in the expected form, and nothing was done. The app explains the mistake so that it answers again.</string>
     <string name="ai_command_error_shown">The app does not understand what the AI asked for, and nothing was done. It explains the mistake so that the AI corrects it.</string>
     <string name="ai_error_command_transformation">Commands refused, nothing was carried out: %1$s. Correct them and send them again.</string>

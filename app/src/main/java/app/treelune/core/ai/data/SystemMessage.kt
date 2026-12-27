@@ -27,6 +27,21 @@ data class SystemMessage(
         get() = formattedData?.takeIf { type !in DATA_TYPES }
 
     /**
+     * What [result], a read of this message, gave the AI: its own part of formattedData, which the
+     * chat folds under its line; null for an action, a read that gave nothing, or once the data
+     * was refused, a text for the AI standing in its place. A message stored before a result knew
+     * its part gives it only when a single read filled it.
+     */
+    fun received(result: CommandResult): String? {
+        val data = formattedData?.takeIf { type in DATA_TYPES } ?: return null
+        if (result.isActionCommand || result.status != CommandStatus.SUCCESS) return null
+        val part = result.received
+        val text = if (part != null) data.substring(part.start.coerceAtMost(data.length), (part.start + part.length).coerceAtMost(data.length))
+            else data.takeIf { commandResults.none { it.received != null } && commandResults.count { it.status == CommandStatus.SUCCESS && !it.isActionCommand } == 1 }
+        return text?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
+    /**
      * Serialize SystemMessage to JSON string
      */
     fun toJson(): String {
@@ -52,6 +67,7 @@ data class SystemMessage(
                 resultJson.put("error", result.error)
             }
             resultJson.put("is_action_command", result.isActionCommand)
+            result.received?.let { resultJson.put("received_start", it.start).put("received_length", it.length) }
             resultsArray.put(resultJson)
         }
         json.put("command_results", resultsArray)
@@ -103,7 +119,8 @@ data class SystemMessage(
                             details = resultJson.optString("details").takeIf { it.isNotEmpty() },
                             data = data,
                             error = error,
-                            isActionCommand = isActionCommand
+                            isActionCommand = isActionCommand,
+                            received = if (resultJson.has("received_start")) TextPart(resultJson.getInt("received_start"), resultJson.getInt("received_length")) else null
                         )
                     )
                 }
@@ -156,8 +173,12 @@ data class CommandResult(
     val details: String?,        // Verbalized action description (e.g., "Création de la zone « Santé »")
     val data: Map<String, Any>?, // Structured result data (filtered for actions, complete for queries)
     val error: String?,          // Technical error message if failed (e.g., "nom déjà existant")
-    val isActionCommand: Boolean = false  // true = action (create/update/delete), false = query (get/list/stats)
+    val isActionCommand: Boolean = false, // true = action (create/update/delete), false = query (get/list/stats)
+    val received: TextPart? = null // Where its text stands in the message's formattedData (SystemMessage.received)
 )
+
+/** A part of a text: [length] characters from [start]. */
+data class TextPart(val start: Int, val length: Int)
 
 enum class CommandStatus {
     SUCCESS,   // Command executed successfully

@@ -168,7 +168,7 @@ enum class SystemMessageType {
 }
 ```
 
-**summary and formattedData**: `summary` is what the user reads, always in plain language; the AI reads `summary`, one line per command result, then `formattedData` (`toPromptText`). What is written only for the AI (an instruction, the detail of a format error, the raw message of a provider or an exception) goes into `formattedData`, which the chat folds under "Details" (`SystemMessage.details`) — except for the types where it is data: DATA_ADDED, ACTIONS_EXECUTED, DATA_AWAITING_CONFIRMATION, SCHEMA_REQUIRED.
+**summary and formattedData**: `summary` is what the user reads, always in plain language; the AI reads `summary`, one line per command result, then `formattedData` (`toPromptText`). What is written only for the AI (an instruction, the detail of a format error, the raw message of a provider or an exception) goes into `formattedData`, which the chat folds under "Details" (`SystemMessage.details`) — except for the types where it is data: DATA_ADDED, ACTIONS_EXECUTED, DATA_AWAITING_CONFIRMATION, SCHEMA_REQUIRED. There, a touch on a read's line unfolds what it gave the AI, word for word (`SystemMessage.received`): each result keeps where its text stands in `formattedData` (`CommandResult.received`), never the text twice. A message stored before that unfolds only when a single read filled it.
 
 **formattedData of DATA_ADDED**: complete JSON data formatted for the prompt. Concatenation of `PromptCommandResult` with titles.
 

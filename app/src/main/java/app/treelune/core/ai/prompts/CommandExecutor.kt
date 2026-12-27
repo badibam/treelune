@@ -43,8 +43,22 @@ fun List<PromptCommandResult>.exemptChars(): Int =
  * it printed an empty "# " heading among the real ones.
  */
 fun List<PromptCommandResult>.toPromptSection(): String =
-    filter { it.dataTitle.isNotEmpty() || it.formattedData.isNotEmpty() }
-        .joinToString("\n\n") { "# ${it.dataTitle}\n${it.formattedData}" }
+    mapNotNull { it.section() }.joinToString(SECTION_BREAK)
+
+/** Where each result's text stands in [toPromptSection], in their order; null for one without a text. */
+fun List<PromptCommandResult>.sectionParts(): List<app.treelune.core.ai.data.TextPart?> {
+    var start = 0
+    return map { result ->
+        result.section()?.let { text ->
+            app.treelune.core.ai.data.TextPart(start, text.length).also { start += text.length + SECTION_BREAK.length }
+        }
+    }
+}
+
+private fun PromptCommandResult.section(): String? =
+    if (dataTitle.isEmpty() && formattedData.isEmpty()) null else "# $dataTitle\n$formattedData"
+
+private const val SECTION_BREAK = "\n\n"
 
 /**
  * Complete execution result including prompt data and system message
@@ -208,6 +222,8 @@ class CommandExecutor(private val context: Context) {
                 }
             } else {
                 failedCount++
+                // A prompt result per command result, in the same order: sectionParts pairs them
+                promptResults.add(PromptCommandResult("", ""))
                 commandResults.add(
                     app.treelune.core.ai.data.CommandResult(
                         command = "${command.resource}.${command.operation}",
@@ -231,7 +247,7 @@ class CommandExecutor(private val context: Context) {
             promptResults = promptResults,
             systemMessage = SystemMessage(
                 type = messageType,
-                commandResults = commandResults,
+                commandResults = commandResults.zip(promptResults.sectionParts()) { result, part -> result.copy(received = part) },
                 summary = summary
             )
         )
@@ -1209,19 +1225,25 @@ class CommandExecutor(private val context: Context) {
         schemasText.appendLine(s.shared(forAIKey).format(missingSchemas.size, schemaSummary))
         schemasText.appendLine()
         val entryReads = missingSchemas.mapNotNull { it.tooltype }.distinct().mapNotNull { entryDescriptionRead(it, sent) }
+        // Where each text stands, in the order of the results below
+        val parts = mutableListOf<app.treelune.core.ai.data.TextPart>()
         for (read in entryReads) {
+            val start = schemasText.length
             schemasText.appendLine("## ${read.result.promptResult.dataTitle}")
             schemasText.appendLine()
             schemasText.appendLine(read.result.promptResult.formattedData)
             schemasText.appendLine()
+            parts += app.treelune.core.ai.data.TextPart(start, schemasText.length - start)
         }
         for (schema in missingSchemas) {
+            val start = schemasText.length
             schemasText.appendLine("## Schema: ${schema.schemaId}")
             schema.params.forEach { (key, value) -> schemasText.appendLine("$key: $value") }
             if (schema.replacesEarlier) schemasText.appendLine(s.shared("ai_read_replaces"))
             schemasText.appendLine()
             schemasText.appendLine(schemaForModel(schema.schemaContent) + operationsForModel(schema.tooltype.takeIf { schema.withOperations }))
             schemasText.appendLine()
+            parts += app.treelune.core.ai.data.TextPart(start, schemasText.length - start)
         }
         LogManager.aiPrompt("SCHEMA_REQUIRED formattedData length: ${schemasText.length}", "DEBUG")
 
@@ -1244,7 +1266,7 @@ class CommandExecutor(private val context: Context) {
 
         return SystemMessage(
             type = SystemMessageType.SCHEMA_REQUIRED,
-            commandResults = entryReads.map { it.result.commandResult } + schemaCommandResults,
+            commandResults = (entryReads.map { it.result.commandResult } + schemaCommandResults).zip(parts) { result, part -> result.copy(received = part) },
             summary = s.shared(shownKey),
             formattedData = schemasText.toString()
         )
