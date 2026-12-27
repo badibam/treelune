@@ -50,7 +50,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Les champs calculés, ce qu'ils ne savent pas encore : sur les tuiles, dans un filtre ou une condition, une formule qui lit un autre outil (le dernier contact d'une personne).
 - Les Repères de l'accueil plus rapides (3,1 s le 12/12, avant qu'ils ne partagent leurs lectures, `ReadTogether`) : garder les jours passés d'une série tant qu'aucune entrée lue ne change ; montrer au démarrage la dernière valeur affichée, gardée sur le téléphone.
 - La fabrique : une recette d'API sur GitHub qui rend un fichier que l'app installe (une scène de fond, un pack d'icônes, une identité), là où l'IA de l'app ne sait pas faire seule. Pas un nouveau type de recette : il manque une étape de Tâche « Proposer l'installation », qui prend un fichier rendu par une API et ouvre l'écran d'import, rien ne s'installant sans l'accord de l'utilisateur. Commencer par un seul format, le fond de tuile (`docs/BACKGROUND_PACK.md`). Après le partage des recettes.
-- `UPDATE_TOOL` : permettre à `element` de désigner un élément par sa `key` (les `kinds` d'un Parcours), et non par son seul `id`, pour ne pas renvoyer toute la configuration. (Relevé par le connecteur, 2026-12-27.)
 
 ## Dette de code
 
