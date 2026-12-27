@@ -67,6 +67,17 @@ class PathRowReferenceTest {
             "stages" to listOf(mapOf("key" to "l1", "kind" to "lesson", "name" to "Lesson 1", "fields" to mapOf("review" to row))))
         val value = mapOf("kind" to "ROW", "id" to study, "view" to StudyShortcuts.NAME, "row" to shortcut)
 
+        // On screen: the tool among its zone's, then its views, then the shortcut, searched by its name;
+        // a Path's bricks being entries, they are not offered as rows
+        suspend fun choices(vararg params: Pair<String, Any?>) = ok("references.choices", mapOf("kinds" to listOf("ROW"), *params))
+        fun Map<String, Any?>.of(key: String, value: String = "id") = (get(key) as List<*>).map { (it as Map<*, *>)[value] }
+        assertTrue(study in choices("zone_id" to zone).of("tool_instances"))
+        assertEquals(listOf("cards", "reviews", "shortcuts"), choices("tool_instance_id" to study).of("views"))
+        assertEquals(listOf(PathRows.MOVES), choices("tool_instance_id" to path).of("views"))
+        assertEquals(listOf(shortcut), choices("tool_instance_id" to study, "view" to "shortcuts", "query" to "trav").of("rows"))
+        assertEquals(listOf("Travel"), choices("tool_instance_id" to study, "view" to "shortcuts").of("rows", "name"))
+        assertEquals(emptyList<Any?>(), choices("tool_instance_id" to study, "view" to "shortcuts", "query" to "zzz").of("rows"))
+
         // A row its view does not give, and one without its view, are refused
         assertFalse(coordinator.processUserAction("path.write_plan", plan(value + ("row" to "s_gone"))).isSuccess)
         assertFalse(coordinator.processUserAction("path.write_plan", plan(value - "view")).isSuccess)

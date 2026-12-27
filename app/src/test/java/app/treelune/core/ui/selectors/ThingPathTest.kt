@@ -53,13 +53,25 @@ class ThingPathTest {
         ThingPath(zone, tool, variable = variable)
     }
 
-    /** A browser at a tool leads to its entries alone; at a variable, to nothing. */
+    @Test
+    fun `a view's row is reached through its tool and its view, which designates nothing by itself`() {
+        val atView = ThingPath(zone, tool, view = Named("shortcuts", "Its shortcuts"))
+        val atRow = atView.copy(row = Named("verbs", "Verbs"))
+        assertEquals(false, atView.designates)
+        assertEquals(true, atRow.designates)
+        assertEquals(Reference(ReferenceKind.ROW, "t1", view = "shortcuts", row = "verbs"), atRow.reference)
+        assertEquals(atView, atRow.upTo(ReferenceKind.ROW))
+        assertEquals(ThingPath(zone, tool), atRow.upTo(ReferenceKind.TOOL_INSTANCE))
+        assertEquals(atRow, ThingPath.fromJson(atRow.toJson()))
+    }
+
+    /** A browser at a tool leads to its entries and its views' rows alone; at a variable, to nothing. */
     @Test
     fun `what lies below each kind`() {
         // An event, a Task, a routine and a readout are reached through their zone, beside its tools and its variables
-        assertEquals(setOf(ReferenceKind.TOOL_INSTANCE, ReferenceKind.VARIABLE, ReferenceKind.ENTRY, ReferenceKind.EVENT,
+        assertEquals(setOf(ReferenceKind.TOOL_INSTANCE, ReferenceKind.VARIABLE, ReferenceKind.ENTRY, ReferenceKind.ROW, ReferenceKind.EVENT,
             ReferenceKind.TASK, ReferenceKind.ROUTINE, ReferenceKind.READOUT), ReferenceKind.ZONE.below)
-        assertEquals(setOf(ReferenceKind.ENTRY), ReferenceKind.TOOL_INSTANCE.below)
+        assertEquals(setOf(ReferenceKind.ENTRY, ReferenceKind.ROW), ReferenceKind.TOOL_INSTANCE.below)
         assertEquals(emptySet<ReferenceKind>(), ReferenceKind.VARIABLE.below)
         assertEquals(emptySet<ReferenceKind>(), ReferenceKind.EVENT.below)
     }

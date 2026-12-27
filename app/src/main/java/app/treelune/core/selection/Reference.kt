@@ -11,7 +11,7 @@ enum class ReferenceKind {
     VARIABLE,
     /** An event of a zone (docs/CORE.md, « Events »), reached through its zone beside its tools */
     EVENT,
-    /** A row of a tool's or a variable's view (core/views) that is no entry: a Study tool's card, a program; not browsed */
+    /** A row of a tool's or a variable's view (core/views) that is no entry: a Study tool's card, a program, reached through its tool, then its view */
     ROW,
     /** A Task of a zone, beside its tools: a piece of a tile, reached by what declares it alone */
     TASK,
@@ -22,9 +22,9 @@ enum class ReferenceKind {
 
     /** The kinds reached by going down from this one: what a browser standing here can still lead to. */
     val below: Set<ReferenceKind> get() = when (this) {
-        APP -> setOf(ZONE, TOOL_INSTANCE, VARIABLE, ENTRY, EVENT, TASK, ROUTINE, READOUT)
-        ZONE -> setOf(TOOL_INSTANCE, VARIABLE, ENTRY, EVENT, TASK, ROUTINE, READOUT)
-        TOOL_INSTANCE -> setOf(ENTRY)
+        APP -> setOf(ZONE, TOOL_INSTANCE, VARIABLE, ENTRY, ROW, EVENT, TASK, ROUTINE, READOUT)
+        ZONE -> setOf(TOOL_INSTANCE, VARIABLE, ENTRY, ROW, EVENT, TASK, ROUTINE, READOUT)
+        TOOL_INSTANCE -> setOf(ENTRY, ROW)
         ENTRY, VARIABLE, EVENT, ROW, TASK, ROUTINE, READOUT -> emptySet()
     }
 

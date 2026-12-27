@@ -40,7 +40,8 @@ private data class Place(
  * the REFERENCE field: the trail App › zone › tool › entry, each step a way back up, and the places
  * one level down, among those that lead to something [target] takes (references.choices). In a
  * zone, its tools then its variables, group by group as its screen shows them, those outside any
- * group last. An entry is searched by its label.
+ * group last. An entry is searched by its label. Where rows of views are taken (ROW), a tool
+ * leads to its views too, above its entries, and a view to its rows, searched alike.
  *
  * With [fields], an entry has a last notch: its fields that [fields] accepts (a file field of
  * the kinds expected), one of which the path then reaches.
@@ -56,12 +57,12 @@ fun ThingBrowser(path: ThingPath, onPath: (ThingPath) -> Unit, target: Reference
                  floor: Named? = null) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    var query by rememberSaveable(path.tool?.id) { mutableStateOf("") }
+    var query by rememberSaveable(path.tool?.id, path.view?.id) { mutableStateOf("") }
     // Reloaded, never saved: null while they are read
     var places by remember { mutableStateOf<List<Place>?>(null) }
     var groups by remember { mutableStateOf<List<String>>(emptyList()) }
     var failed by remember { mutableStateOf(false) }
-    val searching = path.kind == ReferenceKind.TOOL_INSTANCE && ReferenceKind.ENTRY in target.kinds
+    val searching = path.kind == ReferenceKind.TOOL_INSTANCE && (ReferenceKind.ENTRY in target.kinds || path.view != null)
     // An entry's fields, the last notch, when asked for
     val fieldNotch = fields != null && path.entry != null && path.field == null
     val entryFields = rememberToolFields(path.tool?.id?.takeIf { fieldNotch })
@@ -72,7 +73,7 @@ fun ThingBrowser(path: ThingPath, onPath: (ThingPath) -> Unit, target: Reference
     var flat by remember { mutableStateOf<List<FlatZone>>(emptyList()) }
     val creatingEvent = ReferenceKind.EVENT in target.kinds && (path.kind == ReferenceKind.ZONE || eventsFlat)
 
-    LaunchedEffect(path.zone?.id, path.tool?.id, path.variable?.id, path.entry?.id, query) {
+    LaunchedEffect(path.zone?.id, path.tool?.id, path.variable?.id, path.entry?.id, path.view?.id, path.row?.id, query) {
         places = null
         groups = emptyList()
         failed = false
@@ -83,6 +84,7 @@ fun ThingBrowser(path: ThingPath, onPath: (ThingPath) -> Unit, target: Reference
             if (target.toolInstances.isNotEmpty()) put("tool_instances", target.toolInstances)
             path.zone?.let { put("zone_id", it.id) }
             path.tool?.let { put("tool_instance_id", it.id) }
+            path.view?.let { put("view", it.id) }
             if (query.isNotBlank()) put("query", query)
             if (series) put("series", true)
         })
@@ -128,6 +130,8 @@ fun ThingBrowser(path: ThingPath, onPath: (ThingPath) -> Unit, target: Reference
                 val kind = ReferenceKind.valueOf(row["kind"] as String)
                 Place(ThingPath(path.zone, beside = named(row), besideKind = kind), s.shared("reference_kind_${kind.name.lowercase()}"), row["group"] as? String, icon(row), iconColor(row))
             } +
+            rows("views").map { row -> Place(path.copy(view = named(row))) } +
+            rows("rows").map { row -> Place(path.copy(row = named(row)), (row["at"] as? Number)?.let { app.treelune.core.utils.DateUtils.formatFullDateTime(it.toLong()) }) } +
             rows("entries").map { row ->
                 // Under a name of its own, its moment: its date, or when it has none, its creation
                 val at = (row["at"] as Number).toLong()
@@ -188,7 +192,7 @@ private fun PlaceRow(place: Place, onPath: (ThingPath) -> Unit) {
     ) {
         place.icon?.takeIf { it.isNotBlank() }?.let { UI.ItemIcon(iconName = it, color = place.iconColor) }
         Column(modifier = Modifier.weight(1f)) {
-            UI.Text(text = place.path.field?.name ?: place.path.entry?.name ?: place.path.variable?.name ?: place.path.event?.name ?: place.path.beside?.name ?: place.path.tool?.name ?: place.path.zone!!.name, type = TextType.BODY)
+            UI.Text(text = place.path.field?.name ?: place.path.entry?.name ?: place.path.row?.name ?: place.path.view?.name ?: place.path.variable?.name ?: place.path.event?.name ?: place.path.beside?.name ?: place.path.tool?.name ?: place.path.zone!!.name, type = TextType.BODY)
             place.detail?.let { UI.Text(text = it, type = TextType.CAPTION) }
         }
         UI.ActionButton(action = ButtonAction.RIGHT, display = app.treelune.core.ui.ButtonDisplay.ICON, onClick = { onPath(place.path) })
@@ -240,6 +244,9 @@ private fun Trail(path: ThingPath, appName: String, floored: Boolean, onUp: (Ref
         path.event?.let { ReferenceKind.EVENT to it.name },
         path.beside?.let { path.besideKind!! to it.name },
         path.entry?.let { ReferenceKind.ENTRY to it.name },
+        // The view goes back up to its rows
+        path.view?.let { ReferenceKind.ROW to it.name },
+        path.row?.let { null to it.name },
         // The field, the last notch, goes back up to its entry like any step
         path.field?.let { null to it.name }
     )

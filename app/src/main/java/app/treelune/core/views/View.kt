@@ -72,6 +72,9 @@ interface ToolView {
     /** Its name in a selection's `view`, a key in snake_case. */
     val name: String
 
+    /** Whether each of its rows is an entry of the tool, under its id: designated as that entry, never as a row. */
+    val ofEntries: Boolean get() = false
+
     /** The order a selection of it is written with when none is given (SelectionOrder). */
     val defaultSort: List<SortKey>
 

@@ -216,7 +216,7 @@ internal fun ReferencePicker(target: ReferenceTarget, onDismiss: () -> Unit, onP
     val current = path
     UI.Dialog(
         type = DialogType.CONFIRM,
-        confirmEnabled = current != null && current.kind in target.kinds,
+        confirmEnabled = current != null && current.designates && current.kind in target.kinds,
         onConfirm = { current?.let { onPick(it.reference) } },
         onCancel = onDismiss
     ) {

@@ -90,6 +90,9 @@ object Views {
             .firstOrNull { it.id == reference.row }
     }
 
+    /** The views of the tool type [tooltype] whose rows a reference may designate as rows, not as entries. */
+    fun designated(tooltype: String): List<ToolView> = ToolTypeManager.getToolType(tooltype)?.views().orEmpty().filter { !it.ofEntries }
+
     /** The names of the views of the tool type [tooltype], for a selector to offer. */
     fun namesOf(tooltype: String): List<String> = ToolTypeManager.getToolType(tooltype)?.views()?.map { it.name }.orEmpty()
 }

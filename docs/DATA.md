@@ -7,7 +7,7 @@ Technical guide to navigating, validating and handling data in the Treelune arch
 
 ### Navigating to a thing
 
-A single path leads to a thing of the app, for the pointer as for a REFERENCE field: `ThingBrowser`, the breadcrumb App › zone › tool › entry (`ThingPath`), each step a way back, and the places one level down, among those that lead to what the target accepts (`ReferenceTarget`). It reads them through `references.choices`: at the app, the zones — or, when only the entries of certain tools are accepted, these tools directly; in a zone, its tools; in a tool, its entries, searched by their label. The browser only moves the path; what the place reached is worth belongs to whoever uses it.
+A single path leads to a thing of the app, for the pointer as for a REFERENCE field: `ThingBrowser`, the breadcrumb App › zone › tool › entry (`ThingPath`), or › view › row where rows are taken (ROW: a Study tool's shortcut; a view whose rows are the tool's entries, `ToolView.ofEntries`, is left out, and one that needs a period), each step a way back, and the places one level down, among those that lead to what the target accepts (`ReferenceTarget`). It reads them through `references.choices`: at the app, the zones — or, when only the entries of certain tools are accepted, these tools directly; in a zone, its tools; in a tool, its entries, searched by their label. The browser only moves the path; what the place reached is worth belongs to whoever uses it.
 
 ### The pointer
 

@@ -20,6 +20,7 @@ object PathViews {
     /** `stages`: where each stage stands. Its rows have no date of their own: a period is refused. */
     object Stages : ToolView {
         override val name = PathRows.STAGES
+        override val ofEntries = true
         override val defaultSort = listOf(SortKey("data.${PathSelf.POSITION}", ascending = true))
 
         override suspend fun open(context: Context, toolInstanceId: String, config: JSONObject, s: StringsContext): View = object : View {

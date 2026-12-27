@@ -28,7 +28,8 @@ import org.json.JSONObject
  *   directly; in the zone `zone_id`, its tools and its variables, each with its group (null outside
  *   the zone's groups), its Tasks, routines and readouts when taken (`besides`, each with its kind),
  *   and the zone's groups in order; in the tool `tool_instance_id`, its entries,
- *   their label holding `query` when one is given. A tool comes with its type and its zone. With
+ *   their label holding `query` when one is given, and when rows are taken its `views`, or of the
+ *   one named by `view`, its `rows`, searched as its entries are. A tool comes with its type and its zone. With
  *   `series`, only the variables that have a series (a reading's source).
  */
 class ReferenceService(private val context: Context) : ExecutableService {
@@ -125,8 +126,9 @@ class ReferenceService(private val context: Context) : ExecutableService {
             if (ReferenceKind.ROUTINE in kinds) database.aiDao().getAllRoutines().forEach { add(Beside(ReferenceKind.ROUTINE, it.id, it.name, it.zoneId, it.group, it.iconName, it.iconColor)) }
             if (ReferenceKind.READOUT in kinds) database.readoutDao().getAll().forEach { add(Beside(ReferenceKind.READOUT, it.id, it.name, it.zoneId, it.group, it.iconName, it.iconColor)) }
         }
-        // A tool leads somewhere when it is taken itself, or when its entries are
+        // A tool leads somewhere when it is taken itself, or when its entries or its views' rows are
         fun leads(tool: ToolInstance) = ReferenceKind.TOOL_INSTANCE in kinds ||
+            (ReferenceKind.ROW in kinds && app.treelune.core.views.Views.designated(tool.tooltype).isNotEmpty()) ||
             (ReferenceKind.ENTRY in kinds && (restricted.isEmpty() || tool.id in restricted))
         // Each with its icon in its colour, which the screen shows it by
         fun toolRows(shown: List<ToolInstance>, groups: List<String> = emptyList()) = shown.map { tool ->
@@ -135,6 +137,9 @@ class ReferenceService(private val context: Context) : ExecutableService {
                 "group" to JSONObject(tool.config_json).optString("group").takeIf { it in groups },
                 "icon_name" to settings.string("icon_name"), IconColor.KEY to settings.string(IconColor.KEY))
         }
+
+        val viewName = params.optString("view").takeIf { it.isNotEmpty() }
+        if (toolId != null && viewName != null) return viewRows(toolId, viewName, query)
 
         return OperationResult.success(when {
             toolId != null -> {
@@ -146,7 +151,11 @@ class ReferenceService(private val context: Context) : ExecutableService {
                     .sortedByDescending { it.timestamp ?: it.createdAt }
                 // Each with its moment, `dated` saying whether it is its date or its creation, and
                 // whether it has a name of its own, the label being that moment otherwise
-                mapOf("entries" to entries.map { entry ->
+                // Its views, each named in its type's words (`view_<name>`), when their rows are taken
+                val views = if (tool == null || ReferenceKind.ROW !in kinds) emptyList() else app.treelune.core.views.Views.designated(tool.tooltype)
+                    .map { it.name to Strings.`for`(tool = tool.tooltype, context = context).tool("view_${it.name}") }
+                    .filter { (name, _) -> readable(toolId, name) }
+                mapOf("views" to views.map { (name, label) -> mapOf("id" to name, "name" to label) }, "entries" to entries.map { entry ->
                     mapOf("id" to entry.id, "name" to entryLabel(entry), "at" to (entry.timestamp ?: entry.createdAt),
                         "dated" to (entry.timestamp != null), "named" to !entry.name.isNullOrBlank())
                 })
@@ -185,6 +194,27 @@ class ReferenceService(private val context: Context) : ExecutableService {
                 )
             }
         })
+    }
+
+    /** Whether the view [name] of the tool [toolId] gives rows without a period, which a designation has none of. */
+    private suspend fun readable(toolId: String, name: String): Boolean = try {
+        app.treelune.core.views.Views.of(Reference(ReferenceKind.TOOL_INSTANCE, toolId), name, context, s).period != app.treelune.core.views.ViewPeriod.NEEDS_START
+    } catch (e: IllegalStateException) {
+        // Not opened (its config does not read): said once gone into, where its rows are read
+        true
+    }
+
+    /** The rows of the view [name] of the tool [toolId], in the view's own order, their label holding [query]; one without a name by its date. */
+    private suspend fun viewRows(toolId: String, name: String, query: String): OperationResult {
+        val read = app.treelune.core.coordinator.Coordinator(context).processUserAction("tool_data.get",
+            mapOf("tool_instance_id" to toolId, "view" to name, "fields" to listOf("id", "name", "timestamp")))
+        if (read.status != app.treelune.core.commands.CommandStatus.SUCCESS) return OperationResult.error(read.error ?: s.shared("error_unknown"))
+        val rows = (read.data?.get("entries") as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { row ->
+            val at = (row["timestamp"] as? Number)?.toLong()
+            val named = (row["name"] as? String)?.takeIf { it.isNotBlank() }
+            mapOf("id" to row["id"], "name" to (named ?: at?.let { DateUtils.formatFullDateTime(it) } ?: row["id"]), "at" to at.takeIf { named != null })
+        }
+        return OperationResult.success(mapOf("rows" to rows.filter { query.isEmpty() || (it["name"] as String).lowercase().contains(query) }))
     }
 
     private fun toolName(tool: ToolInstance): String = JSONObject(tool.config_json).optString("name")
