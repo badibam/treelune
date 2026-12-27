@@ -42,6 +42,13 @@ internal fun launchLines(count: Int, titles: List<String>?): List<LaunchLine> = 
     listOfNotNull(title?.let { LaunchLine.Title(it) }, LaunchLine.Offered(row))
 }
 
+/**
+ * Which of the things offered, by their places in [ids], the list keeps: all of them, or with
+ * [presentOnly] those not known to be [absent] from the phone, one not tested yet among them.
+ */
+internal fun launchKept(ids: List<String>, absent: Set<String>, presentOnly: Boolean): List<Int> =
+    ids.indices.filter { !presentOnly || ids[it] !in absent }
+
 /** The line the list opens at to show [row] first, its group's title with it when it is the group's first; the top without it. */
 internal fun List<LaunchLine>.openedAt(row: Int): Int {
     val line = indexOf(LaunchLine.Offered(row)).takeIf { it >= 0 } ?: return 0

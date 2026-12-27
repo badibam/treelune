@@ -248,6 +248,8 @@
     <string name="launch_media">Que jouer ?</string>
     <string name="launch_media_none">Il n\'y a encore ni son ni vidéo à jouer</string>
     <string name="launch_media_not_found">Pas trouvé</string>
+    <string name="launch_media_present_only">Seulement ce qui est sur le téléphone</string>
+    <string name="launch_media_none_present">Rien ici n\'est sur le téléphone.</string>
     <string name="launch_media_last">La dernière que tu as jouée, le %1$s</string>
     <string name="launch_media_played">Tu l\'as jouée le %1$s</string>
     <string name="field_media_list_shown">Champs à montrer dans la liste</string>

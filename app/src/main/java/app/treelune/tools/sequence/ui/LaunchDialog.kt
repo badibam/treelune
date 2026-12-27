@@ -91,6 +91,7 @@ private fun TimerDialog(config: JSONObject, s: StringsContext, background: @Comp
 /**
  * Which entry: those of the selection that hold a file in the field, in the sort's order, each
  * with its medium's length, the fields the config shows there (SequenceVariants.MEDIA_LIST_SHOWN) and when this tool last played it; the one it played last marked so, and the list opened at it.
+ * When some have their medium missing from the phone, a box keeps the others alone, unticked each time the window opens.
  * A touch never starts: it opens the entry's window ([MediaPreview]), whose « Start » answers.
  */
 @Composable
@@ -128,6 +129,8 @@ private fun MediaDialog(config: JSONObject, history: List<SequenceEntry>, s: Str
     val playCounts = remember(history) {
         history.flatMap { session -> session.steps.orEmpty().mapNotNull { it.sourceEntry?.id }.distinct() }.groupingBy { it }.eachCount()
     }
+    // Only what is on the phone listed: a choice of the moment
+    var presentOnly by rememberSaveable { mutableStateOf(false) }
     // The entry touched, shown before it starts: the one the window was opened on, once the entries are read
     var previewed by remember { mutableStateOf<Map<String, Any?>?>(null) }
     LaunchedEffect(offered) {
@@ -145,15 +148,21 @@ private fun MediaDialog(config: JSONObject, history: List<SequenceEntry>, s: Str
             if (entries.isEmpty() && error == null) UI.Text(s.tool("launch_media_none"), TextType.CAPTION)
             val lines = remember(entries, titles) { launchLines(entries.size, titles) }
             val list = rememberLazyListState(initialFirstVisibleItemIndex = lines.openedAt(entries.indexOfFirst { it["id"] == lastPlayed }))
-            val presence = rememberMediaPresence(entries, config.optString(SequenceVariants.MEDIA_FIELD), lines, list)
+            // What the box leaves in the list, by its place among the entries, and the lines they make
+            var kept by remember(entries) { mutableStateOf(entries.indices.toList()) }
+            val shownLines = remember(kept, titles) { if (kept.size == entries.size) lines else launchLines(kept.size, titles?.let { all -> kept.map { all[it] } }) }
+            val presence = rememberMediaPresence(entries, config.optString(SequenceVariants.MEDIA_FIELD), list) { line -> if (kept.isEmpty()) 0 else kept[shownLines.rowAt(line)] }
             if (!presence.ready) return@Column UI.LoadingIndicator()
-            LaunchList(entries.map { entry ->
+            LaunchedEffect(entries, presence.absent, presentOnly) { kept = launchKept(entries.map { it["id"] as String }, presence.absent, presentOnly) }
+            if (presence.absent.isNotEmpty()) UI.Checkbox(presentOnly, { presentOnly = it }, s.tool("launch_media_present_only"))
+            if (kept.isEmpty() && entries.isNotEmpty()) UI.Text(s.tool("launch_media_none_present"), TextType.CAPTION)
+            LaunchList(kept.map { entries[it] }.map { entry ->
                 val id = entry["id"] as String
                 // An entry without a name says its date
                 val name = (entry["name"] as? String)?.takeIf { it.isNotBlank() } ?: DateTimeFormatter.formatForDisplay((entry["timestamp"] as Number).toLong(), context)
                 val detail = listOfNotNull(presence.lengths[id]?.let { app.treelune.core.files.clock(it) }, details[id]).takeIf { it.isNotEmpty() }?.joinToString(" · ")
                 LaunchRow(id, name, detail, playedAt[id], missing = id in presence.absent)
-            }, lines, lastPlayed, list, s) { id -> previewed = entries.first { it["id"] == id } }
+            }, shownLines, lastPlayed, list, s) { id -> previewed = entries.first { it["id"] == id } }
         }
     }
 

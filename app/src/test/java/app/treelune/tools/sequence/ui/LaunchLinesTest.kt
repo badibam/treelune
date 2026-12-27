@@ -28,4 +28,11 @@ class LaunchLinesTest {
         assertEquals(2, grouped.rowAt(3))
         assertEquals(2, grouped.rowAt(40))
     }
+
+    @Test
+    fun `only what is on the phone, one not tested yet among it, everything without the box`() {
+        assertEquals(listOf(0, 1, 2), launchKept(listOf("a", "b", "c"), setOf("b"), presentOnly = false))
+        assertEquals(listOf(0, 2), launchKept(listOf("a", "b", "c"), setOf("b"), presentOnly = true))
+        assertEquals(emptyList<Int>(), launchKept(listOf("a"), setOf("a"), presentOnly = true))
+    }
 }

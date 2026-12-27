@@ -248,6 +248,8 @@
     <string name="launch_media">What to play?</string>
     <string name="launch_media_none">There is no sound or video to play yet</string>
     <string name="launch_media_not_found">Not found</string>
+    <string name="launch_media_present_only">Only what is on the phone</string>
+    <string name="launch_media_none_present">Nothing here is on the phone.</string>
     <string name="launch_media_last">The last one you played, on %1$s</string>
     <string name="launch_media_played">You played it on %1$s</string>
     <string name="field_media_list_shown">Fields to show in the list</string>
