@@ -3825,6 +3825,8 @@
     <string name="diagram_cut_more">more</string>
     <string name="diagram_group_folded">%1$s (%2$d)</string>
     <string name="diagram_thing_deleted">deleted</string>
+    <string name="diagram_full_enlarge">Spread two fingers to enlarge.</string>
+    <string name="diagram_full_whole">Slide to move, touch twice to see everything again.</string>
     <!-- A condition in words (ConditionPhrase) -->
     <string name="phrase_all">all of:</string>
     <string name="phrase_any">at least one of:</string>

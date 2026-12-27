@@ -3,8 +3,10 @@ package app.treelune.tools.schema.ui
 import app.treelune.core.navigation.openThing
 import app.treelune.core.drawing.diagram.*
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -16,7 +18,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -24,8 +28,10 @@ import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.strings.Strings
 import app.treelune.core.tools.ToolConfigSettings
 import app.treelune.core.ui.ButtonAction
+import app.treelune.core.ui.ButtonDisplay
 import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.DialogType
+import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import app.treelune.core.ui.pageScroll
@@ -39,7 +45,8 @@ import org.json.JSONObject
 /**
  * A schema's page, for reading (docs/TOOLS.md, « Schema »): a linked box opens its thing,
  * a box without a link shows its whole text if it was cut, a group folds and unfolds for the visit
- * without writing anything. What changes the schema goes through its config.
+ * without writing anything; a button opens it over the whole screen, where the fingers enlarge it
+ * (DiagramFullScreenDialog). What changes the schema goes through its config.
  *
  * Read again when its config changes and when any data does: a box shows the current name of its thing.
  */
@@ -65,6 +72,7 @@ fun SchemaScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigure
     var folded by remember { mutableStateOf<Set<String>?>(null) }
     // The box whose whole text is open in a window
     var opened by remember { mutableStateOf<DiagramTouch.Box?>(null) }
+    var full by rememberSaveable { mutableStateOf(false) }
     val pageScrollState = rememberScrollState()
 
     LaunchedEffect(page) {
@@ -95,7 +103,7 @@ fun SchemaScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigure
             is DiagramReading.Problem -> UI.Text(s.tool("screen_problem").format(read.message), TextType.ERROR)
             is DiagramReading.Drawn -> if (read.spec.nodes.isEmpty()) UI.Text(s.tool("screen_empty"), TextType.CAPTION) else {
                 val shownFolded = folded.orEmpty()
-                DiagramView(read, shownFolded, onTouch = { touch ->
+                val onTouch: (DiagramTouch) -> Unit = { touch ->
                     when (touch) {
                         is DiagramTouch.Group -> folded = if (touch.folded) shownFolded - touch.id else shownFolded + touch.id
                         // The view scrolls to the other end itself
@@ -104,11 +112,17 @@ fun SchemaScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigure
                             val thing = touch.open
                             when {
                                 touch.cut -> opened = touch
-                                thing != null -> scope.launch { openThing(thing, context) }
+                                // The page it opens stands under the whole screen's window
+                                thing != null -> { full = false; scope.launch { openThing(thing, context) } }
                             }
                         }
                     }
-                }, pageScroll = pageScrollState)
+                }
+                DiagramView(read, shownFolded, onTouch = onTouch, pageScroll = pageScrollState)
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                    UI.ActionButton(action = ButtonAction.FULL_SCREEN, display = ButtonDisplay.ICON, size = Size.S) { full = true }
+                }
+                if (full) DiagramFullScreenDialog(read, shownFolded, onTouch) { full = false }
             }
         }
     }
@@ -123,6 +137,7 @@ fun SchemaScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigure
                 box.open?.let { thing ->
                     UI.Button(type = ButtonType.DEFAULT, onClick = {
                         opened = null
+                        full = false
                         scope.launch { openThing(thing, context) }
                     }) { UI.Text(s.tool("open_thing"), TextType.LABEL) }
                 }

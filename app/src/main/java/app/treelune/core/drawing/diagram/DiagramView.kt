@@ -104,18 +104,8 @@ fun DiagramView(read: DiagramReading.Drawn, folded: Set<String>, onTouch: ((Diag
                 none: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
-    val style = UI.drawingTextStyle()
     val unit = UI.drawingUnit()
-    val measurer = rememberTextMeasurer()
-    val text = remember(style, measurer) {
-        object : DiagramText {
-            // A layout asks for the same few texts thousands of times, and measuring one is slow
-            // Locked: a layout made obsolete may still be running beside the next one
-            private val widths = HashMap<String, Float>()
-            override fun width(text: String) = synchronized(widths) { widths.getOrPut(text) { measurer.measure(text, style).size.width.toFloat() } }
-            override val height = measurer.measure("Ag", style).size.height.toFloat()
-        }
-    }
+    val text = rememberDiagramText()
     val s = remember { Strings.`for`(context = context) }
     val sideScroll = rememberScrollState()
     val scrolling = rememberCoroutineScope()
@@ -194,6 +184,22 @@ fun DiagramView(read: DiagramReading.Drawn, folded: Set<String>, onTouch: ((Diag
     }
 }
 
+/** The texts of a diagram measured in the theme's style for drawings. */
+@Composable
+internal fun rememberDiagramText(): DiagramText {
+    val style = UI.drawingTextStyle()
+    val measurer = rememberTextMeasurer()
+    return remember(style, measurer) {
+        object : DiagramText {
+            // A layout asks for the same few texts thousands of times, and measuring one is slow
+            // Locked: a layout made obsolete may still be running beside the next one
+            private val widths = HashMap<String, Float>()
+            override fun width(text: String) = synchronized(widths) { widths.getOrPut(text) { measurer.measure(text, style).size.width.toFloat() } }
+            override val height = measurer.measure("Ag", style).size.height.toFloat()
+        }
+    }
+}
+
 /**
  * One box of a diagram drawn by itself, as wide as it needs in the width it is given: what stands
  * for a thing beside its diagram (a Path's run), or names a state as its boxes show it.
@@ -222,7 +228,7 @@ fun DiagramBox(node: DiagramNode, modifier: Modifier = Modifier) {
 }
 
 /** Shown at [scale], taking the room of that size; a touch inside still reads the drawing's own coordinates. */
-private fun Modifier.shownAt(scale: Float): Modifier = if (scale == 1f) this else layout { measurable, _ ->
+internal fun Modifier.shownAt(scale: Float): Modifier = if (scale == 1f) this else layout { measurable, _ ->
     val placeable = measurable.measure(Constraints())
     layout((placeable.width * scale).roundToInt(), (placeable.height * scale).roundToInt()) {
         placeable.placeWithLayer(0, 0) {

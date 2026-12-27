@@ -46,8 +46,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - La suppression d'une copie quand sa source est supprimée (une séance supprimée, la ligne qu'une Tâche en avait copiée dans un suivi qui reste), dans la même Tâche que la copie.
 - Une Séance média lue piste par piste : dans la fenêtre d'avant le lancement, les réponses de fin des séances précédentes sur cette entrée (un récit, daté), choisies par un second sélecteur sur les champs de la Séance elle-même ; peut-être une vue de la Séance, la bibliothèque avec les écoutes et les retours de chaque entrée.
 - Des manuels en PDF dans l'app : un type de fichier document, en mode lié, lu à l'écran.
-- Un filtre « seulement ce qui est sur le téléphone » dans « Que jouer ? », pour une bibliothèque sans ordre de progression où les présents sont épars.
-- Un Schéma en plein écran, agrandi avec les doigts et couché par un bouton, comme le Graphique (`ChartFullScreenDialog`, `docs/UI.md`).
 - La carte de l'installation, seconde source de l'outil Schéma (`docs/TOOLS.md`, « Schema ») : un dessin calculé de ce que lit, émet ou écoute chaque chose d'une zone, d'un groupe ou de l'app.
 - Les champs calculés, ce qu'ils ne savent pas encore : sur les tuiles, dans un filtre ou une condition, une formule qui lit un autre outil (le dernier contact d'une personne).
 - Les Repères de l'accueil plus rapides (3,1 s le 12/12, avant qu'ils ne partagent leurs lectures, `ReadTogether`) : garder les jours passés d'une série tant qu'aucune entrée lue ne change ; montrer au démarrage la dernière valeur affichée, gardée sur le téléphone.
