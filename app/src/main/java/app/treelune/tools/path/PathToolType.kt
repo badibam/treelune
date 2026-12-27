@@ -347,7 +347,8 @@ object PathToolType : ToolTypeContract {
                 StateField(field(PathStages.FROZEN, s.tool("field_stage_frozen"), FieldType.BOOLEAN, s.tool("schema_stage_frozen")), filterable = false),
                 StateField(field(PathStages.GRAMMAR, s.tool("field_stage_grammar"), FieldType.TEXT, s.tool("schema_stage_grammar")), filterable = false, schema = PathStages.GRAMMAR_SCHEMA),
                 StateField(field(PathStages.MISSED, s.tool("field_stage_missed"), FieldType.DATETIME, s.tool("schema_stage_missed")), filterable = false, bookkeeping = true),
-                StateField(field(PathStages.TOLD, s.tool("field_stage_told"), FieldType.TEXT, s.tool("schema_stage_told"), short()), filterable = false, bookkeeping = true)
+                StateField(field(PathStages.TOLD, s.tool("field_stage_told"), FieldType.TEXT, s.tool("schema_stage_told"), short()), filterable = false, bookkeeping = true),
+                StateField(field(PathStages.HELD, s.tool("field_stage_held"), FieldType.TEXT, s.tool("schema_stage_held")), filterable = false, schema = PathStages.HELD_SCHEMA, bookkeeping = true)
             ),
             // Written by the Path's operations alone, the plan holding together
             start = EntryStart(emptyList(), refusal = s.tool("start_refused"), withStatus = false)

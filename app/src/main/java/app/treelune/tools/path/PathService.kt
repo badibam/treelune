@@ -493,12 +493,18 @@ class PathService(private val context: Context) : ExecutableService {
      */
     private suspend fun judge(path: PathRead): OperationResult {
         val now = System.currentTimeMillis()
-        val outcome = path.replay(now, judge = true)
-        for ((id, moves) in outcome.records.groupBy({ it.first }, { it.second })) {
-            val stage = path.stage(id) ?: continue
-            setState(id, mapOf(PathStages.MOVES to (stage.moves + moves).map { JsonUtils.toMap(it.toJson()) }))
+        var written = path
+        var outcome = write(written, now)
+        var records = outcome.records.size
+        // A record may set off an effect, or make its own rule false: judged again on what was
+        // written, so that a rule false for a moment is seen so, and may become true again
+        var passes = 1
+        while (outcome.records.isNotEmpty() && passes++ < MAX_PASSES) {
+            written = PathRead.of(context, path.toolId) ?: return OperationResult.success(emptyMap())
+            outcome = write(written, now)
+            records += outcome.records.size
         }
-        val written = if (outcome.records.isEmpty()) path else PathRead.of(context, path.toolId) ?: return OperationResult.success(emptyMap())
+        if (outcome.records.isNotEmpty()) written = PathRead.of(context, path.toolId) ?: return OperationResult.success(emptyMap())
         // Told before a run closes, while its stages still compute
         tell(written, now, outcome.takeIf { outcome.records.isEmpty() })
         val fresh = PathRead.of(context, path.toolId) ?: return OperationResult.success(emptyMap())
@@ -516,7 +522,23 @@ class PathService(private val context: Context) : ExecutableService {
         if (path.grammar.opens == Opens.SCHEDULED) PathRead.of(context, path.toolId)?.let { scheduled(it, now) }
         // Then the stages of a run the rhythm opened
         if (closed > 0 || path.grammar.opens == Opens.SCHEDULED) PathRead.of(context, path.toolId)?.let { tell(it, now) }
-        return OperationResult.success(mapOf("records" to outcome.records.size, "closed" to closed))
+        return OperationResult.success(mapOf("records" to records, "closed" to closed))
+    }
+
+    /** One pass of the judge on [path] at [now]: the records found written, with the rules that hold, noted where they changed. */
+    private suspend fun write(path: PathRead, now: Long): PathReplay.Outcome {
+        val outcome = path.replay(now, judge = true)
+        val records = outcome.records.groupBy({ it.first }, { it.second })
+        for ((id, held) in outcome.held) {
+            val stage = path.stage(id) ?: continue
+            val moves = records[id].orEmpty()
+            if (moves.isEmpty() && held == stage.held) continue
+            setState(id, buildMap {
+                if (moves.isNotEmpty()) put(PathStages.MOVES, (stage.moves + moves).map { JsonUtils.toMap(it.toJson()) })
+                put(PathStages.HELD, held.toList())
+            })
+        }
+        return outcome
     }
 
     /** Says that the run [root] heads awaits its validation, with the state its root holds for now; it opens the Path. */
@@ -682,5 +704,8 @@ class PathService(private val context: Context) : ExecutableService {
 
         /** Guards the walk through a schedule's starts. */
         private const val MAX_STEPS = 10_000
+
+        /** The most times the judge passes again on what it wrote, the next judgement going on from there. */
+        private const val MAX_PASSES = 5
     }
 }

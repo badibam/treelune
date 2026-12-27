@@ -96,11 +96,11 @@ class PathReplayTest {
     }
 
     @Test
-    fun `a recorded state hidden by a computed one is written once, dated the first time, and again only after another move`() {
+    fun `a recorded state hidden by a computed one is written once, dated the first time, and again when its rule becomes true anew`() {
         var stages = listOf(root(kind = "run"), stage("n1", "level", "root"))
         /** The judge's pass at [at], what it writes stored as PathService does. */
         fun judge(at: Long): PathReplay.Outcome = replay(HELD, stages, at, judge = true).also { outcome ->
-            stages = stages.map { stage -> stage.copy(moves = stage.moves + outcome.records.filter { it.first == stage.id }.map { it.second }) }
+            stages = stages.map { stage -> stage.copy(moves = stage.moves + outcome.records.filter { it.first == stage.id }.map { it.second }, held = outcome.held[stage.id] ?: stage.held) }
         }
         fun moves() = stages.last().moves
 
@@ -120,6 +120,32 @@ class PathReplayTest {
         counts["n1"] = 5
         (7..8).forEach { judge(t0 + it * day) }
         assertEquals(listOf(Move(t0 + day, "reached"), Move(t0 + 5 * day, "dropped"), Move(t0 + 7 * day, "reached")), moves())
+    }
+
+    @Test
+    fun `a state noted by hand stays while a recorded rule merely goes on holding, and two recorded states true together do not take turns`() {
+        fun judged(config: String, start: List<Stage>, from: Int): (Int) -> List<Stage> {
+            var stages = start
+            return { days ->
+                val outcome = replay(config, stages, t0 + (from + days) * day, judge = true)
+                stages = stages.map { stage -> stage.copy(moves = stage.moves + outcome.records.filter { it.first == stage.id }.map { it.second }, held = outcome.held[stage.id] ?: stage.held) }
+                stages
+            }
+        }
+        counts["n1"] = 5
+        val reached = judged(HELD, listOf(root(kind = "run"), stage("n1", "level", "root")), 1)(0)
+        val dropped = reached.map { if (it.id == "n1") it.copy(moves = it.moves + Move(t0 + 2 * day, "dropped")) else it }
+        val pass = judged(HELD, dropped, 3)
+        (0..2).forEach { pass(it) }
+        assertEquals(listOf("reached", "dropped"), pass(3).last().moves.map { it.state })
+
+        // Two rules alike: the first alone is written, however many passes
+        val both = JSONObject(HELD).also { config ->
+            config.getJSONArray("kinds").getJSONObject(1).getJSONArray("states").put(JSONObject("{\"key\": \"known\", \"record\": true, \"when\": $PRACTISED}"))
+        }.toString()
+        val twice = judged(both, listOf(root(kind = "run"), stage("n1", "level", "root")), 1)
+        (0..2).forEach { twice(it) }
+        assertEquals(listOf("reached"), twice(3).last().moves.map { it.state })
     }
 
     @Test

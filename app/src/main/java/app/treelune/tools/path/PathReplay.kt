@@ -17,9 +17,10 @@ import org.json.JSONArray
  * computed in the order of computation (PathOrder), then each effect whose `on` has just become
  * true gives its virtual moves at the same instant, and the states are computed again while an
  * effect goes off — at most [CEILING] virtual moves per real move. After the last, the states are
- * judged once more at the instant read; when it judges, the Path's judge writes there each
- * `record` state whose rule holds on a stage neither in it nor given it by its last move (a
- * computed state above may hide it), one per stage, the stages computed after it seeing it.
+ * judged once more at the instant read; when it judges, the Path's judge writes there, on each
+ * stage, the first `record` state whose rule has become true since its last pass (Stage.held),
+ * unless the stage's last move gives it already, the stages computed after it seeing it: a state
+ * noted since stays while the rule merely goes on holding.
  * Then the marks, top-down. A run done computes nothing: its stages show the state frozen on them; nor does a run prepared, whose stages have no state yet. A state given by
  * a move has its date (`since`); one its rule computes has none.
  *
@@ -59,6 +60,7 @@ class PathReplay(
      * What a replay gives.
      *
      * @property records The moves the judge writes, by stage: real moves to store
+     * @property held By stage judged, the `record` states whose rule holds, to be told from those that become true at the next pass
      * @property virtual The virtual moves effects gave, by stage
      * @property closes Whether a run's root is in a state that closes it
      */
@@ -67,6 +69,7 @@ class PathReplay(
         val rows: List<Map<String, Any?>>,
         val moves: List<Map<String, Any?>>,
         val records: List<Pair<String, Move>>,
+        val held: Map<String, Set<String>>,
         val virtual: Map<String, List<Move>>,
         val closes: Set<String>,
         val problems: List<Problem>
@@ -93,6 +96,7 @@ class PathReplay(
             rows = stillRows + outcomes.flatMap { it.rows },
             moves = stillMoves + outcomes.flatMap { it.moves },
             records = outcomes.flatMap { it.records },
+            held = outcomes.flatMap { it.held.entries }.associate { it.toPair() },
             virtual = outcomes.flatMap { it.virtual.entries }.associate { it.toPair() },
             closes = outcomes.flatMap { it.closes }.toSet(),
             problems = outcomes.flatMap { it.problems }
@@ -144,6 +148,7 @@ class PathReplay(
         private val rows = LinkedHashMap<String, Map<String, Any?>>()
         private val problems = mutableListOf<Problem>()
         private val records = mutableListOf<Pair<String, Move>>()
+        private val held = mutableMapOf<String, Set<String>>()
 
         /** Whether each effect's `on` held on each stage after the last step: an effect goes off when it becomes true. */
         private val onBefore = mutableMapOf<Pair<String, Int>, Boolean>()
@@ -200,6 +205,7 @@ class PathReplay(
             rows = rows.values.toList(),
             moves = movesRows(),
             records = records.toList(),
+            held = held.toMap(),
             virtual = applied.mapValues { (_, moves) -> moves.filter { it.second }.map { it.first } }.filterValues { it.isNotEmpty() },
             closes = setOfNotNull(root.id.takeIf { states[root.id]?.first?.let { key -> grammar.kind(root.kind)?.state(key)?.closesRun } == true }),
             problems = problems.toList()
@@ -211,12 +217,14 @@ class PathReplay(
                 compute(stage, at)
                 if (!judge) continue
                 val kind = grammar.kind(stage.kind) ?: continue
-                val current = states[stage.id]?.first
+                val recorded = kind.states.filter { it.record && it.whenRule != null }
+                if (recorded.isEmpty()) continue
+                // A rule without an answer stays as it was: not knowing is not failing
+                val holding = recorded.filter { holds(it.whenRule!!, stage, at, "${kind.name} › ${it.name}") ?: (it.key in stage.held) }
+                held[stage.id] = holding.map { it.key }.toSet()
                 // The state its last move gives, which a computed state above it may hide: written already
-                val moved = lastApplied(stage.id)?.first?.state
-                val written = kind.states.firstOrNull { rule ->
-                    rule.record && rule.whenRule != null && rule.key != current && rule.key != moved && holds(rule.whenRule, stage, at, "${kind.name} › ${rule.name}") == true
-                } ?: continue
+                val given = setOf(states[stage.id]?.first, lastApplied(stage.id)?.first?.state)
+                val written = holding.firstOrNull { it.key !in stage.held && it.key !in given } ?: continue
                 val move = Move(at, written.key)
                 applied.getValue(stage.id) += move to false
                 records += stage.id to move

@@ -37,6 +37,9 @@ object PathStages {
     /** The state last told of the stage (notified, emitted): a note of the app's, out of the history. */
     const val TOLD = "told"
 
+    /** The `record` states whose rule held when the judge last passed, so that it writes one when its rule becomes true: a note of the app's, out of the history. */
+    const val HELD = "held_rules"
+
     /**
      * The stage [entity] holds.
      *
@@ -62,7 +65,8 @@ object PathStages {
             grammar = state.optJSONObject(GRAMMAR),
             frozen = state.optBoolean(FROZEN, false),
             createdAt = entity.createdAt,
-            icon = state.optString(ICON).takeIf { it.isNotBlank() }
+            icon = state.optString(ICON).takeIf { it.isNotBlank() },
+            held = state.optJSONArray(HELD)?.let { held -> (0 until held.length()).map { held.getString(it) }.toSet() } ?: emptySet()
         )
     }
 
@@ -115,6 +119,9 @@ object PathStages {
             .put(Move.NOTE, JSONObject().put("type", "string")))
         .put("required", JSONArray(listOf(Move.AT, Move.STATE)))
         .put("additionalProperties", false))
+
+    /** The schema of the `record` states whose rule held, by key. */
+    val HELD_SCHEMA: JSONObject get() = JSONObject().put("type", "array").put("items", JSONObject().put("type", "string"))
 
     /** The schema of the config a run done keeps, its Path's own checking what it holds. */
     val GRAMMAR_SCHEMA: JSONObject get() = JSONObject().put("type", "object")
