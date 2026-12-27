@@ -384,7 +384,7 @@ class RoutineService(private val context: Context) : ExecutableService {
 
     /**
      * [stored] with the settings [params] give: a setting left out keeps its value, a setting
-     * given as null is removed. Without [stored], a creation, only what is given.
+     * given as null is removed, a schedule taking its catch-up with it. Without [stored], a creation, only what is given.
      */
     private fun settingsGiven(params: JSONObject, stored: JSONObject?): JSONObject {
         val settings = stored?.let { JSONObject(it.toString()) } ?: JSONObject()
@@ -392,6 +392,7 @@ class RoutineService(private val context: Context) : ExecutableService {
             if (!params.has(key)) return@forEach
             if (params.isNull(key)) settings.remove(key) else settings.put(key, params.get(key))
         }
+        RoutineSettings.dropCatchUp(params, settings)
         return settings
     }
 

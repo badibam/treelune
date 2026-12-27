@@ -100,6 +100,15 @@ object RoutineSettings {
     const val IDENTITY_ID = "identity_id"
 
     /**
+     * Takes the catch-up out of [settings], a routine's or a Task's, when [params] take its schedule
+     * out without a word of it: it only says what to do about the runs of a schedule. One given all
+     * the same stays, and is refused.
+     */
+    fun dropCatchUp(params: org.json.JSONObject, settings: org.json.JSONObject) {
+        if (params.has("schedule") && params.isNull("schedule") && !params.has("catch_up")) settings.remove("catch_up")
+    }
+
+    /**
      * What a scheduled routine does about the runs it missed, stored under "catch_up": the
      * choice is required, with no default -- an hour and several weeks are equally common --, and a
      * limited catch-up says its delay.

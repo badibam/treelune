@@ -261,13 +261,14 @@ class TaskService(private val context: Context) : ExecutableService {
         }))
     }
 
-    /** [stored] with the settings [params] give: a setting left out keeps its value, one given null is removed. */
+    /** [stored] with the settings [params] give: a setting left out keeps its value, one given null is removed, a schedule taking its catch-up with it. */
     private fun given(params: JSONObject, stored: JSONObject?): JSONObject {
         val settings = stored?.let { JSONObject(it.toString()) } ?: JSONObject()
         SETTING_KEYS.forEach { key ->
             if (!params.has(key)) return@forEach
             if (params.isNull(key)) settings.remove(key) else settings.put(key, params.get(key))
         }
+        app.treelune.core.ai.data.RoutineSettings.dropCatchUp(params, settings)
         return settings
     }
 

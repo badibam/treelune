@@ -5,6 +5,7 @@ import app.treelune.core.ai.data.RoutineMessage
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -60,5 +61,22 @@ class CatchUpValidationTest {
 
         assertTrue("a routine without a schedule takes no catch-up", create().isSuccess)
         assertTrue("a limited catch-up with its delay passes", create(schedule = weekly, catchUp = mapOf("limit" to "limited", "window" to 10_800_000L)).isSuccess)
+    }
+
+    @Test
+    fun `a schedule taken out takes its catch-up with it, a routine's as a Task's, one given all the same being refused`() = runBlocking {
+        val unlimited = mapOf("limit" to "unlimited")
+        val routine = create(schedule = weekly, catchUp = unlimited).data!!["routine_id"] as String
+        assertFalse(coordinator.processUserAction("routines.update", mapOf("routine_id" to routine, "schedule" to null, "catch_up" to unlimited)).isSuccess)
+        val updated = coordinator.processUserAction("routines.update", mapOf("routine_id" to routine, "schedule" to null))
+        assertTrue(updated.error, updated.isSuccess)
+
+        val made = coordinator.processUserAction("tasks.create", mapOf("zone_id" to zoneId, "name" to "Task", "schedule" to weekly, "catch_up" to unlimited, "steps" to emptyList<Any>()))
+        assertTrue(made.error, made.isSuccess)
+        val task = coordinator.processUserAction("tasks.update", mapOf("task_id" to made.data!!["task_id"], "schedule" to null))
+        assertTrue(task.error, task.isSuccess)
+        val stored = app.treelune.core.database.AppDatabase.getDatabase(context)
+        assertEquals(null to null, stored.aiDao().getRoutineById(routine)!!.let { it.scheduleJson to it.catchUp })
+        assertEquals(null to null, stored.taskDao().get(made.data!!["task_id"] as String)!!.let { it.scheduleJson to it.catchUp })
     }
 }

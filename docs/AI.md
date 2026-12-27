@@ -345,7 +345,7 @@ tick() {
 
 ### Missed runs
 
-When the app did not run at the planned time, the `catch_up` settings of a scheduled routine (declared in `RoutineSettings.catchUpNodes`, present with the schedule and only with it; `RoutineService` refuses the rest):
+When the app did not run at the planned time, the `catch_up` settings of a scheduled routine (declared in `RoutineSettings.catchUpNodes`, present with the schedule and only with it; `RoutineService` refuses the rest, a schedule taken out taking them with it):
 
 - **`limit`**: `limited` or `unlimited`, chosen explicitly, without a default value. `limited` brings **`window`**, a DURATION in milliseconds: beyond that delay, the occurrence is skipped — a log line, no session (the history is made of sessions; an empty "skipped" session would be one more form to handle everywhere).
 - **`dismiss_older_instances`**: among the occurrences due, start only the most recent. Not deduced from the window.
