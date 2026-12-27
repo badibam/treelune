@@ -118,6 +118,7 @@ import app.treelune.core.ui.FieldInput
 import app.treelune.core.ui.FieldModifier
 import app.treelune.core.ui.FieldType
 import app.treelune.core.ui.Size
+import app.treelune.core.ui.scaleMarks
 import app.treelune.core.ui.SliderSteps
 import app.treelune.core.ui.Spacing
 import app.treelune.core.ui.StatusColor
@@ -1219,7 +1220,7 @@ object BlueprintTheme : ThemeContract {
      * The value above in figures; under it a dimension line from the start to the value, its arrow
      * at the start and a tick at each end, over a fine rail across the width; the finger's knob a
      * circle marked with a centre's cross. A touch or a drag anywhere on it answers the stop under
-     * the finger. No answer yet shows the rail alone and "—".
+     * the finger. No answer yet shows the rail and its marks, the graduations of a ruler, alone and "—".
      */
     @Composable
     override fun SliderField(
@@ -1239,6 +1240,7 @@ object BlueprintTheme : ThemeContract {
         val strings = Strings.`for`(context = LocalContext.current)
         val lastStop = SliderSteps.lastStop(min, max, step)
         val decimals = SliderSteps.decimals(min, step)
+        val marks = remember(min, lastStop, step) { SliderSteps.marks(min, lastStop, step) }
         Column(verticalArrangement = Arrangement.spacedBy(size.dp(4f))) {
             FieldLabel(label, required)
             if (showValue) Row(
@@ -1254,9 +1256,10 @@ object BlueprintTheme : ThemeContract {
             val latest by rememberUpdatedState(onValueChange)
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val width = constraints.maxWidth.toFloat()
+                val knob = size.dp(20f)
+                val knobPx = with(LocalDensity.current) { knob.toPx() }
                 fun answer(x: Float) {
-                    val raw = min + (x / width).coerceIn(0f, 1f) * (lastStop - min)
-                    latest(SliderSteps.snap(raw, min, step))
+                    latest(SliderSteps.at(x, width, knobPx, min, lastStop, step))
                 }
                 val fraction = value?.let { ((it - min) / (lastStop - min)).toFloat().coerceIn(0f, 1f) }
                 val ink = c.ink.srgb
@@ -1264,18 +1267,21 @@ object BlueprintTheme : ThemeContract {
                 val paper = c.paper.srgb
                 val line = blueprintStroke(LINE)
                 val hair = blueprintStroke(1f)
-                val knob = size.dp(20f)
                 val arrow = size.dp(8f)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = size.touch)
-                        .pointerInput(min, lastStop, step, width) { detectTapGestures { answer(it.x) } }
-                        .pointerInput(min, lastStop, step, width) { detectHorizontalDragGestures { change, _ -> answer(change.position.x) } }
+                        .pointerInput(min, lastStop, step, width, knob) { detectTapGestures { answer(it.x) } }
+                        .pointerInput(min, lastStop, step, width, knob) { detectHorizontalDragGestures { change, _ -> answer(change.position.x) } }
                         .drawBehind {
                             val mid = this.size.height / 2
                             val r = knob.toPx() / 2
                             drawLine(dim, Offset(0f, mid), Offset(this.size.width, mid), hair.toPx())
+                            // A graduation per mark, under the knob: a scale before it is answered
+                            scaleMarks(marks, 2 * r, fraction) { centre, reached ->
+                                drawLine(if (reached) ink else dim, centre.copy(y = mid - r * 0.6f), centre.copy(y = mid + r * 0.6f), hair.toPx())
+                            }
                             if (fraction != null) {
                                 val at = r + (this.size.width - 2 * r) * fraction
                                 val w = line.toPx()

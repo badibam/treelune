@@ -106,6 +106,7 @@ import app.treelune.core.ui.FieldInput
 import app.treelune.core.ui.FieldModifier
 import app.treelune.core.ui.FieldType
 import app.treelune.core.ui.Size
+import app.treelune.core.ui.SCALE_ROUNDING
 import app.treelune.core.ui.SliderSteps
 import app.treelune.core.ui.Spacing
 import app.treelune.core.ui.StatusColor
@@ -1234,6 +1235,7 @@ object RetroTheme : ThemeContract {
         val strings = Strings.`for`(context = LocalContext.current)
         val lastStop = SliderSteps.lastStop(min, max, step)
         val decimals = SliderSteps.decimals(min, step)
+        val marks = remember(min, lastStop, step) { SliderSteps.marks(min, lastStop, step) }
         Column(verticalArrangement = Arrangement.spacedBy(grid.dp(3))) {
             FieldLabel(label, required)
             if (showValue) Row(
@@ -1251,8 +1253,7 @@ object RetroTheme : ThemeContract {
                 val width = constraints.maxWidth.toFloat()
                 val cells = (constraints.maxWidth / grid.cellPx).coerceAtLeast(1)
                 fun answer(x: Float) {
-                    val raw = min + (x / width).coerceIn(0f, 1f) * (lastStop - min)
-                    latest(SliderSteps.snap(raw, min, step))
+                    latest(SliderSteps.at(x, (cells * grid.cellPx).toFloat(), grid.cellPx.toFloat(), min, lastStop, step))
                 }
                 Box(
                     modifier = Modifier
@@ -1263,10 +1264,21 @@ object RetroTheme : ThemeContract {
                 ) {
                     val fraction = value?.let { ((it - min) / (lastStop - min)).toFloat() } ?: 0f
                     GaugeBlocks(cells, fraction, s.ink.srgb, s.borderInner.srgb)
+                    // The marks of its stops, three pixels wide, a cell high, on whole pixels under the
+                    // handle's middle: what says it is a scale before it is answered
+                    val room = cells * grid.cellPx - grid.px(RetroGrid.CELL)
+                    marks.forEach { mark ->
+                        val left = (mark * room / grid.px(1)).roundToInt() + (RetroGrid.CELL - MARK_WIDTH) / 2
+                        Box(
+                            modifier = Modifier
+                                .offset { IntOffset(grid.px(left), 0) }
+                                .size(width = grid.dp(MARK_WIDTH), height = grid.cells(1))
+                                .background((if (value != null && mark <= fraction + SCALE_ROUNDING) s.ink else s.borderInner).srgb)
+                        )
+                    }
                     // The handle, what says the gauge is dragged: a block two cells high round the
                     // ground's colour, whole at both ends of the track; none without an answer
                     if (value != null) {
-                        val room = cells * grid.cellPx - grid.px(RetroGrid.CELL)
                         val left = (fraction.coerceIn(0f, 1f) * room / grid.px(1)).roundToInt()
                         Box(
                             modifier = Modifier
@@ -1542,6 +1554,9 @@ object RetroTheme : ThemeContract {
 
     private const val THEME_ID = "retro"
     private const val DOT_STEP_MS = 300L
+
+    /** The width of a scale's mark, in the font's pixels: odd as the cell, to stand under the handle's middle. */
+    private const val MARK_WIDTH = 3
 
     // Cartouche's interface symbols (cartouche-font, private area U+E010–U+E028)
     private const val PLAY = ''

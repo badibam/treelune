@@ -29,7 +29,6 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Un clic sur une ligne de resumé de lecture ou autre d'un message susteme dans une conversation : ouvre le détail ? — UI — Idée
 - Pouvoir placer une marqie sir un outil (via commande/tâche) ? Cohérent avec système actuel ? — Outils — Idée
 - Idée : délai de figeage des données dans un parcours ? Éviterait de tout rejouer depuis le début, garderait état passé figé jusqu'à une certaine durée (exemple : 30jours)... ?? — Core — Idée
-- Les échelles : par défaut, lorsque pas remplie, il faudrait quand même quelque chose qui montre que c'est une échelle. Sinon c'est juste une ligne. Poignée grisée ? Autre idée ? — UI — Amélioration (`tmp/inbox/5a6d406b-9028-4be7-bac0-3ed10a16d316.png`)
 
 
 

@@ -57,6 +57,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -110,6 +111,7 @@ import app.treelune.core.ui.FieldInput
 import app.treelune.core.ui.FieldModifier
 import app.treelune.core.ui.FieldType
 import app.treelune.core.ui.Size
+import app.treelune.core.ui.scaleMarks
 import app.treelune.core.ui.SliderSteps
 import app.treelune.core.ui.Spacing
 import app.treelune.core.ui.StatusColor
@@ -1107,7 +1109,7 @@ object InkTheme : ThemeContract {
     /**
      * The value above in bold figures, a thin stroke of the brush across the width and a drop of
      * ink for the knob; a touch or a drag anywhere on it answers the stop under the finger. No
-     * answer yet shows the stroke in the secondary ink and "—".
+     * answer yet shows the stroke and its marks, short strokes across it, in the secondary ink and "—".
      */
     @Composable
     override fun SliderField(
@@ -1127,6 +1129,7 @@ object InkTheme : ThemeContract {
         val strings = Strings.`for`(context = LocalContext.current)
         val lastStop = SliderSteps.lastStop(min, max, step)
         val decimals = SliderSteps.decimals(min, step)
+        val marks = remember(min, lastStop, step) { SliderSteps.marks(min, lastStop, step) }
         Column(verticalArrangement = Arrangement.spacedBy(size.dp(4f))) {
             FieldLabel(label, required)
             if (showValue) Row(
@@ -1142,22 +1145,29 @@ object InkTheme : ThemeContract {
             val latest by rememberUpdatedState(onValueChange)
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val width = constraints.maxWidth.toFloat()
+                val knob = size.dp(18f)
+                val knobPx = with(LocalDensity.current) { knob.toPx() }
                 fun answer(x: Float) {
-                    val raw = min + (x / width).coerceIn(0f, 1f) * (lastStop - min)
-                    latest(SliderSteps.snap(raw, min, step))
+                    latest(SliderSteps.at(x, width, knobPx, min, lastStop, step))
                 }
                 val fraction = value?.let { ((it - min) / (lastStop - min)).toFloat().coerceIn(0f, 1f) }
-                val knob = size.dp(18f)
                 val trackWidth = maxWidth
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = size.touch)
-                        .pointerInput(min, lastStop, step, width) { detectTapGestures { answer(it.x) } }
-                        .pointerInput(min, lastStop, step, width) { detectHorizontalDragGestures { change, _ -> answer(change.position.x) } },
+                        .pointerInput(min, lastStop, step, width, knob) { detectTapGestures { answer(it.x) } }
+                        .pointerInput(min, lastStop, step, width, knob) { detectHorizontalDragGestures { change, _ -> answer(change.position.x) } },
                     contentAlignment = Alignment.CenterStart
                 ) {
                     Box(modifier = Modifier.fillMaxWidth().height(size.dp(5f)).brushed(InkBrush.Shape.LINE, size.dp(1.4f), if (fraction != null) c.ink else c.dim))
+                    // Under the handle, a mark per stop: a scale before it is answered
+                    Box(modifier = Modifier.matchParentSize().drawBehind {
+                        scaleMarks(marks, knob.toPx(), fraction) { centre, _ ->
+                            val half = size.dp(12f).toPx() / 2
+                            drawLine(if (fraction != null) c.ink else c.dim, centre.copy(y = centre.y - half), centre.copy(y = centre.y + half), size.dp(1.4f).toPx(), StrokeCap.Round)
+                        }
+                    })
                     if (fraction != null) {
                         val travel = with(LocalDensity.current) { (trackWidth - knob).toPx() }
                         Box(

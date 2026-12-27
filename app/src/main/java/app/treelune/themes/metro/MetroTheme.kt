@@ -109,6 +109,7 @@ import app.treelune.core.ui.FieldInput
 import app.treelune.core.ui.FieldModifier
 import app.treelune.core.ui.FieldType
 import app.treelune.core.ui.Size
+import app.treelune.core.ui.scaleMarks
 import app.treelune.core.ui.SliderSteps
 import app.treelune.core.ui.Spacing
 import app.treelune.core.ui.StatusColor
@@ -1253,7 +1254,7 @@ object MetroTheme : ThemeContract {
     /**
      * The value above in heavy figures, a rail of 6 dp across the width, the part chosen in the
      * night blue up to a stop the finger moves; a touch or a drag anywhere on it answers the stop
-     * under the finger. No answer yet shows the rail alone and "—".
+     * under the finger. No answer yet shows the rail and its marks, the small stops of a line, alone and "—".
      */
     @Composable
     override fun SliderField(
@@ -1273,6 +1274,7 @@ object MetroTheme : ThemeContract {
         val strings = Strings.`for`(context = LocalContext.current)
         val lastStop = SliderSteps.lastStop(min, max, step)
         val decimals = SliderSteps.decimals(min, step)
+        val marks = remember(min, lastStop, step) { SliderSteps.marks(min, lastStop, step) }
         Column(verticalArrangement = Arrangement.spacedBy(size.dp(4f))) {
             FieldLabel(label, required)
             if (showValue) Row(
@@ -1288,31 +1290,36 @@ object MetroTheme : ThemeContract {
             val latest by rememberUpdatedState(onValueChange)
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val width = constraints.maxWidth.toFloat()
+                val knob = size.dp(20f)
+                val knobPx = with(LocalDensity.current) { knob.toPx() }
                 fun answer(x: Float) {
-                    val raw = min + (x / width).coerceIn(0f, 1f) * (lastStop - min)
-                    latest(SliderSteps.snap(raw, min, step))
+                    latest(SliderSteps.at(x, width, knobPx, min, lastStop, step))
                 }
                 val fraction = value?.let { ((it - min) / (lastStop - min)).toFloat().coerceIn(0f, 1f) }
                 val ink = c.ink.srgb
                 val rail = c.track.srgb
                 val panel = c.panel.srgb
                 val thick = size.dp(6f)
-                val knob = size.dp(20f)
                 val ring = metroStroke(3f)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = size.touch)
-                        .pointerInput(min, lastStop, step, width) { detectTapGestures { answer(it.x) } }
-                        .pointerInput(min, lastStop, step, width) { detectHorizontalDragGestures { change, _ -> answer(change.position.x) } }
+                        .pointerInput(min, lastStop, step, width, knob) { detectTapGestures { answer(it.x) } }
+                        .pointerInput(min, lastStop, step, width, knob) { detectHorizontalDragGestures { change, _ -> answer(change.position.x) } }
                         .drawBehind {
                             val t = thick.toPx()
                             val r = knob.toPx() / 2
                             val top = (this.size.height - t) / 2
                             drawRoundRect(rail, Offset(0f, top), GeometrySize(this.size.width, t), CornerRadius(t / 2, t / 2))
-                            if (fraction != null) {
-                                val at = r + (this.size.width - 2 * r) * fraction
-                                drawRoundRect(ink, Offset(0f, top), GeometrySize(at, t), CornerRadius(t / 2, t / 2))
+                            val at = fraction?.let { r + (this.size.width - 2 * r) * it }
+                            if (at != null) drawRoundRect(ink, Offset(0f, top), GeometrySize(at, t), CornerRadius(t / 2, t / 2))
+                            // A small stop per mark, under the one the finger moves: a scale before it is answered
+                            scaleMarks(marks, 2 * r, fraction) { centre, reached ->
+                                drawCircle(if (reached) ink else rail, t * 0.9f, centre)
+                                drawCircle(panel, t * 0.45f, centre)
+                            }
+                            if (at != null) {
                                 drawCircle(panel, r, Offset(at, this.size.height / 2))
                                 drawCircle(ink, r - ring.toPx() / 2, Offset(at, this.size.height / 2), style = Stroke(ring.toPx()))
                             }

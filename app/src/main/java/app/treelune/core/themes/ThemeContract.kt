@@ -728,8 +728,9 @@ interface ThemeContract {
 
     /**
      * A slider from [min] to [max] that stops every [step] from [min]; hands back the stop reached.
-     * [value] null is no answer yet, shown as such and not as a position. Any touch on the track
-     * answers, the minimum included; an answer that is not [required] can be emptied (null).
+     * [value] null is no answer yet, shown as such and not as a position: no handle, the track's
+     * marks alone (SliderSteps.marks), there with an answer too, what says it is a scale. Any touch
+     * on the track answers (SliderSteps.at), the minimum included; an answer that is not [required] can be emptied (null).
      */
     @Composable
     fun SliderField(

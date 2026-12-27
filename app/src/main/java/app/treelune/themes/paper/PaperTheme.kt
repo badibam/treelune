@@ -116,6 +116,7 @@ import app.treelune.core.ui.FieldInput
 import app.treelune.core.ui.FieldModifier
 import app.treelune.core.ui.FieldType
 import app.treelune.core.ui.Size
+import app.treelune.core.ui.scaleMarks
 import app.treelune.core.ui.SliderSteps
 import app.treelune.core.ui.Spacing
 import app.treelune.core.ui.StatusColor
@@ -1187,7 +1188,7 @@ object PaperTheme : ThemeContract {
     /**
      * The value above in heavy figures, a night-blue strip 12 dp tall across the width, the part
      * chosen a strip of mustard cut at a slant up to a round of cream the finger moves; a touch or
-     * a drag anywhere on it answers. No answer yet shows the strip alone and "—".
+     * a drag anywhere on it answers. No answer yet shows the strip and its marks, thin cuts standing out of it, alone and "—".
      */
     @Composable
     override fun SliderField(
@@ -1207,6 +1208,7 @@ object PaperTheme : ThemeContract {
         val strings = Strings.`for`(context = LocalContext.current)
         val lastStop = SliderSteps.lastStop(min, max, step)
         val decimals = SliderSteps.decimals(min, step)
+        val marks = remember(min, lastStop, step) { SliderSteps.marks(min, lastStop, step) }
         Column(verticalArrangement = Arrangement.spacedBy(size.dp(4f))) {
             FieldLabel(label, required)
             if (showValue) Row(
@@ -1222,22 +1224,30 @@ object PaperTheme : ThemeContract {
             val latest by rememberUpdatedState(onValueChange)
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val width = constraints.maxWidth.toFloat()
+                val knob = size.dp(24f)
+                val knobPx = with(LocalDensity.current) { knob.toPx() }
                 fun answer(x: Float) {
-                    val raw = min + (x / width).coerceIn(0f, 1f) * (lastStop - min)
-                    latest(SliderSteps.snap(raw, min, step))
+                    latest(SliderSteps.at(x, width, knobPx, min, lastStop, step))
                 }
                 val fraction = value?.let { ((it - min) / (lastStop - min)).toFloat().coerceIn(0f, 1f) }
-                val knob = size.dp(24f)
                 val room = maxWidth - knob
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = size.touch)
-                        .pointerInput(min, lastStop, step, width) { detectTapGestures { answer(it.x) } }
-                        .pointerInput(min, lastStop, step, width) { detectHorizontalDragGestures { change, _ -> answer(change.position.x) } },
+                        .pointerInput(min, lastStop, step, width, knob) { detectTapGestures { answer(it.x) } }
+                        .pointerInput(min, lastStop, step, width, knob) { detectHorizontalDragGestures { change, _ -> answer(change.position.x) } },
                     contentAlignment = Alignment.CenterStart
                 ) {
                     Box(modifier = Modifier.fillMaxWidth().height(size.dp(12f))) { Strip(fraction ?: 0f, c.navy.srgb, c.colour(TagColor.YELLOW).srgb) }
+                    // Under the handle, a mark per stop: a scale before it is answered
+                    val markWidth = paperStroke(2f)
+                    Box(modifier = Modifier.matchParentSize().drawBehind {
+                        scaleMarks(marks, knob.toPx(), fraction) { centre, _ ->
+                            val half = size.dp(20f).toPx() / 2
+                            drawLine(c.navy.srgb, centre.copy(y = centre.y - half), centre.copy(y = centre.y + half), markWidth.toPx())
+                        }
+                    })
                     if (fraction != null) {
                         Box(
                             modifier = Modifier
