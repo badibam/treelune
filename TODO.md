@@ -61,6 +61,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 - Changer la seule description d'un outil demande à l'IA de renvoyer toute sa configuration. (Relevé par le connecteur, 2026-12-25.)
 - Retirer l'horaire d'une routine demande à l'IA de retirer aussi son rattrapage. (Relevé par le connecteur, 2026-12-25.)
 - Choisir à l'écran une ligne d'une vue dans un champ Référence (un programme de Séance, un raccourci de Révision) : le champ l'accepte et la garde (`ROW`), mais le sélecteur (`ThingBrowser`, `ThingPath`) s'arrête à l'outil ou à ses entrées et ne se valide pas ; seule l'IA peut le remplir. À décider : quelles vues il montre, celle des cartes d'une Révision pouvant avoir des centaines de lignes.
+- Quand le juge d'un Parcours écrit un état `record` (`PathReplay.computeAll`), trois points à trancher, lus dans le code le 2026-12-26, non reproduits : un état noté à la main est remplacé au passage suivant tant que la règle `record` reste vraie ; deux états `record` vrais ensemble sur une brique, sans garde sur `self.state`, peuvent s'écrire à tour de rôle ; `docs/TOOLS.md` dit « when the rule becomes true », le texte donné à l'IA « the first time its rule holds ».
 
 ## Dette de code
 
