@@ -45,7 +45,8 @@ object AutoBackup {
         data class Lost(val folder: Uri) : State
         /**
          * A folder written in, the copies it holds by slot, and the [extra] files of the rolling
-         * beside them: older copies of a slot, left by a rolling that did not run, deleted at the next copy
+         * beside them: older copies of a slot, left by a rolling that did not run, and unfinished ones,
+         * left by a write cut short (the app killed); deleted at the next copy
          */
         data class Ready(val folder: Uri, val copies: Map<Slot, Copy>, val extra: List<Copy> = emptyList()) : State
     }
@@ -137,21 +138,25 @@ object AutoBackup {
 
     /**
      * The copies of the rolling in [folder], the latest of each slot, and the others of a slot
-     * beside it; any other file of the folder left alone.
+     * beside it with the unfinished ones; any other file of the folder left alone.
      */
     fun list(context: Context, folder: Uri): Pair<Map<Slot, Copy>, List<Copy>> {
         val zone = AppConfigManager.getDateTimeConfig().getZoneId()
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
         val bySlot = mutableMapOf<Slot, MutableList<Copy>>()
+        val unfinished = mutableListOf<Copy>()
         context.contentResolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
             while (cursor.moveToNext()) {
-                val (slot, at) = AutoBackupRotation.parse(cursor.getString(1), zone) ?: continue
-                bySlot.getOrPut(slot) { mutableListOf() } += Copy(DocumentsContract.buildDocumentUriUsingTree(folder, cursor.getString(0)), at)
+                val name = cursor.getString(1)
+                val complete = name.removeSuffix(AutoBackupRotation.UNFINISHED)
+                val (slot, at) = AutoBackupRotation.parse(complete, zone) ?: continue
+                val copy = Copy(DocumentsContract.buildDocumentUriUsingTree(folder, cursor.getString(0)), at)
+                if (complete == name) bySlot.getOrPut(slot) { mutableListOf() } += copy else unfinished += copy
             }
         } ?: throw IllegalStateException("the folder's files cannot be listed")
         // Several files of one slot: the latest is the slot's, the others are in excess
         val sorted = bySlot.mapValues { (_, copies) -> copies.sortedByDescending { it.at } }
-        return sorted.mapValues { it.value.first() } to sorted.values.flatMap { it.drop(1) }
+        return sorted.mapValues { it.value.first() } to sorted.values.flatMap { it.drop(1) } + unfinished
     }
 
     /**

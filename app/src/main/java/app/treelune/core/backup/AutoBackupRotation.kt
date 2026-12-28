@@ -31,6 +31,9 @@ object AutoBackupRotation {
         data class MoveDown(val from: Slot, val to: Slot) : Step
     }
 
+    /** What follows the name of a copy while it is written (AppFolder.write): not a copy until renamed. */
+    const val UNFINISHED = ".part"
+
     private const val PREFIX = "treelune_auto_"
     private val DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH'h'mm")
     // Android adds " (1)" to a file created under a name already taken: a copy made twice in a minute

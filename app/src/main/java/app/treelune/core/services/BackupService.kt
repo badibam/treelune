@@ -515,22 +515,17 @@ class BackupService(private val context: Context) : ExecutableService {
 
         val resolver = context.contentResolver
         val zone = app.treelune.core.utils.AppConfigManager.getDateTimeConfig().getZoneId()
-        val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(state.folder, android.provider.DocumentsContract.getTreeDocumentId(state.folder))
         val name = app.treelune.core.backup.AutoBackupRotation.name(app.treelune.core.backup.AutoBackupRotation.Slot.HOUR, now, zone)
-        val document = android.provider.DocumentsContract.createDocument(resolver, parent, "application/zip", name)
-            ?: return OperationResult.error(s.shared("auto_backup_error_write").format(name))
-        val written = try {
-            writeZip(resolver.openOutputStream(document) ?: throw IllegalStateException(name), built, token)
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
+        try {
+            // Under a `.part` name until complete, removed when stopped midway (AppFolder.write)
+            app.treelune.core.exports.AppFolder.write(context, state.folder, name.removeSuffix(".zip"), "zip") { output ->
+                if (!writeZip(output, built, token)) throw java.util.concurrent.CancellationException()
+            }
+        } catch (e: java.util.concurrent.CancellationException) {
+            return OperationResult.cancelled()
         } catch (e: Exception) {
-            android.provider.DocumentsContract.deleteDocument(resolver, document)
             LogManager.service("Auto backup: $name not written: ${e.message}", "ERROR", e)
             return OperationResult.error(s.shared("auto_backup_error_write").format(name))
-        }
-        if (!written) {
-            android.provider.DocumentsContract.deleteDocument(resolver, document)
-            return OperationResult.cancelled()
         }
 
         // The older copies roll, each going down or out, from the bottom up
@@ -546,7 +541,7 @@ class BackupService(private val context: Context) : ExecutableService {
                 }
             }
         }
-        // The files of the rolling in excess, left by a rolling that did not run: one copy per slot is kept
+        // The files of the rolling in excess, left by a rolling that did not run or a write cut short: one copy per slot is kept
         state.extra.forEach { android.provider.DocumentsContract.deleteDocument(resolver, it.document) }
         app.treelune.core.backup.AutoBackup.copied(context, hash)
         LogManager.service("Auto backup: $name written in ${System.currentTimeMillis() - now} ms, ${built.files.size} files")
