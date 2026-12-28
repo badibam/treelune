@@ -39,10 +39,10 @@ import org.json.JSONObject
 /**
  * A chart's tile (docs/TOOLS.md, « Chart »). The summary: the period shown, then
  * the last value of the first series with its unit and when — or that nothing falls in the period,
- * or that the chart cannot be drawn. The body: a strip of its marks in EXTENDED, the chart reduced
- * in SQUARE, its first view only in both; the whole chart in FULL. Where the tile has no body
- * (LINE, CONDENSED), the strip stands in the summary's place, the summary staying there when there
- * is nothing to draw, which it says. A touch opens the tool: the detail of a row is the screen's.
+ * or that the chart cannot be drawn. The body: the chart, small, medium or whole by the cells it is
+ * given (ChartDetail.of), as many of its views as stand in them. Where the tile has no body, the
+ * small chart stands in the summary's place, the summary staying there when there is nothing to
+ * draw, which it says. A touch opens the tool: the detail of a row is the screen's.
  *
  * Read again when a tool's entries change, like the screen: what it reads is in them.
  */
@@ -72,13 +72,9 @@ fun rememberChartTile(tool: ToolInstance): ToolTile {
             override fun Body(room: app.treelune.core.look.TileSize.Room) {
                 val read = reading as? ChartReading.Drawn ?: return
                 if (read.empty) return
-                val detail = when {
-                    room.rows == null -> ChartDetail.WHOLE
-                    room.rows <= 1 -> ChartDetail.STRIP
-                    else -> ChartDetail.REDUCED
-                }
+                val bounded = room.rows != null
                 ChartView(read.spec, read.tables, read.period, read.now, onTap = null,
-                    modifier = if (detail == ChartDetail.WHOLE) Modifier else Modifier.fillMaxSize(), detail = detail)
+                    modifier = if (bounded) Modifier.fillMaxSize() else Modifier, detail = ChartDetail.of(room.width, room.rows), bounded = bounded)
             }
 
             @Composable

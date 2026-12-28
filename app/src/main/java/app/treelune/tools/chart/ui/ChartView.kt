@@ -75,11 +75,13 @@ import kotlinx.coroutines.launch
  *
  * @param tables The table of each layer, in the order of ChartSpec.layers
  * @param period The displayed period's instants, resolved at [now]
- * @param detail How much of the chart is drawn; reduced or as a strip, it fills the height given
+ * @param detail How much of the chart is drawn
+ * @param bounded Whether it keeps to the height given, filling it, as in a tile of a set size;
+ *        otherwise as tall as it needs, whole only
  */
 @Composable
 fun ChartView(spec: ChartSpec, tables: List<ChartTable>, period: Pair<Long?, Long?>, now: Long, onTap: ((Hit?) -> Unit)?,
-              modifier: Modifier = Modifier, detail: ChartDetail = ChartDetail.WHOLE) {
+              modifier: Modifier = Modifier, detail: ChartDetail = ChartDetail.WHOLE, bounded: Boolean = false) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
     val style = UI.drawingTextStyle()
@@ -88,12 +90,12 @@ fun ChartView(spec: ChartSpec, tables: List<ChartTable>, period: Pair<Long?, Lon
     val text = remember(style, measurer) { AppChartText(context, measurer, style) }
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val width = constraints.maxWidth.toFloat()
-        val height = if (detail == ChartDetail.WHOLE) null else constraints.maxHeight.toFloat()
+        val height = if (bounded) constraints.maxHeight.toFloat() else null
         val metrics = remember(density, unit) { ChartMetrics(density, unit) }
-        val layout = remember(spec, tables, period, width, height, detail, text, metrics) {
+        val layout = remember(spec, tables, period, width, height, detail, bounded, text, metrics) {
             val start = System.currentTimeMillis()
             ChartSceneBuilder(metrics, text, app.treelune.core.selection.TimeResolver.at(now))
-                .build(spec, tables, period, width, detail, height)
+                .build(spec, tables, period, width, detail, height, bounded = bounded)
                 .also { app.treelune.core.utils.LogManager.ui("Chart laid out in ${System.currentTimeMillis() - start} ms ($detail)", "INFO") }
         }
         UI.Drawing(layout.drawing, if (onTap == null) Modifier else Modifier.pointerInput(layout) {

@@ -204,23 +204,109 @@ class ChartSceneBuilderTest {
         assertNull(scene.hitAt(0f, scene.drawing.height, 1f))
     }
 
+    private fun axisLines(layout: ChartLayout) = layout.drawing.shapes.filterIsInstance<DrawShape.Segment>().filter { it.color == DrawColor.Ink(app.treelune.core.drawing.InkLevel.MEDIUM) }
+
     @Test
-    fun `a strip draws the marks alone at the height given`() {
-        val layout = builder().build(spec(stackedBars), listOf(kcal()), day(1) to day(4) - 1, 400f, ChartDetail.STRIP, height = 60f)
-        assertEquals(60f, layout.drawing.height, 0.01f)
-        assertEquals(6, marks(layout).filterIsInstance<DrawShape.Box>().size)
-        // No graduation, no title, no legend: not a word
-        assertTrue(labels(layout).isEmpty())
+    fun `what a chart shows follows the cells its drawing has`() {
+        assertEquals(ChartDetail.SMALL, ChartDetail.of(2, 2))
+        assertEquals(ChartDetail.SMALL, ChartDetail.of(3, 5))
+        assertEquals(ChartDetail.SMALL, ChartDetail.of(4, 1))
+        assertEquals(ChartDetail.MEDIUM, ChartDetail.of(4, 2))
+        assertEquals(ChartDetail.WHOLE, ChartDetail.of(4, 3))
+        assertEquals(ChartDetail.WHOLE, ChartDetail.of(4, null))
     }
 
     @Test
-    fun `a reduced chart keeps a few graduations, no legend, and its first view only`() {
-        val views = ChartSpec.of(JSONObject("""{$period, "composition": "vconcat", "vconcat": [{"title": "A", "layer": [$stackedBars]}, {"title": "B", "layer": [$stackedBars]}]}"""), { it }, { it })
-        val layout = builder().build(views, listOf(kcal(), kcal()), day(1) to day(4) - 1, 400f, ChartDetail.REDUCED, height = 180f)
+    fun `a small chart draws its marks and the lines of its axes, not a word`() {
+        val layout = builder().build(spec(stackedBars), listOf(kcal()), day(1) to day(4) - 1, 400f, ChartDetail.SMALL, height = 60f)
+        assertEquals(60f, layout.drawing.height, 0.01f)
         assertEquals(6, marks(layout).filterIsInstance<DrawShape.Box>().size)
-        assertTrue("A" !in labels(layout) && "food" !in labels(layout))
-        val left = layout.drawing.shapes.filterIsInstance<DrawShape.Label>().filter { it.anchor == app.treelune.core.drawing.TextAnchor.END }
-        assertTrue(left.size in 2..4)
+        assertTrue(labels(layout).isEmpty())
+        // One under, one beside, and no graduation on them
+        assertEquals(2, axisLines(layout).size)
+    }
+
+    @Test
+    fun `a medium chart keeps the figures of its axes, without titles nor legend`() {
+        val layout = builder().build(spec(stackedBars), listOf(kcal()), day(1) to day(4) - 1, 400f, ChartDetail.MEDIUM, height = 180f)
+        assertTrue("food" !in labels(layout) && "kcal" !in labels(layout))
+        assertTrue(left(layout).size in 2..5)
+        assertTrue(layout.drawing.shapes.filterIsInstance<DrawShape.Label>().any { it.anchor == app.treelune.core.drawing.TextAnchor.MIDDLE })
+    }
+
+    @Test
+    fun `a tile holds as many views as stand in it, and says how many are left out`() {
+        val views = ChartSpec.of(JSONObject("""{$period, "composition": "vconcat", "vconcat": [${listOf("A", "B", "C", "D").joinToString { """{"title": "$it", "layer": [$stackedBars]}""" }}]}"""), { it }, { it })
+        fun small(height: Float) = builder().build(views, List(4) { kcal() }, day(1) to day(4) - 1, 200f, ChartDetail.SMALL, height = height)
+        assertEquals(4, small(200f).plots.size)
+        assertTrue(labels(small(200f)).isEmpty())
+        val cut = small(120f)
+        assertEquals(2, cut.plots.size)
+        assertEquals(listOf("tile_more 2"), labels(cut))
+        assertEquals(120f, cut.drawing.height, 0.01f)
+        // Whole in a tile of a set size: nothing past its height either
+        val whole = builder().build(views, List(4) { kcal() }, day(1) to day(4) - 1, 400f, height = 320f, bounded = true)
+        assertEquals(320f, whole.drawing.height, 0.01f)
+        assertTrue(whole.plots.size in 1..3 && "A" in labels(whole) && "food" in labels(whole))
+    }
+
+    /** A weight a day, zigzagging by [swing] about 70. */
+    private fun weights(days: Int, swing: Double, missing: Set<Int> = emptySet()) = ChartTable(mapOf("timestamp" to timestamp, "w" to numeric("w")), (0 until days).map { d ->
+        Row(mapOf("timestamp" to Cell.Value(day(1) + d * 86_400_000L), "w" to Cell.Value(if (d in missing) null else 70.0 + if (d % 2 == 0) swing else -swing)))
+    })
+    private fun weightLine(mark: String) = """{"source": "entries", "selection": {"target": {"kind": "TOOL_INSTANCE", "id": "t"}}, "mark": $mark,
+        "encoding": {"x": {"field": "timestamp"}, "y": {"field": "w", "scale": {"domain": [60, 80]}}}}"""
+
+    /** The heights a line passes through. */
+    private fun heights(layout: ChartLayout) = marks(layout).filterIsInstance<DrawShape.Path>().single().steps.mapNotNull {
+        when (it) { is app.treelune.core.drawing.PathStep.MoveTo -> it.to.y; is app.treelune.core.drawing.PathStep.LineTo -> it.to.y; else -> null }
+    }
+    private fun swing(layout: ChartLayout) = heights(layout).drop(3).dropLast(3).let { it.max() - it.min() }
+
+    @Test
+    fun `a small line has no point, is smoothed where its values crowd, and stays as it is where they do not`() {
+        fun drawn(days: Int, detail: ChartDetail, mark: String = """{"type": "line", "point": true}""") =
+            builder().build(spec(weightLine(mark)), listOf(weights(days, 5.0)), day(1) to day(1) + days * 86_400_000L, 200f, detail, height = 200f)
+        assertTrue(marks(drawn(60, ChartDetail.SMALL)).none { it is DrawShape.Symbol })
+        assertTrue("60 values still zigzag", swing(drawn(60, ChartDetail.SMALL)) < 10f)
+        val week = drawn(8, ChartDetail.SMALL)
+        assertEquals("8 values moved", week.plots.single().let { (it.bottom - it.top) / 2 }, swing(week), 0.5f)
+        // In stairs, nothing between two levels: never smoothed
+        assertTrue(swing(drawn(60, ChartDetail.SMALL, """{"type": "line", "interpolate": "step-after"}""")) > 50f)
+        // Opened, every value and its point
+        assertEquals(60, marks(builder().build(spec(weightLine("""{"type": "line", "point": true}""")), listOf(weights(60, 5.0)), day(1) to day(1) + 60 * 86_400_000L, 200f)).count { it is DrawShape.Symbol })
+    }
+
+    @Test
+    fun `a value alone between two breaks keeps its point in a small line`() {
+        val layout = builder().build(spec(weightLine("""{"type": "line"}""")), listOf(weights(9, 0.0, missing = setOf(3, 5))), day(1) to day(10), 200f, ChartDetail.SMALL, height = 100f)
+        assertEquals(1, marks(layout).count { it is DrawShape.Symbol })
+    }
+
+    @Test
+    fun `thin bars join in a small chart, and part again with room`() {
+        fun gaps(width: Float) = marks(builder().build(spec(monthBars), listOf(month), day(1) to day(30) - 1, width, ChartDetail.SMALL, height = 100f))
+            .filterIsInstance<DrawShape.Box>().also { assertEquals(29, it.size) }.zipWithNext { a, b -> b.rect.left - a.rect.right }
+        assertTrue(gaps(120f).all { it == 0f })
+        assertTrue(gaps(400f).all { it > 0f })
+    }
+
+    @Test
+    fun `a small cloud keeps all its points, smaller and paler`() {
+        fun points(detail: ChartDetail) = marks(builder().build(spec(weightLine("""{"type": "point"}""")), listOf(weights(30, 5.0)), day(1) to day(30), 200f, detail,
+            height = 150f)).filterIsInstance<DrawShape.Symbol>()
+        val small = points(ChartDetail.SMALL)
+        val whole = points(ChartDetail.WHOLE)
+        assertEquals(whole.size, small.size)
+        assertTrue(small.first().size < whole.first().size && small.first().opacity < whole.first().opacity)
+    }
+
+    @Test
+    fun `texts over other marks go in a small chart, and stay where they are all there is`() {
+        val texts = weightLine("""{"type": "text"}""").replace(""""x":""", """"text": {"field": "w"}, "x":""")
+        fun small(vararg layers: String) = labels(builder().build(spec(layers.joinToString()), layers.map { weights(4, 1.0) }, day(1) to day(5), 200f, ChartDetail.SMALL, height = 100f))
+        assertTrue(small(weightLine("""{"type": "line"}"""), texts).isEmpty())
+        assertEquals(4, small(texts).size)
     }
 
     @Test

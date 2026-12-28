@@ -48,11 +48,25 @@ interface ChartText {
 }
 
 /**
- * How much of a chart is drawn: whole on its screen and in a FULL tile; reduced in a SQUARE tile,
- * its marks and a few graduations without titles or legend; a strip in an EXTENDED tile, its marks
- * alone. Reduced and strip show the first view only, at the height the tile gives.
+ * How much of a chart is drawn, by the cells a tile leaves its drawing ([of]): whole, as on its
+ * screen; medium, its axes with their graduations, without titles or legend; small, the lines of
+ * its axes alone. Medium and small, its marks are made simpler over the same period: no point on a
+ * line, which is smoothed where its values are too close to be told apart, bars joined where they
+ * are thin, a cloud's points smaller and pale, no text on the marks.
  */
-enum class ChartDetail { WHOLE, REDUCED, STRIP }
+enum class ChartDetail {
+    WHOLE, MEDIUM, SMALL;
+
+    companion object {
+        /** What a drawing of [width] cells by [rows] shows, [rows] null for as tall as it needs. */
+        fun of(width: Int, rows: Int?): ChartDetail = when {
+            rows == null -> WHOLE
+            width < app.treelune.core.look.TileSize.FULL || rows <= 1 -> SMALL
+            rows == 2 -> MEDIUM
+            else -> WHOLE
+        }
+    }
+}
 
 /**
  * The sizes of a chart's drawing, in pixels. [unit] is the screen pixels one pixel of the theme's
@@ -84,6 +98,17 @@ data class ChartMetrics(val density: Float, val unit: Float = 1f) {
     val holeWidth get() = dp(10f)
     val slop get() = dp(24f)
     val minCell get() = dp(160f)
+    /** Nearer than this, two marks of a small chart read as one: its bars join. */
+    val tight get() = dp(6f)
+    /** How far a small chart's line looks around each of its values to smooth it (Smoothing): further apart than three times this, they stay as they are. */
+    val smoothing get() = dp(5f)
+
+    /** The least height of a view in a tile, under which the last views are left out. */
+    fun minView(detail: ChartDetail) = dp(when (detail) {
+        ChartDetail.WHOLE -> 110f
+        ChartDetail.MEDIUM -> 72f
+        ChartDetail.SMALL -> 40f
+    })
 
     /** The height of a small view [width] pixels wide: wide enough to read, never taller than a phone holds. */
     fun cellHeight(width: Float) = (width * 0.62f).coerceIn(minCell, dp(300f))
@@ -128,15 +153,19 @@ class ChartSceneBuilder(
      * @param tables The table of each layer, in the order of ChartSpec.layers
      * @param period The displayed period's instants, a side absent without limit
      * @param detail How much of it is drawn
-     * @param height The height a reduced chart or a strip is drawn at; the one a whole chart fills,
-     *        its views never lower than a small one's, or null for the one it needs
+     * @param height The height the drawing fills, or null for the one it needs; required once [bounded]
+     * @param bounded Whether the drawing keeps to [height], as a tile does and a page that scrolls
+     *        does not: as many views as stand in it, then how many are left out; always, medium or
+     *        small. A whole chart whose legend would leave its views too little is drawn medium
      * @param window The part of the horizontal axes that shows: their scale is stretched, their
      *        graduations finer; the vertical ones stay as they are for the whole
      */
     fun build(spec: ChartSpec, tables: List<ChartTable>, period: Pair<Long?, Long?>, width: Float,
-              detail: ChartDetail = ChartDetail.WHOLE, height: Float? = null, window: ChartWindow = ChartWindow()): ChartLayout {
+              detail: ChartDetail = ChartDetail.WHOLE, height: Float? = null, window: ChartWindow = ChartWindow(),
+              bounded: Boolean = detail != ChartDetail.WHOLE): ChartLayout {
         require(tables.size == spec.layers.size) { "a table per layer" }
-        require(detail == ChartDetail.WHOLE || height != null) { "a reduced chart is drawn at the height it is given" }
+        require(!bounded || height != null) { "a bounded chart is drawn at the height it is given" }
+        require(bounded || detail == ChartDetail.WHOLE) { "a small chart is bounded" }
         shapes.clear(); hits.clear(); legends.clear(); laid.clear(); plots.clear()
         this.detail = detail
         this.window = window
@@ -145,37 +174,42 @@ class ChartSceneBuilder(
         val bound = spec.layers.zip(tables).mapIndexed { i, (layer, table) -> Bound(layer, table, i) }
         colors = ColorScales(bound)
 
-        // Reduced, only the first view, untitled: a tile has room for no more
-        val cells = cellsOf(spec.composition, bound).let { all -> if (detail == ChartDetail.WHOLE) all else all.take(1).map { it.copy(title = null) } }
-        val columns = if (detail != ChartDetail.WHOLE) 1 else when (val c = spec.composition) {
+        if (bounded && height!! - legendsHeight(width) < metrics.minView(ChartDetail.WHOLE)) this.detail = this.detail.coerceAtLeast(ChartDetail.MEDIUM)
+        val whole = this.detail == ChartDetail.WHOLE
+
+        // Untitled and one under the other, but in a whole chart
+        val all = cellsOf(spec.composition, bound).let { cells -> if (whole) cells else cells.map { it.copy(title = null) } }
+        val columns = if (!whole) 1 else when (val c = spec.composition) {
             is Composition.Single -> 1
             is Composition.Concat -> when (c.direction) {
                 ConcatDirection.VERTICAL -> 1
-                ConcatDirection.HORIZONTAL -> cells.size
+                ConcatDirection.HORIZONTAL -> all.size
                 ConcatDirection.WRAP -> c.columns ?: 1
             }
             is Composition.Facet -> c.columns ?: 1
             is Composition.Repeat -> c.columns ?: 1
-        }.coerceIn(1, cells.size.coerceAtLeast(1))
+        }.coerceIn(1, all.size.coerceAtLeast(1))
             // Fewer where a view would be too narrow to read, six lines of text wide at least
             .coerceAtMost(((width + metrics.cellGap) / (text.height * 6 + metrics.cellGap)).toInt().coerceAtLeast(1))
         val cellWidth = (width - metrics.cellGap * (columns - 1)) / columns
-        val titleHeight = if (cells.any { it.title != null }) text.height + metrics.gap * 2 else 0f
-        val cellHeight = when {
-            height == null -> metrics.cellHeight(if (columns == 1) cellWidth else width)
-            detail != ChartDetail.WHOLE -> height
-            else -> {
-                val rows = (cells.size + columns - 1) / columns
-                ((height - legendsHeight(width) - metrics.cellGap * (rows - 1)) / rows - titleHeight).coerceAtLeast(metrics.minCell)
-            }
-        }
-        // A facet's views share their scales: its categories compare across them
-        val shared = if (spec.composition is Composition.Facet) cells.flatMap { it.layers } else null
+        val titleHeight = if (all.any { it.title != null }) text.height + metrics.gap * 2 else 0f
+        val viewGap = if (whole) metrics.cellGap else metrics.gap * 2
+        // What the views share, the legends under them
+        val room = height?.let { it - if (whole) legendsHeight(width) else 0f }
+        val moreHeight = text.height + metrics.gap
+        fun rowsIn(space: Float) = ((space + viewGap) / (metrics.minView(this.detail) + titleHeight + viewGap)).toInt().coerceAtLeast(1)
+        val cells = if (!bounded || rowsIn(room!!) * columns >= all.size) all else all.take(rowsIn(room - moreHeight) * columns)
+        val more = all.size - cells.size
+        val rows = (cells.size + columns - 1) / columns
+        val cellHeight = if (room == null) metrics.cellHeight(if (columns == 1) cellWidth else width)
+            else ((room - (if (more > 0) moreHeight else 0f) - viewGap * (rows - 1)) / rows - titleHeight).coerceAtLeast(if (bounded) 0f else metrics.minCell)
+        // A facet's views share their scales, those left out too: its categories compare across them
+        val shared = if (spec.composition is Composition.Facet) all.flatMap { it.layers } else null
 
         var bottom = 0f
         cells.forEachIndexed { i, cell ->
             val left = (i % columns) * (cellWidth + metrics.cellGap)
-            val top = (i / columns) * (cellHeight + titleHeight + metrics.cellGap)
+            val top = (i / columns) * (cellHeight + titleHeight + viewGap)
             cell.title?.let {
                 shapes.add(DrawShape.Label(it, DrawPoint(left + cellWidth / 2, top + metrics.gap), TextAnchor.MIDDLE, TextBaseline.TOP, DrawColor.Ink(InkLevel.STRONG)))
             }
@@ -187,7 +221,11 @@ class ChartSceneBuilder(
             }
             bottom = max(bottom, rect.bottom)
         }
-        val total = if (detail == ChartDetail.WHOLE) drawLegends(bottom + metrics.cellGap, width) else bottom
+        if (more > 0) {
+            shapes.add(DrawShape.Label(text.shared("tile_more").format(more), DrawPoint(width, bottom + metrics.gap), TextAnchor.END, TextBaseline.TOP, DrawColor.Ink(InkLevel.MEDIUM)))
+            bottom += moreHeight
+        }
+        val total = if (whole) drawLegends(bottom + metrics.cellGap, width) else bottom
         laid.add(shapes.toList() to null)
         val pieces = laid.map { (drawn, clip) -> ChartPiece(Drawing(width, total, drawn), clip) }
         return ChartLayout(Drawing(width, total, laid.flatMap { it.first }), hits.toList(), pieces, plots.toList())
@@ -425,19 +463,19 @@ class ChartSceneBuilder(
         val xField = prepared.firstNotNullOfOrNull { it.xField }
         val yKinds = sides.associateWith { side -> kindOf(prepared.filter { it.side == side }.map { it.yMeasure }) }
 
-        // Room: titles over the plot, graduations beside and under it; a strip has neither, a reduced chart no titles
-        val axes = detail != ChartDetail.STRIP
+        // Room: titles over the plot, graduations beside and under it; a small chart has neither, a medium one no titles
+        val graduated = detail != ChartDetail.SMALL
         val titled = detail == ChartDetail.WHOLE
         val yTitles = sides.associateWith { side -> prepared.firstOrNull { it.side == side && it.yField != null }?.takeIf { titled }?.let { yTitle(it) } }
         val top = rect.top + (if (yTitles.values.any { it != null }) text.height + metrics.gap * 2 else metrics.gap)
         val xTitle = xField?.takeIf { xKind != AxisKind.TIME && titled }?.let { xTitleOf(prepared) }
-        val bottom = rect.bottom - (if (axes) text.height + metrics.tickLength + metrics.gap else metrics.gap) - (if (xTitle != null) text.height + metrics.gap else 0f)
+        val bottom = rect.bottom - (if (graduated) text.height + metrics.tickLength + metrics.gap else metrics.gap) - (if (xTitle != null) text.height + metrics.gap else 0f)
 
         val yAxes = sides.associateWith { side ->
             val layers = sharedPrepared.filter { it.side == side || (it.yDef == null && side == Orient.LEFT) }
             axis(layers, vertical = true, kind = yKinds.getValue(side), start = bottom, end = top)
         }
-        val margins = if (!axes) emptyMap() else sides.associateWith { side ->
+        val margins = if (!graduated) emptyMap() else sides.associateWith { side ->
             val axis = yAxes.getValue(side)
             (axis.ticks.maxOfOrNull { text.width(it.label) } ?: 0f) + metrics.tickLength + metrics.gap * 2
         }
@@ -451,29 +489,28 @@ class ChartSceneBuilder(
         plots.add(plot)
 
         // Behind the marks: the grid
-        if (axes) yAxes.forEach { (side, axis) ->
+        if (graduated) yAxes.forEach { (side, axis) ->
             val grid = prepared.firstOrNull { it.side == side }?.yDef?.axis?.grid ?: (side == Orient.LEFT && axis.kind != AxisKind.BAND)
             if (grid) axis.ticks.forEach { tick -> axis.number(tick.value)?.let { y ->
                 shapes.add(DrawShape.Segment(DrawPoint(plot.left, y), DrawPoint(plot.right, y), DrawColor.Ink(InkLevel.FAINT), metrics.axisWidth, null))
             } }
         }
-        if (axes && prepared.firstOrNull()?.xDef?.axis?.grid == true) xAxis.ticks.forEach { tick -> xAxis.number(tick.value)?.let { x ->
+        if (graduated && prepared.firstOrNull()?.xDef?.axis?.grid == true) xAxis.ticks.forEach { tick -> xAxis.number(tick.value)?.let { x ->
             shapes.add(DrawShape.Segment(DrawPoint(x, plot.top), DrawPoint(x, plot.bottom), DrawColor.Ink(InkLevel.FAINT), metrics.axisWidth, null))
         } }
 
         // The marks, layer over layer, then the holes over them
         marksOver(plot) {
-            prepared.forEach { p ->
+            prepared.filter { drawn(it.layer, cell) }.forEach { p ->
                 val yAxis = yAxes[p.side] ?: yAxes.values.first()
                 drawLayer(p, xAxis, yAxis, plot)
             }
             prepared.forEach { p -> drawHoles(p, xAxis, plot) }
         }
 
-        // The axes over everything
-        if (!axes) return
+        // The axes over everything, their lines alone in a small chart
         shapes.add(DrawShape.Segment(DrawPoint(plot.left, plot.bottom), DrawPoint(plot.right, plot.bottom), DrawColor.Ink(InkLevel.MEDIUM), metrics.axisWidth, null))
-        xAxis.ticks.forEach { tick ->
+        if (graduated) xAxis.ticks.forEach { tick ->
             val x = (if (xAxis.kind == AxisKind.BAND) xAxis.band?.center(categoryOf(xAxis, tick)) else xAxis.number(tick.value)) ?: return@forEach
             shapes.add(DrawShape.Segment(DrawPoint(x, plot.bottom), DrawPoint(x, plot.bottom + metrics.tickLength), DrawColor.Ink(InkLevel.MEDIUM), metrics.axisWidth, null))
             shapes.add(DrawShape.Label(tick.label, DrawPoint(x, plot.bottom + metrics.tickLength + metrics.gap), TextAnchor.MIDDLE, TextBaseline.TOP, DrawColor.Ink(InkLevel.MEDIUM)))
@@ -485,7 +522,7 @@ class ChartSceneBuilder(
             val x = if (side == Orient.LEFT) plot.left else plot.right
             val outward = if (side == Orient.LEFT) -1 else 1
             shapes.add(DrawShape.Segment(DrawPoint(x, plot.top), DrawPoint(x, plot.bottom), DrawColor.Ink(InkLevel.MEDIUM), metrics.axisWidth, null))
-            axis.ticks.forEach { tick ->
+            if (graduated) axis.ticks.forEach { tick ->
                 val y = (if (axis.kind == AxisKind.BAND) axis.band?.center(categoryOf(axis, tick)) else axis.number(tick.value)) ?: return@forEach
                 shapes.add(DrawShape.Segment(DrawPoint(x, y), DrawPoint(x + outward * metrics.tickLength, y), DrawColor.Ink(InkLevel.MEDIUM), metrics.axisWidth, null))
                 shapes.add(DrawShape.Label(tick.label, DrawPoint(x + outward * (metrics.tickLength + metrics.gap), y),
@@ -497,6 +534,10 @@ class ChartSceneBuilder(
             }
         }
     }
+
+    /** Whether [layer] is drawn in [cell]: a medium or a small chart leaves out the texts written over other marks. */
+    private fun drawn(layer: Layer, cell: Cell): Boolean =
+        detail == ChartDetail.WHOLE || layer.mark.type != MarkType.TEXT || cell.layers.all { it.layer.mark.type == MarkType.TEXT }
 
     /** A band axis's graduation carries its category as its value's index. */
     private fun categoryOf(axis: Axis, tick: Tick): String = axis.band?.categories?.getOrNull(tick.value.toInt()) ?: ""
@@ -528,8 +569,7 @@ class ChartSceneBuilder(
      * included when the scale says so (Vega-Lite's default), fixed bounds when given, rounded to
      * graduations when nice.
      *
-     * Its graduations: one per 40 dp on a vertical axis, 72 dp on a horizontal one, three at most
-     * in a reduced chart. A horizontal axis's labels stand side by side, and grow with the size step
+     * Its graduations: one per 40 dp on a vertical axis, 72 dp on a horizontal one. A horizontal axis's labels stand side by side, and grow with the size step
      * and Android's text size when the axis does not: as long as two neighbours would touch, the
      * axis is laid again with one graduation less, down to one.
      *
@@ -538,7 +578,6 @@ class ChartSceneBuilder(
      */
     private fun axis(layers: List<Prepared>, vertical: Boolean, kind: AxisKind, start: Float, end: Float, enlarged: Axis? = null): Axis {
         var count = ((abs(end - start)) / metrics.dp(if (vertical) 40f else 72f)).toInt().coerceAtLeast(2)
-            .let { if (detail == ChartDetail.REDUCED) it.coerceAtMost(3) else it }
         while (true) {
             val axis = axisWith(layers, vertical, kind, start, end, count, enlarged)
             if (vertical || count <= 1 || labelsApart(axis)) return axis
@@ -620,8 +659,10 @@ class ChartSceneBuilder(
                 }
                 if (lo == hi) { lo -= if (lo == 0.0) 0.0 else abs(lo) * 0.1; hi += if (hi == 0.0) 1.0 else abs(hi) * 0.1 }
                 axis.ticks = if (kind == AxisKind.TIME) timeTicks(lo, hi, count) else numberTicks(lo, hi, count, field, normalized)
-                if (kind == AxisKind.LINEAR && scale.nice && fixed == null && axis.ticks.size >= 2) {
-                    val step = axis.ticks[1].value - axis.ticks[0].value
+                // A medium or a small chart rounds its scale as the opened one does, whatever few graduations it has room for
+                val rounding = if (detail == ChartDetail.WHOLE || kind == AxisKind.TIME) axis.ticks else numberTicks(lo, hi, OPENED_GRADUATIONS, field, normalized)
+                if (kind == AxisKind.LINEAR && scale.nice && fixed == null && rounding.size >= 2) {
+                    val step = rounding[1].value - rounding[0].value
                     val (nlo, nhi) = ChartTicks.nice(lo, hi, step)
                     lo = nlo; hi = nhi
                     axis.ticks = numberTicks(lo, hi, count, field, normalized)
@@ -684,24 +725,40 @@ class ChartSceneBuilder(
         }
     }
 
+    /** Whether marks [step] apart are joined, no gap left between them: too thin for one in a medium or a small chart. */
+    private fun joined(step: Float) = detail != ChartDetail.WHOLE && step < metrics.tight
+
+    /** [from]..[to] each on a unit, so that what ends there and what starts there touch; a unit wide at least. */
+    private fun touching(from: Float, to: Float): Pair<Float, Float> {
+        val start = Math.round(from / metrics.unit) * metrics.unit
+        return start to (Math.round(to / metrics.unit) * metrics.unit).coerceAtLeast(start + metrics.unit)
+    }
+
     /** The width of a bar standing at an instant with no step of its own: the room between its neighbours. */
     private fun freeWidth(positions: List<Float>): Float {
         val gaps = positions.distinct().sorted().zipWithNext { a, b -> b - a }.filter { it > 0 }
+        gaps.minOrNull()?.takeIf { joined(it) }?.let { return it.coerceAtLeast(metrics.dp(1f)) }
         return ((gaps.minOrNull() ?: metrics.maxBar) * 0.8f).coerceIn(metrics.minBar, metrics.maxBar)
     }
 
-    /** Where a row stands along an axis as an extent: its band, its step's span, or its point widened to [free]. */
-    private fun extent(axis: Axis, pos: Pos?, second: Double?, span: Pair<Long, Long>?, free: Float): Pair<Float, Float>? = when {
+    /**
+     * Where a row stands along an axis as an extent: its band, its step's span, or its point
+     * widened to [free]. A [cell] of a grid of colours touches its neighbours in a medium or a small chart.
+     */
+    private fun extent(axis: Axis, pos: Pos?, second: Double?, span: Pair<Long, Long>?, free: Float, cell: Boolean = false): Pair<Float, Float>? = when {
         axis.kind == AxisKind.BAND -> {
             val band = axis.band ?: return null
             val key = (pos as? Pos.Cat)?.key ?: band.categories.firstOrNull() ?: return null
-            band.bandStart(key)?.let { metrics.across(it, it + band.bandwidth) }
+            band.bandStart(key)?.let {
+                if (joined(if (cell) 0f else band.step)) (it - band.step * band.padding).let { start -> touching(start, start + band.step) }
+                else metrics.across(it, it + band.bandwidth)
+            }
         }
         span != null && axis.kind == AxisKind.TIME -> {
             val a = axis.number(span.first.toDouble()) ?: return null
             val b = axis.number((span.second + 1).toDouble()) ?: return null
             val inset = min(abs(b - a) * 0.1f, metrics.dp(2f))
-            metrics.across(min(a, b) + inset, max(a, b) - inset)
+            if (joined(if (cell) 0f else abs(b - a))) touching(min(a, b), max(a, b)) else metrics.across(min(a, b) + inset, max(a, b) - inset)
         }
         second != null && pos is Pos.Num -> {
             val a = axis.number(pos.value) ?: return null
@@ -715,10 +772,11 @@ class ChartSceneBuilder(
     private fun drawBars(p: Prepared, xAxis: Axis, yAxis: Axis, plot: DrawRect) {
         val base = if (p.horizontal) xAxis else yAxis
         val cross = if (p.horizontal) yAxis else xAxis
+        val cell = p.layer.mark.type == MarkType.RECT
         val free = freeWidth(p.rows.mapNotNull { r -> ((if (p.horizontal) r.y else r.x) as? Pos.Num)?.let { cross.number(it.value) } })
         p.rows.forEach { r ->
             if (r.failure != null) return@forEach
-            val across = extent(cross, if (p.horizontal) r.y else r.x, if (p.horizontal) null else r.x2.takeIf { p.layer.mark.type == MarkType.RECT }, r.row.span, free) ?: return@forEach
+            val across = extent(cross, if (p.horizontal) r.y else r.x, if (p.horizontal) null else r.x2.takeIf { cell }, r.row.span, free, cell) ?: return@forEach
             val along: Pair<Float, Float> = if (r.from != null && r.to != null) {
                 // The value passing fixed bounds is marked at the edge; a base below them starts at the edge
                 if (!base.inside(r.to)) { beyond(p, r, base, across); return@forEach }
@@ -728,7 +786,7 @@ class ChartSceneBuilder(
                 min(a, b) to max(a, b)
             } else {
                 // A rect on two bands, or on a band and a point
-                extent(base, if (p.horizontal) r.x else r.y, if (p.horizontal) r.x2 else r.y2, null, free) ?: return@forEach
+                extent(base, if (p.horizontal) r.x else r.y, if (p.horizontal) r.x2 else r.y2, null, free, cell) ?: return@forEach
             }
             val rect = if (p.horizontal) DrawRect(along.first, across.first, along.second, across.second)
                 else DrawRect(across.first, along.first, across.second, along.second)
@@ -753,7 +811,9 @@ class ChartSceneBuilder(
     /**
      * Lines and areas: a series per color, detail and dash, in the order of the horizontal axis. A
      * step without any entry is passed over, its neighbours joined; a value that failed otherwise
-     * or an empty one breaks the series.
+     * or an empty one breaks the series. Medium or small, a line is smoothed (Smoothing) where a
+     * value between two others means something — not in stairs, nor along categories, nor fitted
+     * already —, and bears no point but a value alone between two breaks, which no line would show.
      */
     private fun drawSeries(p: Prepared, xAxis: Axis, yAxis: Axis, plot: DrawRect) {
         val bySeries = p.rows.groupBy { colors.seriesKey(p.layer, it.row) }
@@ -787,11 +847,14 @@ class ChartSceneBuilder(
             cut()
             runs.forEachIndexed { i, run ->
                 val first = run.first().second.row
-                val points = run.map { it.first }
+                val simpler = detail != ChartDetail.WHOLE && first.fitted == null
+                val smooth = simpler && xAxis.kind != AxisKind.BAND && yAxis.kind != AxisKind.BAND && p.layer.mark.interpolate != Interpolate.STEP_AFTER
+                fun shown(points: List<DrawPoint>) = if (smooth) Smoothing.of(points, metrics.smoothing).map { it.copy(y = it.y.coerceIn(plot.top, plot.bottom)) } else points
+                val points = shown(run.map { it.first })
                 val color = colorOf(p, first)
                 if (p.layer.mark.type == MarkType.AREA) {
                     val steps = path(points, p.layer.mark.interpolate).toMutableList()
-                    val back = baselines[i].reversed()
+                    val back = shown(baselines[i]).reversed()
                     steps.addAll(path(back, p.layer.mark.interpolate).drop(1).let { rest -> listOf<PathStep>(PathStep.LineTo(back.first())) + rest })
                     steps.add(PathStep.Close)
                     shapes.add(DrawShape.Path(steps, color, opacityOf(p, first, default = 0.7f), 0f, null, filled = true))
@@ -800,7 +863,7 @@ class ChartSceneBuilder(
                         p.layer.mark.strokeWidth?.let { metrics.dp(it) } ?: metrics.strokeWidth, dashOf(p, first), filled = false))
                 }
                 run.forEach { (point, r) ->
-                    if (p.layer.mark.point && r.row.fitted == null) {
+                    if (if (simpler) run.size == 1 else p.layer.mark.point && r.row.fitted == null) {
                         shapes.add(DrawShape.Symbol(point, metrics.dp(6f), SymbolShape.CIRCLE, colorOf(p, r.row), opacityOf(p, r.row), filled = true))
                     }
                     hits.add(Hit(r.row, p.table.columns, point = point))
@@ -847,7 +910,9 @@ class ChartSceneBuilder(
                         ?: sizeField?.let { f -> ChartValues.number(f, r.row.value(sizeDef.field!!), calendar)?.let { v -> scaled(v, sizes!!, 20f, 400f) } }
                         ?: (sizeDef?.value as? Float) ?: p.layer.mark.size ?: 30f
                     val shape = shapeOf(p, r.row)
-                    shapes.add(DrawShape.Symbol(point, metrics.dp(sqrt(area)), shape.symbol, color, opacity, p.layer.mark.filled ?: false))
+                    // Medium or small, smaller and pale: where they pile up, the cloud darkens
+                    if (detail == ChartDetail.WHOLE) shapes.add(DrawShape.Symbol(point, metrics.dp(sqrt(area)), shape.symbol, color, opacity, p.layer.mark.filled ?: false))
+                    else shapes.add(DrawShape.Symbol(point, metrics.dp((sqrt(area) * 0.6f).coerceAtLeast(2f)), shape.symbol, color, opacity * 0.5f, filled = true))
                 }
                 MarkType.TEXT -> {
                     val textDef = p.layer.channel(Channel.TEXT)
@@ -898,7 +963,7 @@ class ChartSceneBuilder(
     private fun drawArcs(cell: Cell, rect: DrawRect) {
         val center = DrawPoint((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2)
         val outer = min(rect.right - rect.left, rect.bottom - rect.top) / 2 - metrics.gap * 2
-        cell.layers.forEach { b ->
+        cell.layers.filter { drawn(it.layer, cell) }.forEach { b ->
             val p = Prepared(b)
             val theta = b.layer.channel(Channel.THETA)?.field ?: return@forEach
             val thetaField = b.table.columns[theta] ?: return@forEach
@@ -1152,6 +1217,9 @@ class ChartSceneBuilder(
     }
 
     companion object {
+        /** About how many graduations a quantity has on the chart's own screen, upright on a phone. */
+        private const val OPENED_GRADUATIONS = 4
+
         /** The palette's names a chart colors its series with, in turn, the most distinct first. */
         val PALETTE = listOf(TagColor.BLUE, TagColor.ORANGE, TagColor.GREEN, TagColor.PURPLE, TagColor.RED, TagColor.TEAL, TagColor.PINK, TagColor.YELLOW, TagColor.SKY, TagColor.BROWN, TagColor.LIME, TagColor.GREY)
 
@@ -1190,6 +1258,35 @@ internal object Monotone {
         return (0 until n - 1).map { i ->
             val p0 = points[i]; val p1 = points[i + 1]; val h = dx[i] / 3
             PathStep.CubicTo(DrawPoint(p0.x + h, p0.y + tangents[i] * h), DrawPoint(p1.x - h, p1.y - tangents[i + 1] * h), p1)
+        }
+    }
+}
+
+/**
+ * A line made calmer, for a chart too small to tell its values apart: each point is moved up or
+ * down onto the straight line that best follows those around it, the nearer the more they weigh.
+ * How far it looks is a distance on the drawing, so the smoothing follows the room by itself:
+ * points far apart stay where they are, points close together melt into their trend.
+ */
+internal object Smoothing {
+    /** [points], in the order of their x, each followed with those within three times [reach] of it. */
+    fun of(points: List<DrawPoint>, reach: Float): List<DrawPoint> {
+        var first = 0
+        return points.map { point ->
+            while (point.x - points[first].x > reach * 3) first++
+            var weights = 0.0; var xs = 0.0; var xxs = 0.0; var ys = 0.0; var xys = 0.0
+            var i = first
+            while (i < points.size && points[i].x - point.x <= reach * 3) {
+                val x = ((points[i].x - point.x) / reach).toDouble()
+                val y = (points[i].y - point.y).toDouble()
+                val weight = kotlin.math.exp(-x * x / 2)
+                weights += weight; xs += weight * x; xxs += weight * x * x; ys += weight * y; xys += weight * x * y
+                i++
+            }
+            val spread = weights * xxs - xs * xs
+            // Alone, or all at one x: no slope to follow
+            val y = if (spread < 1e-6) ys / weights else (xxs * ys - xs * xys) / spread
+            point.copy(y = (point.y + y).toFloat())
         }
     }
 }
