@@ -36,7 +36,7 @@ object AgendaDays {
     /** The days an event is shown on: its start's, or each of a whole day's. */
     private fun datesOf(event: AgendaEvent, zone: ZoneId): List<LocalDate> =
         if (event.allDay) {
-            val first = Instant.ofEpochMilli(event.start).atZone(zone).toLocalDate()
+            val first = event.date(zone)
             (0 until event.days).map { first.plusDays(it.toLong()) }
         } else listOf(dayOfInstant(event.start, zone))
 

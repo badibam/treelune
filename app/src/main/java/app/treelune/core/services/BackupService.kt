@@ -2001,6 +2001,9 @@ class BackupService(private val context: Context) : ExecutableService {
             if (fromVersion < 144 && toVersion >= 144) {
                 app.treelune.core.versioning.StudyRhythmAtV144.backup(data)
             }
+            if (fromVersion < 145 && toVersion >= 145) {
+                app.treelune.core.versioning.WholeDaysAtV145.backup(data)
+            }
 
             // Transform app settings
             data.optJSONArray("app_settings_categories")?.let { array ->

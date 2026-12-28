@@ -59,6 +59,8 @@ object AgendaToolType : ToolTypeContract {
     const val SERIES_AT = "series_at"
     const val REMINDED_UNTIL = "reminded_until"
     const val REMINDED_FOR = "reminded_for"
+    const val DAY = "day"
+    const val DAY_FOR = "day_for"
 
     // The config
     const val REMINDERS = "reminders"
@@ -176,7 +178,9 @@ object AgendaToolType : ToolTypeContract {
                 StateField(field(SERIES, s.tool("field_series"), FieldType.TEXT, s.tool("schema_series"), mapOf("length" to TextLength.SHORT.name)), filterable = true),
                 StateField(field(SERIES_AT, s.tool("field_series_at"), FieldType.DATETIME, s.tool("schema_series_at")), filterable = false),
                 StateField(field(REMINDED_UNTIL, s.tool("field_reminded_until"), FieldType.DATETIME, s.tool("schema_reminded_until")), filterable = false, bookkeeping = true),
-                StateField(field(REMINDED_FOR, s.tool("field_reminded_for"), FieldType.DATETIME, s.tool("schema_reminded_for")), filterable = false, bookkeeping = true)
+                StateField(field(REMINDED_FOR, s.tool("field_reminded_for"), FieldType.DATETIME, s.tool("schema_reminded_for")), filterable = false, bookkeeping = true),
+                StateField(field(DAY, s.tool("field_day"), FieldType.DATE, s.tool("schema_day")), filterable = false, bookkeeping = true),
+                StateField(field(DAY_FOR, s.tool("field_day_for"), FieldType.DATETIME, s.tool("schema_day_for")), filterable = false, bookkeeping = true)
             ),
             start = START
         )

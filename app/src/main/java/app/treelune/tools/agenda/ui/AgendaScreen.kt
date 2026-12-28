@@ -114,7 +114,7 @@ fun AgendaScreen(
     LaunchedEffect(toolInstanceId, eventsVersion) {
         val result = coordinator.processUserAction("tool_data.get", mapOf("tool_instance_id" to toolInstanceId, app.treelune.core.fields.ComputedFields.KEY to true))
         if (!result.isSuccess) { loadFailed = true; errorMessage = result.error; return@LaunchedEffect }
-        events = (result.data?.get("entries") as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { AgendaEvent.of(it) }
+        events = (result.data?.get("entries") as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { AgendaEvent.of(it).placed(AgendaToolType.calendar(AgendaToolType.zone())) }
     }
     // An event written anywhere, by this screen, the scheduler or the AI, reloads the events; a
     // config saved reloads the series and the calendar's fields

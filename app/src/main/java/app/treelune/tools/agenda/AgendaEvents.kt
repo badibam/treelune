@@ -10,6 +10,7 @@ import app.treelune.core.utils.StoredSchedule
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /**
@@ -22,6 +23,8 @@ import java.time.ZoneId
  *   keeps the schedule's time of day
  * @property remindedUntil The latest reminder sent, every one up to it being sent
  * @property remindedFor The start those reminders were sent for: a start moved makes them due anew
+ * @property day The first date of a whole day, which stands whatever the time zone and the hour the day starts become
+ * @property dayFor The start [day] was kept with: a start since written elsewhere says another date
  */
 data class AgendaEvent(
     val id: String,
@@ -37,7 +40,9 @@ data class AgendaEvent(
     val remindedFor: Long?,
     val extra: Map<String, Any?>,
     /** What its computed fields give (ComputedFields.shown) */
-    val computed: Map<String, Any?> = emptyMap()
+    val computed: Map<String, Any?> = emptyMap(),
+    val day: LocalDate? = null,
+    val dayFor: Long? = null
 ) {
     val isPlanned get() = status == AgendaToolType.Status.PLANNED
     val isRemoved get() = status == AgendaToolType.Status.REMOVED
@@ -55,8 +60,18 @@ data class AgendaEvent(
     /** [end] in the app's calendar, read in [zone]. */
     fun end(zone: ZoneId): Long = end(AgendaToolType.calendar(zone))
 
-    /** The date a whole day is on: its start's. */
-    fun date(zone: ZoneId): java.time.LocalDate = Instant.ofEpochMilli(start).atZone(zone).toLocalDate()
+    /** The date a whole day is on: the one kept with its start, else its start's. */
+    fun date(zone: ZoneId): LocalDate = day?.takeIf { dayFor == start } ?: Instant.ofEpochMilli(start).atZone(zone).toLocalDate()
+
+    /** The event as [calendar] has it: a whole day starting where its date does, its reminders' mark with it. */
+    fun placed(calendar: TimeResolver): AgendaEvent {
+        if (!allDay) return this
+        val date = date(calendar.zone)
+        val at = calendar.startOf(date)
+        // The same day started elsewhere is no other event: what was sent for it stays sent
+        val sentFor = if (remindedFor != null && remindedFor == dayFor && day == date) at else remindedFor
+        return copy(start = at, remindedFor = sentFor, day = date, dayFor = at)
+    }
 
     /** Whether it is going on at [now]: begun and not ended. */
     fun isOngoing(now: Long, calendar: TimeResolver) = start <= now && now <= end(calendar)
@@ -83,7 +98,9 @@ data class AgendaEvent(
                 remindedUntil = (state[AgendaToolType.REMINDED_UNTIL] as? Number)?.toLong(),
                 remindedFor = (state[AgendaToolType.REMINDED_FOR] as? Number)?.toLong(),
                 extra = (entry["extra"] as? Map<String, Any?>) ?: emptyMap(),
-                computed = app.treelune.core.fields.ComputedFields.shown(entry)
+                computed = app.treelune.core.fields.ComputedFields.shown(entry),
+                day = (state[AgendaToolType.DAY] as? String)?.let { LocalDate.parse(it) },
+                dayFor = (state[AgendaToolType.DAY_FOR] as? Number)?.toLong()
             )
         }
 
@@ -245,14 +262,25 @@ object AgendaRules {
     }
 
     /**
-     * [entry] at the start of the user's day on its date ([calendar]) when it takes whole days and
-     * starts elsewhere — written at midnight, or made whole days from a time; null when it holds.
+     * [entry] with its date kept and at the start of the user's day on it ([calendar]) when it
+     * takes whole days (AgendaEvent.placed) — written at midnight, made whole days from a time, or
+     * placed in another time zone; without a date when it no longer takes any; null when it holds.
      */
     fun settleAllDay(entry: ToolDataEntity, calendar: TimeResolver): ToolDataEntity? {
-        val start = entry.timestamp ?: return null
-        if (JSONObject(entry.data).opt(AgendaToolType.ALL_DAY) != true) return null
-        val day = calendar.startOf(Instant.ofEpochMilli(start).atZone(calendar.zone).toLocalDate())
-        return if (day == start) null else entry.copy(timestamp = day)
+        entry.timestamp ?: return null
+        val event = AgendaEvent.of(entry)
+        val state = JSONObject(entry.state ?: "{}")
+        if (!event.allDay) {
+            if (!state.has(AgendaToolType.DAY) && !state.has(AgendaToolType.DAY_FOR)) return null
+            state.remove(AgendaToolType.DAY)
+            state.remove(AgendaToolType.DAY_FOR)
+            return entry.copy(state = state.toString())
+        }
+        val placed = event.placed(calendar)
+        if (placed == event) return null
+        state.put(AgendaToolType.DAY, placed.day.toString()).put(AgendaToolType.DAY_FOR, placed.start)
+        placed.remindedFor?.let { state.put(AgendaToolType.REMINDED_FOR, it) }
+        return entry.copy(timestamp = placed.start, state = state.toString())
     }
 
     /** [entry] without its reminders' mark when they were sent for another start; null when it holds or there is none. */

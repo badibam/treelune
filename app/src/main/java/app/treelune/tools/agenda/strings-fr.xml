@@ -37,6 +37,10 @@
     <string name="schema_reminded_until">Le dernier rappel envoyé ; écrit par l\'app</string>
     <string name="field_reminded_for">Rappelé pour</string>
     <string name="schema_reminded_for">Le début pour lequel les rappels ont été envoyés ; écrit par l\'app</string>
+    <string name="field_day">Date</string>
+    <string name="schema_day">La première date d\'une journée entière, qu\'un changement de fuseau ne déplace pas ; écrite par l\'app d\'après le début donné</string>
+    <string name="field_day_for">Date gardée pour</string>
+    <string name="schema_day_for">Le début avec lequel la date a été gardée ; écrit par l\'app</string>
     <string name="field_event">Événement</string>
     <string name="field_repeats">Se répète</string>
     <string name="operation_cancel">Annule un événement : il reste, marqué annulé, sans rappel</string>

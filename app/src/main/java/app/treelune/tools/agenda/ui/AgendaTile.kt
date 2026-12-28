@@ -59,7 +59,7 @@ fun rememberAgendaTile(tool: ToolInstance, open: (OpenAt) -> Unit): ToolTile {
     LaunchedEffect(tool.id, version) {
         val result = coordinator.processUserAction("tool_data.get", mapOf("tool_instance_id" to tool.id))
         if (!result.isSuccess) return@LaunchedEffect
-        val read = (result.data?.get("entries") as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { AgendaEvent.of(it) }
+        val read = (result.data?.get("entries") as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { AgendaEvent.of(it).placed(AgendaToolType.calendar(AgendaToolType.zone())) }
         app.treelune.core.ui.components.tileReferenceNames(config, read.map { it.extra }, context, "Agenda tile ${tool.id}")?.let { events = app.treelune.core.ui.components.NamedEntries(read, it) }
     }
     LaunchedEffect(tool.id) {
@@ -123,7 +123,7 @@ private fun whenLabel(event: AgendaEvent, now: Long, s: StringsContext): String 
     val zone = AgendaToolType.zone()
     if (event.isOngoing(now, zone)) return s.tool("ongoing").lowercase()
     val today = AgendaDays.dayOfInstant(now, zone)
-    val day = if (event.allDay) java.time.Instant.ofEpochMilli(event.start).atZone(zone).toLocalDate() else AgendaDays.dayOfInstant(event.start, zone)
+    val day = if (event.allDay) event.date(zone) else AgendaDays.dayOfInstant(event.start, zone)
     val time = if (event.allDay) null else DateUtils.formatTimeForDisplay(event.start, zone)
     return when {
         day == today && time != null -> {
@@ -140,7 +140,7 @@ private fun whenLabel(event: AgendaEvent, now: Long, s: StringsContext): String 
 private fun shortWhen(event: AgendaEvent, now: Long, s: StringsContext): String {
     val zone = AgendaToolType.zone()
     val today = AgendaDays.dayOfInstant(now, zone)
-    val day = if (event.allDay) java.time.Instant.ofEpochMilli(event.start).atZone(zone).toLocalDate() else AgendaDays.dayOfInstant(event.start, zone)
+    val day = if (event.allDay) event.date(zone) else AgendaDays.dayOfInstant(event.start, zone)
     return when {
         day <= today -> if (event.allDay) s.tool("all_day_short") else DateUtils.formatTimeForDisplay(event.start, zone)
         day == today.plusDays(1) -> s.tool("day_tomorrow_short")

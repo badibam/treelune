@@ -121,7 +121,9 @@ class AgendaRulesTest {
         val written = ToolDataEntity("b", "agenda", "agenda", at(2026, 10, 17), "Birthday", data, 0L, 0L)
         assertEquals(at(2026, 10, 17, 4), AgendaRules.settleAllDay(written, four)!!.timestamp)
         assertEquals(at(2026, 10, 17, 4), AgendaRules.settleAllDay(written.copy(timestamp = at(2026, 10, 17, 14, 30)), four)!!.timestamp)
-        assertNull(AgendaRules.settleAllDay(written.copy(timestamp = at(2026, 10, 17, 4)), four))
+        val settled = AgendaRules.settleAllDay(written, four)!!
+        assertEquals("2026-10-17", JSONObject(settled.state!!).getString(AgendaToolType.DAY))
+        assertNull(AgendaRules.settleAllDay(settled, four))
         // An event at a time stays where it is
         assertNull(AgendaRules.settleAllDay(written.copy(data = JSONObject().put(AgendaToolType.DURATION, 3_600_000L).toString()), four))
     }
@@ -162,6 +164,38 @@ class AgendaRulesTest {
         assertEquals(listOf("kept"), changed.map { it.id })
         assertEquals("Kiné", changed[0].name)
         assertEquals(3_600_000L, JSONObject(changed[0].data).getLong(AgendaToolType.DURATION))
+    }
+
+    @Test
+    fun `a whole day keeps its date in another time zone or with days starting at another hour, and what was sent for it`() {
+        val data = JSONObject().put(AgendaToolType.ALL_DAY, true).toString()
+        val paris = AgendaRules.settleAllDay(ToolDataEntity("b", "agenda", "agenda", at(2026, 10, 17, 4), "Birthday", data, 0L, 0L), four)!!
+        val sent = paris.copy(state = JSONObject(paris.state!!).put(AgendaToolType.REMINDED_FOR, paris.timestamp).put(AgendaToolType.REMINDED_UNTIL, at(2026, 10, 16, 18)).toString())
+
+        val newYork = TimeResolver(now, ZoneId.of("America/New_York"), 4, "MONDAY")
+        val date = java.time.LocalDate.of(2026, 10, 17)
+        // Read there before anything is written: its date already
+        assertEquals(date, AgendaEvent.of(sent).date(newYork.zone))
+        for (calendar in listOf(newYork, midnight, TimeResolver(now, ZoneId.of("Asia/Tokyo"), 4, "MONDAY"))) {
+            val moved = AgendaRules.settleAllDay(sent, calendar)!!
+            assertEquals(calendar.startOf(date), moved.timestamp)
+            assertNull("its reminders stay sent", AgendaRules.settleReminded(moved))
+            // The scheduler's own write, the new start given: the same
+            val given = AgendaRules.settleAllDay(sent.copy(timestamp = calendar.startOf(date)), calendar)!!
+            assertEquals(moved.timestamp, given.timestamp)
+            assertNull(AgendaRules.settleReminded(given))
+            // And back
+            assertEquals(sent.timestamp, AgendaRules.settleAllDay(moved, four)!!.timestamp)
+        }
+
+        // Moved to another day by a person: that day from now on, its reminders due anew
+        val nextDay = AgendaRules.settleAllDay(sent.copy(timestamp = newYork.startOf(date.plusDays(1))), newYork)!!
+        assertEquals("2026-10-18", JSONObject(nextDay.state!!).getString(AgendaToolType.DAY))
+        assertTrue(!JSONObject(AgendaRules.settleReminded(nextDay)!!.state!!).has(AgendaToolType.REMINDED_FOR))
+
+        // Given a time: no date kept
+        val timed = AgendaRules.settleAllDay(sent.copy(data = "{}"), four)!!
+        assertTrue(!JSONObject(timed.state!!).has(AgendaToolType.DAY))
     }
 
     @Test

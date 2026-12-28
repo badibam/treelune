@@ -88,9 +88,26 @@ object AgendaScheduler : ToolScheduler {
     private suspend fun pass(context: Context, coordinator: Coordinator, tool: Calendar) {
         val now = System.currentTimeMillis()
         val zone = AgendaToolType.zone()
-        val events = events(coordinator, tool.id) ?: return
+        val events = placeWholeDays(coordinator, events(coordinator, tool.id) ?: return, zone)
         giveOccurrences(coordinator, tool, events, now, zone)
         sendReminders(context, coordinator, tool, events, now, zone)
+    }
+
+    /**
+     * [events], each whole day starting where its date does: the time zone or the hour the day
+     * starts changed since moves its start, not its date. What moved is written, past events
+     * included, which the readings by period find by their start.
+     */
+    private suspend fun placeWholeDays(coordinator: Coordinator, events: List<AgendaEvent>, zone: java.time.ZoneId): List<AgendaEvent> {
+        val calendar = AgendaToolType.calendar(zone)
+        return events.map { event ->
+            val placed = event.placed(calendar)
+            if (placed != event) {
+                val written = coordinator.processUserAction("tool_data.update", mapOf("id" to event.id, "timestamp" to placed.start))
+                if (!written.isSuccess) LogManager.service("AgendaScheduler: whole day ${event.id} not placed on ${placed.day}: ${written.error}", "ERROR")
+            }
+            placed
+        }
     }
 
     /** The occurrences each series owes at [now], created as the app, planned and marked with their series. */

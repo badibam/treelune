@@ -121,7 +121,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Database schema version, which the @Database annotation above reads. Backups record
          * it, and an import transforms its data from the version it records.
          */
-        const val VERSION = 144
+        const val VERSION = 145
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -2373,6 +2373,32 @@ abstract class AppDatabase : RoomDatabase() {
          * sentence shows its body (ReadoutBodyAtV137); a zone's icon and name laid at v136 become
          * its title (ZoneTitleAtV137). The history's copies follow.
          */
+        /** An Agenda's whole-day events keep their date: see WholeDaysAtV145. */
+        internal val MIGRATION_144_145 = object : ConnectionMigration(144, 145) {
+            override fun migrate(database: MigrationDatabase) {
+                val format = database.query("SELECT settings FROM app_settings_categories WHERE category = ?", arrayOf<Any?>(app.treelune.core.database.entities.AppSettingCategories.FORMAT)).use { cursor ->
+                    if (cursor.moveToFirst()) org.json.JSONObject(cursor.getString(0)) else null
+                }
+                val calendar = PointerAtV44.Calendar.of(format)
+                var kept = 0
+                database.query("SELECT id, timestamp, data, state FROM tool_data WHERE tooltype = 'agenda' AND timestamp IS NOT NULL").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0)
+                        // An entry that cannot be read stays as it was and is logged
+                        try {
+                            val state = if (cursor.isNull(3)) null else cursor.getString(3)
+                            val next = app.treelune.core.versioning.WholeDaysAtV145.state(cursor.getLong(1), org.json.JSONObject(cursor.getString(2)), state, calendar) ?: continue
+                            database.execSQL("UPDATE tool_data SET state = ? WHERE id = ?", arrayOf<Any?>(next, id))
+                            kept++
+                        } catch (e: Exception) {
+                            LogManager.database("MIGRATION 144->145: entry $id left as it was: ${e.message}", "ERROR", e)
+                        }
+                    }
+                }
+                LogManager.database("MIGRATION 144->145: $kept whole-day event(s) keep their date", "INFO")
+            }
+        }
+
         /** Each Study tool says its rhythm: see StudyRhythmAtV144. The history's copies follow. */
         internal val MIGRATION_143_144 = object : ConnectionMigration(143, 144) {
             override fun migrate(database: MigrationDatabase) {
@@ -4397,7 +4423,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_140_141,
                     MIGRATION_141_142,
                     MIGRATION_142_143,
-                    MIGRATION_143_144
+                    MIGRATION_143_144,
+                    MIGRATION_144_145
                     // Add future migrations here (minimum supported version: 9)
                 )
                 // The app's own SQLite, the same on every phone: a phone's own may lack what the

@@ -41,6 +41,10 @@
     <string name="schema_reminded_until">The latest reminder sent; written by the app</string>
     <string name="field_reminded_for">Reminded for</string>
     <string name="schema_reminded_for">The start the reminders were sent for; written by the app</string>
+    <string name="field_day">Date</string>
+    <string name="schema_day">The first date of a whole day, which a change of time zone does not move; written by the app from the start given</string>
+    <string name="field_day_for">Date kept for</string>
+    <string name="schema_day_for">The start the date was kept with; written by the app</string>
     <string name="field_event">Event</string>
     <string name="field_repeats">Repeats</string>
     <string name="operation_cancel">Cancels an event: it stays, marked cancelled, without reminders</string>
