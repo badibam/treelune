@@ -53,7 +53,7 @@ Le site est obsolète, et c'est assumé : il se met à jour une fois pour toutes
 
 ## Dette de code
 
-- Des flèches qui se gênent encore dans un Schéma ou un Parcours (`GraphLayout`) : mesuré le 2026-12-28 sur 400 dessins tirés au hasard (`tmp/arrow-draw.kt`, à copier dans les tests, et `tmp/arrow-classify.py`), 40 où un trait en longe un autre de trop près ou passe dans une pointe. Chacun réduit au plus petit dessin qui garde le défaut : 28 ont un aller-retour entre un groupe et son voisin, la flèche qui arrive au groupe et celle qui en part touchant son bord au même point (`addBorderPorts`) ; 7, deux flèches parties d'une même boîte, dont une entre dans un groupe, qui se croisent en partant ; 6, des cas isolés.
+- Quelques flèches qui se gênent encore dans un Schéma ou un Parcours (`GraphLayout`) : 16 dessins sur 800 tirés au hasard le 2026-12-28 (67 avant la correction du jour ; `tmp/arrow-draw.kt`, à copier dans les tests), des cas isolés sans cause commune, laissés tels quels tant qu'aucun vrai dessin n'en montre.
 - Des écrans encore ouverts à l'intérieur d'un lieu, hors de la pile (`Place`, `docs/UI.md`) : la config d'un fournisseur d'IA, les pages d'un formulaire de config, les écrans internes d'un outil (fiche, historique), l'historique des conversations — à passer en lieux (une page d'outil par `Place.ToolPart`, comme la fiche d'une étape du Parcours), au plus tard quand un tutoriel, une notification ou un pointeur doit les viser.
 
 ## Sagesse

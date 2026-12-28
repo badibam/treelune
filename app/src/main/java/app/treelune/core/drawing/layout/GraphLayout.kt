@@ -621,21 +621,24 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
 
     /**
      * Arrows ending on a group itself take one port, shared, among those of the arrows that go
-     * through the same side: on the middle of the side, they would run into them. No arrow going
-     * through, they keep the middle.
+     * through the same side: on the middle of the side, they would run into them. Those leaving
+     * from it on that side share another: from one point, they would run into the others' heads.
+     * With neither beside them, they keep the middle.
      */
     private fun addBorderPorts(scope: Scope) {
         scope.nodes.filter { it.kind == Kind.GROUP }.forEach { group ->
             val inner = group.inner ?: return@forEach
             for (kind in listOf(Kind.TOP_PORT, Kind.BOTTOM_PORT)) {
-                if (inner.nodes.none { it.kind == kind }) continue
                 val onTop = kind == Kind.TOP_PORT
                 val stopping = scope.links.filter { (if (onTop) it.bottom else it.top) === group && it.portOn(group) == null }
-                if (stopping.isEmpty()) continue
-                val port = Node("border:${group.id}:$onTop", kind)
-                stopping.forEach { if (it.from === group) it.fromBorder = port else it.toBorder = port }
-                port.portKey = borderKey(stopping, onTop)
-                inner.nodes += port
+                val ways = stopping.groupBy { it.from === group }
+                if (ways.size < 2 && inner.nodes.none { it.kind == kind }) continue
+                ways.forEach { (leaving, links) ->
+                    val port = Node("border:${group.id}:$onTop:$leaving", kind)
+                    links.forEach { if (leaving) it.fromBorder = port else it.toBorder = port }
+                    port.portKey = borderKey(links, onTop)
+                    inner.nodes += port
+                }
             }
         }
     }
@@ -653,21 +656,23 @@ private class Run(private val graph: LayoutGraph, private val options: LayoutOpt
 
     /**
      * Orders each scope again now that the ports exist: a row sees where each arrow really enters a
-     * group, and each group's ports follow the new order outside.
+     * group, and each group's ports follow the new order outside. One group after the other, from
+     * the top: two groups joined by several arrows, each following the other at once, would swap
+     * their ports together and leave the arrows crossed.
      */
     private fun refine(scope: Scope) {
         scope.parts.forEach { it.orderRows() }
-        scope.links.forEach { link ->
-            listOf(link.from to link.fromInner, link.to to link.toInner).forEach { (group, stretch) ->
-                if (stretch == null) return@forEach
-                val onTop = link.bottom === group
-                val other = (if (onTop) link.aboveBottom else link.belowTop) ?: return@forEach
+        val borders = borderPorts(scope)
+        scope.nodes.filter { it.inner != null }.sortedBy { it.layer }.forEach { group ->
+            scope.links.forEach { link ->
+                val stretch = (if (link.from === group) link.fromInner else if (link.to === group) link.toInner else null) ?: return@forEach
+                val other = (if (link.bottom === group) link.aboveBottom else link.belowTop) ?: return@forEach
                 val port = if (stretch.from.isPort) stretch.from else stretch.to
                 port.portKey = other.layer * 1000f + other.slot(link)
             }
+            borders.forEach { (port, use) -> if (use.first === group) port.portKey = borderKey(use.second, onTop = port.kind == Kind.TOP_PORT) }
+            refine(group.inner!!)
         }
-        borderPorts(scope).forEach { (port, use) -> port.portKey = borderKey(use.second, onTop = port.kind == Kind.TOP_PORT) }
-        scope.nodes.mapNotNull { it.inner }.forEach { refine(it) }
     }
 
     private fun aimPorts(scope: Scope) {

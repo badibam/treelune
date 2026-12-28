@@ -214,4 +214,29 @@ class GraphLayoutTest {
             assertTrue("across $across gap $gap: ${confusions(placement)}\n$lines", confusions(placement).isEmpty())
         }
     }
+
+    /** [graph] drawn both ways, no line on another nor in its head. */
+    private fun assertApart(graph: LayoutGraph) {
+        for (across in listOf(true, false)) {
+            val placement = GraphLayout(LayoutOptions(maxWidth = 340f, across = across)).place(graph)
+            assertTrue("across $across: ${confusions(placement)}\n${placement.routes}", confusions(placement).isEmpty())
+        }
+    }
+
+    @Test
+    fun `an arrow to a group and one back from it each have their place on its border`() {
+        val boxes = listOf("A", "B").map { LayoutBox(it, 60f, 30f) }
+        val group = LayoutGroup("G", 40f, 14f, boxes = listOf("B"))
+        // With a box, then with a box inside another group
+        assertApart(LayoutGraph(boxes, listOf(LayoutEdge("A", "G"), LayoutEdge("G", "A")), listOf(group)))
+        assertApart(LayoutGraph(boxes, listOf(LayoutEdge("A", "G"), LayoutEdge("G", "H")), listOf(group, LayoutGroup("H", 40f, 14f, boxes = listOf("A")))))
+    }
+
+    @Test
+    fun `two arrows from a box, to a group and to a box inside it, leave in the order they arrive`() =
+        assertApart(LayoutGraph(
+            boxes = listOf(LayoutBox("A", 80f, 30f), LayoutBox("B", 80f, 30f)),
+            edges = listOf(LayoutEdge("A", "H"), LayoutEdge("A", "B")),
+            groups = listOf(LayoutGroup("G", 0f, 14f, boxes = listOf("A")), LayoutGroup("H", 0f, 14f, boxes = listOf("B")))
+        ))
 }
