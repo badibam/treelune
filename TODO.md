@@ -8,16 +8,12 @@ Classé par priorité, de A (prioritaire) à E (sans besoin), une lettre que l'a
 ## En provenance du tel
 
 
-## À classer
-
-- À mettre dans les notes de la prochaine version, rien ne le réparant tout seul (décidé le 2026-12-26) : “Since 0.9.17, a Task or a routine that read the answers of a former Flashcards tool over a period, in a repeated step, an object put together or a pointer in a message, fails or no longer receives them. The app does not repair these: open it, choose the tool again, then pick the answers given instead of its entries.” À retirer d'ici une fois la version publiée.
-- Quelques flèches qui se gênent encore dans un Schéma ou un Parcours (`GraphLayout`) : 16 dessins sur 800 tirés au hasard le 2026-12-28 (67 avant la correction du jour ; `tmp/arrow-draw.kt`, à copier dans les tests), des cas isolés sans cause commune, laissés tels quels tant qu'aucun vrai dessin n'en montre.
-
 ## A — prioritaire
 
 
 ## B
 
+- À mettre dans les notes de la prochaine version, rien ne le réparant tout seul (décidé le 2026-12-26) : “Since 0.9.17, a Task or a routine that read the answers of a former Flashcards tool over a period, in a repeated step, an object put together or a pointer in a message, fails or no longer receives them. The app does not repair these: open it, choose the tool again, then pick the answers given instead of its entries.” À retirer d'ici une fois la version publiée.
 - L'inclusion dans F-Droid, à soumettre à nouveau début janvier 2027 : la merge request https://gitlab.com/fdroid/fdroiddata/-/merge_requests/53578 a été fermée sans fusion le 2026-10-25, F-Droid demandant une app maintenue depuis au moins 3 mois, compteur relancé par une longue pause du projet. La recette d'alors : `scripts/fdroid/app.treelune.yml` (avec le site en `WebSite`), recopié dans le clone `~/fdroid-test/fdroiddata-fork` (branche `app.treelune`, clé SSH réglée) et poussé, puis sa CI à regarder. Publiée, le README cesse de dire « It is not on F-Droid yet », et treelune.app s'annonce (r/fossdroid, Lemmy, forum F-Droid, Show HN, LinuxFr, Mastodon).
 - Les captures du README et de la fiche F-Droid (`fastlane/metadata/android/en-US/images`), prises le 2026-10-21 sur l'ancienne démo : à reprendre sur la démo refaite, début janvier 2027, avant de soumettre à nouveau.
 - Les repères en tête d'un groupe, d'une zone, d'un groupe de zones ou de l'accueil, choisis par la tête elle-même avec un sélecteur, comme la tuile d'une zone choisit ses pièces, plutôt que par des cases dans la config de chaque repère (`ReadoutSettings.Place`). À discuter. Une piste : une tuile en tête de page, qui contient ce qu'on veut, pas seulement des repères, réglée comme la tuile d'une zone, bloc par bloc (`docs/TOOLS.md`, « Tiles »).
@@ -79,6 +75,7 @@ Classé par priorité, de A (prioritaire) à E (sans besoin), une lettre que l'a
 - Changer le pas de la série d'une variable change le sens de ce qui la lit (un compte de jours devient un compte d'heures) : le dire au changement, comme la confirmation d'une suppression dit ce qui dépend de la chose.
 - Le moment où une brique d'un Parcours entre dans un état : un réglage « À l'entrée » par état, un son (aucun, réussite, alerte, neutre, chaque thème fournissant le sien) et un battement de la boîte dans sa couleur, le ton choisi par l'auteur, l'outil ignorant toujours le sens d'un état (`docs/TOOLS.md`, « Path »).
 - L'ordre des Notes et des Listes trié par des champs (la brique Tri, `SettingNode.Sort`, comme les Fiches), à la place de l'ordre manuel dans chaque section : écarté du regroupement du 2026-12-11 faute de besoin, ajoutable comme option de l'ordre sans rien casser.
+- Quelques flèches qui se gênent encore dans un Schéma ou un Parcours (`GraphLayout`) : 16 dessins sur 800 tirés au hasard le 2026-12-28 (67 avant la correction du jour ; `tmp/arrow-draw.kt`, à copier dans les tests), des cas isolés sans cause commune, laissés tels quels tant qu'aucun vrai dessin n'en montre.
 
 ## À surveiller
 
