@@ -112,14 +112,18 @@ object DefaultTheme : ThemeContract {
     /** A tile's name centered in the width its icon leaves. */
     override fun tileNameAlign(): TextAlign = TextAlign.Center
 
-    /** 4 outside the card, between tiles, and the card's padding inside (ToolCardContainer). */
+    /** 4 outside the card, between tiles, and the card's padding above and under its content (ToolCardContainer). */
     @Composable
     override fun tileFrame(form: TileForm): Dp = 4.dp + tilePadding(form)
 
-    private fun tilePadding(form: TileForm): Dp = when {
-        form == TileForm.ICONS -> 4.dp
-        form == TileForm.MINIMAL -> 8.dp
-        else -> 12.dp
+    /** Above and under the content: little on one row, which holds an icon and a text under it. */
+    private fun tilePadding(form: TileForm): Dp = if (form == TileForm.TEXT) 12.dp else 4.dp
+
+    /** At the content's sides. */
+    private fun tileSidePadding(form: TileForm): Dp = when (form) {
+        TileForm.ICONS -> 4.dp
+        TileForm.MINIMAL -> 8.dp
+        TileForm.ROW, TileForm.TEXT -> 12.dp
     }
 
     /** The card's padding around its content (ZoneCardContainer). */
@@ -1226,8 +1230,6 @@ object DefaultTheme : ThemeContract {
         // The grid gives the tile its cells; the space between tiles is taken inside them
         val cardModifier = Modifier.fillMaxSize().padding(4.dp)
 
-        val cardPadding = tilePadding(form)
-        
         androidx.compose.material3.Card(
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
             shape = CardShape,
@@ -1244,7 +1246,7 @@ object DefaultTheme : ThemeContract {
             Box {
                 // The background over the motif, behind the content; what it lays in front, over the content
                 Box(modifier = Modifier.matchParentSize().texture(brush, androidx.compose.ui.graphics.RectangleShape).tileGroundBack())
-                Box(modifier = Modifier.padding(cardPadding)) {
+                Box(modifier = Modifier.padding(horizontal = tileSidePadding(form), vertical = tilePadding(form))) {
                     content()
                 }
                 Box(modifier = Modifier.matchParentSize().tileGroundFront())

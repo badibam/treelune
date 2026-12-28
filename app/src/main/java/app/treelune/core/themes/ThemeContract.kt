@@ -122,7 +122,7 @@ interface ThemeContract {
 
     /**
      * How far a tool's tile frame (ToolCardContainer) keeps its content from the edge of its
-     * cells, on each side, for a tile of [form]: the space between tiles and the frame's own margin.
+     * cells, above and under it, for a tile of [form]: the space between tiles and the frame's own margin.
      */
     @Composable
     fun tileFrame(form: TileForm): Dp
