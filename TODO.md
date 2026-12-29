@@ -7,6 +7,8 @@ Classé par priorité, de A (prioritaire) à E (sans besoin), une lettre que l'a
 (titre à laisser en place, même une fois la section vidée : `/inbox` y ajoute les notes prises sur le téléphone)
 ## En provenance du tel
 
+- [B · Amélioration] Mode plein. Écran aussi pour de'ace en cours cf mode paysage posible
+- [B · Amélioration] En terme de retour UI,il reste la question des boutons qui semblent actifs alors que clic ne fait rien : écran pas encore prêt ? À discuter et vérifier
 
 ## A — prioritaire
 
