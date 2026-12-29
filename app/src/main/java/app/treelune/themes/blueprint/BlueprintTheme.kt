@@ -105,6 +105,7 @@ import app.treelune.core.themes.SelectionAction
 import app.treelune.core.themes.TagColor
 import app.treelune.core.themes.ThemeContract
 import app.treelune.core.ui.Pressable
+import app.treelune.core.ui.Waitable
 import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.ButtonDisplay
 import app.treelune.core.ui.ButtonType
@@ -282,7 +283,7 @@ object BlueprintTheme : ThemeContract {
                 IconSquare((icon ?: action.iconName), label, buttonType, enabled, pressed, active)
             } else {
                 // Switched on, a button is a fill, as the main one
-                Block(if (active) ButtonType.PRIMARY else buttonType, enabled, pressed) { Word(label) }
+                Block(if (active) ButtonType.PRIMARY else buttonType, enabled, pressed) { Waitable { Word(label) } }
             }
         }
         if (confirming && requireConfirmation) {
@@ -1529,7 +1530,9 @@ object BlueprintTheme : ThemeContract {
                 if (pressed) drawCircle(if (filled) Color.White else ink, alpha = PRESSED_FILL)
             },
             contentAlignment = Alignment.Center
-        ) { NamedIcon(icon, description, size.icon, tint) }
+        ) {
+            CompositionLocalProvider(LocalBlueprintInk provides tint) { Waitable { NamedIcon(icon, description, size.icon, tint) } }
+        }
     }
 
     /** A button with a word, that acts. */
@@ -1540,7 +1543,7 @@ object BlueprintTheme : ThemeContract {
             strong -> ButtonType.PRIMARY
             else -> ButtonType.DEFAULT
         }
-        Pressable(onClick = onClick, enabled = enabled) { pressed -> Block(type, enabled, pressed) { Word(text) } }
+        Pressable(onClick = onClick, enabled = enabled) { pressed -> Block(type, enabled, pressed) { Waitable(strong || danger) { Word(text) } } }
     }
 
     /** An icon alone a finger's target square: a month's arrow. */
@@ -1628,8 +1631,9 @@ object BlueprintTheme : ThemeContract {
             animationSpec = infiniteRepeatable(tween(LOADING_MS, easing = LinearEasing), RepeatMode.Restart),
             label = "turn"
         )
-        val ink = c.ink.srgb
-        val dim = c.dim.srgb
+        val on = LocalBlueprintInk.current
+        val ink = on ?: c.ink.srgb
+        val dim = on ?: c.dim.srgb
         val line = blueprintStroke(LINE)
         val hair = blueprintStroke(1f)
         Box(modifier = Modifier.size(side).drawBehind {

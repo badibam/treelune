@@ -99,6 +99,7 @@ import app.treelune.core.themes.SelectionAction
 import app.treelune.core.themes.TagColor
 import app.treelune.core.themes.ThemeContract
 import app.treelune.core.ui.Pressable
+import app.treelune.core.ui.Waitable
 import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.ButtonDisplay
 import app.treelune.core.ui.ButtonType
@@ -263,7 +264,7 @@ object InkTheme : ThemeContract {
                 IconButton((icon ?: action.iconName), label, buttonType, enabled, pressed, active)
             } else {
                 // Switched on, a button is a stroke full of ink, as the main one
-                ButtonFace(if (active) ButtonType.PRIMARY else buttonType, enabled, pressed) { Word(label) }
+                ButtonFace(if (active) ButtonType.PRIMARY else buttonType, enabled, pressed) { Waitable { Word(label) } }
             }
         }
         if (confirming && requireConfirmation) {
@@ -1390,7 +1391,9 @@ object InkTheme : ThemeContract {
                 }
             },
             contentAlignment = Alignment.Center
-        ) { NamedIcon(icon, description, size.icon, tint) }
+        ) {
+            CompositionLocalProvider(LocalInkInk provides tint) { Waitable { NamedIcon(icon, description, size.icon, tint) } }
+        }
     }
 
     /** A button with a word, that acts. */
@@ -1401,7 +1404,7 @@ object InkTheme : ThemeContract {
             strong -> ButtonType.PRIMARY
             else -> ButtonType.DEFAULT
         }
-        Pressable(onClick = onClick, enabled = enabled) { pressed -> ButtonFace(type, enabled, pressed) { Word(text) } }
+        Pressable(onClick = onClick, enabled = enabled) { pressed -> ButtonFace(type, enabled, pressed) { Waitable(strong || danger) { Word(text) } } }
     }
 
     /** An icon alone a finger's target square, a wash under it while pressed: a month's arrow. */

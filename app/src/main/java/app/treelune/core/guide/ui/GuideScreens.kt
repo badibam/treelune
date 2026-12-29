@@ -247,7 +247,7 @@ private fun DemoMissingLine() {
     val scope = rememberCoroutineScope()
     var working by remember { mutableStateOf(false) }
     UI.Text(s.shared("guide_needs_demo"), TextType.WARNING)
-    UI.Button(type = ButtonType.DEFAULT, state = if (working) ComponentState.LOADING else ComponentState.NORMAL, onClick = {
+    UI.Button(type = ButtonType.DEFAULT, state = if (working) ComponentState.DISABLED else ComponentState.NORMAL, onClick = {
         if (working) return@Button
         working = true
         scope.launch {
@@ -287,7 +287,7 @@ fun WelcomeScreen(demoInstalled: Boolean) {
         }) {
             UI.Text(s.shared("guide_welcome_start"), TextType.LABEL)
         }
-        UI.Button(type = ButtonType.DEFAULT, state = if (emptying) ComponentState.LOADING else ComponentState.NORMAL, onClick = {
+        UI.Button(type = ButtonType.DEFAULT, state = if (emptying) ComponentState.DISABLED else ComponentState.NORMAL, onClick = {
             if (emptying) return@Button
             emptying = true
             scope.launch {

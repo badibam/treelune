@@ -16,7 +16,6 @@ import androidx.compose.ui.focus.FocusRequester
  */
 enum class ComponentState {
     NORMAL,     // Standard state
-    LOADING,    // Traitement en cours
     DISABLED,   // Non interactif
     ERROR,      // Validation/system error
     READONLY,   // Lecture seule

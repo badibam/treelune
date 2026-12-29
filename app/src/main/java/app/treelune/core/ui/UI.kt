@@ -21,6 +21,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -83,7 +84,7 @@ object UI {
     ) {
         val sound = rememberUISound()
         RefusedWhenDisabled(state != ComponentState.DISABLED, refusal) {
-            CurrentTheme.current.Button(type, size, state, { sound(UISignal.CONFIRM); onClick() }, content)
+            Working { touch -> CurrentTheme.current.Button(type, size, state, { touch { sound(UISignal.CONFIRM); onClick() } }) { Waitable { content() } } }
         }
     }
     
@@ -102,8 +103,10 @@ object UI {
     ) {
         val sound = rememberUISound()
         RefusedWhenDisabled(enabled) {
-            CurrentTheme.current.ActionButton(action, display, size, type, enabled, requireConfirmation, confirmMessage, active, icon,
-                { action.signal()?.let(sound); onClick() })
+            Working { touch ->
+                CurrentTheme.current.ActionButton(action, display, size, type, enabled, requireConfirmation, confirmMessage, active, icon,
+                    { touch { action.signal()?.let(sound); onClick() } })
+            }
         }
     }
 
@@ -118,12 +121,14 @@ object UI {
         val sound = rememberUISound()
         val label = play.action.label()
         RefusedWhenDisabled(play.enabled) {
-            Box(
-                modifier = Modifier.fillMaxSize()
-                    .clickable(enabled = play.enabled) { play.action.signal()?.let(sound); play.onTouch() }
-                    .semantics { contentDescription = label },
-                contentAlignment = Alignment.Center
-            ) { app.treelune.core.background.ui.OnIcon { CurrentTheme.current.GestureButton(play.action, inkOf(play.action, color), play.enabled, tileIconSize()) } }
+            Working { touch ->
+                Box(
+                    modifier = Modifier.fillMaxSize()
+                        .clickable(enabled = play.enabled) { touch { play.action.signal()?.let(sound); play.onTouch() } }
+                        .semantics { contentDescription = label },
+                    contentAlignment = Alignment.Center
+                ) { app.treelune.core.background.ui.OnIcon { Waitable { CurrentTheme.current.GestureButton(play.action, inkOf(play.action, color), play.enabled, tileIconSize()) } } }
+            }
         }
     }
 
@@ -137,13 +142,25 @@ object UI {
         val label = action.label()
         val color = app.treelune.core.ui.components.LocalTileInk.current?.color
         RefusedWhenDisabled(enabled) {
-            Box(
-                modifier = Modifier.size(LINE_BUTTON_TARGET)
-                    .clickable(enabled = enabled) { action.signal()?.let(sound); onClick() }
-                    .semantics { contentDescription = label },
-                contentAlignment = Alignment.Center
-            ) { CurrentTheme.current.GestureButton(action, inkOf(action, color), enabled, LINE_BUTTON_SIZE) }
+            Working { touch ->
+                Box(
+                    modifier = Modifier.size(LINE_BUTTON_TARGET)
+                        .clickable(enabled = enabled) { touch { action.signal()?.let(sound); onClick() } }
+                        .semantics { contentDescription = label },
+                    contentAlignment = Alignment.Center
+                ) { Waitable { CurrentTheme.current.GestureButton(action, inkOf(action, color), enabled, LINE_BUTTON_SIZE) } }
+            }
         }
+    }
+
+    /**
+     * A button with its work (ButtonWork): [button] answers its touches through the one it is given,
+     * which does nothing while the touch before is still at work, and shows that it waits (Waitable).
+     */
+    @Composable
+    private fun Working(button: @Composable (touch: (() -> Unit) -> Unit) -> Unit) {
+        val work = remember { ButtonWork() }
+        androidx.compose.runtime.CompositionLocalProvider(LocalButtonWaits provides rememberWaitShown(work.going)) { button { act -> work.touch(act) } }
     }
 
     /** The side of a line's button in a tile, and of what is drawn of it. */
@@ -408,17 +425,21 @@ object UI {
     ) {
         val sound = rememberUISound()
         LaunchedEffect(Unit) { sound(UISignal.OPEN) }
-        CurrentTheme.current.ConfirmDialog(title, message, confirmText, cancelText,
-            { sound(UISignal.CONFIRM); onConfirm() }, { sound(UISignal.CLOSE); onCancel() }, { sound(UISignal.CLOSE); onDismiss() })
+        Working { touch -> CurrentTheme.current.ConfirmDialog(title, message, confirmText, cancelText,
+            { touch { sound(UISignal.CONFIRM); onConfirm() } }, { sound(UISignal.CLOSE); onCancel() }, { sound(UISignal.CLOSE); onDismiss() }) }
     }
 
     // =====================================
     // SYSTEM
     // =====================================
     
+    /**
+     * The theme's waiting mark, where a content is being read: it keeps its place from the start
+     * and is seen only once the reading lasts ([WAIT_AFTER_MS]), a short one showing its content at once.
+     */
     @Composable
-    fun LoadingIndicator(size: Size = Size.M) = 
-        CurrentTheme.current.LoadingIndicator(size)
+    fun LoadingIndicator(size: Size = Size.M) =
+        Box(modifier = Modifier.alpha(if (rememberWaitShown(true)) 1f else 0f)) { CurrentTheme.current.LoadingIndicator(size) }
     
     @Composable
     fun Icon(
@@ -485,8 +506,10 @@ object UI {
         }
         val cancel = { cancelled[0] = true; sound(UISignal.CLOSE); onCancel() }
         androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.components.LocalDialogGuard provides edits.takeIf { entered }) {
-            CurrentTheme.current.Dialog(type, { sound(UISignal.CONFIRM); onConfirm() }, cancel, confirmEnabled) {
-                androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.components.LocalDialogEdits provides edits, content = content)
+            Working { touch ->
+                CurrentTheme.current.Dialog(type, { touch { sound(UISignal.CONFIRM); onConfirm() } }, cancel, confirmEnabled) {
+                    androidx.compose.runtime.CompositionLocalProvider(app.treelune.core.ui.components.LocalDialogEdits provides edits, LocalButtonWaits provides false, content = content)
+                }
             }
         }
         if (edits.asking) {

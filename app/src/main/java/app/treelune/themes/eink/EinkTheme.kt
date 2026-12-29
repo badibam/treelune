@@ -103,6 +103,7 @@ import app.treelune.core.themes.TagColor
 import app.treelune.core.themes.TextureIntensity
 import app.treelune.core.themes.ThemeContract
 import app.treelune.core.ui.Pressable
+import app.treelune.core.ui.Waitable
 import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.ButtonDisplay
 import app.treelune.core.ui.ButtonType
@@ -259,7 +260,7 @@ object EinkTheme : ThemeContract {
                 IconSquare((icon ?: action.iconName), label, buttonType, enabled, pressed, active)
             } else {
                 // Switched on, a button is a block of ink, as the main one
-                Block(if (active) ButtonType.PRIMARY else buttonType, enabled, pressed, if (buttonType == ButtonType.DANGER) action.iconName else null) { Word(label) }
+                Block(if (active) ButtonType.PRIMARY else buttonType, enabled, pressed, if (buttonType == ButtonType.DANGER) action.iconName else null) { Waitable { Word(label) } }
             }
         }
         if (confirming && requireConfirmation) {
@@ -1457,7 +1458,9 @@ object EinkTheme : ThemeContract {
                 .let { if (filled) it.background(ink) else it }
                 .let { if (!enabled) it.dashedOutline(einkStroke(1f), ink) else it },
             contentAlignment = Alignment.Center
-        ) { NamedIcon(icon, description, size.icon, if (filled) ground else ink) }
+        ) {
+            CompositionLocalProvider(LocalEinkInk provides if (filled) ground else ink) { Waitable { NamedIcon(icon, description, size.icon, if (filled) ground else ink) } }
+        }
     }
 
     /** A button with a word, that acts. */
@@ -1468,7 +1471,7 @@ object EinkTheme : ThemeContract {
             strong -> ButtonType.PRIMARY
             else -> ButtonType.DEFAULT
         }
-        Pressable(onClick = onClick, enabled = enabled) { pressed -> Block(type, enabled, pressed, if (danger) "circle-x" else null) { Word(text) } }
+        Pressable(onClick = onClick, enabled = enabled) { pressed -> Block(type, enabled, pressed, if (danger) "circle-x" else null) { Waitable(strong || danger) { Word(text) } } }
     }
 
     /** An icon alone a finger's target square, inverting under the finger: a month's arrow. */

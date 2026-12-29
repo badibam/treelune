@@ -2,6 +2,7 @@ package app.treelune.themes.retro
 
 import app.treelune.core.themes.texture
 import app.treelune.core.ui.Pressable
+import app.treelune.core.ui.Waitable
 import app.treelune.core.ui.components.LocalButtonFill
 import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -292,7 +293,9 @@ object RetroTheme : ThemeContract {
                     off = !enabled, filled = filled)
             } else {
                 TouchRoom {
-                    Framed(compact = true, minRows = touchRows, pressed = down, off = !enabled) { ButtonContent { Line(label, retroGrid().text, ink) } }
+                    Framed(compact = true, minRows = touchRows, pressed = down, off = !enabled) {
+                        ButtonContent { CompositionLocalProvider(LocalRetroInk provides ink) { Waitable { Line(label, retroGrid().text, ink) } } }
+                    }
                 }
             }
         }
@@ -1414,7 +1417,7 @@ object RetroTheme : ThemeContract {
                           fillColor: Color? = null) {
         Framed(modifier = Modifier.size(retroGrid().cells(side)), pressed = pressed, off = off, filled = filled, fillColor = fillColor) {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CompositionLocalProvider(LocalRetroInk provides ink) { NamedIcon(name, description, grid) }
+                CompositionLocalProvider(LocalRetroInk provides ink) { Waitable { NamedIcon(name, description, grid) } }
             }
         }
     }
@@ -1430,7 +1433,9 @@ object RetroTheme : ThemeContract {
             else -> panel.ink
         }.srgb
         Pressable(onClick = onClick, enabled = enabled) { pressed ->
-            TouchRoom { Framed(compact = true, minRows = touchRows, pressed = pressed, off = !enabled) { Line(text, retroGrid().text, ink) } }
+            TouchRoom { Framed(compact = true, minRows = touchRows, pressed = pressed, off = !enabled) {
+                CompositionLocalProvider(LocalRetroInk provides ink) { Waitable(strong || danger) { Line(text, retroGrid().text, ink) } }
+            } }
         }
     }
 
@@ -1486,9 +1491,13 @@ object RetroTheme : ThemeContract {
             }
         }
         val s = retroSurface
+        // On a button, in its ink, the one lit alone
+        val on = LocalRetroInk.current
+        val high = on ?: s.strong.srgb
+        val low = if (on == null) s.dim.srgb else Color.Transparent
         val text: AnnotatedString = buildAnnotatedString {
             repeat(3) { i ->
-                withStyle(SpanStyle(color = (if (i == lit) s.strong else s.dim).srgb)) { append(DOT_FILLED) }
+                withStyle(SpanStyle(color = if (i == lit) high else low)) { append(DOT_FILLED) }
                 if (i < 2) append(' ')
             }
         }

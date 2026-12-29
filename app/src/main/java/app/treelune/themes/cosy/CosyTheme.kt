@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import app.treelune.core.ui.rememberPressed
 import app.treelune.core.ui.Pressable
+import app.treelune.core.ui.Waitable
 import app.treelune.core.ui.components.LocalButtonFill
 import android.content.Context
 import androidx.compose.animation.core.RepeatMode
@@ -267,7 +268,7 @@ object CosyTheme : ThemeContract {
             if (display == ButtonDisplay.ICON) {
                 RoundButton((icon ?: action.iconName), label, buttonType, enabled, pressed)
             } else {
-                Pill(buttonType, enabled, pressed) { Line(label, cosySize().button, LocalCosyInk.current ?: cosyColors.ink.srgb, maxLines = 1) }
+                Pill(buttonType, enabled, pressed) { Waitable { Line(label, cosySize().button, LocalCosyInk.current ?: cosyColors.ink.srgb, maxLines = 1) } }
             }
         }
         if (confirming && requireConfirmation) {
@@ -1407,7 +1408,9 @@ object CosyTheme : ThemeContract {
             pressed = pressed,
             contentModifier = Modifier.size(side)
         ) {
-            Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.Center) { NamedIcon(icon, description, size.icon, ink) }
+            Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+            CompositionLocalProvider(LocalCosyInk provides ink) { Waitable { NamedIcon(icon, description, size.icon, ink) } }
+        }
         }
     }
 
@@ -1420,7 +1423,7 @@ object CosyTheme : ThemeContract {
             else -> ButtonType.DEFAULT
         }
         Pressable(onClick = onClick, enabled = enabled) { pressed ->
-            Pill(type, enabled, pressed) { Line(text, cosySize().button, LocalCosyInk.current ?: cosyColors.ink.srgb, maxLines = 1) }
+            Pill(type, enabled, pressed) { Waitable(strong || danger) { Line(text, cosySize().button, LocalCosyInk.current ?: cosyColors.ink.srgb, maxLines = 1) } }
         }
     }
 
@@ -1442,6 +1445,10 @@ object CosyTheme : ThemeContract {
     private fun Dots() {
         val size = cosySize()
         val c = cosyColors
+        // On a button, in its ink
+        val on = LocalCosyInk.current
+        val high = on ?: c.accent.srgb
+        val low = on?.copy(alpha = 0.5f) ?: c.accentShadow.srgb
         val transition = rememberInfiniteTransition(label = "dots")
         Row(horizontalArrangement = Arrangement.spacedBy(size.dp(6f)), verticalAlignment = Alignment.CenterVertically) {
             repeat(3) { i ->
@@ -1463,7 +1470,7 @@ object CosyTheme : ThemeContract {
                     modifier = Modifier
                         .graphicsLayer { translationY = -hop * size.dp(6f).toPx() }
                         .size(size.dp(10f))
-                        .background((if (hop > 0.5f) c.accent else c.accentShadow).srgb, CircleShape)
+                        .background(if (hop > 0.5f) high else low, CircleShape)
                 )
             }
         }

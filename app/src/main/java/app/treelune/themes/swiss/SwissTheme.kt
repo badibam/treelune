@@ -98,6 +98,7 @@ import app.treelune.core.themes.SelectionAction
 import app.treelune.core.themes.TagColor
 import app.treelune.core.themes.ThemeContract
 import app.treelune.core.ui.Pressable
+import app.treelune.core.ui.Waitable
 import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.ButtonDisplay
 import app.treelune.core.ui.ButtonType
@@ -264,7 +265,7 @@ object SwissTheme : ThemeContract {
                 IconSquare((icon ?: action.iconName), label, buttonType, enabled, pressed, active)
             } else {
                 // Switched on, a button is a block of ink, as the main one
-                Block(if (active) ButtonType.PRIMARY else buttonType, enabled, pressed) { Word(label) }
+                Block(if (active) ButtonType.PRIMARY else buttonType, enabled, pressed) { Waitable { Word(label) } }
             }
         }
         if (confirming && requireConfirmation) {
@@ -1428,7 +1429,9 @@ object SwissTheme : ThemeContract {
         Box(
             modifier = Modifier.size(size.touch).let { if (filled) it.background(if (type == ButtonType.DANGER && pressed) c.accent.srgb else c.ink.srgb) else it },
             contentAlignment = Alignment.Center
-        ) { NamedIcon(icon, description, size.icon, tint) }
+        ) {
+            CompositionLocalProvider(LocalSwissInk provides tint) { Waitable { NamedIcon(icon, description, size.icon, tint) } }
+        }
     }
 
     /** A button with a word, that acts. */
@@ -1439,7 +1442,7 @@ object SwissTheme : ThemeContract {
             strong -> ButtonType.PRIMARY
             else -> ButtonType.DEFAULT
         }
-        Pressable(onClick = onClick, enabled = enabled) { pressed -> Block(type, enabled, pressed) { Word(text) } }
+        Pressable(onClick = onClick, enabled = enabled) { pressed -> Block(type, enabled, pressed) { Waitable(strong || danger) { Word(text) } } }
     }
 
     /** An icon alone a finger's target square, inverting under the finger: a month's arrow. */
@@ -1508,13 +1511,15 @@ object SwissTheme : ThemeContract {
             animationSpec = infiniteRepeatable(tween(LOADING_MS, easing = LinearEasing), RepeatMode.Restart),
             label = "run"
         )
-        Box(modifier = modifier.height(swissStroke(2f)).background(c.track.srgb).drawBehind {
+        val on = LocalSwissInk.current
+        val ink = on ?: c.ink.srgb
+        Box(modifier = modifier.height(swissStroke(2f)).background(on?.copy(alpha = 0.4f) ?: c.track.srgb).drawBehind {
             // A third of the track, entering at the left and leaving at the right
             val run = size.width / 3
             val start = -run + at * (size.width + run)
             val left = start.coerceAtLeast(0f)
             val right = (start + run).coerceAtMost(size.width)
-            if (right > left) drawRect(c.ink.srgb, Offset(left, 0f), GeometrySize(right - left, size.height))
+            if (right > left) drawRect(ink, Offset(left, 0f), GeometrySize(right - left, size.height))
         })
     }
 

@@ -103,6 +103,7 @@ import app.treelune.core.themes.SelectionAction
 import app.treelune.core.themes.TagColor
 import app.treelune.core.themes.ThemeContract
 import app.treelune.core.ui.Pressable
+import app.treelune.core.ui.Waitable
 import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.ButtonDisplay
 import app.treelune.core.ui.ButtonType
@@ -283,7 +284,7 @@ object PaperTheme : ThemeContract {
                 IconSquare((icon ?: action.iconName), label, buttonType, enabled, pressed, active)
             } else {
                 // Switched on, a button is the night blue, as the main one
-                Block(if (active) ButtonType.PRIMARY else buttonType, enabled, pressed) { Word(label) }
+                Block(if (active) ButtonType.PRIMARY else buttonType, enabled, pressed) { Waitable { Word(label) } }
             }
         }
         if (confirming && requireConfirmation) {
@@ -1519,7 +1520,9 @@ object PaperTheme : ThemeContract {
                 modifier = Modifier.size(size.dp(44f))
                     .let { if (round) it.paperSheet(c.navy.srgb, BLOB, pressed) else it.pressedTint(pressed, c.ink.srgb, BLOB) },
                 contentAlignment = Alignment.Center
-            ) { NamedIcon(icon, description, size.dp(22f), tint, shadow = !round) }
+            ) {
+            CompositionLocalProvider(LocalPaperInk provides tint) { Waitable { NamedIcon(icon, description, size.dp(22f), tint, shadow = !round) } }
+        }
         }
     }
 
@@ -1531,7 +1534,7 @@ object PaperTheme : ThemeContract {
             strong -> ButtonType.PRIMARY
             else -> ButtonType.DEFAULT
         }
-        Pressable(onClick = onClick, enabled = enabled) { pressed -> Block(type, enabled, pressed) { Word(text) } }
+        Pressable(onClick = onClick, enabled = enabled) { pressed -> Block(type, enabled, pressed) { Waitable(strong || danger) { Word(text) } } }
     }
 
     /** An icon alone a finger's target square, darkening under the finger: a month's arrow. */

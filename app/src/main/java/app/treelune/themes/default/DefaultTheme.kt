@@ -378,7 +378,7 @@ object DefaultTheme : ThemeContract {
     ) {
         val isEnabled = when (state) {
             ComponentState.NORMAL, ComponentState.SUCCESS -> true
-            ComponentState.LOADING, ComponentState.DISABLED, ComponentState.ERROR, ComponentState.READONLY -> false
+            ComponentState.DISABLED, ComponentState.ERROR, ComponentState.READONLY -> false
         }
         
         DrawButton(getButtonConfig(size, type), isEnabled, onClick, content)
@@ -470,10 +470,11 @@ object DefaultTheme : ThemeContract {
                 Text(action.label(), TextType.LABEL, false, null)
             }
         }
+        val waitable: @Composable () -> Unit = { app.treelune.core.ui.Waitable { buttonContent() } }
         when {
-            bare -> BareButton(buttonType, size, enabled, press, buttonContent)
-            main -> DrawButton(getButtonConfig(size, ButtonType.PRIMARY, filled = true), enabled, press, buttonContent)
-            else -> Button(type = buttonType, size = size, state = state, onClick = press, content = buttonContent)
+            bare -> BareButton(buttonType, size, enabled, press, waitable)
+            main -> DrawButton(getButtonConfig(size, ButtonType.PRIMARY, filled = true), enabled, press, waitable)
+            else -> Button(type = buttonType, size = size, state = state, onClick = press, content = waitable)
         }
         
         // Dialogue de confirmation automatique
@@ -974,7 +975,12 @@ object DefaultTheme : ThemeContract {
             Size.XXL -> 80.dp
         }
         
-        CircularProgressIndicator(modifier = Modifier.size(indicatorSize))
+        CircularProgressIndicator(
+            modifier = Modifier.size(indicatorSize),
+            // On a button, in its ink
+            color = LocalDefaultInk.current ?: CurrentTheme.getCurrentColorScheme().primary,
+            strokeWidth = indicatorSize / 10
+        )
     }
     
     @Composable
@@ -1145,7 +1151,9 @@ object DefaultTheme : ThemeContract {
             shape = ButtonTextShape,
             modifier = Modifier.let { if (LocalButtonFill.current) it.fillMaxWidth() else it }
         ) {
-            androidx.compose.material3.Text(text)
+            CompositionLocalProvider(LocalDefaultInk provides androidx.compose.material3.LocalContentColor.current) {
+                app.treelune.core.ui.Waitable { androidx.compose.material3.Text(text) }
+            }
         }
     }
     

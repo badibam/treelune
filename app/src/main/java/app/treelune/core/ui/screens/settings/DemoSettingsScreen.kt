@@ -66,7 +66,7 @@ fun DemoSettingsScreen(onBack: () -> Unit) {
             // A long operation running, this screen's or another started elsewhere, holds the buttons
             val running by app.treelune.core.coordinator.LongOperation.running.collectAsState()
             val busy = working || running != null
-            val state = if (busy) app.treelune.core.ui.ComponentState.LOADING else app.treelune.core.ui.ComponentState.NORMAL
+            val state = if (busy) app.treelune.core.ui.ComponentState.DISABLED else app.treelune.core.ui.ComponentState.NORMAL
             UI.Button(type = ButtonType.DEFAULT, state = state, onClick = { runDemo("demo.install", s.shared("demo_installed")) }) {
                 UI.Text(s.shared("demo_reinstall_now"), TextType.LABEL)
             }
