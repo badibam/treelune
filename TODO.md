@@ -7,7 +7,6 @@ Classé par priorité, de A (prioritaire) à E (sans besoin), une lettre que l'a
 (titre à laisser en place, même une fois la section vidée : `/inbox` y ajoute les notes prises sur le téléphone)
 ## En provenance du tel
 
-- Il faudrait pouvoir abandonner un séance (et qu'elle ne soit donc pas enregistree.) — Outils — Idée
 
 ## A — prioritaire
 

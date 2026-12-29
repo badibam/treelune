@@ -127,10 +127,14 @@
     <string name="action_resume">Resume</string>
     <string name="action_stop">Stop</string>
     <string name="action_resume_interrupted">Resume</string>
-    <string name="confirm_stop">Do you want to stop the session? The app will record that you did not do the steps left.</string>
+    <string name="confirm_stop">Do you want to stop the session? The app will record that you did not do the steps left. You can then keep the session or abandon it.</string>
     <string name="interrupted">The app stopped during this session. If you resume it, the current step starts again.</string>
     <string name="closing_title">Session over</string>
     <string name="action_finish">Finish the session</string>
+    <string name="action_abandon">Abandon</string>
+    <string name="abandon_title">Abandon the session?</string>
+    <string name="abandon_deleted">It will be deleted, as if you had not started it.</string>
+    <string name="abandon_planned">It will wait for you again at its planned time, as if you had not started it.</string>
     <string name="running_position">Step %1$d / %2$d</string>
     <string name="running_get_ready">Get ready</string>
     <string name="running_paused">Paused</string>
@@ -158,6 +162,7 @@
     <string name="operation_correct">Corrects a session over: its time, its length, and the state of each step (step_statuses) for a session that keeps its steps, its steps done, skipped and not reached for another, each value kept when left out; the counts add up to the session\'s steps, and its state follows them</string>
     <string name="verbalize_start">Session started</string>
     <string name="verbalize_finish">Session finished, its answers written</string>
+    <string name="verbalize_abandon">Session abandoned</string>
     <string name="verbalize_done">Session step done</string>
     <string name="verbalize_skip">Session step skipped</string>
     <string name="verbalize_back">Back to the previous step</string>

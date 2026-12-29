@@ -96,7 +96,9 @@ data class SequenceEntry(
     /** The background's volume chosen at launch */
     val backgroundVolume: Int? = null,
     /** The program it played, by its id; null for a session of another variant */
-    val program: String? = null
+    val program: String? = null,
+    /** Whether it was planned before it was started: abandoned, it waits again */
+    val wasPlanned: Boolean = false
 ) {
     /** The steps of the session, once it is over: done, skipped and not reached together. */
     val stepsTotal: Int? get() = if (stepsDone != null && stepsSkipped != null && stepsNotDone != null) stepsDone + stepsSkipped + stepsNotDone else null
@@ -122,7 +124,8 @@ internal fun sequenceEntries(result: Map<String, Any?>?): List<SequenceEntry> =
             extra = (e["extra"] as? Map<*, *>)?.entries?.associate { it.key.toString() to it.value } ?: emptyMap(),
             background = app.treelune.core.fields.FileField.ids(data?.get(SequenceToolType.BACKGROUND)),
             backgroundVolume = count(SequenceToolType.BACKGROUND_VOLUME),
-            program = (data?.get(SequenceToolType.PROGRAM) as? String)?.takeIf { it.isNotEmpty() }
+            program = (data?.get(SequenceToolType.PROGRAM) as? String)?.takeIf { it.isNotEmpty() },
+            wasPlanned = state?.get(app.treelune.core.tools.PlannedTime.KEY) != null
         )
     }
 
@@ -257,7 +260,8 @@ fun SequenceScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigu
             running != null -> Interrupted(s,
                 onResume = { call(SequenceService.RESUME_INTERRUPTED, mapOf("id" to running.id)) },
                 onStop = { call(SequenceService.STOP, mapOf("id" to running.id)) })
-            toFinish != null -> Closing(toFinish, app.treelune.tools.sequence.SequenceVariants.shownFields(loadedConfig, toFinish.program, fields, toFinish.extra), s) { extra -> call(SequenceService.FINISH, mapOf("id" to toFinish.id, "extra" to extra)) }
+            toFinish != null -> Closing(toFinish, app.treelune.tools.sequence.SequenceVariants.shownFields(loadedConfig, toFinish.program, fields, toFinish.extra), s,
+                onAbandon = { call(SequenceService.ABANDON, mapOf("id" to toFinish.id)) }) { extra -> call(SequenceService.FINISH, mapOf("id" to toFinish.id, "extra" to extra)) }
             else -> Idle(loadedConfig, loaded, s, ::call, onOpen = { openId = it }, onDelete = ::delete, openRow = openRow, onRowOpened = { openRow = null })
         }
     }
@@ -331,10 +335,11 @@ private fun Running(entry: SequenceEntry, run: SequenceRun, s: StringsContext, o
 
 /**
  * A session over that waits for « Finish the session »: its length and its steps, the user's
- * fields to fill, and the button, which sets it done or stopped as its steps say.
+ * fields to fill, and two buttons: the one that sets it done or stopped as its steps say, and,
+ * confirmed, the one that abandons it, as if it had never been started.
  */
 @Composable
-private fun Closing(entry: SequenceEntry, fields: List<FieldDefinition>, s: StringsContext, onFinish: (Map<String, Any?>) -> Unit) {
+private fun Closing(entry: SequenceEntry, fields: List<FieldDefinition>, s: StringsContext, onAbandon: () -> Unit, onFinish: (Map<String, Any?>) -> Unit) {
     val context = LocalContext.current
     var values by rememberSaveable(entry.id, stateSaver = app.treelune.core.ui.FieldValuesSaver) { mutableStateOf(entry.extra) }
     UI.Text(s.tool("closing_title"), TextType.SUBTITLE)
@@ -344,7 +349,19 @@ private fun Closing(entry: SequenceEntry, fields: List<FieldDefinition>, s: Stri
     ).joinToString(" · "), TextType.BODY)
     // Its fields filled for the first time: their default values proposed where they are empty
     if (fields.isNotEmpty()) CustomFieldsInput(customFieldsMetadata = fields, values = values, onValuesChange = { values = it }, context = context, newEntry = true)
-    UI.Button(type = ButtonType.PRIMARY, onClick = { onFinish(fields.associate { it.name to values[it.name] }) }) { UI.Text(s.tool("action_finish"), TextType.LABEL) }
+    var abandoning by rememberSaveable(entry.id) { mutableStateOf(false) }
+    app.treelune.core.ui.components.ButtonRow {
+        UI.Button(type = ButtonType.PRIMARY, onClick = { onFinish(fields.associate { it.name to values[it.name] }) }) { UI.Text(s.tool("action_finish"), TextType.LABEL) }
+        UI.Button(type = ButtonType.DANGER, onClick = { abandoning = true }) { UI.Text(s.tool("action_abandon"), TextType.LABEL) }
+    }
+    // It goes with this view, once the session is abandoned
+    if (abandoning) UI.ConfirmDialog(
+        title = s.tool("abandon_title"),
+        message = s.tool(if (entry.wasPlanned) "abandon_planned" else "abandon_deleted"),
+        confirmText = s.tool("action_abandon"),
+        onConfirm = onAbandon,
+        onDismiss = { abandoning = false }
+    )
 }
 
 /** Whether [step] has more to show than its line: an instruction, images, a sound or a video. */

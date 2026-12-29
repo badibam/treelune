@@ -127,10 +127,14 @@
     <string name="action_resume">Reprendre</string>
     <string name="action_stop">Arrêter</string>
     <string name="action_resume_interrupted">Reprendre</string>
-    <string name="confirm_stop">Veux-tu arrêter la séance ? L\'app notera que tu n\'as pas fait les étapes qui restent.</string>
+    <string name="confirm_stop">Veux-tu arrêter la séance ? L\'app notera que tu n\'as pas fait les étapes qui restent. Tu pourras ensuite garder la séance ou l\'abandonner.</string>
     <string name="interrupted">L\'app s\'est arrêtée pendant cette séance. Si tu la reprends, l\'étape en cours recommence.</string>
     <string name="closing_title">Séance finie</string>
     <string name="action_finish">Terminer la séance</string>
+    <string name="action_abandon">Abandonner</string>
+    <string name="abandon_title">Abandonner la séance ?</string>
+    <string name="abandon_deleted">Elle sera supprimée, comme si tu ne l\'avais pas lancée.</string>
+    <string name="abandon_planned">Elle t\'attendra de nouveau à son heure prévue, comme si tu ne l\'avais pas lancée.</string>
     <string name="running_position">Étape %1$d / %2$d</string>
     <string name="running_get_ready">Prépare-toi</string>
     <string name="running_paused">En pause</string>
@@ -158,6 +162,7 @@
     <string name="operation_correct">Corrige une séance finie : son heure, sa durée, et l\'état de chaque étape (step_statuses) pour une séance qui garde ses étapes, ses étapes faites, sautées et non atteintes pour une autre, chaque valeur gardée si absente ; les comptes font le nombre d\'étapes de la séance, et son état les suit</string>
     <string name="verbalize_start">Séance commencée</string>
     <string name="verbalize_finish">Séance terminée, ses réponses notées</string>
+    <string name="verbalize_abandon">Séance abandonnée</string>
     <string name="verbalize_done">Étape de la séance faite</string>
     <string name="verbalize_skip">Étape de la séance passée</string>
     <string name="verbalize_back">Retour à l\'étape précédente</string>

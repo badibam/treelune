@@ -42,6 +42,8 @@ import org.json.JSONObject
  * - seek: `id`, `position` — the current step from that moment of its sound or video, in milliseconds
  * - finish: `id`, `extra` — « Finish the session »: its user fields written, its state done or
  *   stopped as its steps say
+ * - abandon: `id` — a session over that waits for « Finish the session » is undone instead, as if
+ *   it had never been started: planned again at its planned time, or deleted when it was not planned
  * - resume_interrupted: `id` — a session the app stopped mid-way goes on
  * - advance: `id` — the timers run out by now passed, which the running session asks itself
  *
@@ -55,7 +57,7 @@ class SequenceService(private val context: Context) : ExecutableService {
 
     override suspend fun execute(operation: String, params: JSONObject, token: CancellationToken): OperationResult {
         if (token.isCancelled) return OperationResult.cancelled()
-        if (operation in GESTURES || operation == START || operation == FINISH) {
+        if (operation in GESTURES || operation == START || operation == FINISH || operation == ABANDON) {
             val origin = currentOrigin()
             if (origin != Source.USER && origin != Source.SYSTEM) return OperationResult.error(s.tool("error_gesture_origin"))
         }
@@ -64,6 +66,7 @@ class SequenceService(private val context: Context) : ExecutableService {
             COMPLETE -> complete(params)
             CORRECT -> correct(params)
             FINISH -> finish(params)
+            ABANDON -> abandon(params.optString("id"))
             IGNORE -> ignore(params.optString("id"))
             IGNORE_ALL -> ignoreAll(params.optString("tool_instance_id"))
             PLAN -> plan(params.optString("tool_instance_id"))
@@ -220,6 +223,34 @@ class SequenceService(private val context: Context) : ExecutableService {
         if (!result.isSuccess) return OperationResult.error(result.error ?: "")
         SequenceRunService.clearEnded(context)
         return OperationResult.success(mapOf("id" to id, "status" to status))
+    }
+
+    /**
+     * A session over and not finished, taken back: what its start and its course wrote goes. A
+     * planned one waits again at its planned time (PlannedTime), any other is deleted; the
+     * notification that called for it goes.
+     */
+    private suspend fun abandon(id: String): OperationResult {
+        if (id.isEmpty()) return OperationResult.error(s.shared("service_error_missing_id"))
+        val entry = entryOf(id) ?: return OperationResult.error(s.shared("service_error_entry_not_found").format(id))
+        if (statusOf(entry) != SequenceToolType.Status.TO_FINISH) return OperationResult.error(s.tool("error_not_to_finish"))
+        val plannedAt = (JSONObject(entry.state!!).opt(app.treelune.core.tools.PlannedTime.KEY) as? Number)?.toLong()
+        val result = if (plannedAt == null) coordinator.processUserAction("tool_data.delete", mapOf("id" to id))
+        else coordinator.processUserAction("tool_data.update", mapOf(
+            "id" to id,
+            "timestamp" to plannedAt,
+            // A planned session holds no data: all there is comes from the one abandoned
+            "data" to JSONObject(entry.data).keys().asSequence().associateWith { JSONObject.NULL },
+            "state" to mapOf(
+                SequenceToolType.STATUS to SequenceToolType.Status.PLANNED,
+                SequenceToolType.STARTED_AT to JSONObject.NULL,
+                SequenceToolType.ENDED_AT to JSONObject.NULL,
+                app.treelune.core.tools.PlannedTime.KEY to JSONObject.NULL
+            )
+        ))
+        if (!result.isSuccess) return OperationResult.error(result.error ?: "")
+        SequenceRunService.clearEnded(context)
+        return OperationResult.success(buildMap { put("id", id); if (plannedAt != null) put("status", SequenceToolType.Status.PLANNED) })
     }
 
     /**
@@ -389,6 +420,7 @@ class SequenceService(private val context: Context) : ExecutableService {
             COMPLETE -> s.tool("verbalize_complete")
             CORRECT -> s.tool("verbalize_correct")
             FINISH -> s.tool("verbalize_finish")
+            ABANDON -> s.tool("verbalize_abandon")
             IGNORE -> s.tool("verbalize_ignore")
             IGNORE_ALL -> s.tool("verbalize_ignore_all")
             PLAN -> s.tool("verbalize_plan")
@@ -412,6 +444,7 @@ class SequenceService(private val context: Context) : ExecutableService {
         const val COMPLETE = "complete"
         const val CORRECT = "correct"
         const val FINISH = "finish"
+        const val ABANDON = "abandon"
         const val IGNORE = "ignore"
         const val IGNORE_ALL = "ignore_all"
         const val PLAN = "plan"
