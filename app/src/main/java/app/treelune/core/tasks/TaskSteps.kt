@@ -107,6 +107,8 @@ object TaskSteps {
     /** The run ends there, done: what a step does once per entry received */
     const val STOP = "stop"
     const val APPEND = "append"
+    /** The types of field a step may add to rather than replace: a text by a line, files by the files after */
+    val APPENDED = setOf(app.treelune.core.fields.FieldType.TEXT, app.treelune.core.fields.FieldType.FILE)
     const val SELECTION = "selection"
     const val DAY_AT = "day_at"
     const val TIME = "time"
@@ -827,11 +829,11 @@ object TaskSteps {
                         }
                         if (existing.optString(THEN) !in setOf(SKIP, UPDATE, STOP)) return s.shared("task_error_existing_then").format(number, existing.optString(THEN), "$SKIP, $UPDATE")
                     }
-                    // Added after what a text field holds, on a change alone
+                    // Added after what a text or a file field holds, on a change alone
                     step.optJSONArray(APPEND)?.let { append ->
                         if (step.optString(KIND) == CREATE_ENTRY && step.optJSONObject(EXISTING)?.optString(THEN) != UPDATE) return s.shared("task_error_append_create").format(number)
                         (0 until append.length()).map { append.optString(it) }.forEach { path ->
-                            if (step.optJSONObject(VALUES)?.has(path) != true || fields[path]?.type != app.treelune.core.fields.FieldType.TEXT) return s.shared("task_error_append_field").format(number, path)
+                            if (step.optJSONObject(VALUES)?.has(path) != true || fields[path]?.type !in APPENDED) return s.shared("task_error_append_field").format(number, path)
                         }
                     }
                     if (step.optString(KIND) == UPDATE_ENTRY) {

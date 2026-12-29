@@ -3581,9 +3581,9 @@
     <string name="task_object_scale">from %1$s to %2$s</string>
     <string name="task_error_existing_field">Step %1$s looks for an entry already there by the field “%2$s”, which it does not write; it writes: %3$s</string>
     <string name="task_error_existing_then">Step %1$s does “%2$s” with an entry already there; it takes: %3$s</string>
-    <string name="task_append">Add after the text, instead of replacing it</string>
-    <string name="task_error_append_create">Step %1$s adds to a text field, but it changes no entry: it creates one, unless it changes the one already there</string>
-    <string name="task_error_append_field">Step %1$s adds to “%2$s”, which is not a text field among its values</string>
+    <string name="task_append">Add after what the field holds, instead of replacing it</string>
+    <string name="task_error_append_create">Step %1$s adds to a field, but it changes no entry: it creates one, unless it changes the one already there</string>
+    <string name="task_error_append_field">Step %1$s adds to “%2$s”, which is not a text or file field among its values</string>
     <string name="task_error_list_input">Step %1$s: the input “%2$s” takes a list exactly when the API declares it of type list, and a list is filled by entries alone</string>
     <string name="task_error_list_selection">The entries of %1$s are a tool\'s</string>
     <string name="task_error_list_fields">The entries of %1$s keep no field: say which ones are sent</string>

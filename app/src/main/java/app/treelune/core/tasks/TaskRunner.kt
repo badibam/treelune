@@ -607,8 +607,8 @@ object TaskRunner {
     }
 
     /**
-     * [resolved] with the value of each text field [step] adds to (`append`) put on a line of its
-     * own after what the entry [entryId] holds there; as they are when it changes none, or the
+     * [resolved] with the value of each field [step] adds to (`append`) put after what the entry
+     * [entryId] holds there, a text on a line of its own, files after the files; as they are when it changes none, or the
      * field holds nothing yet. An empty value adds nothing: its field is left out, and the entry
      * keeps what it holds.
      */
@@ -617,8 +617,10 @@ object TaskRunner {
         if (paths.isEmpty() || entryId == null) return resolved
         val row = AppDatabase.getDatabase(context).toolDataDao().getById(entryId) ?: return resolved
         val entry = TaskSteps.entryMap(row)
-        return resolved.filterNot { (path, value) -> path in paths && (value == null || value == "") }.mapValues { (path, value) ->
+        return resolved.filterNot { (path, value) -> path in paths && (value == null || value == "" || (value as? List<*>)?.isEmpty() == true) }.mapValues { (path, value) ->
             if (path !in paths) value
+            // Files, always a list of ids: those it holds first, in their order
+            else if (value is List<*>) FileField.ids(app.treelune.core.reading.FieldReading.valueAt(entry, path)) + value
             else (app.treelune.core.reading.FieldReading.valueAt(entry, path) as? String)?.takeIf { it.isNotBlank() }?.let { "$it\n$value" } ?: value
         }
     }

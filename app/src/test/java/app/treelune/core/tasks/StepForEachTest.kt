@@ -417,6 +417,39 @@ class StepForEachTest {
     }
 
     @Test
+    fun aFileField_isAddedTo_byAStepPerFile_theirOrderKept() = runBlocking {
+        fun files(name: String, max: Int?) = mapOf("display_name" to name, "type" to "FILE", "always_visible" to false,
+            "config" to mapOf("kinds" to listOf("AUDIO")) + max?.let { mapOf("max" to it) }.orEmpty())
+        suspend fun tool(name: String, vararg fields: Map<String, Any?>) = ok("tools.create", mapOf("zone_id" to zoneId, "tooltype" to "notes",
+            "config" to mapOf("name" to name, "extra_fields" to fields.toList())))["tool_instance_id"] as String
+        val soundsId = tool("Sounds", files("Sound", 1))
+        val sheetsId = tool("Sheets", files("Audio", null), mapOf("display_name" to "Wanted", "type" to "TEXT", "always_visible" to false, "config" to mapOf("length" to "SHORT")))
+        val dao = AppDatabase.getDatabase(context).fileDao()
+        for (name in listOf("Before", "Rain", "After")) {
+            val id = ok("tool_data.create", mapOf("tool_instance_id" to soundsId, "data" to mapOf("content" to name)))["id"] as String
+            val row = app.treelune.core.files.FileEntity(name, null, id, null, "AUDIO", "MP3", name, 10, null, null, 1_000L, null, 0L)
+            dao.insert(row)
+            app.treelune.core.files.Files.file(context, row).apply { parentFile!!.mkdirs(); writeText(name) }
+            ok("tool_data.update", mapOf("id" to id, "extra" to mapOf("sound" to listOf(name))))
+        }
+        val sheetId = ok("tool_data.create", mapOf("tool_instance_id" to sheetsId, "data" to mapOf("content" to "Evening"), "extra" to mapOf("wanted" to "Rain")))["id"] as String
+        fun reading(toolId: String, field: String, vararg filters: Map<String, Any?>) = mapOf("reading" to mapOf(
+            "selection" to mapOf("target" to mapOf("kind" to "TOOL_INSTANCE", "id" to toolId), "filters" to filters.toList()), "field" to field, "reduction" to "FIRST"))
+        fun sound(name: Map<String, Any?>) = reading(soundsId, "extra.sound", mapOf("left" to mapOf("field" to "data.content"), "op" to "=", "right" to name))
+        fun step(input: Map<String, Any?>, append: Boolean) = mapOf("kind" to TaskSteps.UPDATE_ENTRY, "tool_instance_id" to sheetsId,
+            "entry" to mapOf("constant" to sheetId), "values" to mapOf("extra.audio" to input)) + if (append) mapOf("append" to listOf("extra.audio")) else emptyMap()
+
+        // The one in the middle is found by the name the sheet itself says
+        val run = run(task(listOf(step(sound(mapOf("constant" to "Before")), false), step(sound(reading(sheetsId, "extra.wanted")), true),
+            step(sound(mapOf("constant" to "After")), true))))
+
+        assertEquals(run.resultsJson, TaskRun.State.DONE.key, run.state)
+        val held = app.treelune.core.fields.FileField.ids((entries(sheetsId).single()["extra"] as Map<*, *>)["audio"])
+        assertEquals(listOf("Before", "Rain", "After"), held.map { dao.getById(it)!!.name })
+        assertTrue("copies of the sheet's own", held.all { dao.getById(it)!!.entryId == sheetId })
+    }
+
+    @Test
     fun addingTo_onAStepThatCreates_isRefused() = runBlocking {
         val result = coordinator.processUserAction("tasks.create", mapOf("zone_id" to zoneId, "name" to "Store", "steps" to listOf(
             mapOf("kind" to TaskSteps.CREATE_ENTRY, "tool_instance_id" to notesId, "values" to mapOf("data.content" to mapOf("constant" to "sim")),
