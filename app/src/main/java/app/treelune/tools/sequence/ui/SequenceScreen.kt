@@ -25,7 +25,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,6 +53,7 @@ import app.treelune.core.ui.CardType
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.DataChangeEvent
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.DateTimeFormatter
@@ -171,7 +171,7 @@ fun SequenceScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigu
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
     val s = remember { Strings.`for`(tool = "sequence", context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     var config by app.treelune.core.ui.rememberShown<JSONObject?>("page:${toolInstanceId}:config") { null }
     var entries by app.treelune.core.ui.rememberShown<List<SequenceEntry>?>("page:${toolInstanceId}:entries") { null }
@@ -228,7 +228,7 @@ fun SequenceScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigu
 
     val loadedConfig = config
     val loaded = entries
-    if (loadedConfig == null || loaded == null) { UI.LoadingIndicator(); return }
+    if (loadedConfig == null || loaded == null) return app.treelune.core.ui.components.ToolPageLoading()
     val settings = ToolConfigSettings.read(SequenceToolType, loadedConfig, context)
     val name = settings.string("name")!!
     val running = loaded.firstOrNull { it.run != null }
@@ -252,7 +252,7 @@ fun SequenceScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigu
         val open = openId?.let { id -> loaded.find { it.id == id && it.stepsTotal != null } }
         when {
             // The fields its program asks, and any holding a value already (SequenceVariants.ASKED_FIELDS)
-            open != null -> SessionView(open, app.treelune.tools.sequence.SequenceVariants.shownFields(loadedConfig, open.program, fields, open.extra), s) { params -> call(SequenceService.CORRECT, mapOf("id" to open.id) + params) {} }
+            open != null -> SessionView(open, app.treelune.tools.sequence.SequenceVariants.shownFields(loadedConfig, open.program, fields, open.extra), s) { params -> call(SequenceService.CORRECT, mapOf("id" to open.id) + params) { openId = null } }
             running != null && live == running.id -> Running(running, running.run!!, s, onSeek = { to -> call(SequenceService.SEEK, mapOf("id" to running.id, "position" to to)) }) { op -> call(op, mapOf("id" to running.id)) }
             running != null -> Interrupted(s,
                 onResume = { call(SequenceService.RESUME_INTERRUPTED, mapOf("id" to running.id)) },
@@ -421,9 +421,8 @@ private fun Idle(config: JSONObject, entries: List<SequenceEntry>, s: StringsCon
     }
     asking?.let { forWhat ->
         LaunchDialog(config, history, s, withBackground = forWhat == SequenceService.START, opened = startAt.takeIf { forWhat == SequenceService.START }, onAnswer = { answer ->
-            startAt = null
-            asking = null
-            if (forWhat == SequenceService.START) call(SequenceService.START, answer) {} else call(SequenceService.COMPLETE, answer + ("id" to forWhat)) {}
+            val close = { startAt = null; asking = null }
+            if (forWhat == SequenceService.START) call(SequenceService.START, answer, close) else call(SequenceService.COMPLETE, answer + ("id" to forWhat), close)
         }, onCancel = { asking = null; startAt = null })
     }
 

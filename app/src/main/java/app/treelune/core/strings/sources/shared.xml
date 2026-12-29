@@ -566,7 +566,6 @@
     <string name="ai_cost_tokens">tokens</string>
     <string name="ai_cost_unknown_calls">Calls whose cost the app does not know: %d</string>
     <string name="ai_cost_at_least">≥ %s</string>
-    <string name="ai_cost_loading">Loading the costs…</string>
     <string name="ai_stats_by_model">By model</string>
     <string name="ai_stats_calls">AI calls</string>
     <string name="ai_stats_last_sent">Last request</string>
@@ -3242,7 +3241,6 @@
     <string name="api_schema_wait_limit">Beyond it the work is given up, and the failure said</string>
     <string name="api_try_title">Try</string>
     <string name="api_try">Try</string>
-    <string name="api_trying">Calling…</string>
     <string name="api_try_code">Status %1$s</string>
     <string name="api_try_job">Id</string>
     <string name="api_try_raw">Raw answer</string>

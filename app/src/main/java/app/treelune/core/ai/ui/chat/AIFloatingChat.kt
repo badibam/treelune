@@ -13,7 +13,7 @@ import app.treelune.core.ai.ui.screens.AIScreen
 import app.treelune.core.strings.Strings
 import app.treelune.core.ui.*
 import app.treelune.core.ui.components.FullScreenDialog
-import kotlinx.coroutines.launch
+import app.treelune.core.ui.rememberWorkScope
 
 /**
  * Floating AI Chat interface - Dialog wrapper with simplified V2 architecture
@@ -37,7 +37,7 @@ fun AIFloatingChat(
 
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     // Observe orchestrator state (V2)
     val aiState by AIOrchestrator.currentState.collectAsState()

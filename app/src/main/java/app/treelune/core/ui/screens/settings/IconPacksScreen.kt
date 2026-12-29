@@ -21,6 +21,7 @@ import app.treelune.core.ui.*
 import app.treelune.core.ui.components.IconBrowser
 import app.treelune.core.ui.components.rememberIconPlace
 import kotlinx.coroutines.launch
+import app.treelune.core.ui.rememberWorkScope
 
 /**
  * Settings › Icons (docs/ICONS.md): the vocabulary browsed as the picker browses it
@@ -35,7 +36,7 @@ import kotlinx.coroutines.launch
 fun IconPacksScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val coordinator = remember { Coordinator(context) }
     // Read again after each change of a pack
     var version by remember { mutableIntStateOf(0) }
@@ -144,15 +145,14 @@ fun IconPacksScreen(onBack: () -> Unit) {
     }
     picked?.let { uris ->
         NameDialog(s.shared("icon_pack_name"), "", s, onDismiss = { picked = null }) { name ->
-            picked = null
             scope.launch {
                 val params = mapOf<String, Any>("uris" to uris, "name" to name)
                 val result = coordinator.processUserAction("icons.import_pack", params)
                 version++
                 val existing = result.data?.get("existing_pack") as? String
                 when {
-                    result.isSuccess -> refused = refusedOf(result.data)
-                    existing != null -> replacing = existing to params
+                    result.isSuccess -> { picked = null; refused = refusedOf(result.data) }
+                    existing != null -> { picked = null; replacing = existing to params }
                     else -> UI.Toast(result.error ?: s.shared("error_operation_failed"), Duration.LONG)
                 }
             }
@@ -160,8 +160,7 @@ fun IconPacksScreen(onBack: () -> Unit) {
     }
     replacing?.let { (id, params) ->
         UI.Dialog(type = DialogType.CONFIRM, onConfirm = {
-            replacing = null
-            scope.launch { run("import_pack", params + ("replace" to true))?.let { refused = refusedOf(it) } }
+            scope.launch { run("import_pack", params + ("replace" to true))?.let { replacing = null; refused = refusedOf(it) } }
         }, onCancel = { replacing = null }) {
             Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
                 UI.Text(s.shared("icon_pack_replace_title").format(id), TextType.SUBTITLE)
@@ -171,12 +170,11 @@ fun IconPacksScreen(onBack: () -> Unit) {
     }
     renaming?.let { pack ->
         NameDialog(s.shared("icon_pack_name"), pack.name, s, onDismiss = { renaming = null }) { name ->
-            renaming = null
-            scope.launch { run("rename_pack", mapOf("pack_id" to pack.id, "name" to name)) }
+            scope.launch { if (run("rename_pack", mapOf("pack_id" to pack.id, "name" to name)) != null) renaming = null }
         }
     }
     deleting?.let { (label, uses, delete) ->
-        UI.Dialog(type = DialogType.DANGER, onConfirm = { deleting = null; scope.launch { delete() } }, onCancel = { deleting = null }) {
+        UI.Dialog(type = DialogType.DANGER, onConfirm = { scope.launch { delete(); deleting = null } }, onCancel = { deleting = null }) {
             Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
                 UI.Text(s.shared("icon_delete_title").format(label), TextType.SUBTITLE)
                 UI.Text(uses, TextType.BODY)

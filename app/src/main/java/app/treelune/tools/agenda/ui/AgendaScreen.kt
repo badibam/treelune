@@ -16,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,6 +41,7 @@ import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import app.treelune.core.ui.pageScroll
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.selection.Period
 import app.treelune.core.selection.PeriodType
 import app.treelune.core.ui.components.SinglePeriodSelector
@@ -53,7 +53,6 @@ import app.treelune.tools.agenda.AgendaDays
 import app.treelune.tools.agenda.AgendaEvent
 import app.treelune.tools.agenda.AgendaSeries
 import app.treelune.tools.agenda.AgendaToolType
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -81,7 +80,7 @@ fun AgendaScreen(
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
     val s = remember { Strings.`for`(tool = "agenda", context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val zone = remember { AgendaToolType.zone() }
 
     // Reloaded, never saved: the calendar's config and its events
@@ -146,9 +145,7 @@ fun AgendaScreen(
     val loadedConfig = config
     val loadedEvents = events
     if (loadedConfig == null || loadedEvents == null) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            if (loadFailed) UI.Text(s.shared("message_error_simple"), TextType.ERROR) else UI.LoadingIndicator()
-        }
+        app.treelune.core.ui.components.ToolPageLoading(if (loadFailed) s.shared("message_error_simple") else null)
         return
     }
 
@@ -328,10 +325,9 @@ fun AgendaScreen(
         UI.Dialog(
             type = DialogType.CONFIRM,
             onConfirm = {
-                pendingConfig = null
                 write({
                     coordinator.processUserAction("tools.update", mapOf("tool_instance_id" to toolInstanceId, "config" to next, "confirm_migration" to true))
-                })
+                }) { pendingConfig = null }
             },
             onCancel = { pendingConfig = null }
         ) {

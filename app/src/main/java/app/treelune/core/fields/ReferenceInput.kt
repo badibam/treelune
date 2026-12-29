@@ -13,7 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,6 +28,7 @@ import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.DialogType
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.ui.components.RemoveMark
 import app.treelune.core.ui.selectors.Named
 import app.treelune.core.ui.selectors.ThingBrowser
@@ -36,7 +36,6 @@ import app.treelune.core.ui.selectors.ThingPath
 import app.treelune.core.utils.JsonUtils
 import app.treelune.core.utils.LogManager
 import androidx.compose.runtime.saveable.Saver
-import kotlinx.coroutines.launch
 
 /** A reference as shown: its text, and whether what it designates is there to open. */
 private data class ShownReference(val text: String, val opens: Boolean)
@@ -78,7 +77,7 @@ fun ReferenceValue(value: Any?, context: Context) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
         references.forEach { reference ->
-            UI.Text(text = rememberReferenceName(reference, context) ?: s.shared("tools_loading"), type = TextType.BODY)
+            rememberReferenceName(reference, context)?.let { UI.Text(text = it, type = TextType.BODY) } ?: UI.LoadingIndicator(app.treelune.core.ui.Size.XS)
         }
     }
 }
@@ -92,11 +91,12 @@ fun ReferenceButtons(value: Any?, context: Context) {
     val references = ReferenceTarget.referencesOf(value)
     if (references.isEmpty()) return ReferenceValue(value, context)
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
         references.forEach { reference ->
             val shown = rememberShownReference(reference, context)
-            if (shown?.opens != true) UI.Text(text = shown?.text ?: s.shared("tools_loading"), type = TextType.BODY)
+            if (shown == null) UI.LoadingIndicator(app.treelune.core.ui.Size.XS)
+            else if (!shown.opens) UI.Text(text = shown.text, type = TextType.BODY)
             else UI.Button(type = ButtonType.DEFAULT, onClick = { scope.launch { openThing(reference, context) } }) {
                 UI.Text(s.shared("field_reference_open").format(shown.text), TextType.LABEL)
             }

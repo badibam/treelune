@@ -136,8 +136,7 @@ fun PathScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureCl
     (run?.path ?: (read as? PathShown.NoRun)?.path)?.let { path ->
         // Made, it opens on its plan
         if (preparing) NewRunDialog(path, onCancel = { preparing = false }, onConfirm = { name, copy ->
-            preparing = false
-            writer.write("prepare", mapOf("name" to name, "copy" to copy)) { data -> runId = data["run"] as? String; planning = true }
+            writer.write("prepare", mapOf("name" to name, "copy" to copy)) { data -> preparing = false; runId = data["run"] as? String; planning = true }
         })
     }
 }

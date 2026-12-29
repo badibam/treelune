@@ -13,7 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,9 +39,9 @@ import app.treelune.core.ui.DialogType
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.JsonUtils
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -108,7 +107,7 @@ private val ArrivalsSaver: Saver<Map<String, String>, String> = Saver(
 fun ImportScreen(uri: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     var read by remember { mutableStateOf<Read?>(null) }
     var readError by remember { mutableStateOf<String?>(null) }
@@ -129,7 +128,6 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
     // The session recipes no AI provider is to be made for: one is by default
     var withoutProvider by rememberSaveable { mutableStateOf(listOf<String>()) }
     var opened by rememberSaveable { mutableStateOf(listOf<String>()) }
-    var running by remember { mutableStateOf(false) }
     var imported by remember { mutableStateOf<Imported?>(null) }
     // A whole backup may also restore everything, which a part never does
     var restore by rememberSaveable { mutableStateOf(false) }
@@ -201,8 +199,8 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                 if (restore) {
                     Column(modifier = Modifier.padding(horizontal = UI.Space.L)) {
                         UI.FormActions {
-                            UI.Button(type = ButtonType.DANGER, size = Size.M, state = if (running) ComponentState.DISABLED else ComponentState.NORMAL, onClick = { confirmRestore = true }) {
-                                UI.Text(s.shared(if (running) "message_loading" else "share_import_restore_mode"), TextType.BODY)
+                            UI.Button(type = ButtonType.DANGER, size = Size.M, onClick = { confirmRestore = true }) {
+                                UI.Text(s.shared("share_import_restore_mode"), TextType.BODY)
                             }
                         }
                     }
@@ -266,9 +264,8 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                             type = ButtonType.PRIMARY,
                             size = Size.M,
                             // A part brings a zone, or one of the things beside the zones alone
-                            state = if (!running && !chosen.isEmpty && blocking == 0) ComponentState.NORMAL else ComponentState.DISABLED,
+                            state = if (!chosen.isEmpty && blocking == 0) ComponentState.NORMAL else ComponentState.DISABLED,
                             onClick = {
-                                running = true
                                 scope.launch {
                                     val result = Coordinator(context).processUserAction("backup.import_part", mapOf(
                                         "uri" to uri,
@@ -282,7 +279,6 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                                         "replace_recipes" to replacedRecipes.filter { it in chosen.recipes && shown.recipes[it]?.state == RecipeFiles.Held.DIFFERENT },
                                         "recipe_providers" to chosen.recipes.filter { it !in withoutProvider && shown.recipes[it]?.answering == false }
                                     ))
-                                    running = false
                                     if (result.isSuccess) {
                                         val data = result.data!!
                                         @Suppress("UNCHECKED_CAST")
@@ -302,7 +298,7 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                                 }
                             }
                         ) {
-                            UI.Text(s.shared(if (running) "message_loading" else "share_import_button"), TextType.BODY)
+                            UI.Text(s.shared("share_import_button"), TextType.BODY)
                         }
                     }
                 }
@@ -317,12 +313,9 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
             confirmText = s.shared("action_confirm"),
             cancelText = s.shared("action_cancel"),
             onConfirm = {
-                confirmRestore = false
-                running = true
                 scope.launch {
                     // The service reads the file itself: a zip, or an older .json
                     val result = Coordinator(context).processUserAction("backup.import", mapOf("uri" to uri))
-                    running = false
                     if (result.isSuccess) {
                         // Said once the app has started again (Toasts.showAfterRestart)
                         val unreachable = (result.data?.get("links_unreachable") as? Number)?.toInt() ?: 0
@@ -332,7 +325,7 @@ fun ImportScreen(uri: String, onBack: () -> Unit) {
                             (if (unreachable > 0) " " + s.shared("backup_import_links_unreachable").format(unreachable) else ""))
                         // Every screen reads the restored data from a clean start
                         app.treelune.core.ui.screens.settings.restartApp(context)
-                    } else UI.Toast(result.error ?: "", app.treelune.core.ui.Duration.LONG)
+                    } else { confirmRestore = false; UI.Toast(result.error ?: "", app.treelune.core.ui.Duration.LONG) }
                 }
             },
             onDismiss = { confirmRestore = false }

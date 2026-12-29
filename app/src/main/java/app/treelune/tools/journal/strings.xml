@@ -30,12 +30,10 @@
     <string name="tile_write">Write an entry</string>
     <string name="no_entries">You have not written anything yet</string>
     <string name="no_entries_hint">Touch + to write your first entry</string>
-    <string name="loading_entries">Reading the entries…</string>
 
     <!-- ENTRY SCREEN - Viewing/editing -->
     <string name="label_date_time">Date and time</string>
     <string name="label_content">Content</string>
-    <string name="loading_entry">Reading the entry…</string>
     <string name="button_edit">Edit</string>
     <string name="placeholder_untitled">Untitled</string>
     <string name="placeholder_content">...</string>

@@ -7,7 +7,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,10 +26,10 @@ import app.treelune.core.ui.UI
 import app.treelune.core.ui.components.TileGrid
 import app.treelune.core.ui.components.TileLine
 import app.treelune.core.ui.rememberShown
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.LogManager
 import app.treelune.tools.study.StudyDeck
-import kotlinx.coroutines.launch
 
 /**
  * A Study tool's tile. The summary is what is left for today: « 14 to review · 6 new », or in the
@@ -48,7 +47,7 @@ fun rememberStudyTile(tool: ToolInstance): ToolTile {
     var counts by rememberShown<StudyCounts?>("tile:${tool.id}:counts") { null }
     var problem by rememberShown<String?>("tile:${tool.id}:problem") { null }
     var version by remember { mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val open = { Navigator.push(Place.Tool(tool.id, tool.zone_id)) }
 
     LaunchedEffect(tool.id, tool.config_json, version) {

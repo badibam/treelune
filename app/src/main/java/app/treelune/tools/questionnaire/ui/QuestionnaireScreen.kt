@@ -19,7 +19,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -39,18 +38,16 @@ import app.treelune.core.tools.ToolConfigSettings
 import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.CardType
-import app.treelune.core.ui.ComponentState
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.DataChangeEvent
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.FormatUtils
 import app.treelune.core.utils.JsonUtils
 import app.treelune.tools.questionnaire.PendingAnswers
 import app.treelune.tools.questionnaire.QuestionnaireToolType
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /** An entry as the screen lists it: its answers and where it stands. */
@@ -71,7 +68,7 @@ fun QuestionnaireScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onCo
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
     val s = remember { Strings.`for`(tool = "questionnaire", context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     var config by app.treelune.core.ui.rememberShown<JSONObject?>("page:${toolInstanceId}:config") { null }
     var entries by app.treelune.core.ui.rememberShown<List<QuestionnaireEntry>?>("page:${toolInstanceId}:entries") { null }
@@ -121,7 +118,7 @@ fun QuestionnaireScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onCo
 
     val loadedConfig = config
     val loaded = entries
-    if (loadedConfig == null || loaded == null) { UI.LoadingIndicator(); return }
+    if (loadedConfig == null || loaded == null) return app.treelune.core.ui.components.ToolPageLoading()
     val settings = ToolConfigSettings.read(QuestionnaireToolType, loadedConfig, context)
     val name = settings.string("name")!!
     val questions: List<FieldDefinition> = loadedConfig.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()
@@ -281,7 +278,7 @@ private fun Passing(
     questions: List<FieldDefinition>,
     entry: QuestionnaireEntry?,
     s: StringsContext,
-    scope: CoroutineScope,
+    scope: app.treelune.core.ui.WorkScope,
     onCancel: () -> Unit,
     onError: (String) -> Unit,
     next: suspend (answers: Map<String, Any?>, startedAt: Long, after: String?) -> CommandResult,
@@ -298,7 +295,6 @@ private fun Passing(
     var over by rememberSaveable { mutableStateOf(false) }
     // The first question cannot be told (a broken condition): said in the page, nothing else to show
     var stuck by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
 
     fun given() = answers.filterValues { it != null }
 
@@ -328,17 +324,14 @@ private fun Passing(
     }
 
     fun run(action: suspend () -> Unit) {
-        if (busy) return
-        busy = true
-        scope.launch { try { action() } finally { busy = false } }
+        scope.launchAlone { action() }
     }
 
     LaunchedEffect(Unit) { if (asked == null && !over && questions.isNotEmpty()) advance(null) }
 
     val question = questions.firstOrNull { it.name == asked }
-    val state = if (busy) ComponentState.DISABLED else ComponentState.NORMAL
     val previous: @Composable () -> Unit = {
-        if (before.isNotEmpty()) UI.Button(type = ButtonType.SECONDARY, state = state, onClick = {
+        if (before.isNotEmpty()) UI.Button(type = ButtonType.SECONDARY, onClick = {
             asked = before.last(); before = before.dropLast(1); over = false
         }) { UI.Text(s.tool("action_previous"), TextType.LABEL) }
     }
@@ -356,7 +349,7 @@ private fun Passing(
                 key(question.name) { FieldInput(question, value, { answers = answers + (question.name to it) }, context, required = false) }
                 ButtonRow {
                     previous()
-                    UI.Button(type = ButtonType.PRIMARY, state = state, onClick = {
+                    UI.Button(type = ButtonType.PRIMARY, onClick = {
                         run {
                             answers = answers + (question.name to value)
                             save(mapOf(question.name to value))
@@ -374,7 +367,7 @@ private fun Passing(
                 ButtonRow {
                     previous()
                     // On demand, a passing that asked nothing leaves nothing to keep
-                    if (entry != null || before.isNotEmpty()) UI.Button(type = ButtonType.PRIMARY, state = state, onClick = { run { onFinish(given(), startedAt) } }) {
+                    if (entry != null || before.isNotEmpty()) UI.Button(type = ButtonType.PRIMARY, onClick = { run { onFinish(given(), startedAt) } }) {
                         UI.Text(s.tool("action_finish"), TextType.LABEL)
                     }
                 }

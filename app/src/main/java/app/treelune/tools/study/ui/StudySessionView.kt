@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +33,7 @@ import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import app.treelune.core.ui.components.ButtonRow
 import app.treelune.core.ui.pageScroll
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.tools.study.Fsrs
 import app.treelune.tools.study.StudyDeck
 import app.treelune.tools.study.StudyDue
@@ -41,7 +41,6 @@ import app.treelune.tools.study.StudyJournal
 import app.treelune.tools.study.StudyJudge
 import app.treelune.tools.study.StudyQuestions.Form
 import app.treelune.tools.study.StudyService
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /** The forms whose answer is typed: a slip of the finger makes a right one wrong. */
@@ -61,10 +60,8 @@ private val TYPED = setOf(Form.SHORT_TEXT, Form.NUMBER, Form.HOLE, Form.COVER)
 fun StudySessionView(toolInstanceId: String, toolName: String, config: JSONObject, state: SessionState, onChange: (SessionState) -> Unit, onLeave: () -> Unit) {
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val s = remember { Strings.`for`(tool = "study", context = context) }
-    // A write on its way: the buttons wait for it
-    var busy by remember { mutableStateOf(false) }
     var reporting by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     // Whether the answer claimed right is accepted from now on
@@ -82,17 +79,13 @@ fun StudySessionView(toolInstanceId: String, toolName: String, config: JSONObjec
         }
     }
 
-    /** [operation] run on [card] with [params], then [done] with what it answered; its refusal said otherwise. */
-    fun act(operation: String, card: StudyDue.CardKey, params: Map<String, Any?> = emptyMap(), done: (Map<String, Any?>) -> Unit) {
-        if (busy) return
-        busy = true
-        scope.launch {
-            val designated = if (lines) mapOf(StudyJournal.SOURCE_ENTRY to card.thing, StudyJournal.DIRECTION to card.part)
-                else mapOf(StudyService.ENTRY to card.thing, StudyJournal.ITEM to card.part)
-            val result = coordinator.processUserAction("study.$operation", mapOf("tool_instance_id" to toolInstanceId) + designated + params)
-            busy = false
-            if (result.isSuccess) done(result.data.orEmpty()) else UI.Toast(result.error ?: s.shared("message_error_simple"), Duration.LONG)
-        }
+    /** What [operation] run on [card] with [params] answered; null when refused, which is said. */
+    suspend fun sent(operation: String, card: StudyDue.CardKey, params: Map<String, Any?> = emptyMap()): Map<String, Any?>? {
+        val designated = if (lines) mapOf(StudyJournal.SOURCE_ENTRY to card.thing, StudyJournal.DIRECTION to card.part)
+            else mapOf(StudyService.ENTRY to card.thing, StudyJournal.ITEM to card.part)
+        val result = coordinator.processUserAction("study.$operation", mapOf("tool_instance_id" to toolInstanceId) + designated + params)
+        if (!result.isSuccess) { UI.Toast(result.error ?: s.shared("message_error_simple"), Duration.LONG); return null }
+        return result.data.orEmpty()
     }
 
     val shown = state.shown
@@ -107,14 +100,18 @@ fun StudySessionView(toolInstanceId: String, toolName: String, config: JSONObjec
             put(StudyJournal.RATING, rating.name)
             if (state.claimed) put("was_right", true)
         }
-        fun write() = act("review", card, params) { data -> onChange(state.rated(rating, (data["points"] as? Number)?.toDouble(), System.currentTimeMillis())) }
-        // Accepted first: the correction and the answer it goes with are two writes, in this order
-        if (state.claimed && accepting) act("accept", card, mapOf(StudyJournal.ANSWER to state.answer)) { write() } else write()
+        // One gesture on the card at a time: another would act on a card already answered
+        scope.launchAlone {
+            // Accepted first: the correction and the answer it goes with are two writes, in this order
+            if (state.claimed && accepting) sent("accept", card, mapOf(StudyJournal.ANSWER to state.answer)) ?: return@launchAlone
+            val data = sent("review", card, params) ?: return@launchAlone
+            onChange(state.rated(rating, (data["points"] as? Number)?.toDouble(), System.currentTimeMillis()))
+        }
     }
 
     fun undo() {
         val (before, card) = state.undone() ?: return
-        act("undo", card) { onChange(before) }
+        scope.launchAlone { sent("undo", card)?.let { onChange(before) } }
     }
 
     fun leave() { if (state.options.atEnd && !state.over && state.answers.isNotEmpty()) leaving = true else onLeave() }
@@ -129,7 +126,7 @@ fun StudySessionView(toolInstanceId: String, toolName: String, config: JSONObjec
         val known = fields
         val asked = state.asked
         when {
-            state.over || shown == null || asked == null -> Over(state, s, onLeave) { if (!busy) undo() }
+            state.over || shown == null || asked == null -> Over(state, s, onLeave) { undo() }
             known == null -> UI.LoadingIndicator()
             else -> {
                 // A line, and a question with nothing to fill in, turns by its button alone: a touch on the card is for what it holds, a hidden passage among them
@@ -191,8 +188,11 @@ fun StudySessionView(toolInstanceId: String, toolName: String, config: JSONObjec
     if (reporting && shown != null) {
         var note by rememberSaveable { mutableStateOf("") }
         UI.Dialog(type = DialogType.CONFIRM, onCancel = { reporting = false }, onConfirm = {
-            reporting = false
-            act("report", shown, mapOf(StudyJournal.NOTE to note)) { onChange(state.reported(System.currentTimeMillis())) }
+            scope.launchAlone {
+                sent("report", shown, mapOf(StudyJournal.NOTE to note)) ?: return@launchAlone
+                reporting = false
+                onChange(state.reported(System.currentTimeMillis()))
+            }
         }) {
             Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
                 UI.Text(s.tool("report_title"), TextType.SUBTITLE)

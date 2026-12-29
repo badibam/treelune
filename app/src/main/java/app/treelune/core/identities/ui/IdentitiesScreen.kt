@@ -16,7 +16,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -40,6 +39,7 @@ import app.treelune.core.ui.FieldType
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.pageScroll
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.ui.components.GridLayout
 import app.treelune.core.utils.DataChangeEvent
 import app.treelune.core.utils.DataChangeNotifier
@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
 fun IdentitiesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val coordinator = remember { Coordinator(context) }
     val identities = rememberIdentities()
 
@@ -101,7 +101,7 @@ fun IdentitiesScreen(onBack: () -> Unit) {
             }
         }
         when {
-            identities == null -> UI.Text(s.shared("message_loading"), TextType.BODY)
+            identities == null -> UI.LoadingIndicator()
             identities.isEmpty() -> UI.Text(s.shared("identity_none_yet"), TextType.BODY)
             // A tile a row, the grid's whole width and one row high: the tile's icon takes its size from the grid's row
             else -> GridLayout(
@@ -136,7 +136,7 @@ fun IdentitiesScreen(onBack: () -> Unit) {
 private fun NewIdentityDialog(onDismiss: () -> Unit, onCreated: (String) -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     var name by rememberSaveable { mutableStateOf("") }
     var language by rememberSaveable { mutableStateOf(context.resources.configuration.locales[0].language) }
     UI.Dialog(
@@ -221,7 +221,7 @@ private fun ImportDialog(preview: Map<*, *>, onDismiss: () -> Unit, onConfirm: (
 fun IdentityScreen(id: String, onName: @Composable (String) -> Unit, onBack: () -> Unit, onGone: () -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val coordinator = remember { Coordinator(context) }
 
     var identity by remember { mutableStateOf<Map<*, *>?>(null) }
@@ -235,7 +235,7 @@ fun IdentityScreen(id: String, onName: @Composable (String) -> Unit, onBack: () 
         DataChangeNotifier.changes.collect { if (it is DataChangeEvent.IdentitiesChanged) version++ }
     }
     val shown = identity ?: run {
-        UI.Text(s.shared("message_loading"), TextType.BODY)
+        app.treelune.core.ui.components.LoadingPage(onBack)
         return
     }
     onName(shown["name"] as String)
@@ -436,7 +436,7 @@ private fun ResourceCard(resource: Map<*, *>, onRead: () -> Unit, onEdit: () -> 
 fun IdentityTextScreen(place: Place.IdentityText, onName: @Composable (String) -> Unit, onBack: () -> Unit, onGone: () -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val coordinator = remember { Coordinator(context) }
     var identity by remember { mutableStateOf<Map<*, *>?>(null) }
     var version by remember { mutableStateOf(0) }
@@ -450,7 +450,7 @@ fun IdentityTextScreen(place: Place.IdentityText, onName: @Composable (String) -
         DataChangeNotifier.changes.collect { if (it is DataChangeEvent.IdentitiesChanged) version++ }
     }
     val shown = identity ?: run {
-        UI.Text(s.shared("message_loading"), TextType.BODY)
+        app.treelune.core.ui.components.LoadingPage(onBack)
         return
     }
     val current = (shown["sections"] as Map<*, *>)[place.section] as? Map<*, *>

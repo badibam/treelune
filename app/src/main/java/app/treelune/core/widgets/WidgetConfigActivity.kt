@@ -18,7 +18,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,11 +32,11 @@ import app.treelune.core.ui.Duration
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.ToastLayer
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.ui.components.PiecesEditor
 import app.treelune.core.ui.components.SectionTile
 import app.treelune.core.ui.components.appPieceTiles
 import app.treelune.core.ui.sound.UISoundsLoader
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 
 /**
@@ -83,7 +82,7 @@ private fun WidgetConfigScreen(id: Int, onSaved: () -> Unit, onCancel: () -> Uni
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     var held by remember { mutableStateOf<List<SectionTile>?>(null) }
     var pieces by remember { mutableStateOf<List<TilePieces.Piece>?>(null) }
     var names by remember { mutableStateOf(true) }
@@ -107,7 +106,7 @@ private fun WidgetConfigScreen(id: Int, onSaved: () -> Unit, onCancel: () -> Uni
         UI.Text(s.shared("widget_settings_title"), TextType.TITLE, fillMaxWidth = true, textAlign = TextAlign.Center)
         UI.Text(s.shared("widget_settings_intro"), TextType.BODY, fillMaxWidth = true)
         if (shown == null || all == null) {
-            UI.Text(s.shared("tools_loading"), TextType.BODY)
+            UI.LoadingIndicator()
             return@Column
         }
         PiecesEditor(s.shared("widget_settings_pieces"), shown, all, zoneId = null, s = s, onChange = { pieces = it })

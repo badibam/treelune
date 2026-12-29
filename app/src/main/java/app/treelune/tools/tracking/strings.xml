@@ -68,8 +68,6 @@
     
     <!-- USAGE - Interface messages -->
     <string name="usage_add_to_shortcuts">Add to shortcuts</string>
-    <string name="usage_entry_updated">Entry updated</string>
-    <string name="usage_entry_deleted">Entry deleted</string>
     <string name="usage_entry_saved">Entry saved</string>
     <string name="gesture_free_entry">Free entry</string>
     <string name="gesture_choose">Choose a shortcut</string>

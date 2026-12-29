@@ -83,6 +83,18 @@ class WorkScope(private val scope: CoroutineScope) {
         job.start()
         return job
     }
+
+    private var alone: Job? = null
+
+    /**
+     * The same, one at a time in this scope: nothing is launched, and null returned, while another
+     * launched so goes on. For the gestures of a form that exclude one another (save, delete), each
+     * on a button of its own.
+     */
+    fun launchAlone(block: suspend CoroutineScope.() -> Unit): Job? {
+        if (alone?.isCompleted == false) return null
+        return launch(block).also { alone = it }
+    }
 }
 
 @Composable

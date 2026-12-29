@@ -2,6 +2,7 @@ package app.treelune.tools.notes.ui.components
 
 import app.treelune.core.tools.BaseSchemas
 import app.treelune.core.ui.FieldValuesSaver
+import app.treelune.core.ui.rememberWorkScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,6 @@ import app.treelune.core.tools.ToolTypeManager
 import app.treelune.core.fields.CustomFieldsInput
 import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.toFieldDefinitions
-import kotlinx.coroutines.launch
 import app.treelune.core.utils.JsonUtils
 import org.json.JSONObject
 
@@ -55,10 +55,9 @@ fun EditNoteDialog(
     // State management
     var title by rememberSaveable(isVisible) { mutableStateOf(initialTitle) }
     var content by rememberSaveable(isVisible) { mutableStateOf(initialContent) }
-    var isSaving by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var validationResult: ValidationResult by remember { mutableStateOf(ValidationResult.success()) }
-    val coroutineScope = rememberCoroutineScope()
+    val coroutineScope = rememberWorkScope()
 
     // Custom fields states
     var customFieldsDefinitions by remember { mutableStateOf<List<FieldDefinition>>(emptyList()) }
@@ -157,32 +156,25 @@ fun EditNoteDialog(
         UI.Dialog(
             type = DialogType.CONFIRM,
             onConfirm = {
-                if (!isSaving) {
-                    isSaving = true
-
-                    // Validate before sending
-                    validateForm()
-                    if (validationResult.isValid) {
-                        // Use coroutine to call suspend function
-                        coroutineScope.launch {
-                            try {
-                                // Saved, the screen closes the dialog; refused, the reason is shown
-                                onConfirm(if (titles) title.trim() else null, content.trim(), insertPosition, customFieldsValues)
-                                    ?.let { errorMessage = it }
-                            } catch (e: kotlinx.coroutines.CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                LogManager.ui("Error saving note: ${e.message}", "ERROR")
-                                errorMessage = s.shared("message_error").format(e.message ?: "")
-                            } finally {
-                                isSaving = false
-                            }
+                // Validate before sending
+                validateForm()
+                if (validationResult.isValid) {
+                    // Use coroutine to call suspend function
+                    coroutineScope.launch {
+                        try {
+                            // Saved, the screen closes the dialog; refused, the reason is shown
+                            onConfirm(if (titles) title.trim() else null, content.trim(), insertPosition, customFieldsValues)
+                                ?.let { errorMessage = it }
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            LogManager.ui("Error saving note: ${e.message}", "ERROR")
+                            errorMessage = s.shared("message_error").format(e.message ?: "")
                         }
-                    } else {
-                        // Validation failed, show error
-                        errorMessage = validationResult.errorMessage ?: s.shared("message_validation_error_simple")
-                        isSaving = false
                     }
+                } else {
+                    // Validation failed, show error
+                    errorMessage = validationResult.errorMessage ?: s.shared("message_validation_error_simple")
                 }
             },
             onCancel = onCancel

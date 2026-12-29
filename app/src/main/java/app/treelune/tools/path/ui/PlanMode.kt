@@ -90,8 +90,7 @@ internal fun PlanMode(toolInstanceId: String, run: PathShown.Run) {
     adding?.let { add ->
         val (parent, kind) = add.split("|", limit = 2)
         UI.Dialog(type = DialogType.CREATE, confirmEnabled = newName.isNotBlank(), onCancel = { adding = null }, onConfirm = {
-            writer.write("write_plan", mapOf("parent" to parent, "stages" to listOf(mapOf("kind" to kind, "name" to newName.trim()))))
-            adding = null
+            writer.write("write_plan", mapOf("parent" to parent, "stages" to listOf(mapOf("kind" to kind, "name" to newName.trim())))) { adding = null }
         }) {
             UI.FormField(label = run.grammar.kind(kind)?.name ?: kind, value = newName, onChange = { newName = it }, required = true)
         }

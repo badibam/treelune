@@ -9,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,6 +34,7 @@ import app.treelune.core.ui.FieldValuesSaver
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.JsonUtils
 import app.treelune.core.utils.LogManager
 import app.treelune.tools.tracking.TrackingConfig
@@ -43,9 +43,7 @@ import app.treelune.tools.tracking.TrackingShortcut
 import app.treelune.tools.tracking.TrackingToolType
 import app.treelune.tools.tracking.ui.components.TrackingEntryDialog
 import app.treelune.tools.tracking.ui.components.TrackingEntryDraft
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /** An entry of the tool whose stopwatch is running. */
@@ -53,8 +51,7 @@ data class RunningEntry(val id: String, val name: String, val startedAt: Long, v
 
 /**
  * What creates a tracking tool's entries, the same from its screen and from its tile: an entry
- * saved at once, a stopwatch started or stopped, the entry dialog. One save at a time: [isSaving]
- * holds the controls off meanwhile. What a quick action writes is the main field, "value", and
+ * saved at once, a stopwatch started or stopped, the entry dialog. What a quick action writes is the main field, "value", and
  * the user's fields: a shortcut's values, a field it leaves out at its default value.
  */
 class TrackingActions internal constructor(
@@ -62,9 +59,8 @@ class TrackingActions internal constructor(
     val config: JSONObject,
     private val context: android.content.Context,
     private val coordinator: Coordinator,
-    private val scope: CoroutineScope,
+    private val scope: app.treelune.core.ui.WorkScope,
     private val onConfigChanged: () -> Unit,
-    private val saving: MutableState<Boolean>,
     private val dialog: DialogSlot
 ) {
     private val s = Strings.`for`(tool = "tracking", context = context)
@@ -86,8 +82,6 @@ class TrackingActions internal constructor(
     /** The user's fields an entry of [shortcut] takes: its values, over the fields' default values. */
     fun extraOf(shortcut: TrackingShortcut): Map<String, Any?> = TrackingConfig.extraOf(config, shortcut)
 
-    val isSaving: Boolean get() = saving.value
-
     /**
      * The entry dialog opened with a draft: its name, value, unit and user's fields, whether its
      * name can change and it can become a shortcut.
@@ -105,12 +99,9 @@ class TrackingActions internal constructor(
         }
     }
 
-    /** Runs [action] as one save, the controls disabled meanwhile. */
-    fun save(action: suspend () -> Unit) {
-        scope.launch {
-            saving.value = true
-            try { action() } finally { saving.value = false }
-        }
+    /** Runs [action], what a touch enters. */
+    private fun save(action: suspend () -> Unit) {
+        scope.launch { action() }
     }
 
     /** An entry named [name] holding [value], [unit] and [extra], saved at once, at [timestamp] or now. */
@@ -216,9 +207,10 @@ class TrackingActions internal constructor(
             nameEditable = draft.nameEditable,
             offerShortcut = draft.offerShortcut,
             onConfirm = { entry ->
-                dialog.value = null
                 save {
+                    // Refused, the window stays with what was entered
                     create(entry.name, entry.timestamp, entry.value, entry.unit, entry.extra) ?: return@save
+                    dialog.value = null
                     UI.Toast(s.tool("usage_entry_saved"), Duration.SHORT)
                     if (entry.addToShortcuts) addShortcut(entry)
                 }
@@ -287,9 +279,8 @@ class DialogSlot internal constructor(
 @Composable
 fun rememberTrackingActions(toolInstanceId: String, config: JSONObject, onConfigChanged: () -> Unit = {}): TrackingActions {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val coordinator = remember { Coordinator(context) }
-    val saving = remember { mutableStateOf(false) }
     val dialog = DialogSlot(
         rememberSaveable { mutableStateOf(false) },
         rememberSaveable { mutableStateOf("") },
@@ -299,7 +290,7 @@ fun rememberTrackingActions(toolInstanceId: String, config: JSONObject, onConfig
         rememberSaveable(stateSaver = FieldValuesSaver) { mutableStateOf(emptyMap()) }
     )
     return remember(toolInstanceId, config.toString()) {
-        TrackingActions(toolInstanceId, config, context, coordinator, scope, onConfigChanged, saving, dialog)
+        TrackingActions(toolInstanceId, config, context, coordinator, scope, onConfigChanged, dialog)
     }
 }
 
@@ -316,18 +307,17 @@ fun rememberTrackingActions(toolInstanceId: String, config: JSONObject, onConfig
 fun ShortcutButtons(actions: TrackingActions, shortcut: TrackingShortcut, running: List<RunningEntry>, timestamp: Long?, withElapsed: Boolean = true) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(tool = "tracking", context = context) }
-    val enabled = !actions.isSaving
     Row(horizontalArrangement = Arrangement.spacedBy(UI.Space.XS), verticalAlignment = Alignment.CenterVertically) {
         val add = actions.shortcutAdd(shortcut, running, timestamp)
         if (add == null) {
             // A yes/no: its two answers, each saved at once
             val labels = actions.valueField?.config
-            TextButton(labels?.get("true_label") as? String ?: s.shared("label_yes"), enabled) { actions.quickSave(shortcut.name, true, null, timestamp, actions.extraOf(shortcut)) }
-            TextButton(labels?.get("false_label") as? String ?: s.shared("label_no"), enabled) { actions.quickSave(shortcut.name, false, null, timestamp, actions.extraOf(shortcut)) }
+            TextButton(labels?.get("true_label") as? String ?: s.shared("label_yes")) { actions.quickSave(shortcut.name, true, null, timestamp, actions.extraOf(shortcut)) }
+            TextButton(labels?.get("false_label") as? String ?: s.shared("label_no")) { actions.quickSave(shortcut.name, false, null, timestamp, actions.extraOf(shortcut)) }
         } else {
             // A running stopwatch's time before its stop button
             if (withElapsed && actions.kind == TrackingKind.TIMER) running.firstOrNull { it.name == shortcut.name }?.let { ElapsedText(it, actions.valueField?.config, s) }
-            QuickButton(add.first, enabled, add.second)
+            QuickButton(add.first, onClick = add.second)
         }
     }
 }
@@ -350,17 +340,16 @@ fun OptionLabel(choice: ChoiceSettings, option: String) {
 }
 
 @Composable
-internal fun QuickButton(action: ButtonAction, enabled: Boolean, onClick: () -> Unit) =
+internal fun QuickButton(action: ButtonAction, enabled: Boolean = true, onClick: () -> Unit) =
     if (app.treelune.core.ui.components.LocalTileInk.current != null) UI.TileButton(action, enabled, onClick)
     else UI.ActionButton(action = action, display = ButtonDisplay.ICON, size = Size.S, enabled = enabled, onClick = onClick)
 
 @Composable
-private fun TextButton(text: String, enabled: Boolean, onClick: () -> Unit) =
+private fun TextButton(text: String, onClick: () -> Unit) =
     UI.Button(
         type = ButtonType.DEFAULT,
         size = Size.S,
-        state = if (enabled) app.treelune.core.ui.ComponentState.NORMAL else app.treelune.core.ui.ComponentState.DISABLED,
-        onClick = { if (enabled) onClick() }
+        onClick = onClick
     ) {
         UI.Text(text, TextType.BODY)
     }

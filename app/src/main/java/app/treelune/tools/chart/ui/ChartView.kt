@@ -21,7 +21,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,10 +61,10 @@ import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.CardType
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.DateUtils
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
-import kotlinx.coroutines.launch
 
 /**
  * A chart on a screen or a tile: laid out at the width it is given (ChartSceneBuilder), its texts
@@ -218,7 +217,7 @@ private class AppChartText(private val context: Context, private val measurer: T
 fun ChartDetails(hit: Hit, onLeave: () -> Unit = {}) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(tool = "chart", context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     UI.Card(type = CardType.DEFAULT) {
         Column(modifier = Modifier.padding(UI.Space.M), verticalArrangement = Arrangement.spacedBy(UI.Space.XS)) {
             hit.columns.forEach { (name, field) ->
@@ -274,7 +273,7 @@ private fun slopeText(slope: FittedSlope, s: app.treelune.core.strings.StringsCo
 private fun FailedEntries(ids: List<String>, onLeave: () -> Unit) {
     if (ids.isEmpty()) return
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     var names by remember(ids) { mutableStateOf<Map<String, String>>(emptyMap()) }
     LaunchedEffect(ids) {
         val result = Coordinator(context).processUserAction("references.names", mapOf("references" to ids.map { mapOf("kind" to "ENTRY", "id" to it) }))

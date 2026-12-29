@@ -12,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,7 +33,7 @@ import app.treelune.core.ui.JsonObjectSaver
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
-import kotlinx.coroutines.launch
+import app.treelune.core.ui.rememberWorkScope
 import org.json.JSONObject
 
 /**
@@ -79,7 +78,7 @@ fun AIProviderConfigScreen(
 
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val nodes = remember(provider) { provider.getConfigSettings(context) }
 
     var settings by rememberSaveable(config, stateSaver = JsonObjectSaver) { mutableStateOf(JSONObject(config)) }

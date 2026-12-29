@@ -13,7 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,14 +29,13 @@ import app.treelune.core.strings.Strings
 import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.CardType
-import app.treelune.core.ui.ComponentState
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.JsonObjectSaver
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.JsonUtils
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
@@ -73,7 +71,7 @@ fun ApisScreen(onBack: () -> Unit) {
         )
         val list = apis
         when {
-            list == null -> UI.Text(text = s.shared("message_loading"), type = TextType.BODY, fillMaxWidth = true, textAlign = TextAlign.Center)
+            list == null -> UI.LoadingIndicator()
             list.isEmpty() -> UI.Text(text = s.shared("apis_empty"), type = TextType.BODY, fillMaxWidth = true, textAlign = TextAlign.Center)
             else -> list.forEach { api ->
                 UI.Card(type = CardType.DEFAULT, size = Size.M) {
@@ -114,7 +112,7 @@ fun ApiScreen(editing: Place.Api, onName: @Composable (String) -> Unit, onBack: 
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val nodes = remember { ApiSettings.nodes(context) }
 
     var loaded by remember(editing) { mutableStateOf<Pair<String, String>?>(null) }
@@ -141,7 +139,7 @@ fun ApiScreen(editing: Place.Api, onName: @Composable (String) -> Unit, onBack: 
         }
     }
     val (storedName, storedConfig) = loaded ?: run {
-        UI.Text(text = s.shared("message_loading"), type = TextType.BODY, fillMaxWidth = true, textAlign = TextAlign.Center)
+        app.treelune.core.ui.components.LoadingPage(onBack)
         return
     }
 
@@ -149,7 +147,6 @@ fun ApiScreen(editing: Place.Api, onName: @Composable (String) -> Unit, onBack: 
     var settings by rememberSaveable(storedConfig, stateSaver = JsonObjectSaver) { mutableStateOf(JSONObject(storedConfig)) }
     var inputs by rememberSaveable(storedConfig, stateSaver = JsonObjectSaver) { mutableStateOf(JSONObject()) }
     var tried by remember { mutableStateOf<Map<String, Any?>?>(null) }
-    var trying by remember { mutableStateOf(false) }
     onName(name.ifBlank { s.shared("api_new") })
 
     /** Back to the list of APIs, wherever the config was opened from. */
@@ -188,15 +185,13 @@ fun ApiScreen(editing: Place.Api, onName: @Composable (String) -> Unit, onBack: 
                     declared.filter { it.isNotBlank() }.forEach { input ->
                         UI.FormField(label = input, value = inputs.optString(input), onChange = { inputs = JSONObject(inputs.toString()).put(input, it) }, required = false)
                     }
-                    UI.Button(type = ButtonType.SECONDARY, state = if (trying) ComponentState.DISABLED else ComponentState.NORMAL, onClick = {
+                    UI.Button(type = ButtonType.SECONDARY, onClick = {
                         scope.launch {
-                            trying = true
                             val given = declared.filter { inputs.optString(it).isNotEmpty() }.associateWith { inputs.optString(it) }
                             val result = coordinator.processUserAction("apis.try", mapOf("config" to JsonUtils.toMap(settings), "inputs" to given))
-                            trying = false
                             if (result.status == CommandStatus.SUCCESS) tried = result.data else UI.Toast(result.error ?: s.shared("error_unknown"), Duration.LONG)
                         }
-                    }) { UI.Text(s.shared(if (trying) "api_trying" else "api_try"), TextType.BODY) }
+                    }) { UI.Text(s.shared("api_try"), TextType.BODY) }
                     tried?.let { Tried(it, s) }
                 }
             }

@@ -14,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import app.treelune.core.commands.CommandStatus
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.navigation.Navigator
@@ -29,7 +28,6 @@ import app.treelune.core.ui.Duration
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
-import kotlinx.coroutines.launch
 
 /**
  * A Task's page (Place.Task), what one looks at: its state, its switch and its button to run it,
@@ -47,7 +45,7 @@ fun TaskScreen(place: Place.Task, onName: (String) -> Unit, onBack: () -> Unit) 
     var task by remember { mutableStateOf<Task?>(null) }
     // Its runs that wait, beyond the last ones shown too
     var waitingRuns by remember { mutableStateOf(0) }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val scope = app.treelune.core.ui.rememberWorkScope()
 
     suspend fun load() {
         val result = coordinator.processUserAction("tasks.get", mapOf("task_id" to place.id))
@@ -73,7 +71,7 @@ fun TaskScreen(place: Place.Task, onName: (String) -> Unit, onBack: () -> Unit) 
     }
 
     val shown = task ?: run {
-        UI.Text(s.shared("message_loading"), TextType.BODY, fillMaxWidth = true, textAlign = TextAlign.Center)
+        app.treelune.core.ui.components.LoadingPage(onBack)
         return
     }
     onName(shown.name)

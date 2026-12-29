@@ -126,7 +126,6 @@ fun rememberTrackingTile(tool: ToolInstance): ToolTile {
             @Composable
             override fun Gesture(name: String): app.treelune.core.gestures.GesturePlay? {
                 if (!loaded) return null
-                val enabled = !actions.isSaving
                 val first = actions.shortcuts.firstOrNull()
                 val gone = { action: ButtonAction ->
                     app.treelune.core.gestures.GesturePlay(action) {
@@ -134,30 +133,30 @@ fun rememberTrackingTile(tool: ToolInstance): ToolTile {
                     }
                 }
                 return when (name) {
-                    TrackingGestures.FREE_ENTRY -> app.treelune.core.gestures.GesturePlay(ButtonAction.ADD, enabled) { actions.openFreeEntry() }
+                    TrackingGestures.FREE_ENTRY -> app.treelune.core.gestures.GesturePlay(ButtonAction.ADD) { actions.openFreeEntry() }
                     TrackingGestures.REPEAT_LAST -> {
                         val current = running.firstOrNull()
                         val last = latest
                         when {
-                            current != null -> app.treelune.core.gestures.GesturePlay(ButtonAction.STOP, enabled) { actions.stop(current) }
-                            last != null -> app.treelune.core.gestures.GesturePlay(ButtonAction.REPEAT, enabled) { again(actions, last) }
-                            else -> app.treelune.core.gestures.GesturePlay(ButtonAction.ADD, enabled) { actions.openFreeEntry() }
+                            current != null -> app.treelune.core.gestures.GesturePlay(ButtonAction.STOP) { actions.stop(current) }
+                            last != null -> app.treelune.core.gestures.GesturePlay(ButtonAction.REPEAT) { again(actions, last) }
+                            else -> app.treelune.core.gestures.GesturePlay(ButtonAction.ADD) { actions.openFreeEntry() }
                         }
                     }
                     TrackingGestures.EDIT_LAST -> {
                         val last = latest
-                        app.treelune.core.gestures.GesturePlay(ButtonAction.EDIT, enabled && last != null) {
+                        app.treelune.core.gestures.GesturePlay(ButtonAction.EDIT, last != null) {
                             last?.let { actions.openDialog(it.name, it.value, it.unit, nameEditable = true, offerShortcut = false) }
                         }
                     }
                     TrackingGestures.SHORTCUT_ADD -> first?.let { actions.shortcutAdd(it, running) }
-                        ?.let { (action, touch) -> app.treelune.core.gestures.GesturePlay(action, enabled, touch) } ?: gone(ButtonAction.ADD)
+                        ?.let { (action, touch) -> app.treelune.core.gestures.GesturePlay(action, onTouch = touch) } ?: gone(ButtonAction.ADD)
                     TrackingGestures.SHORTCUT_EDIT -> first?.takeIf { actions.shortcutsEdit }
-                        ?.let { shortcut -> app.treelune.core.gestures.GesturePlay(ButtonAction.EDIT, enabled) { actions.editShortcut(shortcut) } } ?: gone(ButtonAction.EDIT)
+                        ?.let { shortcut -> app.treelune.core.gestures.GesturePlay(ButtonAction.EDIT) { actions.editShortcut(shortcut) } } ?: gone(ButtonAction.EDIT)
                     TrackingGestures.CHOOSE -> {
                         var choosing by remember { mutableStateOf(false) }
                         if (choosing) ShortcutsWindow(actions, running) { choosing = false }
-                        app.treelune.core.gestures.GesturePlay(ButtonAction.ADD, enabled) { choosing = true }
+                        app.treelune.core.gestures.GesturePlay(ButtonAction.ADD) { choosing = true }
                     }
                     else -> gone(ButtonAction.ADD)
                 }
@@ -177,7 +176,7 @@ fun rememberTrackingTile(tool: ToolInstance): ToolTile {
                             secondary = running.firstOrNull { it.name == item.name }?.let { elapsedText(it, actions.valueField?.config, s) },
                             trailing = { ShortcutButtons(actions, item, running, null, withElapsed = false) }
                         )
-                        is String -> TileLine(trailing = { QuickButton(ButtonAction.ADD, !actions.isSaving) { actions.quickSaveOption(item) } }) {
+                        is String -> TileLine(trailing = { QuickButton(ButtonAction.ADD) { actions.quickSaveOption(item) } }) {
                             OptionLabel(actions.choice!!, item)
                         }
                     }
@@ -217,7 +216,7 @@ private fun ShortcutsWindow(actions: TrackingActions, running: List<RunningEntry
                 )
             }
             actions.choice?.options.orEmpty().forEach { option ->
-                TileLine(trailing = { QuickButton(ButtonAction.ADD, !actions.isSaving) { actions.quickSaveOption(option); onDismiss() } }) {
+                TileLine(trailing = { QuickButton(ButtonAction.ADD) { actions.quickSaveOption(option); onDismiss() } }) {
                     OptionLabel(actions.choice!!, option)
                 }
             }

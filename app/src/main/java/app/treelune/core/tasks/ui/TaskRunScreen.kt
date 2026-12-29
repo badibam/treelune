@@ -13,11 +13,9 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import app.treelune.core.commands.CommandStatus
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
@@ -32,8 +30,8 @@ import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import app.treelune.core.ui.pageScroll
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.FormatUtils
-import kotlinx.coroutines.launch
 
 /**
  * One run of a Task (Place.TaskRun): when and why it started, where it stands, then each step
@@ -48,7 +46,7 @@ fun TaskRunScreen(place: Place.TaskRun, onTaskName: (String) -> Unit, onBack: ()
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     var run by remember { mutableStateOf<Map<*, *>?>(null) }
 
     suspend fun load() {
@@ -82,7 +80,7 @@ fun TaskRunScreen(place: Place.TaskRun, onTaskName: (String) -> Unit, onBack: ()
         }
     }
     val shown = run ?: run {
-        UI.Text(s.shared("message_loading"), TextType.BODY, fillMaxWidth = true, textAlign = TextAlign.Center)
+        app.treelune.core.ui.components.LoadingPage(onBack)
         return
     }
     val state = TaskRun.State.of(shown["state"] as String)

@@ -13,7 +13,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -29,6 +28,7 @@ import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import app.treelune.core.ui.components.ButtonRow
 import app.treelune.core.ui.pageScroll
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.DateUtils
 import app.treelune.core.utils.JsonUtils
 import app.treelune.tools.study.StudyDeck
@@ -36,7 +36,6 @@ import app.treelune.tools.study.StudyJournal
 import app.treelune.tools.study.StudyQuestions
 import app.treelune.tools.study.StudyService
 import app.treelune.tools.study.StudySource
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /** How many entries a page of the list shows. */
@@ -97,7 +96,7 @@ private data class Reported(val designated: Map<String, String>, val entryId: St
 @Composable
 internal fun StudyReports(toolInstanceId: String, config: JSONObject, version: Int, onOpen: (String) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val s = remember { Strings.`for`(tool = "study", context = context) }
     val lines = StudyDeck.readsLines(config)
     var reports by remember { mutableStateOf<List<Reported>?>(null) }

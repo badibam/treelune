@@ -17,7 +17,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +41,7 @@ import app.treelune.core.ui.ComponentState
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
-import kotlinx.coroutines.launch
+import app.treelune.core.ui.rememberWorkScope
 
 /**
  * The Guide's page: one scroll, the visit's episodes numbered, then the wishes, the manual and the tools. Every
@@ -244,15 +243,11 @@ private fun leave(chapter: GuideChapter) {
 private fun DemoMissingLine() {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
-    var working by remember { mutableStateOf(false) }
+    val scope = rememberWorkScope()
     UI.Text(s.shared("guide_needs_demo"), TextType.WARNING)
-    UI.Button(type = ButtonType.DEFAULT, state = if (working) ComponentState.DISABLED else ComponentState.NORMAL, onClick = {
-        if (working) return@Button
-        working = true
+    UI.Button(type = ButtonType.DEFAULT, onClick = {
         scope.launch {
             val result = Coordinator(context).processUserAction("demo.install", emptyMap())
-            working = false
             UI.Toast(if (result.isSuccess) s.shared("demo_installed") else result.error ?: s.shared("error_operation_failed"), Duration.LONG)
         }
     }) {
@@ -270,8 +265,7 @@ fun WelcomeScreen(demoInstalled: Boolean) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val first = remember { GuideChapters.journey(context).first() }
-    val scope = rememberCoroutineScope()
-    var emptying by remember { mutableStateOf(false) }
+    val scope = rememberWorkScope()
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = UI.Space.EDGE, vertical = UI.Space.XL),
         verticalArrangement = Arrangement.spacedBy(UI.Space.L, Alignment.CenterVertically),
@@ -287,12 +281,9 @@ fun WelcomeScreen(demoInstalled: Boolean) {
         }) {
             UI.Text(s.shared("guide_welcome_start"), TextType.LABEL)
         }
-        UI.Button(type = ButtonType.DEFAULT, state = if (emptying) ComponentState.DISABLED else ComponentState.NORMAL, onClick = {
-            if (emptying) return@Button
-            emptying = true
+        UI.Button(type = ButtonType.DEFAULT, onClick = {
             scope.launch {
                 val error = if (demoInstalled) withoutDemo(Coordinator(context)) else null
-                emptying = false
                 if (error != null) UI.Toast(error, Duration.LONG)
                 else {
                     Guide.welcomeDone()
@@ -381,16 +372,17 @@ fun GuideStartDialog(chapter: GuideChapter) {
 fun GuideDemoMissingDialog(chapter: GuideChapter) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     UI.ConfirmDialog(
         title = s.shared("guide_demo_missing_title"),
         message = s.shared("guide_demo_missing_message"),
         confirmText = s.shared("guide_reinstall_demo"),
         cancelText = s.shared("guide_demo_skip"),
         onConfirm = {
-            Guide.demoMissingFor = null
             scope.launch {
                 val result = Coordinator(context).processUserAction("demo.install", emptyMap())
+                // This window's own scope ends with it: closed once the demo is there, or refused
+                Guide.demoMissingFor = null
                 if (result.isSuccess) Guide.begin(chapter, demoInstalled = true)
                 else UI.Toast(result.error ?: s.shared("error_operation_failed"), Duration.LONG)
             }

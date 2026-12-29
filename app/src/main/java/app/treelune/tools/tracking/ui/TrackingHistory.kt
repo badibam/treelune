@@ -3,6 +3,7 @@ package app.treelune.tools.tracking.ui
 import app.treelune.core.ui.components.Beside
 import app.treelune.core.ui.components.SideBySide
 import app.treelune.core.ui.NullablePeriodSaver
+import app.treelune.core.ui.rememberWorkScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.treelune.core.utils.LogManager
 import androidx.compose.foundation.layout.*
@@ -32,7 +33,6 @@ import app.treelune.core.selection.PeriodType
 import app.treelune.core.ui.components.SinglePeriodSelector
 import app.treelune.core.selection.normalizeTimestampWithConfig
 import app.treelune.core.selection.getPeriodEndTimestamp
-import kotlinx.coroutines.launch
 import app.treelune.core.utils.JsonUtils
 import org.json.JSONObject
 import java.util.*
@@ -57,7 +57,7 @@ fun TrackingHistory(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val coordinator = remember { Coordinator(context) }
     val s = remember { Strings.`for`(tool = "tracking", context = context) }
     
@@ -217,8 +217,9 @@ fun TrackingHistory(
 
                 when {
                     result.isSuccess -> {
-                        UI.Toast(s.tool("usage_entry_updated"), Duration.SHORT)
-                        // The data change notification reloads the list
+                        // The data change notification reloads the list, which shows it
+                        showEditDialog = false
+                        editingEntryId = null
                     }
                     else -> {
                         UI.Toast(result.error ?: s.tool("error_entry_update"), Duration.LONG)
@@ -247,7 +248,6 @@ fun TrackingHistory(
                 
                 when {
                     result.isSuccess -> {
-                        UI.Toast(s.tool("usage_entry_deleted"), Duration.SHORT)
                         trackingData = trackingData.filter { it.id != entryId }
                     }
                     else -> {
@@ -372,7 +372,7 @@ fun TrackingHistory(
                 modifier = Modifier.fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
-                UI.CenteredText(s.shared("tools_loading"), TextType.BODY)
+                UI.LoadingIndicator()
             }
         }
         
@@ -431,8 +431,6 @@ fun TrackingHistory(
                 offerShortcut = false,
                 onConfirm = { draft ->
                     updateEntry(entry.id, entry.extra?.let { JsonUtils.toMap(JSONObject(it)) } ?: emptyMap(), draft)
-                    showEditDialog = false
-                    editingEntryId = null
                 },
                 onCancel = {
                     showEditDialog = false

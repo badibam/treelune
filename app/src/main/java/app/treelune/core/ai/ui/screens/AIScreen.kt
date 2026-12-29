@@ -3,6 +3,7 @@ package app.treelune.core.ai.ui.screens
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import app.treelune.core.ui.MessageSegmentsSaver
+import app.treelune.core.ui.rememberWorkScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -28,7 +29,6 @@ import app.treelune.core.strings.Strings
 import app.treelune.core.ui.sound.scrollEndSound
 import app.treelune.core.ui.*
 import app.treelune.core.utils.LogManager
-import kotlinx.coroutines.launch
 
 /**
  * AI Screen - The interface of the sessions one reads (CHAT, ROUTINE_RUN)
@@ -138,10 +138,7 @@ fun AIScreen(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            UI.Text(
-                text = s.shared("message_loading"),
-                type = TextType.BODY
-            )
+            UI.LoadingIndicator()
         }
         return
     }
@@ -201,7 +198,7 @@ private fun ChatMode(
 ) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     // On screen, the chat is seen: its AI messages no longer mark the chat's button
     app.treelune.core.ai.orchestration.ChatSeen(session.id)
@@ -401,7 +398,7 @@ private fun RoutineMode(
 ) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     // Local state
     var showChatOptionsDialog by rememberSaveable { mutableStateOf(false) }
@@ -596,7 +593,7 @@ private fun ChatHeader(
     var providerId by remember(session.id) { mutableStateOf(session.providerId) }
     // Its name, renamed by a touch on it
     var title by remember(session.id, session.name) { mutableStateOf(session.name) }
-    val renameScope = rememberCoroutineScope()
+    val renameScope = rememberWorkScope()
     LaunchedEffect(session.id) {
         val result = app.treelune.core.coordinator.Coordinator(context).processUserAction("ai_sessions.get_session", mapOf("session_id" to session.id))
         val stored = result.data?.get("session") as? Map<*, *>
@@ -635,7 +632,7 @@ private fun ChatHeader(
 
     // Session settings dialog
     if (showSessionSettings) {
-        val scope = rememberCoroutineScope()
+        val scope = rememberWorkScope()
         val coordinator = remember { app.treelune.core.coordinator.Coordinator(context) }
 
         app.treelune.core.ai.ui.chat.SessionSettingsDialog(
@@ -800,7 +797,7 @@ private fun RoutineHeader(
 ) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     // The routine's name once read, renamed by a touch on it; that it runs is said at the bottom (SessionStatusBar)
     var title by remember(session.id) { mutableStateOf(session.name) }
     LaunchedEffect(session.routineId) {

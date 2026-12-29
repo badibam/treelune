@@ -462,25 +462,31 @@ private fun ToolPlace(toolId: String, zoneId: String, place: Place, zoneName: St
     val toolType = ToolTypeManager.getToolType(tooltype) ?: return
     val parts = remember(toolId, zoneId) { app.treelune.core.tools.ToolParts { Navigator.push(Place.ToolPart(toolId, zoneId, it)) } }
     Page(texture, app.treelune.core.background.BackgroundOwner.of("tool", toolId), IconColor.of(settings.string(IconColor.KEY))) {
-        CompositionLocalProvider(app.treelune.core.tools.LocalToolParts provides parts) {
+        val page = remember(config.toString()) {
+            app.treelune.core.ui.components.ToolPage(toolType, config, onBack = { Navigator.pop() }, onConfigure = { Navigator.push(Place.ToolConfig(zoneId, tooltype, toolId)) })
+        }
+        CompositionLocalProvider(app.treelune.core.tools.LocalToolParts provides parts, app.treelune.core.ui.components.LocalToolPage provides page) {
             app.treelune.core.ui.components.ShownScreen {
-                when (place) {
-                    is Place.ToolPart -> toolType.PartScreen(
-                        toolInstanceId = toolId,
-                        configJson = config.toString(),
-                        part = place.part,
-                        onName = { Navigator.name(place, it) },
-                        onBack = { Navigator.pop() },
-                        onGone = { Navigator.drop(place) }
-                    )
-                    else -> toolType.getUsageScreen(
-                        toolInstanceId = toolId,
-                        configJson = config.toString(),
-                        zoneName = zoneName,
-                        onNavigateBack = { Navigator.pop() },
-                        onLongClick = { Navigator.push(Place.ToolConfig(zoneId, tooltype, toolId)) },
-                        openAt = opening
-                    )
+                // Between the two buttons of its header
+                app.treelune.core.ui.Rereading(androidx.compose.ui.Alignment.TopCenter) {
+                    when (place) {
+                        is Place.ToolPart -> toolType.PartScreen(
+                            toolInstanceId = toolId,
+                            configJson = config.toString(),
+                            part = place.part,
+                            onName = { Navigator.name(place, it) },
+                            onBack = { Navigator.pop() },
+                            onGone = { Navigator.drop(place) }
+                        )
+                        else -> toolType.getUsageScreen(
+                            toolInstanceId = toolId,
+                            configJson = config.toString(),
+                            zoneName = zoneName,
+                            onNavigateBack = { Navigator.pop() },
+                            onLongClick = { Navigator.push(Place.ToolConfig(zoneId, tooltype, toolId)) },
+                            openAt = opening
+                        )
+                    }
                 }
             }
         }
@@ -640,12 +646,7 @@ private fun HomeScreenBody(zones: ZonesState) {
             app.treelune.core.background.ui.PageRows(top = true)
 
             if (!zones.loaded) {
-                UI.Text(
-                    text = s.shared("message_loading"),
-                    type = TextType.BODY,
-                    fillMaxWidth = true,
-                    textAlign = TextAlign.Center
-                )
+                UI.LoadingIndicator()
             } else {
                 // The readouts raised to the head of the home screen
                 app.treelune.core.readouts.ui.ReadoutLines(rising(app.treelune.core.readouts.ReadoutSettings.Place.HOME_HEAD))

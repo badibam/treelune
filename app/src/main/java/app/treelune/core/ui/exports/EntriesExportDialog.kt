@@ -10,7 +10,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -23,6 +22,7 @@ import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.DialogType
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.ui.selectors.SelectionDraft
 import app.treelune.core.ui.selectors.SelectionPicker
 import app.treelune.core.ui.selectors.rememberToolFields
@@ -30,7 +30,6 @@ import app.treelune.core.ui.selectors.toolPath
 import app.treelune.core.fields.ReferenceTarget
 import app.treelune.core.selection.ReferenceKind
 import app.treelune.core.utils.JsonUtils
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /** What the export of a tool's entries chooses among: the tool itself, never another. */
@@ -54,11 +53,10 @@ private val DraftSaver: Saver<SelectionDraft?, String> = Saver(
 fun EntriesExportDialog(toolInstanceId: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf<SelectionDraft?>(null) }
     var written by remember { mutableStateOf<Written?>(null) }
-    var running by remember { mutableStateOf(false) }
     LaunchedEffect(toolInstanceId) {
         if (draft != null) return@LaunchedEffect
         val path = toolPath(toolInstanceId, context)
@@ -89,10 +87,9 @@ fun EntriesExportDialog(toolInstanceId: String, onDismiss: () -> Unit) {
     UI.Dialog(
         type = DialogType.CONFIRM,
         onCancel = onDismiss,
-        confirmEnabled = current != null && !running,
+        confirmEnabled = current != null,
         onConfirm = {
             val chosen = current ?: return@Dialog
-            running = true
             scope.launch {
                 val result = try {
                     // Relative dates resolve now, when the file is written
@@ -104,11 +101,9 @@ fun EntriesExportDialog(toolInstanceId: String, onDismiss: () -> Unit) {
                         selection.fields?.let { put("fields", it) }
                     })
                 } catch (e: IllegalArgumentException) {
-                    running = false
                     UI.Toast(e.message ?: "")
                     return@launch
                 }
-                running = false
                 if (result.isSuccess) {
                     val data = result.data!!
                     written = Written(data["file_name"] as String, data["uri"] as String, (data["entries"] as Number).toInt())

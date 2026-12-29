@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,11 +35,11 @@ import app.treelune.core.ui.Duration
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.ui.components.ButtonRow
 import app.treelune.core.utils.DateUtils
 import app.treelune.core.utils.FormatUtils
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * The history of writes (docs/DATA.md, « History of writes »): the steps, the most recent first,
@@ -54,12 +53,11 @@ fun WriteHistoryScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     var steps by remember { mutableStateOf<List<Map<String, Any?>>?>(null) }
     var summary by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    var acting by remember { mutableStateOf(false) }
     // Read again after each undo and redo
     var version by remember { mutableIntStateOf(0) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
@@ -77,10 +75,8 @@ fun WriteHistoryScreen(onBack: () -> Unit) {
     }
 
     fun act(operation: String, id: String) {
-        acting = true
-        scope.launch {
+        scope.launchAlone {
             val result = coordinator.processUserAction("history.$operation", mapOf("id" to id))
-            acting = false
             if (result.isSuccess) {
                 val phrase = result.data?.get("phrase") as? String ?: ""
                 UI.Toast(s.shared(if (operation == "undo") "history_undone" else "history_redone").format(phrase), Duration.SHORT)
@@ -113,7 +109,7 @@ fun WriteHistoryScreen(onBack: () -> Unit) {
 
         val listed = steps
         if (listed == null) {
-            UI.Text(s.shared("message_loading"), TextType.BODY, fillMaxWidth = true)
+            UI.LoadingIndicator()
             return@Column
         }
 
@@ -133,12 +129,12 @@ fun WriteHistoryScreen(onBack: () -> Unit) {
                 ButtonRow {
                     UI.Button(
                         type = ButtonType.PRIMARY,
-                        state = if (toUndo != null && !acting) ComponentState.NORMAL else ComponentState.DISABLED,
+                        state = if (toUndo != null) ComponentState.NORMAL else ComponentState.DISABLED,
                         onClick = { toUndo?.let { act("undo", it["id"] as String) } }
                     ) { UI.Text(s.shared("history_undo"), TextType.LABEL) }
                     UI.Button(
                         type = ButtonType.DEFAULT,
-                        state = if (toRedo != null && !acting) ComponentState.NORMAL else ComponentState.DISABLED,
+                        state = if (toRedo != null) ComponentState.NORMAL else ComponentState.DISABLED,
                         onClick = { toRedo?.let { act("redo", it["id"] as String) } }
                     ) { UI.Text(s.shared("history_redo"), TextType.LABEL) }
                 }
@@ -157,7 +153,6 @@ fun WriteHistoryScreen(onBack: () -> Unit) {
             StepCard(
                 step = step,
                 open = opened == id,
-                acting = acting,
                 version = version,
                 s = s,
                 onToggle = { opened = if (opened == id) null else id },
@@ -175,7 +170,7 @@ fun WriteHistoryScreen(onBack: () -> Unit) {
 private fun DepthCard(s: StringsContext) {
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val category = app.treelune.core.database.entities.AppSettingCategories.DATA
     val keys = setOf(app.treelune.core.config.AppSettings.DATA_HISTORY_DAYS, app.treelune.core.config.AppSettings.DATA_HISTORY_MEGABYTES)
     val nodes = remember { app.treelune.core.config.AppSettings.nodes(category, context).filter { it is app.treelune.core.fields.settings.SettingNode.Field && it.definition.name in keys } }
@@ -223,7 +218,6 @@ private const val SHOWN = 200
 private fun StepCard(
     step: Map<String, Any?>,
     open: Boolean,
-    acting: Boolean,
     version: Int,
     s: StringsContext,
     onToggle: () -> Unit,
@@ -257,7 +251,6 @@ private fun StepCard(
                 ButtonRow {
                     UI.Button(
                         type = ButtonType.DEFAULT,
-                        state = if (!acting) ComponentState.NORMAL else ComponentState.DISABLED,
                         onClick = { onAct(if (undone) "redo" else "undo") }
                     ) { UI.Text(s.shared(if (undone) "history_redo_this" else "history_undo_this"), TextType.LABEL) }
                 }

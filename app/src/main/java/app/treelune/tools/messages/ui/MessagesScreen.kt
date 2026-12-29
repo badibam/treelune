@@ -2,6 +2,7 @@ package app.treelune.tools.messages.ui
 
 import app.treelune.core.markup.ui.MarkupText
 import app.treelune.core.ui.pageScroll
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.StoredSchedule
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -9,7 +10,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.treelune.core.coordinator.Coordinator
@@ -136,9 +136,7 @@ fun MessagesScreen(
 
     // Coming back, what it showed stays while it reads again (Shown)
     if (isLoading && toolInstance == null) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            UI.Text(s.shared("tools_loading"), TextType.BODY)
-        }
+        app.treelune.core.ui.components.ToolPageLoading()
         return
     }
 
@@ -418,7 +416,7 @@ private fun UpcomingTab(
 ) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(tool = "messages", context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     // null while first read; a read that fails is said, never shown as nothing planned
     var occurrences by app.treelune.core.ui.rememberShown<List<Occurrence>?>("page:${toolInstanceId}:upcoming") { null }

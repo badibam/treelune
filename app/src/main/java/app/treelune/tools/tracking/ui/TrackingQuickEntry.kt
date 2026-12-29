@@ -93,7 +93,7 @@ fun TrackingQuickEntry(
             ShortcutRow(label = shortcutLabel(shortcut, actions.kind) { app.treelune.core.utils.NumberFormatting.formatForDisplay(it.toDouble(), context = context) }) {
                 ShortcutButtons(actions, shortcut, running, customTimestamp)
                 // The dialog opened on the shortcut, to change its value or its fields first
-                if (actions.shortcutsEdit) QuickButton(ButtonAction.EDIT, !actions.isSaving) { actions.editShortcut(shortcut, customTimestamp) }
+                if (actions.shortcutsEdit) QuickButton(ButtonAction.EDIT) { actions.editShortcut(shortcut, customTimestamp) }
             }
         }
 
@@ -107,8 +107,8 @@ fun TrackingQuickEntry(
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     OptionLabel(actions.choice!!, option)
                 }
-                QuickButton(ButtonAction.ADD, !actions.isSaving) { actions.quickSaveOption(option, customTimestamp) }
-                QuickButton(ButtonAction.EDIT, !actions.isSaving) { actions.openOptionDialog(option, customTimestamp) }
+                QuickButton(ButtonAction.ADD) { actions.quickSaveOption(option, customTimestamp) }
+                QuickButton(ButtonAction.EDIT) { actions.openOptionDialog(option, customTimestamp) }
             }
         }
 
@@ -117,7 +117,6 @@ fun TrackingQuickEntry(
             UI.ActionButton(
                 action = ButtonAction.ADD,
                 display = ButtonDisplay.ICON,
-                enabled = !actions.isSaving,
                 onClick = { actions.openFreeEntry(customTimestamp) }
             )
         }

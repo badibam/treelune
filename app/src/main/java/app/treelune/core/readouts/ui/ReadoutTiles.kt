@@ -150,7 +150,7 @@ fun ReadoutSentence(shown: ReadoutShown?, maxLines: Int = 2, short: Boolean = fa
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     if (shown == null) {
-        UI.Text(s.shared("tools_loading"), TextType.BODY, maxLines = maxLines)
+        UI.LoadingIndicator(app.treelune.core.ui.Size.XS)
         return
     }
     val written = if (short) shown.core else shown.text
@@ -227,7 +227,7 @@ fun ReadoutLines(readouts: List<ReadoutRow>, maxLines: Int? = null, columns: Int
 /** One readout on a line of a gathered card, its sentence, or its core when [short], wrapping over [maxLines] lines at most. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun ReadoutLine(readout: ReadoutRow, maxLines: Int = 2, short: Boolean = false) {
+fun ReadoutLine(readout: ReadoutRow, maxLines: Int = 2, short: Boolean = false) = app.treelune.core.ui.Rereading(Alignment.CenterEnd) {
     val shown = rememberReadoutShown(readout)
     Row(
         modifier = Modifier.fillMaxWidth().combinedClickable(onClick = { openTarget(readout) }, onLongClick = { configure(readout) }),

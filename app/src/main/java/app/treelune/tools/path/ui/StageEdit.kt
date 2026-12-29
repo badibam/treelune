@@ -14,7 +14,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,11 +33,11 @@ import app.treelune.core.ui.UI
 import app.treelune.core.ui.components.RemoveMark
 import app.treelune.core.ui.rememberLoadOnce
 import app.treelune.core.ui.LoadState
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.tools.path.Link
 import app.treelune.tools.path.PathRead
 import app.treelune.tools.path.PathRows
 import app.treelune.tools.path.Stage
-import kotlinx.coroutines.launch
 
 /**
  * The edit of a stage's plan (docs/TOOLS.md, « Path », F): its name, its own
@@ -52,7 +51,7 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
     val context = LocalContext.current
     val s = remember { Strings.`for`(tool = PathRows.TOOLTYPE, context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     var path by remember { mutableStateOf<PathRead?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
@@ -64,7 +63,6 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
     var linking by rememberSaveable { mutableStateOf(false) }
     var moving by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
-    var writing by remember { mutableStateOf(false) }
 
     LaunchedEffect(toolInstanceId, stageId) {
         try {
@@ -90,11 +88,8 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
 
     /** Sends [action] on this stage; done, [after]; a refusal said. */
     fun write(action: String, params: Map<String, Any?>, after: () -> Unit) {
-        if (writing) return
-        writing = true
-        scope.launch {
+        scope.launchAlone {
             val result = coordinator.processUserAction(action, mapOf("tool_instance_id" to toolInstanceId, "stage" to stageId) + params)
-            writing = false
             if (result.isSuccess) after() else UI.Toast(result.error ?: s.shared("service_error_operation_failed"))
         }
     }
@@ -139,7 +134,7 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
 
         UI.FormActions {
             UI.ActionButton(action = ButtonAction.CANCEL, onClick = onBack)
-            UI.ActionButton(action = ButtonAction.SAVE, enabled = !writing && name.isNotBlank(), onClick = {
+            UI.ActionButton(action = ButtonAction.SAVE, enabled = name.isNotBlank(), onClick = {
                 write("path.update_stage", mapOf(
                     "name" to name.trim(),
                     "icon" to icon,
@@ -155,7 +150,7 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
         if (!stage.isRoot) {
             UI.Divider()
             UI.Button(type = ButtonType.DEFAULT, onClick = { moving = true }) { UI.Text(s.tool("edit_move"), TextType.LABEL) }
-            UI.ActionButton(action = ButtonAction.DELETE, enabled = !writing, onClick = { deleting = true })
+            UI.ActionButton(action = ButtonAction.DELETE, onClick = { deleting = true })
         }
 
         if (linking) LinkDialog(read, stage, run, links, onPick = { links = links + it; linking = false }, onCancel = { linking = false })
@@ -163,7 +158,7 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
             title = s.tool("pick_group"),
             stages = run,
             refusal = { group -> moveRefusal(read, stage, group) { s.tool(it) } },
-            onPick = { group -> moving = false; write("path.move_stage", mapOf("parent" to group.id), onBack) },
+            onPick = { group -> write("path.move_stage", mapOf("parent" to group.id), onBack) },
             onCancel = { moving = false }
         )
         if (deleting) UI.ConfirmDialog(
@@ -171,7 +166,7 @@ fun StageEdit(toolInstanceId: String, stageId: String, onName: (String) -> Unit,
             message = deletion(read, stage) { s.tool(it) },
             confirmText = s.shared("action_delete"),
             cancelText = s.shared("action_cancel"),
-            onConfirm = { deleting = false; write("path.delete_stage", emptyMap(), onGone) },
+            onConfirm = { write("path.delete_stage", emptyMap(), onGone) },
             onDismiss = { deleting = false }
         )
     }

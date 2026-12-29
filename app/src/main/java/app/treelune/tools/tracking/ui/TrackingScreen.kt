@@ -5,7 +5,6 @@ import app.treelune.core.ui.pageScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -95,12 +94,7 @@ fun TrackingScreen(
     ) {
         // Coming back, what it showed stays while it reads again (Shown)
         if (isLoading && toolInstance == null) {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                UI.CenteredText(s.shared("tools_loading"), TextType.BODY)
-            }
+            app.treelune.core.ui.components.ToolPageLoading(inside = true)
         } else if (errorMessage != null) {
             UI.Card(type = CardType.DEFAULT) {
                 UI.Text(errorMessage!!, TextType.BODY)

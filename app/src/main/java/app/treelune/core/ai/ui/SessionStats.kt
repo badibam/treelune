@@ -46,7 +46,7 @@ fun SessionStatsDialog(sessionId: String, sessionName: String, onDismiss: () -> 
             val data = stats
             when {
                 error != null -> UI.Text(text = error!!, type = TextType.ERROR)
-                data == null -> UI.Text(text = s.shared("ai_cost_loading"), type = TextType.CAPTION)
+                data == null -> UI.LoadingIndicator(app.treelune.core.ui.Size.S)
                 else -> StatsContent(data, s)
             }
         }

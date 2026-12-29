@@ -14,7 +14,7 @@ import app.treelune.core.strings.Strings
 import app.treelune.core.database.AppDatabase
 import app.treelune.core.database.entities.LogEntry
 import app.treelune.core.utils.LogManager
-import kotlinx.coroutines.launch
+import app.treelune.core.ui.rememberWorkScope
 
 /**
  * Time range enum for log filtering
@@ -68,7 +68,7 @@ fun LogsScreen(
 ) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val coroutineScope = rememberCoroutineScope()
+    val coroutineScope = rememberWorkScope()
 
     // Filter states
     var selectedTimeRange by rememberSaveable { mutableStateOf(LogTimeRange.ONE_HOUR) }
@@ -233,11 +233,7 @@ fun LogsScreen(
             // Logs list
             when {
                 isLoading -> {
-                    UI.Text(
-                        text = s.shared("message_loading"),
-                        type = TextType.BODY,
-                        fillMaxWidth = true
-                    )
+                    UI.LoadingIndicator()
                 }
                 logs.isEmpty() -> {
                     UI.Text(

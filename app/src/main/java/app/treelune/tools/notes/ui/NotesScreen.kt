@@ -2,6 +2,7 @@ package app.treelune.tools.notes.ui
 
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.treelune.core.ui.pageScroll
+import app.treelune.core.ui.rememberWorkScope
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -21,7 +22,6 @@ import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.DataChangeEvent
 import app.treelune.tools.notes.ui.components.NoteCard
 import app.treelune.tools.notes.ui.components.EditNoteDialog
-import kotlinx.coroutines.launch
 import app.treelune.core.utils.JsonUtils
 import org.json.JSONObject
 
@@ -56,7 +56,7 @@ fun NotesScreen(
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
     val s = remember { Strings.`for`(tool = "notes", context = context) }
-    val coroutineScope = rememberCoroutineScope()
+    val coroutineScope = rememberWorkScope()
 
     // State
     var toolInstance by app.treelune.core.ui.rememberShown<Map<String, Any>?>("page:${toolInstanceId}:toolInstance") { null }
@@ -213,12 +213,7 @@ fun NotesScreen(
         ) {
             // Coming back, what it showed stays while it reads again (Shown)
             if (isLoading && toolInstance == null) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    UI.Text(s.shared("tools_loading"), TextType.BODY)
-                }
+                app.treelune.core.ui.components.ToolPageLoading(inside = true)
             } else if (toolInstance != null) {
                 // Tool header (now scrollable)
                 val settings = app.treelune.core.tools.ToolConfigSettings.read(app.treelune.tools.notes.NotesToolType, config, context)

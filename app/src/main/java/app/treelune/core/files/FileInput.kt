@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,6 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.treelune.core.ui.components.RemoveMark
+import app.treelune.core.ui.rememberWorkScope
 
 /**
  * The input of a FILE field (docs/DATA.md, « FILE »): its files in a row, each with buttons to
@@ -57,7 +57,7 @@ import app.treelune.core.ui.components.RemoveMark
 @Composable
 fun FileInput(fieldDef: FieldDefinition, value: Any?, onChange: (Any?) -> Unit, context: Context, browseFromFirst: Boolean = false) {
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val ids = FileField.ids(value)
     // The value as it is when a file comes back set aside, which may be after other changes
     val current by rememberUpdatedState(ids)

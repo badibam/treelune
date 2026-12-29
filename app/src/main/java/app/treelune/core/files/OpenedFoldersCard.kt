@@ -12,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +22,7 @@ import app.treelune.core.ui.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import app.treelune.core.ui.rememberWorkScope
 
 /**
  * The folders opened to the app (LinkedFiles), in Settings › Data: each by its name, closed by its
@@ -33,12 +33,11 @@ import kotlinx.coroutines.withContext
 fun OpenedFoldersCard() {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     var folders by remember { mutableStateOf<List<LinkedFiles.OpenedFolder>?>(null) }
     var read by remember { mutableStateOf(0) }
     // The folder about to close, with the links it leaves
     var closing by remember { mutableStateOf<Pair<LinkedFiles.OpenedFolder, Int>?>(null) }
-    var searching by remember { mutableStateOf(false) }
     // What the last search found, shown until its window is closed
     var searched by remember { mutableStateOf<LinkSearch.Report?>(null) }
     LaunchedEffect(read) { folders = withContext(Dispatchers.IO) { LinkedFiles.folders(context) } }
@@ -79,18 +78,15 @@ fun OpenedFoldersCard() {
             UI.Button(
                 type = ButtonType.DEFAULT,
                 size = Size.M,
-                state = if (searching) ComponentState.DISABLED else ComponentState.NORMAL,
                 onClick = {
-                    searching = true
                     scope.launch {
                         val result = app.treelune.core.coordinator.Coordinator(context).processUserAction("files.relink", emptyMap())
-                        searching = false
                         if (result.isSuccess) searched = result.data?.let { LinkSearch.Report.of(it) }
                         else UI.Toast(result.error ?: "", Duration.LONG)
                     }
                 }
             ) {
-                UI.Text(text = s.shared(if (searching) "message_loading" else "link_search_button"), type = TextType.BODY)
+                UI.Text(text = s.shared("link_search_button"), type = TextType.BODY)
             }
         }
     }
@@ -109,9 +105,9 @@ fun OpenedFoldersCard() {
             confirmText = s.shared("action_confirm"),
             cancelText = s.shared("action_cancel"),
             onConfirm = {
-                closing = null
                 scope.launch {
                     LinkedFiles.close(context, folder)?.let { UI.Toast(it, Duration.LONG) }
+                    closing = null
                     read++
                 }
             },

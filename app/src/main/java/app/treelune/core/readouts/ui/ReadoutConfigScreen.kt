@@ -11,7 +11,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,8 +29,8 @@ import app.treelune.core.ui.Duration
 import app.treelune.core.ui.JsonObjectSaver
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.JsonUtils
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
@@ -48,13 +47,12 @@ fun ReadoutConfigScreen(place: Place.ReadoutConfig, onDone: () -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val nodes = remember { ReadoutSettings.nodes(context) }
 
     var settings by rememberSaveable(stateSaver = JsonObjectSaver) { mutableStateOf(SettingDefaults.of(nodes)) }
     var asLoaded by rememberSaveable { mutableStateOf<String?>(null) }
     var leaving by rememberSaveable { mutableStateOf(false) }
-    var saving by remember { mutableStateOf(false) }
 
     LaunchedEffect(place.readoutId) {
         if (asLoaded != null) return@LaunchedEffect
@@ -94,8 +92,7 @@ fun ReadoutConfigScreen(place: Place.ReadoutConfig, onDone: () -> Unit) {
     fun leave() = if (changed) leaving = true else onDone()
     androidx.activity.compose.BackHandler(enabled = changed) { leaving = true }
 
-    fun save() = scope.launch {
-        saving = true
+    fun save() = scope.launchAlone {
         val params = JsonUtils.toMap(settings)
         val result = if (place.readoutId == null) {
             coordinator.processUserAction("readouts.create", params + mapOf("zone_id" to place.zoneId))
@@ -105,7 +102,6 @@ fun ReadoutConfigScreen(place: Place.ReadoutConfig, onDone: () -> Unit) {
             val removed = stored.keys().asSequence().filter { !settings.has(it) }.associateWith { null }
             coordinator.processUserAction("readouts.update", params + removed + mapOf("readout_id" to place.readoutId))
         }
-        saving = false
         if (result.status == CommandStatus.SUCCESS) onDone() else UI.Toast(result.error ?: s.shared("error_unknown"), Duration.LONG)
     }
 
@@ -123,7 +119,7 @@ fun ReadoutConfigScreen(place: Place.ReadoutConfig, onDone: () -> Unit) {
             onLeftClick = { leave() }
         )
         if (asLoaded == null) {
-            UI.Text(s.shared("message_loading"), TextType.BODY)
+            UI.LoadingIndicator()
             return@Column
         }
         val editors = app.treelune.core.look.ui.lookEditors(ReadoutSettings.LOOK, settings, s,
@@ -141,13 +137,12 @@ fun ReadoutConfigScreen(place: Place.ReadoutConfig, onDone: () -> Unit) {
             // The button asks for confirmation itself
             onDelete = place.readoutId?.let { readoutId ->
                 {
-                    scope.launch {
+                    scope.launchAlone {
                         val result = coordinator.processUserAction("readouts.delete", mapOf("readout_id" to readoutId))
                         if (result.status == CommandStatus.SUCCESS) onDone() else UI.Toast(result.error ?: s.shared("error_unknown"), Duration.LONG)
                     }
                 }
-            },
-            saveEnabled = !saving
+            }
         )
     }
 

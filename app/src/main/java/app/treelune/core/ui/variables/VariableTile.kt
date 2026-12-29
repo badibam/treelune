@@ -112,7 +112,7 @@ fun VariableCard(variable: VariableRow, onOpen: () -> Unit, onLongClick: () -> U
     val values = rememberVariableValues(variable)
     val single = values?.singleOrNull()?.takeIf { it.label == null }
     @Composable
-    fun Value() = if (values == null) UI.Text(s.shared("tools_loading"), TextType.BODY, maxLines = 1) else UI.FittedText(single?.text ?: "")
+    fun Value() = if (values == null) UI.LoadingIndicator(app.treelune.core.ui.Size.XS) else UI.FittedText(single?.text ?: "")
     UI.LookCard(
         look = variable.look,
         // Its kind under its label, as a tool's type under its name

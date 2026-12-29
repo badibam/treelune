@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,8 +25,7 @@ import app.treelune.core.ui.ButtonDisplay
 import app.treelune.core.ui.CardType
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.UI
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
+import app.treelune.core.ui.rememberWorkScope
 
 /**
  * The edit mode of a screen's grids: the tools of a zone, the zones of the home screen. On for the
@@ -47,7 +45,7 @@ class GridEditor internal constructor(
     private val placeOperation: String,
     private val placeParams: Map<String, Any>,
     private val coordinator: Coordinator,
-    private val scope: CoroutineScope,
+    private val scope: app.treelune.core.ui.WorkScope,
     private val sectionTiles: (String) -> List<Grid.Tile>,
     private val sectionOrder: () -> List<String>,
     private val onError: (String) -> Unit,
@@ -219,7 +217,7 @@ class GridEditor internal constructor(
 fun rememberGridEditor(placeOperation: String, placeParams: Map<String, Any>, sectionTiles: (String) -> List<Grid.Tile>, sectionOrder: () -> List<String>, onError: (String) -> Unit): GridEditor {
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val on = rememberSaveable { mutableStateOf(false) }
     val section = rememberSaveable { mutableStateOf<String?>(null) }
     val selected = rememberSaveable { mutableStateOf<String?>(null) }

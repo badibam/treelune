@@ -11,7 +11,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,10 +34,10 @@ import app.treelune.core.ui.components.GroupSelector
 import app.treelune.core.ui.components.IconSelector
 import app.treelune.core.ui.rememberLoadOnce
 import app.treelune.core.utils.JsonUtils
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import app.treelune.core.ui.ButtonType
+import app.treelune.core.ui.rememberWorkScope
 
 /**
  * The config screen of any tool (docs/DATA.md): the form of its
@@ -64,7 +63,7 @@ fun ToolConfigScreen(
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val nodes = remember(toolType) { ToolConfigSettings.nodes(toolType, context) }
     val isEditing = existingToolId != null
 
@@ -73,7 +72,6 @@ fun ToolConfigScreen(
         mutableStateOf(toolType.newConfig(ToolConfigSettings.defaults(toolType, context), context))
     }
     var currentZoneId by rememberSaveable { mutableStateOf(zoneId) }
-    var isSaving by remember { mutableStateOf(false) }
     // What the change costs, once the service refused it for that: values removed, entries deleted
     // What the save would do to the recorded entries, as the service counted it (its "migration")
     var pendingMigration by rememberSaveable { mutableStateOf<String?>(null) }
@@ -116,8 +114,7 @@ fun ToolConfigScreen(
     } ?: emptySet()
 
     fun save(confirmed: Boolean, dependentsSeen: Boolean = false) {
-        isSaving = true
-        scope.launch {
+        scope.launchAlone {
             // The fields it takes out, and what reads them, said before anything is written
             val removed = if (existingToolId == null || dependentsSeen) emptySet()
                 else asLoaded?.let { userFields(JSONObject(it)) - userFields(config) }.orEmpty()
@@ -127,9 +124,9 @@ fun ToolConfigScreen(
                     (found.data?.get("said") as? String)?.takeIf { found.isSuccess && it.isNotEmpty() }?.let { "$name (${it})" }
                 }
                 if (said.isNotEmpty()) {
-                    isSaving = false
+                    pendingMigration = null
                     pendingDependents = said.joinToString(" ; ")
-                    return@launch
+                    return@launchAlone
                 }
             }
             val configMap = JsonUtils.toMap(app.treelune.core.fields.settings.OptionOrigins.untagged(config))
@@ -150,7 +147,10 @@ fun ToolConfigScreen(
             } else {
                 coordinator.processUserAction("tools.create", mapOf("zone_id" to currentZoneId, "tooltype" to tooltype, "config" to configMap))
             }
-            isSaving = false
+            // The window that asked stays while it is written: closed now, or its question asked again
+            pendingFill = null
+            pendingDependents = null
+            pendingMigration = null
             val migration = result.data?.get("migration") as? Map<*, *>
             val missing = ((migration?.get("missing_values") as? Map<*, *>)?.get("data") as? Map<*, *>).orEmpty()
                 .map { (field, count) -> field.toString() to (count as Number).toInt() }.toMap()
@@ -180,7 +180,7 @@ fun ToolConfigScreen(
     androidx.activity.compose.BackHandler(enabled = changed) { leaving = true }
 
     if (configLoad == LoadState.LOADING) {
-        UI.Text(s.shared("tools_loading_config"), TextType.BODY)
+        UI.LoadingIndicator()
         return
     }
 
@@ -244,14 +244,14 @@ fun ToolConfigScreen(
             // The button asks for confirmation itself
             onDelete = existingToolId?.let { toolId ->
                 {
-                    scope.launch {
+                    scope.launchAlone {
                         val result = coordinator.processUserAction("tools.delete", mapOf("tool_instance_id" to toolId))
                         if (result.isSuccess) onDone()
                         else UI.Toast(result.error ?: s.shared("tools_config_error_save"), Duration.LONG)
                     }
                 }
             },
-            saveEnabled = !isSaving && configLoad == LoadState.LOADED,
+            saveEnabled = configLoad == LoadState.LOADED,
             // The tool named as it is stored, its entries going with it
             deleteMessage = s.shared("tools_delete_confirm").format(asLoaded?.let { JSONObject(it).optString("name") }.orEmpty()) +
                 (toolDependents?.let { "\n\n" + s.shared("dependents_will_fail").format(it) } ?: "")
@@ -284,7 +284,6 @@ fun ToolConfigScreen(
         UI.Dialog(
             type = app.treelune.core.ui.DialogType.CONFIRM,
             onConfirm = {
-                pendingFill = null
                 save(confirmed = false, dependentsSeen = true)
             },
             onCancel = { pendingFill = null },
@@ -304,7 +303,7 @@ fun ToolConfigScreen(
     }
 
     pendingDependents?.let { said ->
-        UI.Dialog(type = app.treelune.core.ui.DialogType.DANGER, onConfirm = { pendingDependents = null; save(confirmed = false, dependentsSeen = true) }, onCancel = { pendingDependents = null }) {
+        UI.Dialog(type = app.treelune.core.ui.DialogType.DANGER, onConfirm = { save(confirmed = false, dependentsSeen = true) }, onCancel = { pendingDependents = null }) {
             UI.Text(s.shared("dependents_confirm_fields").format(said), TextType.BODY)
         }
     }
@@ -322,7 +321,6 @@ fun ToolConfigScreen(
         UI.Dialog(
             type = app.treelune.core.ui.DialogType.CONFIRM,
             onConfirm = {
-                pendingMigration = null
                 save(confirmed = true, dependentsSeen = true)
             },
             onCancel = { pendingMigration = null }
@@ -339,7 +337,6 @@ fun ToolConfigScreen(
                 if (keptNames.isNotEmpty()) {
                     UI.Text(s.shared("migration_new_field_offer").format(keptNames.joinToString(", ")), TextType.BODY)
                     UI.Button(type = ButtonType.DEFAULT, onClick = {
-                        pendingMigration = null
                         config = JSONObject(config.toString()).put("extra_fields",
                             app.treelune.core.fields.migration.NewFieldInstead.apply(before, config.optJSONArray("extra_fields") ?: JSONArray(), changedMeaning, ::keptName))
                         save(confirmed = false)

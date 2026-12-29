@@ -86,7 +86,7 @@ fun BugReportScreen(onBack: () -> Unit) {
             report?.let { text -> UI.ActionButton(action = ButtonAction.COPY, display = ButtonDisplay.LABEL, onClick = { UI.copy(context, text) }) }
             UI.Card(type = CardType.DEFAULT, size = Size.M) {
                 Column(modifier = Modifier.fillMaxWidth().padding(UI.Space.L)) {
-                    UI.Text(report ?: s.shared("message_loading"), TextType.CAPTION, selectable = report != null)
+                    report?.let { UI.Text(it, TextType.CAPTION, selectable = true) } ?: UI.LoadingIndicator()
                 }
             }
         }

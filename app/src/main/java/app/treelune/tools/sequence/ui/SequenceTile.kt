@@ -31,7 +31,6 @@ import app.treelune.core.utils.ScheduleCalculator
 import app.treelune.core.utils.StoredSchedule
 import app.treelune.tools.sequence.SequenceToolType
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import app.treelune.tools.sequence.SequenceVariants
 import org.json.JSONObject
 
@@ -52,14 +51,14 @@ fun rememberSequenceTile(tool: ToolInstance): ToolTile {
 
     var entries by app.treelune.core.ui.rememberShown<List<SequenceEntry>?>("tile:${tool.id}:entries") { null }
     var version by remember { mutableIntStateOf(0) }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val scope = app.treelune.core.ui.rememberWorkScope()
     // The launch's question open, from the tile's button
     var asking by remember { mutableStateOf(false) }
     val open = { app.treelune.core.navigation.Navigator.push(app.treelune.core.navigation.Place.Tool(tool.id, tool.zone_id)) }
     /** A session started with what the question answered, then its page opened on it. */
     fun start(answer: Map<String, Any?>) = scope.launch {
         val result = coordinator.processUserAction("sequence.${app.treelune.tools.sequence.SequenceService.START}", mapOf("tool_instance_id" to tool.id) + answer)
-        if (result.isSuccess) open() else UI.Toast(result.error ?: s.shared("message_error_simple"), app.treelune.core.ui.Duration.LONG)
+        if (result.isSuccess) { asking = false; open() } else UI.Toast(result.error ?: s.shared("message_error_simple"), app.treelune.core.ui.Duration.LONG)
     }
 
     LaunchedEffect(tool.id, version) {
@@ -114,7 +113,7 @@ fun rememberSequenceTile(tool: ToolInstance): ToolTile {
             override fun Gesture(name: String): app.treelune.core.gestures.GesturePlay? {
                 val loaded = entries ?: return null
                 if (asking) LaunchDialog(config, loaded.filter { it.status != SequenceToolType.Status.PLANNED && it.status != SequenceToolType.Status.TO_FINISH }, s,
-                    onAnswer = { answer -> asking = false; start(answer) }, onCancel = { asking = false })
+                    onAnswer = { answer -> start(answer) }, onCancel = { asking = false })
                 val going = loaded.any { it.run != null || it.status == SequenceToolType.Status.TO_FINISH }
                 return if (going) app.treelune.core.gestures.GesturePlay(app.treelune.core.ui.ButtonAction.VIEW, onTouch = open)
                 else app.treelune.core.gestures.GesturePlay(app.treelune.core.ui.ButtonAction.START) {

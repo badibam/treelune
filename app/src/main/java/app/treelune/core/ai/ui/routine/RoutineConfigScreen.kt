@@ -11,7 +11,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,8 +35,8 @@ import app.treelune.core.ui.Duration
 import app.treelune.core.ui.JsonObjectSaver
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.JsonUtils
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -57,7 +56,7 @@ fun RoutineConfigScreen(place: Place.RoutineConfig, onDone: () -> Unit, onDelete
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val head = remember { RoutineSettings.head(context) }
     val sections = remember { RoutineSettings.sections(context) }
     val isEditing = place.routineId != null
@@ -78,7 +77,6 @@ fun RoutineConfigScreen(place: Place.RoutineConfig, onDone: () -> Unit, onDelete
     // All of it as read, to tell a change; and whether leaving with one is asked
     var asLoaded by rememberSaveable { mutableStateOf<String?>(null) }
     var leaving by rememberSaveable { mutableStateOf(false) }
-    var saving by remember { mutableStateOf(false) }
 
     fun snapshot() = JSONObject().put("settings", settings).put("message", JSONArray(messageText))
         .put("access", JSONArray(accessText)).put("zone_id", zoneId).toString()
@@ -120,13 +118,12 @@ fun RoutineConfigScreen(place: Place.RoutineConfig, onDone: () -> Unit, onDelete
     // Before the forms' own, which go up their pages first
     androidx.activity.compose.BackHandler(enabled = changed) { leaving = true }
 
-    fun save() = scope.launch {
+    fun save() = scope.launchAlone {
         // An empty message would leave the AI to make up what to do
         if (RichMessage(segments).isEmpty) {
             UI.Toast(s.shared("routine_message_empty"), Duration.LONG)
-            return@launch
+            return@launchAlone
         }
-        saving = true
         // Its identity always said, null for none: the service never takes a default
         val params = JsonUtils.toMap(settings) + mapOf(
             RoutineSettings.IDENTITY_ID to settings.optString(RoutineSettings.IDENTITY_ID).ifEmpty { null },
@@ -146,7 +143,6 @@ fun RoutineConfigScreen(place: Place.RoutineConfig, onDone: () -> Unit, onDelete
                 if (zoneId != place.zoneId) put("zone_id", zoneId)
             })
         }
-        saving = false
         if (result.status == CommandStatus.SUCCESS) {
             // Moved: its page and what leads to it now stand in its new zone
             if (place.routineId != null && zoneId != place.zoneId) app.treelune.core.navigation.Navigator.moved(
@@ -172,7 +168,7 @@ fun RoutineConfigScreen(place: Place.RoutineConfig, onDone: () -> Unit, onDelete
             onLeftClick = { leave() }
         )
         if (asLoaded == null) {
-            UI.Text(s.shared("message_loading"), TextType.BODY)
+            UI.LoadingIndicator()
             return@Column
         }
 
@@ -229,13 +225,12 @@ fun RoutineConfigScreen(place: Place.RoutineConfig, onDone: () -> Unit, onDelete
             // The button asks for confirmation itself
             onDelete = place.routineId?.let { routineId ->
                 {
-                    scope.launch {
+                    scope.launchAlone {
                         val result = coordinator.processUserAction("routines.delete", mapOf("routine_id" to routineId))
                         if (result.status == CommandStatus.SUCCESS) onDeleted() else UI.Toast(result.error ?: s.shared("error_routine_delete_failed"), Duration.LONG)
                     }
                 }
-            },
-            saveEnabled = !saving
+            }
         )
     }
 
@@ -269,7 +264,7 @@ private fun providerEditor(providers: List<Map<String, Any>>?, label: String, ma
     @Composable
     override fun Edit(value: Any?, onChange: (Any?) -> Unit) {
         when {
-            providers == null -> UI.Text(s.shared("message_loading"), TextType.CAPTION)
+            providers == null -> UI.LoadingIndicator(app.treelune.core.ui.Size.S)
             // Said once, under the first choice
             providers.isEmpty() -> if (mark == "is_default") UI.Text(s.shared("routine_no_provider_yet"), TextType.CAPTION)
             else -> {

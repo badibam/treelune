@@ -16,7 +16,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.verticalScroll
@@ -33,9 +32,9 @@ import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.DialogType
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.ui.screens.settings.AppSettingsScreen
 import app.treelune.core.utils.DateUtils
-import kotlinx.coroutines.launch
 
 /**
  * The external access (docs/EXTERNAL_ACCESS.md): the way in,
@@ -47,7 +46,7 @@ import kotlinx.coroutines.launch
 fun ExternalAccessSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val store = remember { RoomOAuthStore(context.applicationContext) }
     val state by McpAccess.state.collectAsState()
     val published by McpAccess.published.collectAsState()
@@ -71,9 +70,9 @@ fun ExternalAccessSettingsScreen(onBack: () -> Unit) {
         UI.Dialog(
             type = DialogType.DANGER,
             onConfirm = {
-                loggingOut = false
                 scope.launch {
                     val failure = TailscaleNode.logout(context)
+                    loggingOut = false
                     UI.Toast(failure?.let { s.shared("external_access_tailscale_logout_failed").format(it) }
                         ?: s.shared("external_access_tailscale_logout_done"), app.treelune.core.ui.Duration.LONG)
                 }
@@ -89,13 +88,13 @@ fun ExternalAccessSettingsScreen(onBack: () -> Unit) {
             type = DialogType.EDIT,
             onConfirm = {
                 val chosen = accessDraft
-                editingAccess = null
                 scope.launch {
                     val result = app.treelune.core.coordinator.Coordinator(context).processUserAction("mcp_clients.set_access", mapOf(
                         "client_id" to client.id,
                         "access" to app.treelune.core.utils.JsonUtils.toList(chosen.toJson())
                     ))
-                    if (result.status != app.treelune.core.commands.CommandStatus.SUCCESS) UI.Toast(result.error ?: "", app.treelune.core.ui.Duration.LONG)
+                    if (result.status == app.treelune.core.commands.CommandStatus.SUCCESS) editingAccess = null
+                    else UI.Toast(result.error ?: "", app.treelune.core.ui.Duration.LONG)
                 }
             },
             onCancel = { editingAccess = null }
@@ -114,11 +113,11 @@ fun ExternalAccessSettingsScreen(onBack: () -> Unit) {
         UI.Dialog(
             type = DialogType.DANGER,
             onConfirm = {
-                revoking = null
                 scope.launch {
                     val result = app.treelune.core.coordinator.Coordinator(context).processUserAction("mcp_clients.delete", mapOf("client_id" to client.id))
                     if (result.status != app.treelune.core.commands.CommandStatus.SUCCESS) UI.Toast(result.error ?: "", app.treelune.core.ui.Duration.LONG)
                     clients = store.clients()
+                    revoking = null
                 }
             },
             onCancel = { revoking = null }

@@ -15,7 +15,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,8 +39,8 @@ import app.treelune.core.ui.JsonObjectSaver
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.JsonUtils
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -60,7 +59,7 @@ fun TaskConfigScreen(place: Place.TaskConfig, onDone: () -> Unit, onDeleted: () 
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val head = remember { TaskSettings.head(context) }
     val sections = remember { TaskSettings.sections(context) }
 
@@ -77,7 +76,6 @@ fun TaskConfigScreen(place: Place.TaskConfig, onDone: () -> Unit, onDeleted: () 
     // The settings and the steps as read, to tell a change; and whether leaving with one is asked
     var asLoaded by rememberSaveable { mutableStateOf<String?>(null) }
     var leaving by rememberSaveable { mutableStateOf(false) }
-    var saving by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<Int?>(null) }
     var adding by remember { mutableStateOf(false) }
     var outputs by remember { mutableStateOf<List<List<TaskSteps.Output>>>(emptyList()) }
@@ -141,8 +139,7 @@ fun TaskConfigScreen(place: Place.TaskConfig, onDone: () -> Unit, onDeleted: () 
     fun edit(next: JSONArray) {
         stepsText = next.toString()
     }
-    fun save() = scope.launch {
-        saving = true
+    fun save() = scope.launchAlone {
         val params = JsonUtils.toMap(settings) + mapOf("steps" to JsonUtils.toList(steps))
         val result = if (place.taskId == null) {
             coordinator.processUserAction("tasks.create", params + mapOf("zone_id" to place.zoneId))
@@ -155,7 +152,6 @@ fun TaskConfigScreen(place: Place.TaskConfig, onDone: () -> Unit, onDeleted: () 
                 if (zoneId != place.zoneId) put("zone_id", zoneId)
             })
         }
-        saving = false
         if (result.status == CommandStatus.SUCCESS) {
             // Moved: its page and what leads to it now stand in its new zone
             if (place.taskId != null && zoneId != place.zoneId) app.treelune.core.navigation.Navigator.moved(
@@ -181,7 +177,7 @@ fun TaskConfigScreen(place: Place.TaskConfig, onDone: () -> Unit, onDeleted: () 
             onLeftClick = { leave() }
         )
         if (asLoaded == null) {
-            UI.Text(s.shared("message_loading"), TextType.BODY)
+            UI.LoadingIndicator()
             return@Column
         }
 
@@ -259,13 +255,12 @@ fun TaskConfigScreen(place: Place.TaskConfig, onDone: () -> Unit, onDeleted: () 
             // The button asks for confirmation itself
             onDelete = place.taskId?.let { taskId ->
                 {
-                    scope.launch {
+                    scope.launchAlone {
                         val result = coordinator.processUserAction("tasks.delete", mapOf("task_id" to taskId))
                         if (result.status == CommandStatus.SUCCESS) onDeleted() else UI.Toast(result.error ?: s.shared("error_unknown"), Duration.LONG)
                     }
                 }
-            },
-            saveEnabled = !saving
+            }
         )
     }
 

@@ -82,7 +82,7 @@ internal fun RunsDialog(toolId: String, shown: PathShown.Run, onShow: (String) -
             message = deletion(path, root) { s.tool(it) },
             confirmText = s.shared("action_delete"),
             cancelText = s.shared("action_cancel"),
-            onConfirm = { deleting = null; writer.write("delete_stage", mapOf("stage" to id)) },
+            onConfirm = { writer.write("delete_stage", mapOf("stage" to id)) { deleting = null } },
             onDismiss = { deleting = null }
         )
     }

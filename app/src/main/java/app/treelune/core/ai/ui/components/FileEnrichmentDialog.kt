@@ -16,9 +16,9 @@ import app.treelune.core.strings.Strings
 import app.treelune.core.ui.DialogType
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.FormatUtils
 import app.treelune.core.utils.LogManager
-import kotlinx.coroutines.launch
 
 /**
  * The FILE enrichment's dialog (docs/DATA.md, « Import »): a text joined to the session, kept by
@@ -38,7 +38,7 @@ fun FileEnrichmentDialog(
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     var file by rememberSaveable { mutableStateOf(config) }
     var error by remember { mutableStateOf<String?>(null) }

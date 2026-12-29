@@ -5,7 +5,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import app.treelune.core.coordinator.Coordinator
@@ -16,7 +15,7 @@ import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
-import kotlinx.coroutines.launch
+import app.treelune.core.ui.rememberWorkScope
 
 /**
  * The demo's settings: whether it is installed at each update, which acts at
@@ -29,17 +28,13 @@ fun DemoSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
-    var working by remember { mutableStateOf(false) }
+    val scope = rememberWorkScope()
     var confirmingRemoval by remember { mutableStateOf(false) }
 
     /** Runs [operation] on the demo, then says how it went, [done] on success. */
     fun runDemo(operation: String, done: String) {
-        if (working) return
-        working = true
-        scope.launch {
+        scope.launchAlone {
             val result = coordinator.processUserAction(operation, emptyMap())
-            working = false
             UI.Toast(if (result.isSuccess) done else result.error ?: s.shared("error_operation_failed"), Duration.LONG)
         }
     }
@@ -65,7 +60,7 @@ fun DemoSettingsScreen(onBack: () -> Unit) {
         below = {
             // A long operation running, this screen's or another started elsewhere, holds the buttons
             val running by app.treelune.core.coordinator.LongOperation.running.collectAsState()
-            val busy = working || running != null
+            val busy = running != null
             val state = if (busy) app.treelune.core.ui.ComponentState.DISABLED else app.treelune.core.ui.ComponentState.NORMAL
             UI.Button(type = ButtonType.DEFAULT, state = state, onClick = { runDemo("demo.install", s.shared("demo_installed")) }) {
                 UI.Text(s.shared("demo_reinstall_now"), TextType.LABEL)

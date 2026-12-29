@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -31,7 +30,6 @@ import app.treelune.core.strings.StringsContext
 import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.ButtonType
 import app.treelune.core.ui.CardType
-import app.treelune.core.ui.ComponentState
 import app.treelune.core.ui.DialogType
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.FieldValuesSaver
@@ -40,11 +38,11 @@ import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import app.treelune.core.ui.components.ButtonRow
 import app.treelune.core.ui.pageScroll
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.JsonUtils
 import app.treelune.tools.study.StudyDeck
 import app.treelune.tools.study.StudyHoles
 import app.treelune.tools.study.StudyQuestions
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -74,7 +72,7 @@ internal fun Media(json: JSONObject, key: String, label: String, config: Map<Str
 fun StudyEntryEditor(toolInstanceId: String, config: JSONObject, entryId: String?, onDone: () -> Unit) {
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val s = remember { Strings.`for`(tool = "study", context = context) }
 
     var name by rememberSaveable { mutableStateOf("") }
@@ -84,7 +82,6 @@ fun StudyEntryEditor(toolInstanceId: String, config: JSONObject, entryId: String
     var initial by rememberSaveable { mutableStateOf<String?>(if (entryId == null) fresh(StudyQuestions.QUESTIONS).toString() else null) }
     var answered by rememberSaveable { mutableStateOf(false) }
     var failed by remember { mutableStateOf<String?>(null) }
-    var saving by remember { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val fields = remember(config) { config.optJSONArray("extra_fields")?.toFieldDefinitions().orEmpty() }
@@ -108,8 +105,7 @@ fun StudyEntryEditor(toolInstanceId: String, config: JSONObject, entryId: String
     androidx.activity.compose.BackHandler { leave() }
 
     fun save(another: Boolean) {
-        saving = true
-        scope.launch {
+        scope.launchAlone {
             val data = written(JSONObject(dataJson))
             val before = initial?.takeIf { entryId != null }
             val params = buildMap<String, Any?> {
@@ -120,9 +116,8 @@ fun StudyEntryEditor(toolInstanceId: String, config: JSONObject, entryId: String
                 put("extra", fields.associate { it.name to extra[it.name] })
             }.let { if (entryId == null) it.filterValues { v -> v != null } else it }
             val result = coordinator.processUserAction(if (entryId != null) "tool_data.update" else "tool_data.create", params)
-            saving = false
-            if (!result.isSuccess) { UI.Toast(result.error ?: s.shared("message_error_simple"), Duration.LONG); return@launch }
-            if (!another) return@launch onDone()
+            if (!result.isSuccess) { UI.Toast(result.error ?: s.shared("message_error_simple"), Duration.LONG); return@launchAlone }
+            if (!another) return@launchAlone onDone()
             // The next one of the same kind, its fields kept: a run of questions shares its subject
             UI.Toast(s.tool("editor_saved"), Duration.SHORT)
             name = ""
@@ -162,10 +157,9 @@ fun StudyEntryEditor(toolInstanceId: String, config: JSONObject, entryId: String
             }
         }
         UI.FormActions {
-            val ready = if (saving) ComponentState.DISABLED else ComponentState.NORMAL
-            UI.Button(type = ButtonType.PRIMARY, state = ready, onClick = { save(another = false) }) { UI.Text(s.tool("editor_save"), TextType.LABEL) }
-            if (entryId == null) UI.Button(type = ButtonType.SECONDARY, state = ready, onClick = { save(another = true) }) { UI.Text(s.tool("editor_save_another"), TextType.LABEL) }
-            else UI.Button(type = ButtonType.DANGER, state = ready, onClick = { deleting = true }) { UI.Text(s.tool("editor_delete"), TextType.LABEL) }
+            UI.Button(type = ButtonType.PRIMARY, onClick = { save(another = false) }) { UI.Text(s.tool("editor_save"), TextType.LABEL) }
+            if (entryId == null) UI.Button(type = ButtonType.SECONDARY, onClick = { save(another = true) }) { UI.Text(s.tool("editor_save_another"), TextType.LABEL) }
+            else UI.Button(type = ButtonType.DANGER, onClick = { deleting = true }) { UI.Text(s.tool("editor_delete"), TextType.LABEL) }
         }
     }
 
@@ -173,9 +167,9 @@ fun StudyEntryEditor(toolInstanceId: String, config: JSONObject, entryId: String
         UI.Text(s.shared("settings_leave_unsaved"), TextType.BODY)
     }
     if (deleting && entryId != null) UI.Dialog(type = DialogType.DANGER, onCancel = { deleting = false }, onConfirm = {
-        deleting = false
-        scope.launch {
+        scope.launchAlone {
             val result = coordinator.processUserAction("tool_data.delete", mapOf("id" to entryId))
+            deleting = false
             if (result.isSuccess) onDone() else UI.Toast(result.error ?: s.shared("message_error_simple"), Duration.LONG)
         }
     }) { UI.Text(s.tool(if (answered) "editor_delete_answered" else "editor_delete_confirm"), TextType.BODY) }

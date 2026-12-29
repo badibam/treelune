@@ -2,6 +2,7 @@ package app.treelune.tools.journal.ui
 
 import androidx.compose.foundation.layout.*
 import app.treelune.core.ui.pageScroll
+import app.treelune.core.ui.rememberWorkScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
@@ -19,7 +20,6 @@ import app.treelune.core.utils.LogManager
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.DataChangeEvent
 import app.treelune.tools.journal.ui.components.JournalCard
-import kotlinx.coroutines.launch
 import app.treelune.core.utils.JsonUtils
 import org.json.JSONObject
 
@@ -54,7 +54,7 @@ fun JournalScreen(
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
     val s = remember { Strings.`for`(tool = "journal", context = context) }
-    val coroutineScope = rememberCoroutineScope()
+    val coroutineScope = rememberWorkScope()
 
     // State (temporary, reloaded on recomposition)
     var toolInstance by app.treelune.core.ui.rememberShown<Map<String, Any>?>("page:${toolInstanceId}:toolInstance") { null }
@@ -224,12 +224,7 @@ fun JournalScreen(
         ) {
             // Coming back, what it showed stays while it reads again (Shown)
             if (isLoading && toolInstance == null) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    UI.Text(s.tool("loading_entries"), TextType.BODY)
-                }
+                app.treelune.core.ui.components.ToolPageLoading(inside = true)
             } else if (toolInstance != null) {
                 // Tool header
                 val settings = app.treelune.core.tools.ToolConfigSettings.read(app.treelune.tools.journal.JournalToolType, config, context)

@@ -10,7 +10,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
-import kotlinx.coroutines.launch
 import app.treelune.core.fields.ReferenceTarget
 import app.treelune.core.selection.ReferenceKind
 import app.treelune.core.strings.Strings
@@ -207,7 +206,7 @@ private fun PlaceRow(place: Place, onPath: (ThingPath) -> Unit) {
 private fun NewEvent(zone: Named?, onCreated: (Named, Named) -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val scope = app.treelune.core.ui.rememberWorkScope()
     var naming by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var chosen by remember { mutableStateOf(zone?.id) }

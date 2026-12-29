@@ -1,6 +1,7 @@
 package app.treelune.tools.messages.ui.components
 
 import app.treelune.core.ui.FieldValuesSaver
+import app.treelune.core.ui.rememberWorkScope
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,7 +16,6 @@ import app.treelune.core.strings.Strings
 import app.treelune.core.ui.*
 import app.treelune.core.utils.LogManager
 import app.treelune.tools.messages.ui.Occurrence
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
@@ -40,20 +40,16 @@ fun EditOccurrenceDialog(
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
     val s = remember { Strings.`for`(tool = "messages", context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     var title by rememberSaveable(occurrence.id) { mutableStateOf(occurrence.ownTitle ?: "") }
     var content by rememberSaveable(occurrence.id) { mutableStateOf(occurrence.ownContent ?: "") }
     var customFields by rememberSaveable(occurrence.id, stateSaver = FieldValuesSaver) { mutableStateOf(occurrence.extra) }
-    var isSaving by remember { mutableStateOf(false) }
 
     UI.Dialog(
         type = DialogType.CONFIRM,
         onCancel = onDismiss,
         onConfirm = {
-            if (isSaving) return@Dialog
-            isSaving = true
-
             scope.launch {
                 try {
                     // An emptied field is stored absent rather than as an empty string, so that
@@ -83,8 +79,6 @@ fun EditOccurrenceDialog(
                 } catch (e: Exception) {
                     LogManager.ui("Error saving occurrence: ${e.message}", "ERROR", e)
                     onError(s.tool("error_save"))
-                } finally {
-                    isSaving = false
                 }
             }
         }

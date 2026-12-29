@@ -12,7 +12,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -33,6 +32,7 @@ import app.treelune.core.ui.UI
 import app.treelune.core.ui.components.ButtonRow
 import app.treelune.core.ui.pageScroll
 import app.treelune.core.ui.rememberShown
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.DateUtils
 import app.treelune.core.utils.JsonUtils
@@ -43,7 +43,6 @@ import app.treelune.tools.statistics.LineUnit
 import app.treelune.tools.statistics.Lines
 import app.treelune.tools.statistics.Question
 import app.treelune.tools.statistics.StatisticsToolType
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -68,7 +67,7 @@ private data class Step(val id: String?, val question: JSONObject?, val form: Bo
 fun StatisticsScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfigureClick: () -> Unit, openAt: OpenAt?) {
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val s = remember { Strings.`for`(tool = "statistics", context = context) }
 
     var config by rememberShown<JSONObject?>("page:$toolInstanceId:config") { null }
@@ -189,7 +188,7 @@ private fun QuestionPage(toolInstanceId: String, id: String?, asked: JSONObject?
                          onBack: () -> Unit, onGo: (JSONObject) -> Unit, onForm: (String?, JSONObject, String) -> Unit, onKeep: (JSONObject, String) -> Unit) {
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     var answer by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var stored by remember { mutableStateOf<JSONObject?>(null) }
     var name by remember { mutableStateOf(title) }
@@ -280,6 +279,6 @@ private fun QuestionPage(toolInstanceId: String, id: String?, asked: JSONObject?
             }
         }
     }
-    if (deleting) UI.Dialog(type = DialogType.DANGER, onCancel = { deleting = false }, onConfirm = { deleting = false; act("tool_data.delete") { onBack() } }) { UI.Text(s.tool("delete_confirm"), TextType.BODY) }
-    if (abandoning) UI.Dialog(type = DialogType.CONFIRM, onCancel = { abandoning = false }, onConfirm = { abandoning = false; act("statistics.abandon") }) { UI.Text(s.tool("abandon_confirm"), TextType.BODY) }
+    if (deleting) UI.Dialog(type = DialogType.DANGER, onCancel = { deleting = false }, onConfirm = { act("tool_data.delete") { onBack() } }) { UI.Text(s.tool("delete_confirm"), TextType.BODY) }
+    if (abandoning) UI.Dialog(type = DialogType.CONFIRM, onCancel = { abandoning = false }, onConfirm = { act("statistics.abandon") { abandoning = false } }) { UI.Text(s.tool("abandon_confirm"), TextType.BODY) }
 }

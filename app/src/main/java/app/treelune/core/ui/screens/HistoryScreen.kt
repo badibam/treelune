@@ -5,6 +5,7 @@ import app.treelune.core.selection.Period
 import app.treelune.core.selection.normalizeTimestampWithConfig
 import app.treelune.core.selection.getPeriodEndTimestamp
 import app.treelune.core.ui.NullablePeriodSaver
+import app.treelune.core.ui.rememberWorkScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -21,7 +22,6 @@ import app.treelune.core.ui.*
 import app.treelune.core.ui.components.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -48,7 +48,7 @@ fun HistoryScreen(
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     // States
     var isLoading by remember { mutableStateOf(true) }
@@ -303,7 +303,7 @@ fun HistoryScreen(
                 modifier = Modifier.fillMaxWidth().padding(UI.Space.L),
                 contentAlignment = Alignment.Center
             ) {
-                UI.CenteredText(s.shared("tools_loading"), TextType.BODY)
+                UI.LoadingIndicator()
             }
         }
 

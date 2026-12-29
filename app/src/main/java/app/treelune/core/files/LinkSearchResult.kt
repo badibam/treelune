@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +24,7 @@ import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.strings.Strings
 import app.treelune.core.ui.*
 import kotlinx.coroutines.launch
+import app.treelune.core.ui.rememberWorkScope
 
 /**
  * What a search for the missing files found (LinkSearch), the same at a part's import and in
@@ -39,15 +39,12 @@ import kotlinx.coroutines.launch
 fun LinkSearchResult(first: LinkSearch.Report, ids: List<String>?, onFolderAdded: () -> Unit = {}) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     var report by remember(first) { mutableStateOf(first) }
-    var running by remember { mutableStateOf(false) }
     var namesShown by remember { mutableStateOf(false) }
 
     suspend fun again() {
-        running = true
         val result = Coordinator(context).processUserAction("files.relink", if (ids == null) emptyMap() else mapOf("ids" to ids))
-        running = false
         if (result.isSuccess) result.data?.let { report = LinkSearch.Report.of(it) }
         else UI.Toast(result.error ?: "", Duration.LONG)
     }
@@ -93,11 +90,10 @@ fun LinkSearchResult(first: LinkSearch.Report, ids: List<String>?, onFolderAdded
         if (shown.foldersRefused.isNotEmpty())
             UI.Text(s.shared("link_search_folders_refused").format(shown.foldersRefused.joinToString(", ")), TextType.WARNING)
         if (shown.unresolved) {
-            val state = if (running) ComponentState.DISABLED else ComponentState.NORMAL
-            UI.Button(type = ButtonType.DEFAULT, size = Size.M, state = state, onClick = { scope.launch { again() } }) {
-                UI.Text(s.shared(if (running) "message_loading" else "link_search_again"), TextType.BODY)
+            UI.Button(type = ButtonType.DEFAULT, size = Size.M, onClick = { scope.launchAlone { again() } }) {
+                UI.Text(s.shared("link_search_again"), TextType.BODY)
             }
-            UI.Button(type = ButtonType.DEFAULT, size = Size.M, state = state, onClick = { picker.launch(null) }) {
+            UI.Button(type = ButtonType.DEFAULT, size = Size.M, onClick = { picker.launch(null) }) {
                 UI.Text(s.shared("opened_folders_add"), TextType.BODY)
             }
         }

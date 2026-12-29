@@ -14,7 +14,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,9 +39,9 @@ import app.treelune.core.ui.DialogType
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.JsonUtils
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -71,7 +70,7 @@ private val NOTHING = PartSelection(emptySet(), emptyMap(), emptySet(), emptySet
 fun ExportScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     var part by rememberSaveable { mutableStateOf(true) }
     var selection by rememberSaveable(stateSaver = SelectionSaver) { mutableStateOf(NOTHING) }
@@ -79,7 +78,6 @@ fun ExportScreen(onBack: () -> Unit) {
     var tree by remember { mutableStateOf<PartTree?>(null) }
     var treeError by remember { mutableStateOf<String?>(null) }
     var written by remember { mutableStateOf<FileWritten?>(null) }
-    var running by remember { mutableStateOf(false) }
 
     // What the app holds, read once
     LaunchedEffect(Unit) {
@@ -168,12 +166,10 @@ fun ExportScreen(onBack: () -> Unit) {
                     type = ButtonType.PRIMARY,
                     size = Size.M,
                     // A part holds a zone, or one of the things beside the zones alone
-                    state = if (!running && folderReady && (!part || (!selection.isEmpty && blocking == 0))) ComponentState.NORMAL else ComponentState.DISABLED,
+                    state = if (folderReady && (!part || (!selection.isEmpty && blocking == 0))) ComponentState.NORMAL else ComponentState.DISABLED,
                     onClick = {
-                        running = true
                         scope.launch {
                             val result = Coordinator(context).processUserAction("backup.export", if (part) mapOf("selection" to JsonUtils.toMap(selection.toJson())) else emptyMap())
-                            running = false
                             if (result.isSuccess) {
                                 val data = result.data!!
                                 written = FileWritten(data["file_name"] as String, data["uri"] as String, (data["elements"] as Number).toInt(),
@@ -182,7 +178,7 @@ fun ExportScreen(onBack: () -> Unit) {
                         }
                     }
                 ) {
-                    UI.Text(s.shared(if (running) "message_loading" else "share_create"), TextType.BODY)
+                    UI.Text(s.shared("share_create"), TextType.BODY)
                 }
             }
         }

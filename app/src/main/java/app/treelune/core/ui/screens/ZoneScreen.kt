@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.ui.*
 import app.treelune.core.strings.Strings
 import app.treelune.core.database.entities.Zone
@@ -43,7 +44,7 @@ private fun ZoneScreenBody(zone: Zone) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val coroutineScope = rememberCoroutineScope()
+    val coroutineScope = rememberWorkScope()
     
     // Load tool instances via command pattern
     var toolInstances by app.treelune.core.ui.rememberShown<List<ToolInstance>>("zone:${zone.id}:tools") { emptyList() }
@@ -247,12 +248,7 @@ private fun ZoneScreenBody(zone: Zone) {
 
         // Display sections by group
         if (!loadedOnce) {
-            UI.Text(
-                text = s.shared("message_loading"),
-                type = TextType.BODY,
-                fillMaxWidth = true,
-                textAlign = TextAlign.Center
-            )
+            UI.LoadingIndicator()
         } else {
             // The add menu, under the header's +
             if (adding && !gridEditor.anyEditing) {

@@ -9,7 +9,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -27,6 +26,7 @@ import app.treelune.core.ui.UI
 import app.treelune.core.ui.components.TileGrid
 import app.treelune.core.ui.components.TileLine
 import app.treelune.core.ui.rememberShown
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.LogManager
 import app.treelune.tools.statistics.Answers
@@ -34,7 +34,6 @@ import app.treelune.tools.statistics.Experiments
 import app.treelune.tools.statistics.Followed
 import app.treelune.tools.statistics.Question
 import app.treelune.tools.statistics.StatisticsToolType
-import kotlinx.coroutines.launch
 
 /**
  * A Statistics tool's tile. The summary is the draw of the experiment going on, or the answer of the
@@ -45,7 +44,7 @@ import kotlinx.coroutines.launch
 fun rememberStatisticsTile(tool: ToolInstance, open: (OpenAt) -> Unit): ToolTile {
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val s = remember { Strings.`for`(tool = "statistics", context = context) }
     var overview by rememberShown<Map<String, Any?>?>("tile:${tool.id}:overview") { null }
     var problem by rememberShown<String?>("tile:${tool.id}:problem") { null }

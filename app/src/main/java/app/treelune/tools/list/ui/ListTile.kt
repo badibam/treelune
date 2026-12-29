@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +24,7 @@ import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.ui.components.TileLine
 import app.treelune.core.ui.components.TileGrid
 import app.treelune.core.utils.DataChangeEvent
@@ -33,7 +33,6 @@ import app.treelune.tools.list.DueNotice
 import app.treelune.tools.list.ListItem
 import app.treelune.tools.list.ListItems
 import app.treelune.tools.list.ListToolType
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
@@ -49,7 +48,7 @@ fun rememberListTile(tool: ToolInstance): ToolTile {
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
     val s = remember { Strings.`for`(tool = "list", context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     // The tile is drawn anew with the tool when its config is saved, so it reads the setting here
     val removeWhenChecked = remember(tool.config_json) {
         ToolConfigSettings.read(ListToolType, JSONObject(tool.config_json), context).boolean(ListToolType.REMOVE_WHEN_CHECKED)

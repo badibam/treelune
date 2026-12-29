@@ -11,7 +11,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,9 +28,9 @@ import app.treelune.core.ui.Duration
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.ui.components.TileLine
 import app.treelune.core.utils.FormatUtils
-import kotlinx.coroutines.launch
 
 /** A run as tasks.runs gives it, what a line of it shows. */
 internal data class RunLine(val id: String, val state: TaskRun.State, val startedAt: Long, val waits: Boolean, val error: String?) {
@@ -86,7 +85,7 @@ internal fun TaskStateText(task: Task, last: RunLine?) {
 }
 
 /** What a Task's tile and its page do: run it now, switch it on or off. A refusal or a run asked is said by a toast. */
-internal class TaskActions(private val context: android.content.Context, private val scope: kotlinx.coroutines.CoroutineScope) {
+internal class TaskActions(private val context: android.content.Context, private val scope: app.treelune.core.ui.WorkScope) {
     private val coordinator = Coordinator(context)
     private val s = Strings.`for`(context = context)
 
@@ -104,7 +103,7 @@ internal class TaskActions(private val context: android.content.Context, private
 @Composable
 internal fun rememberTaskActions(): TaskActions {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     return remember(scope) { TaskActions(context, scope) }
 }
 

@@ -18,7 +18,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -39,11 +38,11 @@ import app.treelune.core.ui.CardType
 import app.treelune.core.ui.DialogType
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.ui.selectors.ReadingContext
 import app.treelune.core.ui.selectors.TermPicker
 import app.treelune.core.utils.JsonUtils
 import app.treelune.core.variables.Formula
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /** The key naming the variable in a term (`{"variable": id, "value": key}`). */
@@ -73,7 +72,7 @@ fun VariableScreen(zoneId: String, variableId: String?, onDone: () -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     var name by rememberSaveable { mutableStateOf("") }
     // Its look, a new variable's at its declared defaults (the icon variable, LINE)

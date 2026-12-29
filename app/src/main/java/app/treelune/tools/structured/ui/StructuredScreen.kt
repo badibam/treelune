@@ -19,10 +19,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -49,6 +47,7 @@ import app.treelune.core.ui.FieldType
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.ui.selectors.PointerDescription
 import app.treelune.core.ui.selectors.PointerFiltersDialog
 import app.treelune.core.utils.DataChangeEvent
@@ -101,7 +100,7 @@ fun StructuredScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfi
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
     val s = remember { Strings.`for`(tool = "structured", context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     var config by app.treelune.core.ui.rememberShown<JSONObject?>("page:${toolInstanceId}:config") { null }
     var sheets by app.treelune.core.ui.rememberShown<List<Sheet>?>("page:${toolInstanceId}:sheets") { null }
@@ -178,7 +177,7 @@ fun StructuredScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfi
     val loadedConfig = config
     val loadedSheets = sheets
     if (loadedConfig == null || loadedSheets == null) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { UI.LoadingIndicator() }
+        app.treelune.core.ui.components.ToolPageLoading()
         return
     }
     val settings = ToolConfigSettings.read(StructuredToolType, loadedConfig, context)
@@ -340,8 +339,7 @@ fun StructuredScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onConfi
     if (confirmDelete && openSheet != null) {
         val dependents = app.treelune.core.ui.components.rememberDependents(mapOf("kind" to "ENTRY", "id" to openSheet.id))
         UI.Dialog(type = DialogType.DANGER, onCancel = { confirmDelete = false }, onConfirm = {
-            confirmDelete = false
-            write({ coordinator.processUserAction("tool_data.delete", mapOf("tool_instance_id" to toolInstanceId, "id" to openSheet.id)) }) { close() }
+            write({ coordinator.processUserAction("tool_data.delete", mapOf("tool_instance_id" to toolInstanceId, "id" to openSheet.id)) }) { confirmDelete = false; close() }
         }) {
             Column(verticalArrangement = Arrangement.spacedBy(UI.Space.M)) {
                 UI.Text(s.tool("delete_confirm").format(openSheet.name), TextType.BODY)

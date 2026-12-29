@@ -19,7 +19,7 @@ import app.treelune.core.strings.Strings
 import app.treelune.core.ui.sound.scrollEndSound
 import app.treelune.core.utils.LogManager
 import app.treelune.core.ui.*
-import kotlinx.coroutines.launch
+import app.treelune.core.ui.rememberWorkScope
 
 /**
  * Shared chat components extracted from AIFloatingChat
@@ -326,7 +326,7 @@ fun AILoadingSpinner() {
 fun ChatInterruptButton() {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     var isInterrupting by remember { mutableStateOf(false) }
 
     Box(
@@ -416,7 +416,7 @@ private fun SessionProviderSettings(providers: List<Map<*, *>>?, calls: String?,
     Column(verticalArrangement = Arrangement.spacedBy(UI.Space.S)) {
         UI.Text(text = s.shared("session_provider_title"), type = TextType.HEADING)
         when {
-            providers == null -> UI.Text(s.shared("message_loading"), TextType.CAPTION)
+            providers == null -> UI.LoadingIndicator(app.treelune.core.ui.Size.S)
             providers.isEmpty() -> UI.Text(s.shared("ai_error_no_provider_configured"), TextType.CAPTION)
             else -> {
                 val labels = providers.associate { app.treelune.core.ai.ui.screens.providerLabel(it) to (it["id"] as String) }

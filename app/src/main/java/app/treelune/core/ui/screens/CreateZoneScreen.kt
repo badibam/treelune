@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.ui.*
 import app.treelune.core.strings.Strings
 import app.treelune.core.database.entities.Zone
@@ -19,7 +20,6 @@ import app.treelune.core.fields.settings.SettingEditor
 import app.treelune.core.fields.settings.SettingsForm
 import app.treelune.core.schemas.ZoneSettings
 import app.treelune.core.utils.JsonUtils
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -43,7 +43,7 @@ fun CreateZoneScreen(
 
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val coroutineScope = rememberCoroutineScope()
+    val coroutineScope = rememberWorkScope()
     val coordinator = remember { Coordinator(context) }
     // The page of the form open, which the actions show under alone
     val pages = app.treelune.core.fields.settings.rememberSettingsPages()

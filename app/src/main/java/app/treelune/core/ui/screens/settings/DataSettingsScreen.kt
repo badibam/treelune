@@ -19,6 +19,7 @@ import app.treelune.core.strings.Strings
 import app.treelune.core.ui.*
 import kotlinx.coroutines.launch
 import java.util.*
+import app.treelune.core.ui.rememberWorkScope
 
 /**
  * Restart the application
@@ -53,10 +54,9 @@ fun DataSettingsScreen(
     val context = LocalContext.current
     val s = Strings.`for`(context = context)
     val coordinator = Coordinator(context)
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     // UI states
-    var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showResetConfirm by rememberSaveable { mutableStateOf(false) }
 
@@ -117,20 +117,6 @@ fun DataSettingsScreen(
             onRightClick = null
         )
 
-        // Loading indicator
-        if (isLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(UI.Space.L)
-            ) {
-                UI.Text(
-                    text = s.shared("message_loading"),
-                    type = TextType.BODY
-                )
-            }
-        }
-
         // The automatic backup: its folder, on or off, its last copy
         UI.Card(type = CardType.DEFAULT) {
             Column(
@@ -188,7 +174,6 @@ fun DataSettingsScreen(
                 UI.Button(
                     type = ButtonType.PRIMARY,
                     size = Size.M,
-                    state = if (isLoading) ComponentState.DISABLED else ComponentState.NORMAL,
                     onClick = { app.treelune.core.navigation.Navigator.push(app.treelune.core.navigation.Place.Export) }
                 ) {
                     UI.Text(text = s.shared("share_export_open"), type = TextType.BODY)
@@ -209,7 +194,6 @@ fun DataSettingsScreen(
                 UI.Button(
                     type = ButtonType.PRIMARY,
                     size = Size.M,
-                    state = if (isLoading) ComponentState.DISABLED else ComponentState.NORMAL,
                     onClick = { partLauncher.launch(arrayOf("application/zip", "application/json")) }
                 ) {
                     UI.Text(text = s.shared("share_import_open"), type = TextType.BODY)
@@ -232,7 +216,6 @@ fun DataSettingsScreen(
                 UI.Button(
                     type = ButtonType.DANGER,
                     size = Size.M,
-                    state = if (isLoading) ComponentState.DISABLED else ComponentState.NORMAL,
                     onClick = {
                         showResetConfirm = true
                     }
@@ -254,8 +237,6 @@ fun DataSettingsScreen(
             confirmText = s.shared("action_confirm"),
             cancelText = s.shared("action_cancel"),
             onConfirm = {
-                showResetConfirm = false
-                isLoading = true
                 scope.launch {
                     try {
                         // Call reset service
@@ -276,7 +257,7 @@ fun DataSettingsScreen(
                     } catch (e: Exception) {
                         errorMessage = "${s.shared("backup_reset_failed")}: ${e.message}"
                     } finally {
-                        isLoading = false
+                        showResetConfirm = false
                     }
                 }
             },

@@ -5,6 +5,7 @@ import app.treelune.core.ui.pageScroll
 import app.treelune.core.markup.ui.MarkupText
 import app.treelune.core.tools.BaseSchemas
 import app.treelune.core.ui.FieldValuesSaver
+import app.treelune.core.ui.rememberWorkScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -27,7 +28,6 @@ import app.treelune.core.validation.ValidationResult
 import app.treelune.core.fields.CustomFieldsInput
 import app.treelune.core.fields.CustomFieldsDisplay
 import app.treelune.tools.journal.utils.DateFormatUtils
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 import org.json.JSONArray
 
@@ -54,11 +54,10 @@ fun JournalEntryScreen(
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
     val s = remember { Strings.`for`(tool = "journal", context = context) }
-    val coroutineScope = rememberCoroutineScope()
+    val coroutineScope = rememberWorkScope()
 
     // UI states (temporary, don't survive rotation)
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    var isSaving by remember { mutableStateOf(false) }
 
     // Entry data states (survive rotation)
     var isEditing by rememberSaveable { mutableStateOf(isCreating) } // Start in edit mode if creating
@@ -201,8 +200,7 @@ fun JournalEntryScreen(
         validateForm()
 
         if (validationResult.isValid) {
-            coroutineScope.launch {
-                isSaving = true
+            coroutineScope.launchAlone {
                 try {
                     val params = mutableMapOf<String, Any>(
                         "id" to entryId,
@@ -232,8 +230,6 @@ fun JournalEntryScreen(
                 } catch (e: Exception) {
                     LogManager.ui("Error during save: ${e.message}", "ERROR")
                     errorMessage = s.tool("error_entry_save")
-                } finally {
-                    isSaving = false
                 }
             }
         } else {
@@ -266,12 +262,9 @@ fun JournalEntryScreen(
 
     // Early return for loading state
     if (entryLoad == LoadState.LOADING) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(vertical = UI.Space.L)
-        ) {
-            UI.Text(s.tool("loading_entry"), TextType.BODY)
+        Column(modifier = Modifier.fillMaxSize().padding(vertical = UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.L)) {
+            UI.PageHeader(title = "", leftButton = ButtonAction.BACK, onLeftClick = onNavigateBack)
+            UI.LoadingIndicator()
         }
         return
     }

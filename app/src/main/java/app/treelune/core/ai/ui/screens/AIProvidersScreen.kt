@@ -18,7 +18,7 @@ import app.treelune.core.commands.CommandStatus
 import app.treelune.core.ai.providers.AIProviderKinds
 import app.treelune.core.navigation.Navigator
 import app.treelune.core.navigation.Place
-import kotlinx.coroutines.launch
+import app.treelune.core.ui.rememberWorkScope
 
 /** A provider as a list or a choice shows it (ai_provider_config.list): its name, and its model beside. */
 fun providerLabel(provider: Map<*, *>): String =
@@ -78,7 +78,7 @@ fun AIProvidersScreen(
 
         val list = providers
         when {
-            list == null -> UI.Text(text = s.shared("message_loading"), type = TextType.BODY, fillMaxWidth = true, textAlign = TextAlign.Center)
+            list == null -> UI.LoadingIndicator()
             // What a provider is for, when there is none yet
             list.isEmpty() -> UI.Text(text = s.shared("ai_providers_empty"), type = TextType.BODY, fillMaxWidth = true, textAlign = TextAlign.Center)
             else -> list.forEach { provider ->
@@ -162,7 +162,7 @@ fun AIProviderScreen(editing: Place.AIProvider, onName: @Composable (String) -> 
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
     val kinds = remember { AIProviderKinds(context) }
-    val coroutineScope = rememberCoroutineScope()
+    val coroutineScope = rememberWorkScope()
 
     // The others, for the default: which this one is, which may take its place
     var providers by remember { mutableStateOf<List<Map<*, *>>>(emptyList()) }
@@ -233,7 +233,7 @@ fun AIProviderScreen(editing: Place.AIProvider, onName: @Composable (String) -> 
     }
 
     val (kindName, name, config) = loaded ?: run {
-        UI.Text(text = s.shared("message_loading"), type = TextType.BODY, fillMaxWidth = true, textAlign = TextAlign.Center)
+        app.treelune.core.ui.components.LoadingPage(onBack)
         return
     }
     val kind = kinds.of(kindName) ?: run {
@@ -252,7 +252,7 @@ fun AIProviderScreen(editing: Place.AIProvider, onName: @Composable (String) -> 
 
     if (choosingNewDefault && id != null) {
         var chosen by remember { mutableStateOf<String?>(null) }
-        UI.Dialog(type = DialogType.DANGER, onConfirm = { chosen?.let { choosingNewDefault = false; onDelete(id, it) } },
+        UI.Dialog(type = DialogType.DANGER, onConfirm = { chosen?.let { onDelete(id, it) } },
             onCancel = { choosingNewDefault = false }, confirmEnabled = chosen != null) {
             Column(modifier = Modifier.padding(UI.Space.L), verticalArrangement = Arrangement.spacedBy(UI.Space.L)) {
                 UI.Text(text = s.shared("ai_provider_new_default_title"), type = TextType.TITLE)
@@ -293,7 +293,7 @@ private fun ProviderRoutines(providerId: String, others: List<Map<*, *>>) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     // Read again after each move
     var version by remember { mutableStateOf(0) }
     var routines by remember { mutableStateOf<List<Map<*, *>>>(emptyList()) }

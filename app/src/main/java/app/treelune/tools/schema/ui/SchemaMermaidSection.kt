@@ -16,7 +16,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -33,12 +32,12 @@ import app.treelune.core.ui.DialogType
 import app.treelune.core.ui.FieldType
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.tools.schema.MermaidError
 import app.treelune.tools.schema.MermaidImport
 import app.treelune.tools.schema.SchemaKeys
 import app.treelune.tools.schema.SchemaMermaid
 import app.treelune.core.drawing.diagram.DiagramSpec
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
@@ -50,7 +49,7 @@ import org.json.JSONObject
 @Composable
 fun SchemaMermaidSection(config: JSONObject, onChange: (JSONObject) -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val s = remember { Strings.`for`(tool = "schema", context = context) }
     var importing by rememberSaveable { mutableStateOf(false) }
     val hasContent = (config.optJSONArray(SchemaKeys.NODES)?.length() ?: 0) > 0

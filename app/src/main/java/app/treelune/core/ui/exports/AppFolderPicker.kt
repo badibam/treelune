@@ -5,12 +5,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import app.treelune.core.backup.AutoBackup
 import app.treelune.core.exports.AppFolder
 import app.treelune.core.strings.Strings
 import kotlinx.coroutines.launch
+import app.treelune.core.ui.rememberWorkScope
 
 /** The folder [state] names, null when none is chosen. */
 fun folderOf(state: AutoBackup.State?): android.net.Uri? = when (state) {
@@ -30,7 +30,7 @@ fun folderOf(state: AutoBackup.State?): android.net.Uri? = when (state) {
 fun rememberAppFolderPicker(state: AutoBackup.State?, onDone: (String?) -> Unit): () -> Unit {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION

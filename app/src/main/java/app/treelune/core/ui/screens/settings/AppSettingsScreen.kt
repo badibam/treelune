@@ -13,7 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -31,11 +30,10 @@ import app.treelune.core.ui.CardType
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.JsonObjectSaver
 import app.treelune.core.ui.LoadState
-import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
 import app.treelune.core.ui.rememberLoadOnce
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.JsonUtils
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
@@ -55,13 +53,12 @@ fun AppSettingsScreen(
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     // The page of the form open, which the actions show under alone
     val pages = app.treelune.core.fields.settings.rememberSettingsPages()
     val nodes = remember(category) { AppSettings.nodes(category, context) }
 
     var settings by rememberSaveable(category, stateSaver = JsonObjectSaver) { mutableStateOf(JSONObject()) }
-    var isSaving by remember { mutableStateOf(false) }
     // The settings as stored, which the interface's look goes back to when it is left unsaved
     var stored by rememberSaveable(category, stateSaver = JsonObjectSaver) { mutableStateOf(JSONObject()) }
     var saved by remember { mutableStateOf(false) }
@@ -147,13 +144,9 @@ fun AppSettingsScreen(
 
     fun save() {
         log("save pressed")
-        isSaving = true
-        scope.launch {
-            val written = write()
-            isSaving = false
-            if (written) {
+        scope.launchAlone {
+            if (write()) {
                 saved = true
-                UI.Toast(s.shared("settings_saved"), Duration.SHORT)
                 onBack()
             }
         }
@@ -183,7 +176,7 @@ fun AppSettingsScreen(
         )
 
         if (load == LoadState.LOADING) {
-            UI.Text(s.shared("message_loading"), TextType.BODY)
+            UI.LoadingIndicator()
             return@Column
         }
 
@@ -199,7 +192,7 @@ fun AppSettingsScreen(
 
         // The actions on the root page alone: under it, the back arrow goes up (SettingsPages)
         if (pages.atRoot) UI.FormActions {
-            UI.ActionButton(action = ButtonAction.SAVE, enabled = !isSaving && load == LoadState.LOADED, onClick = { save() })
+            UI.ActionButton(action = ButtonAction.SAVE, enabled = load == LoadState.LOADED, onClick = { save() })
             UI.ActionButton(action = ButtonAction.CANCEL, onClick = { log("cancel pressed"); onBack() })
         }
     }

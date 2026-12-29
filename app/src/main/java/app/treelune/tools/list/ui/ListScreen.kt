@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,13 +38,13 @@ import app.treelune.core.ui.FieldType
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.DataChangeEvent
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.JsonUtils
 import app.treelune.tools.list.ListItem
 import app.treelune.tools.list.ListItems
 import app.treelune.tools.list.ListToolType
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
@@ -69,7 +68,7 @@ fun ListScreen(
     val context = LocalContext.current
     val coordinator = remember { Coordinator(context) }
     val s = remember { Strings.`for`(tool = "list", context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     // Reloaded, never saved: the tool's config and its items
     var config by app.treelune.core.ui.rememberShown<JSONObject?>("page:${toolInstanceId}:config") { null }
@@ -126,9 +125,7 @@ fun ListScreen(
     val loadedConfig = config
     val loadedItems = items
     if (loadedConfig == null || loadedItems == null) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            if (loadFailed) UI.Text(s.shared("message_error_simple"), TextType.ERROR) else UI.LoadingIndicator()
-        }
+        app.treelune.core.ui.components.ToolPageLoading(if (loadFailed) s.shared("message_error_simple") else null)
         return
     }
 
@@ -270,7 +267,7 @@ private fun ItemRow(
     trailing: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     Row(verticalAlignment = Alignment.CenterVertically) {
         UI.Checkbox(checked = item.isChecked, onCheckedChange = onCheck)
         Column(

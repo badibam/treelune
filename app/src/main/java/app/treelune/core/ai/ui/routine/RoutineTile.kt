@@ -21,10 +21,9 @@ import app.treelune.core.strings.Strings
 import app.treelune.core.ui.*
 import app.treelune.core.ui.components.TileLine
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import app.treelune.core.ui.rememberWorkScope
 
 /**
  * What a routine's tile and its page do, the same from both: run it now, take back its run
@@ -34,7 +33,7 @@ import kotlinx.coroutines.withContext
  */
 class RoutineActions(
     private val context: android.content.Context,
-    private val scope: CoroutineScope,
+    private val scope: app.treelune.core.ui.WorkScope,
     private val onMessage: (String) -> Unit
 ) {
     private val coordinator = Coordinator(context)
@@ -77,7 +76,7 @@ class RoutineActions(
 @Composable
 fun rememberRoutineActions(onMessage: (String) -> Unit): RoutineActions {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     return remember(scope) { RoutineActions(context, scope, onMessage) }
 }
 

@@ -6,6 +6,7 @@ import app.treelune.core.selection.Period
 import app.treelune.core.selection.normalizeTimestampWithConfig
 import app.treelune.core.selection.getPeriodEndTimestamp
 import app.treelune.core.ui.NullablePeriodSaver
+import app.treelune.core.ui.rememberWorkScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -26,7 +27,6 @@ import app.treelune.core.utils.AppConfigManager
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.DataChangeEvent
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -59,7 +59,7 @@ fun RoutineScreen(
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
 
     // States
     var isLoading by remember { mutableStateOf(true) }
@@ -288,7 +288,7 @@ fun RoutineScreen(
         // Header
         // Its config behind the gear, once the routine is read
         UI.PageHeader(
-            title = routineName ?: s.shared("tools_loading"),
+            title = routineName ?: "",
             subtitle = s.shared("routine_display_name"),
             leftButton = ButtonAction.BACK,
             rightButton = if (routine != null) ButtonAction.CONFIGURE else null,
@@ -415,7 +415,7 @@ fun RoutineScreen(
                 modifier = Modifier.fillMaxWidth().padding(UI.Space.L),
                 contentAlignment = Alignment.Center
             ) {
-                UI.CenteredText(s.shared("tools_loading"), TextType.BODY)
+                UI.LoadingIndicator()
             }
         }
 

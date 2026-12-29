@@ -3,7 +3,6 @@ package app.treelune.tools.path.ui
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
@@ -16,6 +15,7 @@ import app.treelune.core.strings.Strings
 import app.treelune.core.strings.StringsContext
 import app.treelune.core.themes.TagColor
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.tools.path.PathDiagram
 import app.treelune.tools.path.PathGrammar
 import app.treelune.tools.path.PathRead
@@ -24,7 +24,6 @@ import app.treelune.tools.path.PathRows
 import app.treelune.tools.path.RunStatus
 import app.treelune.tools.path.Stage
 import app.treelune.tools.path.StateRule
-import kotlinx.coroutines.launch
 
 /** What a Path's page and tile show: one of its runs, its root and its stages, and the replay now; that it has none; or why it cannot be read. */
 internal sealed interface PathShown {
@@ -97,17 +96,12 @@ internal fun rememberPathWriter(toolId: String): PathWriter {
     val context = LocalContext.current
     val s = remember { Strings.`for`(tool = PathRows.TOOLTYPE, context = context) }
     val coordinator = remember { Coordinator(context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     return remember(toolId) {
-        var writing = false
         PathWriter { operation, params, after ->
-            if (!writing) {
-                writing = true
-                scope.launch {
-                    val result = coordinator.processUserAction("path.$operation", mapOf("tool_instance_id" to toolId) + params)
-                    writing = false
-                    if (result.isSuccess) after(result.data?.entries?.associate { it.key to it.value }.orEmpty()) else UI.Toast(result.error ?: s.shared("service_error_operation_failed"))
-                }
+            scope.launchAlone {
+                val result = coordinator.processUserAction("path.$operation", mapOf("tool_instance_id" to toolId) + params)
+                if (result.isSuccess) after(result.data?.entries?.associate { it.key to it.value }.orEmpty()) else UI.Toast(result.error ?: s.shared("service_error_operation_failed"))
             }
         }
     }

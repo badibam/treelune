@@ -13,7 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,10 +30,10 @@ import app.treelune.core.ui.DialogType
 import app.treelune.core.ui.Size
 import app.treelune.core.ui.TextType
 import app.treelune.core.ui.UI
+import app.treelune.core.ui.rememberWorkScope
 import app.treelune.core.utils.DataChangeEvent
 import app.treelune.core.utils.DataChangeNotifier
 import app.treelune.core.utils.JsonUtils
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -47,7 +46,7 @@ import org.json.JSONObject
 fun EventsSection(zoneId: String) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     var events by remember { mutableStateOf<List<Map<*, *>>>(emptyList()) }
     // The event a form is open on: its id (null for a new one) and what it holds
     var open by remember { mutableStateOf<Pair<String?, JSONObject>?>(null) }
@@ -99,7 +98,7 @@ fun EventsSection(zoneId: String) {
 fun EventForm(zoneId: String, id: String?, held: JSONObject, onClose: () -> Unit) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(context = context) }
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     var draft by remember(id) { mutableStateOf(held) }
     UI.Dialog(type = if (id == null) DialogType.CREATE else DialogType.EDIT, onConfirm = {
         scope.launch {

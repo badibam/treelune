@@ -1,7 +1,6 @@
 package app.treelune.tools.notes.ui.components
 
 import app.treelune.core.markup.ui.MarkupText
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -35,7 +34,7 @@ fun NoteCard(
 ) {
     val context = LocalContext.current
     val s = remember { Strings.`for`(tool = "notes", context = context) }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val scope = app.treelune.core.ui.rememberWorkScope()
 
     val title = note.title?.takeIf { titles }
 

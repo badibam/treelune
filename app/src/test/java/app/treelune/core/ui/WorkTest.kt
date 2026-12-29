@@ -63,6 +63,25 @@ class WorkTest {
         assertFalse(button.going)
     }
 
+    @Test
+    fun `two gestures of a form that exclude one another go one at a time, each on its button`() = runBlocking {
+        val scope = WorkScope(this)
+        val save = ButtonWork()
+        val delete = ButtonWork()
+        val gate = CompletableDeferred<Unit>()
+        var deleted = 0
+        save.touch { scope.launchAlone { gate.await() } }
+        delete.touch { scope.launchAlone { deleted++ } }
+        assertFalse(delete.going)
+        yield()
+        gate.complete(Unit)
+        coroutineContext.job.children.forEach { it.join() }
+        assertEquals(0, deleted)
+        delete.touch { scope.launchAlone { deleted++ } }
+        coroutineContext.job.children.forEach { it.join() }
+        assertEquals(1, deleted)
+    }
+
     /** What was shown of a wait, each with how long after the start, for [steps], each after its delay. */
     private fun shown(vararg steps: Pair<Long, Boolean>): List<Pair<Boolean, Long>> = runBlocking {
         val seen = mutableListOf<Pair<Boolean, Long>>()

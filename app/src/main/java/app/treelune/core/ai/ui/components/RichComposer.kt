@@ -32,6 +32,7 @@ import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.utils.LogManager
 import org.json.JSONArray
 import org.json.JSONObject
+import app.treelune.core.ui.rememberWorkScope
 
 /**
  * The blocks being composed, ids included. Rebuilding them from the segments on recreation
@@ -114,7 +115,7 @@ fun UI.RichComposer(
     statusContent: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberWorkScope()
     // A text joined comes through « Join », with the other files: the pointer alone has its button
     val offeredTypes = enrichmentTypes.filter { it != EnrichmentType.FILE }
 
