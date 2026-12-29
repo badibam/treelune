@@ -7,6 +7,7 @@ Classé par priorité, de A (prioritaire) à E (sans besoin), une lettre que l'a
 (titre à laisser en place, même une fois la section vidée : `/inbox` y ajoute les notes prises sur le téléphone)
 ## En provenance du tel
 
+- Il faudrait pouvoir abandonner un séance (et qu'elle ne soit donc pas enregistree.) — Outils — Idée
 
 ## A — prioritaire
 
@@ -79,7 +80,7 @@ Classé par priorité, de A (prioritaire) à E (sans besoin), une lettre que l'a
 
 ## À surveiller
 
-- La lenteur d'un Parcours qui a des effets, ou une règle d'état qui lit l'état de sa propre brique : il est encore rejugé en entier à chaque mouvement (`PathGrammar.followsHistory`), les autres ne l'étant plus qu'une fois ; aucun cas lent mesuré. Si un vrai Parcours à effets est lent : garder un point de reprise invisible (l'état à une date, d'où rejouer la suite), jeté et tout rejoué une fois dès que change un mouvement plus ancien, une règle, le plan, ou une vieille donnée d'un autre outil que les règles lisent, ce dernier cas étant le délicat. Écarté le 2026-12-27 : figer l'état au-delà d'un délai (30 jours, idée venue d'une note du téléphone) ; une correction plus ancienne ne changerait plus rien, ou serait à interdire, et une règle changée laisserait l'état figé selon l'ancienne, quand corriger le journal doit tout corriger (`docs/TOOLS.md`, « Path »).
+- La lenteur d'un Parcours qui a des effets, ou une règle d'état qui lit l'état de sa propre brique : il est encore rejugé en entier à chaque mouvement (`PathGrammar.followsHistory`), les autres ne l'étant plus qu'une fois. Mesuré sur la 0.9.18 le 2026-12-29, 87 recalculs en 4 min 20 : 0,54 s en médiane, 5,3 s au pire ; non mesuré : lesquels de ces Parcours ont des effets, ni ce qui prend ce temps. Depuis, une petite marque dit sur la tuile et la page que le Parcours se recalcule. Si un vrai Parcours à effets est lent : garder un point de reprise invisible (l'état à une date, d'où rejouer la suite), jeté et tout rejoué une fois dès que change un mouvement plus ancien, une règle, le plan, ou une vieille donnée d'un autre outil que les règles lisent, ce dernier cas étant le délicat. Écarté le 2026-12-27 : figer l'état au-delà d'un délai (30 jours, idée venue d'une note du téléphone) ; une correction plus ancienne ne changerait plus rien, ou serait à interdire, et une règle changée laisserait l'état figé selon l'ancienne, quand corriger le journal doit tout corriger (`docs/TOOLS.md`, « Path »).
 - Le fournisseur de repli (0.9.14, `docs/AI.md`, « Who calls what ») jamais essayé avec un vrai fournisseur : il ne part que sur un échec du premier choix (`REFUSED`, `CONFIG`, un second `EMPTY`), ce que l'usage ne montre pas.
 - Le temps de lecture d'un Parcours de 365 passages, chacun gardant sa config, jamais mesuré ; trop lourd, une copie partagée.
 - Des lectures du connecteur lancées à plusieurs à la fois : trois fois le 2026-11-30, des erreurs 502 ou une connexion coupée, cause inconnue ; par 2 à 4, souvent ça passe.
