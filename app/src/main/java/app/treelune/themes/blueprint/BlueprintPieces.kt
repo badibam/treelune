@@ -3,15 +3,9 @@ package app.treelune.themes.blueprint
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -34,23 +28,6 @@ import androidx.compose.ui.unit.Dp
  * with no ripple; a window fades in; a lifted piece thickens its lines and leaves its place drawn
  * in dashes.
  */
-
-/** Something touched, told whether a finger is down on it. No ripple: the piece's hatching shows it. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun Pressable(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    onLongClick: (() -> Unit)? = null,
-    enabled: Boolean = true,
-    content: @Composable BoxScope.(pressed: Boolean) -> Unit
-) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    Box(modifier = modifier.combinedClickable(interactionSource = source, indication = null, enabled = enabled, onLongClick = onLongClick, onClick = onClick)) {
-        content(pressed)
-    }
-}
 
 /** A flat fill of [color] behind the content. */
 internal fun Modifier.fill(color: Color): Modifier = drawBehind { drawRect(color) }

@@ -7,12 +7,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
@@ -46,25 +42,6 @@ private val BOUNCE = spring<Float>(dampingRatio = 0.42f, stiffness = Spring.Stif
 
 /** The spring a window swells in on: the same overshoot, a little firmer. */
 private val SWELL = spring<Float>(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium)
-
-/**
- * Something touched, told whether a finger is down on it. No ripple: the piece sinking shows it.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun Pressable(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    onLongClick: (() -> Unit)? = null,
-    enabled: Boolean = true,
-    content: @Composable BoxScope.(pressed: Boolean) -> Unit
-) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    Box(modifier = modifier.combinedClickable(interactionSource = source, indication = null, enabled = enabled, onLongClick = onLongClick, onClick = onClick)) {
-        content(pressed)
-    }
-}
 
 /**
  * A piece standing on its full shadow, [depth] under it: the room for the shadow is taken under the

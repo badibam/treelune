@@ -2,8 +2,9 @@ package app.treelune.themes.cosy
 
 import app.treelune.core.themes.texture
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import app.treelune.core.ui.rememberPressed
+import app.treelune.core.ui.Pressable
 import app.treelune.core.ui.components.LocalButtonFill
 import android.content.Context
 import androidx.compose.animation.core.RepeatMode
@@ -446,7 +447,7 @@ object CosyTheme : ThemeContract {
         val size = cosySize()
         val c = cosyColors
         val source = remember { MutableInteractionSource() }
-        val pressed by source.collectIsPressedAsState()
+        val pressed by source.rememberPressed()
         Raised(
             shape = RoundedCornerShape(size.tileRadius),
             fill = c.tile.srgb,

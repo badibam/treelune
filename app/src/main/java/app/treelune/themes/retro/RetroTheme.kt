@@ -1,6 +1,7 @@
 package app.treelune.themes.retro
 
 import app.treelune.core.themes.texture
+import app.treelune.core.ui.Pressable
 import app.treelune.core.ui.components.LocalButtonFill
 import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -10,8 +11,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -1388,21 +1387,6 @@ object RetroTheme : ThemeContract {
         )
     }
 
-    /** Something touched, told whether a finger is down on it. No ripple: the frame shows it. */
-    @Composable
-    private fun Pressable(
-        onClick: () -> Unit,
-        modifier: Modifier = Modifier,
-        onLongClick: (() -> Unit)? = null,
-        enabled: Boolean = true,
-        content: @Composable (pressed: Boolean) -> Unit
-    ) {
-        val source = remember { MutableInteractionSource() }
-        val pressed by source.collectIsPressedAsState()
-        Box(modifier = modifier.combinedClickable(interactionSource = source, indication = null, enabled = enabled, onLongClick = onLongClick, onClick = onClick)) {
-            content(pressed)
-        }
-    }
 
     /**
      * A button's word, a field's line, a yes or no: a frame as tall as a finger's target

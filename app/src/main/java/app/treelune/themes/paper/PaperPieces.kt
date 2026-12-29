@@ -3,16 +3,10 @@ package app.treelune.themes.paper
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -32,23 +26,6 @@ import androidx.compose.ui.unit.Dp
  * shadow, with no ripple; a window falls in as a sheet laid on the table; a lifted piece rises on
  * a longer shadow, more askew.
  */
-
-/** Something touched, told whether a finger is down on it. No ripple: the sheet pressed flat shows it. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun Pressable(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    onLongClick: (() -> Unit)? = null,
-    enabled: Boolean = true,
-    content: @Composable BoxScope.(pressed: Boolean) -> Unit
-) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    Box(modifier = modifier.combinedClickable(interactionSource = source, indication = null, enabled = enabled, onLongClick = onLongClick, onClick = onClick)) {
-        content(pressed)
-    }
-}
 
 /**
  * The four ways a sheet's corners are cut, each a different radius at each corner, in dp of the

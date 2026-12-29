@@ -3,20 +3,14 @@ package app.treelune.themes.ink
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,23 +54,6 @@ import kotlin.math.min
  * wash darkens a step, with no ripple; a window fades in, slowing at its end; a lifted piece
  * darkens and stands off, with no shadow.
  */
-
-/** Something touched, told whether a finger is down on it. No ripple: the wash darkening shows it. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun Pressable(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    onLongClick: (() -> Unit)? = null,
-    enabled: Boolean = true,
-    content: @Composable BoxScope.(pressed: Boolean) -> Unit
-) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    Box(modifier = modifier.combinedClickable(interactionSource = source, indication = null, enabled = enabled, onLongClick = onLongClick, onClick = onClick)) {
-        content(pressed)
-    }
-}
 
 /**
  * A wash's irregular edge: four elliptical corners, each a part of the width across and of the

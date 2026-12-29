@@ -1,14 +1,7 @@
 package app.treelune.themes.eink
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -26,23 +19,6 @@ import androidx.compose.ui.unit.Dp
  * inverts at once, with no ripple; a window appears and leaves at once; a window and a lifted
  * piece stand on a full shadow of the ink, offset down and to the right.
  */
-
-/** Something touched, told whether a finger is down on it. No ripple: the piece inverting shows it. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun Pressable(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    onLongClick: (() -> Unit)? = null,
-    enabled: Boolean = true,
-    content: @Composable BoxScope.(pressed: Boolean) -> Unit
-) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    Box(modifier = modifier.combinedClickable(interactionSource = source, indication = null, enabled = enabled, onLongClick = onLongClick, onClick = onClick)) {
-        content(pressed)
-    }
-}
 
 /** A rule [width] thick across the bottom of what it is put on, inside its bounds. */
 internal fun Modifier.bottomRule(width: Dp, color: Color): Modifier = drawBehind {

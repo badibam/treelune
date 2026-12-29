@@ -96,6 +96,7 @@ import app.treelune.core.themes.PaletteMode
 import app.treelune.core.themes.SelectionAction
 import app.treelune.core.themes.TagColor
 import app.treelune.core.themes.ThemeContract
+import app.treelune.core.ui.Pressable
 import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.ButtonDisplay
 import app.treelune.core.ui.ButtonType
