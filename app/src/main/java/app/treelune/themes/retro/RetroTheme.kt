@@ -595,7 +595,7 @@ object RetroTheme : ThemeContract {
     // =====================================
 
     @Composable
-    override fun LoadingIndicator(size: Size) = Dots()
+    override fun LoadingIndicator(size: Size) = Dots(tight = size == Size.XS)
 
     /** Any icon in the register's pixels (RetroIcons). */
     override fun iconRaster(icon: app.treelune.core.icons.IconImage, sizePx: Int): androidx.compose.ui.graphics.ImageBitmap = RetroIcons.raster(icon, sizePx)
@@ -1338,7 +1338,7 @@ object RetroTheme : ThemeContract {
 
     @Composable
     override fun AIThinkingIndicator() {
-        Box(modifier = Modifier.fillMaxWidth().padding(retroGrid().steady(1)), contentAlignment = Alignment.Center) { Dots() }
+        Box(modifier = Modifier.fillMaxWidth().padding(retroGrid().steady(1)), contentAlignment = Alignment.Center) { Dots(tight = false) }
     }
 
     /** A message is a frame; the system's stays on the page, an input's frame rather than a panel. */
@@ -1482,7 +1482,7 @@ object RetroTheme : ThemeContract {
 
     /** Three dots lit one after the other, by jumps. */
     @Composable
-    private fun Dots() {
+    private fun Dots(tight: Boolean) {
         var lit by remember { mutableIntStateOf(0) }
         LaunchedEffect(Unit) {
             while (true) {
@@ -1491,14 +1491,14 @@ object RetroTheme : ThemeContract {
             }
         }
         val s = retroSurface
-        // On a button, in its ink, the one lit alone
+        // On a button, in its ink
         val on = LocalRetroInk.current
         val high = on ?: s.strong.srgb
-        val low = if (on == null) s.dim.srgb else Color.Transparent
+        val low = on?.copy(alpha = 0.4f) ?: s.dim.srgb
         val text: AnnotatedString = buildAnnotatedString {
             repeat(3) { i ->
                 withStyle(SpanStyle(color = if (i == lit) high else low)) { append(DOT_FILLED) }
-                if (i < 2) append(' ')
+                if (i < 2 && !tight) append(' ')
             }
         }
         BasicText(text = text, style = retroGrid().text)

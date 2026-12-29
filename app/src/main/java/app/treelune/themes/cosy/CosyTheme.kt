@@ -517,7 +517,7 @@ object CosyTheme : ThemeContract {
     // =====================================
 
     @Composable
-    override fun LoadingIndicator(size: Size) = Dots()
+    override fun LoadingIndicator(size: Size) = Dots(if (size == Size.XS) 0.6f else 1f)
 
     /**
      * Lucide thickened, on its solid shadow (CosyIcons); on a coloured piece, whose ink it takes,
@@ -1252,7 +1252,7 @@ object CosyTheme : ThemeContract {
 
     @Composable
     override fun AIThinkingIndicator() {
-        Box(modifier = Modifier.fillMaxWidth().padding(cosySize().dp(12f)), contentAlignment = Alignment.Center) { Dots() }
+        Box(modifier = Modifier.fillMaxWidth().padding(cosySize().dp(12f)), contentAlignment = Alignment.Center) { Dots(scale = 1f) }
     }
 
     /**
@@ -1442,7 +1442,7 @@ object CosyTheme : ThemeContract {
 
     /** Three dots hopping one after the other, each on a spring of its own. */
     @Composable
-    private fun Dots() {
+    private fun Dots(scale: Float) {
         val size = cosySize()
         val c = cosyColors
         // On a button, in its ink
@@ -1450,7 +1450,7 @@ object CosyTheme : ThemeContract {
         val high = on ?: c.accent.srgb
         val low = on?.copy(alpha = 0.5f) ?: c.accentShadow.srgb
         val transition = rememberInfiniteTransition(label = "dots")
-        Row(horizontalArrangement = Arrangement.spacedBy(size.dp(6f)), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(size.dp(6f * scale)), verticalAlignment = Alignment.CenterVertically) {
             repeat(3) { i ->
                 val hop by transition.animateFloat(
                     initialValue = 0f,
@@ -1468,8 +1468,8 @@ object CosyTheme : ThemeContract {
                 )
                 Box(
                     modifier = Modifier
-                        .graphicsLayer { translationY = -hop * size.dp(6f).toPx() }
-                        .size(size.dp(10f))
+                        .graphicsLayer { translationY = -hop * size.dp(6f * scale).toPx() }
+                        .size(size.dp(10f * scale))
                         .background(if (hop > 0.5f) high else low, CircleShape)
                 )
             }
