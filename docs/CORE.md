@@ -171,6 +171,7 @@ No change to the Core needed.
 ### CommandDispatcher extensions pattern
 coordinator.executeWithLoading() with operation, params, onLoading, onError and result.mapData().
 Status checked with result.status == CommandStatus.SUCCESS.
+For what a screen reads as it opens; what a touch sets going is launched on `rememberWorkScope()` (docs/UI.md, « What a touch sets going »).
 
 ### Commands pattern
 coordinator.processUserAction(), processAICommand(), processScheduledTask() with resource.operation
@@ -207,7 +208,7 @@ if (result.status == CommandStatus.SUCCESS) {
     errorMessage = result.error ?: s.shared("error_operation_failed")
 }
 
-// UI pattern with loading/error states
+// A screen reading its content, with loading/error states
 coordinator.executeWithLoading(
     operation = "resource.operation",
     params = mapOf("id" to itemId),
