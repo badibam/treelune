@@ -101,6 +101,46 @@ class SequenceVariantsTest {
     }
 
     @Test
+    fun `an entry's several sounds play one after another, a step each, and a session done lasted them all`() = runBlocking {
+        val coordinator = Coordinator(context)
+        val zone = coordinator.processUserAction("zones.create", mapOf("name" to "Calm"))
+        val library = coordinator.processUserAction("tools.create", mapOf("zone_id" to zone.data!!["zone_id"], "tooltype" to "notes",
+            "config" to mapOf("name" to "Library", "extra_fields" to listOf(mapOf("display_name" to "Audio", "type" to "FILE", "always_visible" to false,
+                "config" to mapOf("kinds" to listOf("AUDIO", "TEXT")))))))
+        val libraryId = library.data!!["tool_instance_id"] as String
+        val played = coordinator.processUserAction("tool_data.create", mapOf("tool_instance_id" to libraryId, "data" to mapOf("content" to "Evening"))).data!!["id"] as String
+        val dao = AppDatabase.getDatabase(context).fileDao()
+        suspend fun file(id: String, kind: FileKind, length: Long?) =
+            dao.insert(FileEntity(id, null, played, null, kind.name, if (kind == FileKind.AUDIO) "MP3" else "TEXT", id, 10, null, null, length, null, 0L))
+        file("before", FileKind.AUDIO, 360_000L); file("words", FileKind.TEXT, null); file("rain", FileKind.AUDIO, 600_000L); file("after", FileKind.AUDIO, 240_000L)
+        suspend fun hold(vararg ids: String) = coordinator.processUserAction("tool_data.update", mapOf("id" to played, "extra" to mapOf("audio" to ids.toList()))).let { assertTrue(it.error, it.isSuccess) }
+        hold("before", "words", "rain", "after")
+        val config = JSONObject().put("name", "Guided").put(SequenceVariants.VARIANT, SequenceVariants.MEDIA)
+            .put(SequenceVariants.MEDIA_SOURCE, JSONObject().put("target", JSONObject().put("kind", "TOOL_INSTANCE").put("id", libraryId)))
+            .put(SequenceVariants.MEDIA_FIELD, "extra.audio")
+
+        val made = steps(SequenceVariants.steps(context, config, SequenceVariants.Answer.Entry(played), 0L, s))
+        assertEquals(listOf("before", "rain", "after"), made.map { it.media!!.id })
+        assertEquals(listOf(360_000L, 600_000L, 240_000L), made.map { it.duration })
+        assertTrue("each passes by itself, lasting its sound", made.all { it.end == StepEnd.TIMED && it.byMedium })
+        assertEquals(listOf(" 1 / 3", " 2 / 3", " 3 / 3"), made.map { it.name.takeLast(6) })
+        assertEquals("one entry played, not three", setOf(played), made.map { it.sourceEntry!!.id }.toSet())
+
+        val session = coordinator.processUserAction("tools.create", mapOf("zone_id" to zone.data!!["zone_id"], "tooltype" to "sequence", "config" to app.treelune.core.utils.JsonUtils.toMap(config)))
+        assertTrue(session.error, session.isSuccess)
+        val sequenceId = session.data!!["tool_instance_id"] as String
+        val done = coordinator.processUserAction("sequence.complete", mapOf("tool_instance_id" to sequenceId, "timestamp" to 1_000L, "entry" to played))
+        assertTrue(done.error, done.isSuccess)
+        val kept = (coordinator.processUserAction("tool_data.get", mapOf("tool_instance_id" to sequenceId)).data!!["entries"] as List<*>).single() as Map<*, *>
+        assertEquals(1_200_000L, ((kept["data"] as Map<*, *>)[SequenceToolType.DURATION] as Number).toLong())
+
+        // One that cannot be played refuses the whole
+        file("broken", FileKind.AUDIO, null)
+        hold("before", "broken", "after")
+        assertTrue(SequenceVariants.steps(context, config, SequenceVariants.Answer.Entry(played), 0L, s) is SequenceVariants.Made.Refused)
+    }
+
+    @Test
     fun `a medium's field must hold sounds or videos`() = runBlocking {
         val coordinator = Coordinator(context)
         val zone = coordinator.processUserAction("zones.create", mapOf("name" to "Calm"))

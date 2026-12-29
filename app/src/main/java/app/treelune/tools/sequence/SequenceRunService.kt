@@ -68,6 +68,8 @@ class SequenceRunService : Service() {
         val stepSignal: String = config.optString(SequenceToolType.STEP_SIGNAL, SequenceToolType.StepSignal.SOUND_AND_VIBRATION)
         val countdown: Boolean = config.optBoolean(SequenceToolType.COUNTDOWN, true)
         val voice: Boolean = config.optBoolean(SequenceToolType.VOICE, false)
+        /** Whether it plays an entry's files, one after another: nothing sounds between them */
+        val media: Boolean = SequenceVariants.of(config) == SequenceVariants.MEDIA
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -168,7 +170,7 @@ class SequenceRunService : Service() {
                 if (first && run.position == 0 && run.stepBegins(now) != null) signals?.edge()
                 first = false
                 // The beeps due since the last look; one come too late (a sleep) is no longer worth hearing
-                if (settings.countdown && SequenceSignals.beeps(run, now).any { it in (cursor + 1)..now && now - it < STALE }) signals?.beep()
+                if (settings.countdown && SequenceSignals.beeps(run, now, settings.media).any { it in (cursor + 1)..now && now - it < STALE }) signals?.beep()
                 // The first step begins once the lead-in is over
                 val beginKey = run.startedAt to run.stepStart
                 if (run.position == 0 && run.stepBegins(now) == null && !run.isPaused && begun != beginKey && run.elapsed(now) < STALE) {
@@ -196,7 +198,7 @@ class SequenceRunService : Service() {
                 background?.follow(run.isPaused)
                 if (run.isPaused) releaseWakeLock() else acquireWakeLock()
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(run))
-                val next = (SequenceSignals.beeps(run, now) + listOfNotNull(end, run.stepBegins(now))).filter { it > now }.minOrNull()
+                val next = (SequenceSignals.beeps(run, now, settings.media) + listOfNotNull(end, run.stepBegins(now))).filter { it > now }.minOrNull()
                 // From the time it is once the sound is opened and the notification drawn, not from the top of the turn
                 val wait = next?.let { it - System.currentTimeMillis() } ?: IDLE_WAIT
                 withTimeoutOrNull(wait.coerceIn(1L, IDLE_WAIT)) { wake.receive() }
@@ -214,7 +216,7 @@ class SequenceRunService : Service() {
     private fun onGesture(change: SequenceLive.Change) {
         when (val step = change.step) {
             is Step.Finished -> signals?.edge()
-            is Step.Running -> if (change.operation in setOf(SequenceService.DONE, SequenceService.SKIP, SequenceService.ADVANCE)) stepSignal(step.run.current)
+            is Step.Running -> if (!settings.media && change.operation in setOf(SequenceService.DONE, SequenceService.SKIP, SequenceService.ADVANCE)) stepSignal(step.run.current)
         }
     }
 

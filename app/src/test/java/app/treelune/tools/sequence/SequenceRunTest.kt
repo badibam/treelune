@@ -68,6 +68,14 @@ class SequenceRunTest {
     }
 
     @Test
+    fun `files played one after another beep at the end of the last alone`() {
+        val run = SequenceRun.start(listOf(timed("Before", 30000), timed("After", 20000)), 0)
+        assertEquals("the lead-in keeps its own", listOf(2000L, 3000L, 4000L), SequenceSignals.beeps(run, 0, endOnly = true))
+        val last = SequenceGestures.done(run, 35000).running()
+        assertEquals(listOf(52000L, 53000L, 54000L), SequenceSignals.beeps(last, 35000, endOnly = true))
+    }
+
+    @Test
     fun `a step shorter than the countdown beeps only the seconds it has`() {
         val run = running(timed("Jump", 2000))
         assertEquals(listOf(1000L), SequenceSignals.beeps(run, 0))

@@ -281,8 +281,13 @@ class SequenceService(private val context: Context) : ExecutableService {
             SequenceToolType.STEPS_NOT_DONE to 0,
             SequenceToolType.KEPT_STEPS to SequenceSteps.toJson(SequenceSteps.allDone(steps))
         ).apply { putAll(programOf(answer)) }
-        // Without a duration given, a session of one timed step lasted it: a timer's, a medium's length
-        ((params.opt(SequenceToolType.DURATION) as? Number)?.toLong() ?: steps.singleOrNull()?.takeIf { it.end.timed && SequenceVariants.of(config) != SequenceVariants.STEPS }?.duration)
+        // Without a duration given, a session of one timed step lasted it, a timer's; one of media, all of theirs
+        val lasted = when (SequenceVariants.of(config)) {
+            SequenceVariants.STEPS -> null
+            SequenceVariants.MEDIA -> steps.sumOf { it.duration ?: 0L }
+            else -> steps.singleOrNull()?.takeIf { it.end.timed }?.duration
+        }
+        ((params.opt(SequenceToolType.DURATION) as? Number)?.toLong() ?: lasted)
             ?.let { data[SequenceToolType.DURATION] = it }
         val state = mapOf(SequenceToolType.STATUS to SequenceToolType.Status.DONE)
         val result = if (plannedId != null) {

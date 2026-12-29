@@ -236,12 +236,12 @@
     <string name="variant_media">Elle joue un son ou une vidéo</string>
     <string name="schema_variant_steps">Ses étapes et ses blocs, passés l\'un après l\'autre</string>
     <string name="schema_variant_timer">Un seul minuteur, sa durée demandée au démarrage, celle réglée ici proposée</string>
-    <string name="schema_variant_media">Un son ou une vidéo joué en entier, pris dans une entrée choisie au démarrage parmi celles d\'une sélection, dans le champ Fichier nommé</string>
+    <string name="schema_variant_media">Les sons ou les vidéos d\'une entrée choisie au démarrage parmi celles d\'une sélection, dans le champ Fichier nommé, joués en entier l\'un après l\'autre, une étape chacun</string>
     <string name="field_timer_duration">Durée que l\'app me propose</string>
     <string name="schema_timer_duration">Le minuteur proposé au démarrage, et pris quand une séance est notée sans durée</string>
     <string name="field_media_source">Où trouver ce qu\'elle joue</string>
     <string name="field_media_field">Champ qui contient le son ou la vidéo</string>
-    <string name="schema_media_field">Le chemin du champ Fichier de ces entrées qui tient le son ou la vidéo (« data.audio »)</string>
+    <string name="schema_media_field">Le chemin du champ Fichier de ces entrées qui tient le son ou la vidéo (« data.audio ») ; s\'il en tient plusieurs, ils se jouent l\'un après l\'autre dans l\'ordre du champ, sans signal entre eux</string>
     <string name="field_media_entry">Entrée jouée</string>
     <string name="schema_complete_entry">Pour une séance d\'un son ou d\'une vidéo, obligatoire : l\'id de l\'entrée jouée, une de sa sélection</string>
     <string name="error_media_field">%1$s ne contient pas de son ni de vidéo. Choisis un autre champ.</string>
@@ -249,6 +249,7 @@
     <string name="error_media_entry_missing">Choisis ce que tu veux jouer</string>
     <string name="error_media_entry_outside">Cette entrée n\'est pas parmi celles où choisir</string>
     <string name="error_media_entry_no_file">Cette entrée n\'a ni son ni vidéo</string>
+    <string name="error_media_entry_unplayable">Un son ou une vidéo de cette entrée ne peut pas être joué sur ce téléphone</string>
     <string name="launch_timer">Combien de temps ?</string>
     <string name="launch_media">Que jouer ?</string>
     <string name="launch_media_none">Il n\'y a encore ni son ni vidéo à jouer</string>

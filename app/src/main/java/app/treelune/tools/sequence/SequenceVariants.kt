@@ -4,24 +4,27 @@ import android.content.Context
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.fields.FieldType
+import app.treelune.core.fields.FileField
 import app.treelune.core.fields.ReferenceName
 import app.treelune.core.fields.formatValue
 import app.treelune.core.fields.loadReferenceNames
+import app.treelune.core.reading.FieldReading
 import app.treelune.core.selection.Reference
 import app.treelune.core.selection.ReferenceKind
 import app.treelune.core.strings.StringsContext
+import app.treelune.core.terms.Term
 import app.treelune.core.utils.JsonUtils
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * What makes a session, as its config's variant says (docs/TOOLS.md, « Session (Sequence) »):
- * its steps and blocks; a timer, its length asked at launch; a sound or a video, played from
- * an entry chosen at launch among a selection's, in the field the config names; or one of its
+ * its steps and blocks; a timer, its length asked at launch; the sounds or videos, played one
+ * after another, of an entry chosen at launch among a selection's, in the field the config names; or one of its
  * programs, each with its own steps, chosen at launch.
  *
- * To the user a timer and a medium have no steps. Here each makes a single step out of what was
- * answered at launch ([Answer]), and everything after runs as for steps: the run, the gestures,
+ * To the user a timer and a medium have no steps to write. Here a timer makes a single step, and
+ * a medium one per file, out of what was answered at launch ([Answer]), and everything after runs as for steps: the run, the gestures,
  * the service that plays it screen off, what the entry keeps. [steps] is the one place that
  * turns an answer into steps; starting and `complete` (« Done » on a planned session) both go through it.
  */
@@ -189,8 +192,8 @@ object SequenceVariants {
             MEDIA -> {
                 val id = (answer as? Answer.Entry)?.id ?: return Made.Refused(s.tool("error_media_entry_missing"))
                 // A selection whose tool cannot be read says why
-                val step = try { mediaStep(context, config, id, s) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: IllegalStateException) { return Made.Refused(e.message ?: "") }
-                listOf(step ?: return Made.Refused(s.tool("error_media_entry_outside")))
+                val steps = try { mediaSteps(context, config, id, s) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: IllegalStateException) { return Made.Refused(e.message ?: "") }
+                steps ?: return Made.Refused(s.tool("error_media_entry_outside"))
             }
             PROGRAMS -> {
                 val id = (answer as? Answer.Program)?.id ?: return Made.Refused(s.tool("error_program_missing"))
@@ -199,28 +202,35 @@ object SequenceVariants {
             else -> SequencePlan.unroll(config)
         }
         val steps = SequenceMedia.resolve(context, planned, now, deleted)
-        if (steps.isEmpty()) return Made.Refused(s.tool("error_no_steps"))
-        if (of(config) == MEDIA && steps.single().media == null) return Made.Refused(s.tool("error_media_entry_no_file"))
+        if (steps.isEmpty()) return Made.Refused(s.tool(if (of(config) == MEDIA) "error_media_entry_no_file" else "error_no_steps"))
+        // One of its files the phone cannot play: the whole is not started without it
+        if (of(config) == MEDIA && steps.any { it.media == null }) return Made.Refused(s.tool("error_media_entry_unplayable"))
         return Made.Steps(steps)
     }
 
     /**
-     * The step that plays entry [id]'s field: named as the entry, lasting its medium, which a
-     * reading of that one entry follows; null when the entry is not among the selection's.
+     * The steps that play entry [id]'s field, one per sound or video it holds, in the field's
+     * order: each named as the entry, with its place when there are several (« Evening 2 / 3 »),
+     * lasting its medium, the next one then coming by itself; none when the field holds neither
+     * sound nor video, null when the entry is not among the selection's.
      */
-    private suspend fun mediaStep(context: Context, config: JSONObject, id: String, s: StringsContext): PlannedStep? {
-        if (offered(context, config, id).isEmpty()) return null
-        val entry = Reference(ReferenceKind.ENTRY, id)
-        val name = (loadReferenceNames(listOf(entry), context)[entry] as? ReferenceName.Named)?.name ?: s.shared("term_source_deleted")
-        val reading = JSONObject()
-            .put("selection", JSONObject().put("target", entry.toJson()))
-            .put("field", config.optString(MEDIA_FIELD))
-            .put("reduction", app.treelune.core.reading.Reduction.FIRST.name)
-        // Its images, when the config names a field of them, followed the same way
-        val images = config.optString(MEDIA_IMAGES).takeIf { it.isNotEmpty() }?.let { field ->
-            JSONObject().put("reading", JSONObject(reading.toString()).put("field", field))
+    private suspend fun mediaSteps(context: Context, config: JSONObject, id: String, s: StringsContext): List<PlannedStep>? {
+        val entry = offered(context, config, id).firstOrNull() ?: return null
+        val path = config.optString(MEDIA_FIELD)
+        val reference = Reference(ReferenceKind.ENTRY, id)
+        val designated = reference.copy(field = path)
+        val names = loadReferenceNames(listOf(reference, designated), context)
+        val gone = s.shared("term_source_deleted")
+        val name = (names[reference] as? ReferenceName.Named)?.name ?: gone
+        val source = (names[designated] as? ReferenceName.Named)?.name ?: gone
+        // Its images, when the config names a field of them, shown from one medium to the next
+        val images = config.optString(MEDIA_IMAGES).takeIf { it.isNotEmpty() }?.let { FileField.ids(FieldReading.valueAt(entry, it)) }.orEmpty()
+        val media = SequenceMedia.playable(context, FileField.ids(FieldReading.valueAt(entry, path)))
+        return media.mapIndexed { index, file ->
+            PlannedStep(if (media.size == 1) name else "$name ${index + 1} / ${media.size}", null, StepEnd.MEDIA, null, emptyList(), images,
+                source = source, sourceEntry = designated,
+                terms = StepTerms(null, JSONObject().put(Term.Kind.CONSTANT.key, JSONArray().put(file.id))))
         }
-        return PlannedStep(name, null, StepEnd.MEDIA, null, emptyList(), terms = StepTerms(images, JSONObject().put("reading", reading)))
     }
 
     /**

@@ -260,12 +260,13 @@ object SequenceSignals {
 
     /**
      * The instants of the current step's beeps, from the start of the lead-in or of the step:
-     * only the seconds it has, none while paused or held.
+     * only the seconds it has, none while paused or held. With [endOnly], a step the next one
+     * follows has none before its end: files played one after another are not cut by beeps.
      */
-    fun beeps(run: SequenceRun, now: Long): List<Long> {
+    fun beeps(run: SequenceRun, now: Long, endOnly: Boolean = false): List<Long> {
         val leadIn = run.stepBegins(now)?.takeIf { run.position == 0 }
             ?.let { begins -> COUNTDOWN.map { begins - it }.filter { it >= run.startedAt } } ?: emptyList()
-        val countdown = run.timerEnd()?.let { end -> COUNTDOWN.map { end - it }.filter { it > run.stepStart + run.shift } } ?: emptyList()
+        val countdown = run.timerEnd()?.takeIf { !endOnly || run.next == null }?.let { end -> COUNTDOWN.map { end - it }.filter { it > run.stepStart + run.shift } } ?: emptyList()
         return leadIn + countdown
     }
 }

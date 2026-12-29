@@ -236,12 +236,12 @@
     <string name="variant_media">It plays a sound or a video</string>
     <string name="schema_variant_steps">Its steps and blocks, gone through one after the other</string>
     <string name="schema_variant_timer">A single timer, its length asked at start, the one set here proposed</string>
-    <string name="schema_variant_media">A sound or a video played whole, from an entry chosen at start among those of a selection, in the file field named</string>
+    <string name="schema_variant_media">The sounds or videos of an entry chosen at start among those of a selection, in the file field named, played whole one after another, a step each</string>
     <string name="field_timer_duration">Duration the app suggests</string>
     <string name="schema_timer_duration">The timer proposed at start, and taken when a session is noted without a length</string>
     <string name="field_media_source">Where to find what it plays</string>
     <string name="field_media_field">Field that holds the sound or video</string>
-    <string name="schema_media_field">The path of the file field of those entries that holds the sound or the video (“data.audio”)</string>
+    <string name="schema_media_field">The path of the file field of those entries that holds the sound or the video (“data.audio”); when it holds several, they play one after another in the field\'s order, without a signal between them</string>
     <string name="field_media_entry">Entry played</string>
     <string name="schema_complete_entry">For a session of a sound or a video, required: the id of the entry played, one of its selection</string>
     <string name="error_media_field">%1$s holds neither sound nor video. Choose another field.</string>
@@ -249,6 +249,7 @@
     <string name="error_media_entry_missing">Choose what you want to play</string>
     <string name="error_media_entry_outside">This entry is not among the ones to choose from</string>
     <string name="error_media_entry_no_file">This entry has neither sound nor video</string>
+    <string name="error_media_entry_unplayable">A sound or a video of this entry cannot be played on this phone</string>
     <string name="launch_timer">How long?</string>
     <string name="launch_media">What to play?</string>
     <string name="launch_media_none">There is no sound or video to play yet</string>

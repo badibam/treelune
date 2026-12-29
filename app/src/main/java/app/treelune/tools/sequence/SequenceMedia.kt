@@ -7,6 +7,7 @@ import app.treelune.core.database.AppDatabase
 import app.treelune.core.fields.FileField
 import app.treelune.core.fields.ReferenceName
 import app.treelune.core.fields.loadReferenceNames
+import app.treelune.core.files.FileEntity
 import app.treelune.core.files.FileKind
 import app.treelune.core.selection.Reference
 import app.treelune.core.selection.ReferenceKind
@@ -22,6 +23,11 @@ import org.json.JSONObject
  * `auto_next` says, or a step ended by hand when it has nothing to play. What a step read from is noted with it, by its name then, or as gone.
  */
 object SequenceMedia {
+
+    /** The files of [ids] that are a sound or a video, in their order, as their rows describe them. */
+    suspend fun playable(context: Context, ids: List<String>): List<FileEntity> =
+        AppDatabase.getDatabase(context).fileDao().getByIds(ids).associateBy { it.id }.let { rows -> ids.mapNotNull { rows[it] } }
+            .filter { it.kind == FileKind.AUDIO.name || it.kind == FileKind.VIDEO.name }
 
     /** The steps of [steps] with their files read at [now]; [deleted] is what says a source gone. */
     suspend fun resolve(context: Context, steps: List<PlannedStep>, now: Long, deleted: String): List<PlannedStep> {
@@ -54,8 +60,8 @@ object SequenceMedia {
                 duration = if (lastsItsMedium) media?.durationMs else step.duration,
                 images = images?.ids ?: step.images,
                 media = media,
-                source = followed?.source ?: images?.source,
-                sourceEntry = followed?.entry ?: images?.entry,
+                source = followed?.source ?: images?.source ?: step.source,
+                sourceEntry = followed?.entry ?: images?.entry ?: step.sourceEntry,
                 byMedium = lastsItsMedium && media != null,
                 terms = null
             )

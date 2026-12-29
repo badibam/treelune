@@ -173,8 +173,8 @@ private fun MediaDialog(config: JSONObject, history: List<SequenceEntry>, s: Str
 }
 
 /**
- * The entry [entry] touched in « What to play? », before it starts: its name, its medium's
- * length, when it was played last and how many times, then the fields the config shows
+ * The entry [entry] touched in « What to play? », before it starts: its name, how long its media
+ * last together, when it was played last and how many times, then the fields the config shows
  * (SequenceVariants.MEDIA_SHOWN), each with its label. « Start » answers; back returns to the list.
  * A linked medium the phone no longer has is said, and nothing starts.
  */
@@ -194,12 +194,12 @@ private fun MediaPreview(config: JSONObject, entry: Map<String, Any?>, lastAt: L
             emptyMap()
         }
     }
-    // Its medium: its length, or that the phone no longer has it
-    val mediumId = app.treelune.core.fields.FileField.ids(app.treelune.core.reading.FieldReading.valueAt(entry, config.optString(SequenceVariants.MEDIA_FIELD))).firstOrNull()
-    val medium by produceState<Pair<Long?, Boolean>?>(initialValue = null, mediumId) {
+    // Its media: how long they last together, or that the phone no longer has one
+    val fileIds = app.treelune.core.fields.FileField.ids(app.treelune.core.reading.FieldReading.valueAt(entry, config.optString(SequenceVariants.MEDIA_FIELD)))
+    val medium by produceState<Pair<Long?, Boolean>?>(initialValue = null, fileIds) {
         value = withContext(Dispatchers.IO) {
-            val found = mediumId?.let { app.treelune.core.files.Files.inspect(context, it) }
-            found?.description?.durationMs to (found == null && mediumId != null && app.treelune.core.files.Files.isLink(context, mediumId))
+            val media = app.treelune.tools.sequence.SequenceMedia.playable(context, fileIds)
+            totalLength(media.map { it.durationMs }) to media.any { app.treelune.core.files.Files.inspect(context, it.id) == null && app.treelune.core.files.Files.isLink(context, it.id) }
         }
     }
     val unreachable = medium?.second == true

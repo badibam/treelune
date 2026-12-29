@@ -13,4 +13,11 @@ class MediaPresenceTest {
         assertEquals(8, nearestTo(listOf(8, 12), 10))
         assertNull(nearestTo(emptyList(), 3))
     }
+
+    @Test
+    fun `an entry's media last together, unknown when one is`() {
+        assertEquals(1_200L, totalLength(listOf(360L, 600L, 240L)))
+        assertNull(totalLength(listOf(360L, null)))
+        assertNull(totalLength(emptyList()))
+    }
 }
