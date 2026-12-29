@@ -6,8 +6,11 @@ import app.treelune.core.apis.ApiSettings
 import app.treelune.core.coordinator.Coordinator
 import app.treelune.core.coordinator.isSuccess
 import app.treelune.core.fields.ChoiceSettings
+import app.treelune.core.fields.DurationUnit
+import app.treelune.core.fields.Durations
 import app.treelune.core.fields.FieldDefinition
 import app.treelune.core.fields.FieldType
+import app.treelune.core.fields.FileField
 import app.treelune.core.fields.ReferenceTarget
 import app.treelune.core.fields.ToolFields
 import app.treelune.core.fields.formatValue
@@ -310,7 +313,8 @@ object StepObject {
         val (all, rows) = if (selection.view != null) ViewRows.of(context, selection, at, s) else entries(selection, toolId, one, at, context, s)
         val fields = shown(all, selection.fields)
         val names = if (readable) referenceNames(rows, fields, context) else emptyMap()
-        val entries = rows.map { row -> if (readable) readableEntry(row, fields, names, context, s) else technicalEntry(row, fields) }
+        val files = if (readable) files(rows, fields, context) else emptyMap()
+        val entries = rows.map { row -> if (readable) readableEntry(row, fields, names, files, context, s) else technicalEntry(row, fields) }
         val body: Any? = if (one) entries.firstOrNull() else entries
         if (!pointer.config) return body
         val tool = Coordinator(context).processTaskStep("tools.get", mapOf("tool_instance_id" to toolId)).data?.get("tool_instance") as? Map<*, *>
@@ -344,8 +348,19 @@ object StepObject {
         return app.treelune.core.fields.referenceValueTexts(rows.flatMap { row -> paths.map { FieldReading.valueAt(row, it) } }, context)
     }
 
-    /** One entry, Readable: its id, then each field it fills under its label, as the app says it. */
-    private fun readableEntry(row: Map<String, Any?>, fields: Map<String, FieldDefinition>, names: Map<Reference, String>, context: Context, s: StringsContext): Map<String, Any?> =
+    /** The files the FILE fields of [rows] hold, by their id, read once. */
+    private suspend fun files(rows: List<Map<String, Any?>>, fields: Map<String, FieldDefinition>, context: Context): Map<String, app.treelune.core.files.FileEntity> {
+        val paths = fields.filterValues { it.type == FieldType.FILE }.keys
+        val ids = rows.flatMap { row -> paths.flatMap { FileField.ids(FieldReading.valueAt(row, it)) } }.ifEmpty { return emptyMap() }
+        return app.treelune.core.database.AppDatabase.getDatabase(context).fileDao().getByIds(ids).associateBy { it.id }
+    }
+
+    /** What a file says of itself without being opened: its name, and how long a sound or a video lasts; null when it has neither. */
+    private fun said(file: app.treelune.core.files.FileEntity?, s: StringsContext): String? = listOfNotNull(file?.name,
+        file?.durationMs?.let { Durations.format(it, Durations.between(DurationUnit.HOUR, DurationUnit.SECOND), s) }).joinToString(" · ").ifEmpty { null }
+
+    /** One entry, Readable: its id, then each field it fills under its label, as the app says it; a file by its name and its length ([files]). */
+    private fun readableEntry(row: Map<String, Any?>, fields: Map<String, FieldDefinition>, names: Map<Reference, String>, files: Map<String, app.treelune.core.files.FileEntity>, context: Context, s: StringsContext): Map<String, Any?> =
         buildMap {
             put("id", row["id"])
             fields.forEach { (path, field) ->
@@ -355,6 +370,7 @@ object StepObject {
                     FieldType.TEXT -> value.toString()
                     FieldType.REFERENCE -> ReferenceTarget.referencesOf(value).map { names[it] ?: s.shared("pointer_target_deleted") }
                         .let { list -> if (ReferenceTarget.isMultiple(field.config)) list else list.firstOrNull() }
+                    FieldType.FILE -> FileField.ids(value).map { said(files[it], s) }.let { said -> if (null in said) field.formatValue(value, context) else said.joinToString(", ") }
                     else -> field.formatValue(value, context)
                 })
             }

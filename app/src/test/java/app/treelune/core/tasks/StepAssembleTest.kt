@@ -78,6 +78,22 @@ class StepAssembleTest {
     }
 
     @Test
+    fun aSoundOfAnEntryPointedAt_isSaidByItsNameAndItsLength() = runBlocking {
+        val soundsId = ok("tools.create", mapOf("zone_id" to zoneId, "tooltype" to "notes", "config" to mapOf("name" to "Sounds",
+            "extra_fields" to listOf(mapOf("display_name" to "Sound", "type" to "FILE", "always_visible" to false, "config" to mapOf("kinds" to listOf("AUDIO"), "max" to 1))))))["tool_instance_id"] as String
+        val id = ok("tool_data.create", mapOf("tool_instance_id" to soundsId, "data" to mapOf("content" to "Rain")))["id"] as String
+        AppDatabase.getDatabase(context).fileDao().insert(app.treelune.core.files.FileEntity("rain", null, id, null, "AUDIO", "MP3", "rain.mp3", 10, null, null, 630_000L, null, 0L))
+        ok("tool_data.update", mapOf("id" to id, "extra" to mapOf("sound" to listOf("rain"))))
+        val taskId = ok("tasks.create", mapOf("zone_id" to zoneId, "name" to "Point", "steps" to listOf(mapOf("kind" to TaskSteps.ASSEMBLE, "object" to mapOf(
+            "sound" to mapOf("pointer" to mapOf("selection" to mapOf("target" to mapOf("kind" to "TOOL_INSTANCE", "id" to soundsId)),
+                "attach" to mapOf("config" to false, "entries" to true), "rendering" to "readable")))))))["task_id"] as String
+
+        val step = TaskRun.results(run(taskId).resultsJson).single()
+        val said = step.valueOf("sound.0.Sound") ?: TaskSteps.ValuePath.at(step.values[StepObject.OUTPUT], "sound.0.Sound")
+        assertEquals("rain.mp3 · 10m 30s", said)
+    }
+
+    @Test
     fun aSourceDeleted_stillFailsTheStep() = runBlocking {
         val taskId = task()
         // Gone without the app's guard, as a restored part may leave it
