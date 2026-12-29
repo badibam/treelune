@@ -231,7 +231,7 @@ The app is portrait, but for what is open over the whole screen (a video, an ima
 
 **rememberSaveable**: form inputs, selections, filters, current page, tab, open window and what it edits.
 
-**remember**: reloaded data (`entries`, `toolInstance`), loading and sending indicators (`isSaving`), temporary messages (`errorMessage`), drop-down menus.
+**remember**: reloaded data (`entries`, `toolInstance`), loading indicators, temporary messages (`errorMessage`), drop-down menus.
 
 A type the Bundle cannot carry goes through a saver of `core/ui/StateSavers.kt` (`JsonObjectSaver`, `FieldDefinitionsSaver`, `FieldValuesSaver`, `NullablePeriodSaver`, `MessageSegmentsSaver`, `serializableSaver(serializer)` for any `@Serializable` type…): `rememberSaveable(stateSaver = JsonObjectSaver) { mutableStateOf(...) }`. A loaded object being edited (entity, occurrence) is kept by its id and found again in the loaded list. It is this id that is passed to the child screen and decides update or creation, never the object found: the list reloads after the recreation, and the object is `null` meanwhile. A type not covered → add a saver in that file, not at the call site.
 
@@ -248,8 +248,8 @@ val configLoad = rememberLoadOnce(existingToolId) {
     true
 }
 
-if (configLoad == LoadState.LOADING) { /* loading */ return }
-UI.ToolConfigActions(..., saveEnabled = !isSaving && configLoad == LoadState.LOADED)
+if (configLoad == LoadState.LOADING) return UI.LoadingIndicator()
+UI.ToolConfigActions(..., saveEnabled = configLoad == LoadState.LOADED)
 ```
 
 ### 3. An action works only on loaded data
@@ -299,6 +299,14 @@ A place's header (`UI.PageHeader`) lays a bar above the title: the left button (
 
 The conversation button floats at the bottom right of the places one consults (`Place.chatButton`: home screen, zone, tool, Guide, routine), never on a form. A screen of these places scrolls by `Modifier.pageScroll()`, which leaves it room at the end of what scrolls and hands the scroll to « back to top », or is a lazy list holding `rememberPageListState()` with `chatButtonEnd()` as end padding, which `scripts/check_chat_space.py` checks; what holds fixed controls at the bottom while it shows hides it (`HideChatButton()`: a tile's move bar, a running Session). « Back to top » faces it at the bottom left, on the same places and on a long page without it, an identity and its texts (`Place.toTopButton`; `pageScroll(chatSpace = false)`) (`ScrollTop`, `ButtonAction.TO_TOP`, drawn by the theme's `FloatingButton`): shown once the top of the page shown is more than a screen away, gone with it, and taking the page back up by scrolling; it costs the content no room. The sounds of going and coming back are played by the stack, never by the gesture: a button that changes place (`BACK`, `CONFIGURE`, `VIEW`, `AI_CHAT`) plays nothing.
 
+### What a touch sets going
+Four things a touch shows, each at its time (`core/ui/Pressable.kt`, `core/ui/Work.kt`, `core/ui/Readings.kt`). The times are chosen, not measured.
+
+- **The press**, at once and 120 ms at least: in a page that scrolls, Compose says a short tap pressed and released in the same instant, which no frame draws. `Pressable` holds it, for every theme without a ripple; a press that turns into a scroll goes at once.
+- **The work**, past 200 ms: the theme's waiting mark (`LoadingIndicator`) takes the place of the button's word or icon, in its ink, the button neither greyed nor resized, 300 ms at least so as not to flicker. A screen launches its work on `rememberWorkScope()`, never on a coroutine scope (`scripts/check_touch_work.py`): what is launched while a button of `UI` answers its touch is that button's (`ButtonWork`), which ignores another touch until it ends. No screen keeps a flag of its own (`isSaving`) nor disables a button at work: disabled, it would play the refusal. Gestures of a form that exclude one another (save, delete) go through `launchAlone`, one at a time in the scope. In a theme, the word and the icon of a button are laid in `Waitable`.
+- **Its end.** A form with a place or a window of its own closes, without a message: what it changed shows behind it. A message says « saved » only where one stays, or where nothing on the screen shows the result (an entry added from a tile). A window closes once the work has succeeded, never before: refused, it stays with what was entered, and the reason is said; a confirmation closes once answered.
+- **A value being read again**, past 200 ms: what was shown stays as it is, the small waiting mark in the corner of its tile, or between the two buttons of its page's header (`Rereading`, around each tile and each tool's page; `rememberReading` tells it). After a write, a Path or a chart may take seconds to follow.
+
 ### User feedback
 UI.Toast with a message and a Duration (SHORT/LONG) for what the app says after a gesture: one message at a time (`Toasts`), a new one taking the place of the one shown — ten gestures in a row say the last, not ten times the time of one —, the message whole in the theme's band (`ThemeContract.Snackbar`) at the bottom of the screen, its time growing with its length, gone at a touch. It can bear one action, a button in the band that runs it and takes the message away (« Undo » after marking a message read). Android's toast is not used, which cuts a message at two lines. The page and every window above it hold a `ToastLayer()` (`FloatingDialog`, `FullScreenDialog`, the dialogs built otherwise), and only the one on top shows it, so that a dialog never hides it. A gesture that restarts the app says its message at the next start (`Toasts.showAfterRestart`).
 
@@ -314,12 +322,10 @@ What a theme is, its settings, and the recipe to code one: `docs/THEMES.md`.
 
 ## Standard loading/error pattern
 
-### Required states
-The data, isLoading and errorMessage states are required for all async components.
-
-### Conditional display
-- Early return if isLoading with a loading UI.Text
-- Automatic toast for errors with a LaunchedEffect and a reset
+### While a content is read
+- `UI.LoadingIndicator()` where the content will stand, never a text « loading »: it keeps its place from the start and is seen past 200 ms only, a short reading showing its content at once.
+- The header first, so that one can already go back: a tool's page not read yet is `ToolPageLoading()`, its name, icon and buttons known from its place (`LocalToolPage`); any other page that knows nothing yet is `LoadingPage(onBack)`.
+- An error is a toast, by a LaunchedEffect and a reset, or stands in the content's place when there is nothing else to show.
 
 ### FORBIDDEN: silent default values
 Always check config != null before use, no default values that hide errors.
@@ -362,9 +368,9 @@ They live in the core, `core/selection/Periods.kt`, beside `TimeResolver`; the s
 - **FormActions** for all form buttons
 - **Box wrappers** for UI.Text's layout and interactions
 - **Centralised validation** through SchemaValidator
-- **isLoading pattern** for all async states
+- **`rememberWorkScope()`** for what a touch sets going
 - **rememberSaveable** for business and navigation states (survives the recreation)
-- **remember** for reloaded temporary states (isLoading, data)
+- **remember** for reloaded temporary states (data, messages)
 
 ### Avoid
 - Mixing ActionButton and UI.Button in the same screen
