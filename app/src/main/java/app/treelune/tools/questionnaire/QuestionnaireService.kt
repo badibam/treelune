@@ -66,7 +66,8 @@ class QuestionnaireService(private val context: Context) : ExecutableService {
      * the entry as stored, the answers of the questions skipped on the way erased from it. With
      * `answers`, those the screen holds, judged on them and nothing written: `erased` names what
      * the screen drops, and writes itself when the passing is planned (`id` given too, the entry
-     * left out of the readings and giving the moment it is about).
+     * left out of the readings and giving the moment it is about). Once over, `missing` names the
+     * mandatory questions asked and left without an answer: `complete` refuses until they have one.
      */
     private suspend fun next(params: JSONObject): OperationResult {
         val toolInstanceId = params.optString("tool_instance_id").ifEmpty { return OperationResult.error(s.shared("service_error_missing_tool_instance_id")) }
@@ -85,16 +86,18 @@ class QuestionnaireService(private val context: Context) : ExecutableService {
             // The moment it is about: its planned time once filled, its date while it waits
             val plannedAt = entry.state?.let { JSONObject(it).opt(app.treelune.core.tools.PlannedTime.KEY) as? Number }?.toLong() ?: entry.timestamp
             // Read by its fields, never by a reading: left out of the reads its conditions make
-            val result = app.treelune.core.reading.ExcludedEntry.around(id) { QuestionnaireJudge.next(context, config, answers, plannedAt, after, now) }
-            result to answers
+            app.treelune.core.reading.ExcludedEntry.around(id) { judge(config, answers, plannedAt, after, now) } to answers
         } else {
             val answers = held.orEmpty()
             val plannedAt = (params.opt(app.treelune.core.tools.PlannedTime.KEY) as? Number)?.toLong() ?: now
-            QuestionnaireJudge.next(context, config, answers, plannedAt, after, now) to answers
+            judge(config, answers, plannedAt, after, now) to answers
         }
-        val (result, answers) = judged
+        val (both, answers) = judged
+        val (result, lacking) = both
+        if (lacking is QuestionnaireJudge.Judged.Broken) return OperationResult.error(lacking.error)
         return when (result) {
             is QuestionnaireJudge.Judged.Broken -> OperationResult.error(result.error)
+            is QuestionnaireJudge.Judged.Missing -> error("next gives a question or none")
             is QuestionnaireJudge.Judged.Next -> {
                 val erased = result.skipped.filter { answers[it] != null }
                 if (id != null && held == null && erased.isNotEmpty()) {
@@ -105,9 +108,17 @@ class QuestionnaireService(private val context: Context) : ExecutableService {
                     result.question?.let { put("next", it) }
                     put("done", result.question == null)
                     put("erased", erased)
+                    (lacking as? QuestionnaireJudge.Judged.Missing)?.let { put("missing", it.questions.map { question -> question.name }) }
                 })
             }
         }
+    }
+
+    /** The next question, and once there is none, what the passing lacks to end. */
+    private suspend fun judge(config: JSONObject, answers: Map<String, Any?>, plannedAt: Long?, after: String?, now: Long): Pair<QuestionnaireJudge.Judged, QuestionnaireJudge.Judged?> {
+        val next = QuestionnaireJudge.next(context, config, answers, plannedAt, after, now)
+        if (next !is QuestionnaireJudge.Judged.Next || next.question != null) return next to null
+        return next to QuestionnaireJudge.missing(context, config, answers - next.skipped.toSet(), plannedAt, now)
     }
 
     /** An invitation asked now, beside the schedule (QuestionnaireScheduler.invite): its id. */

@@ -225,7 +225,8 @@ object StatisticsToolType : ToolTypeContract {
     }
 
     /** What an experiment compares is fixed from its first draw, what a frozen question asks while it is frozen. */
-    override fun refuseChange(before: ToolDataEntity, after: ToolDataEntity, context: Context): String? {
+    override suspend fun refuseChange(config: JSONObject, before: ToolDataEntity?, after: ToolDataEntity, context: Context): String? {
+        if (before == null) return null
         fun asked(entry: ToolDataEntity) = JsonUtils.toMap(JSONObject(entry.data)) - Question.ON_TILE
         val state = before.state?.takeIf { it.isNotBlank() }?.let { JSONObject(it) } ?: return null
         if (asked(before) == asked(after)) return null

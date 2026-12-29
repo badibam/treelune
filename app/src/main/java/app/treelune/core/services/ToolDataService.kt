@@ -184,6 +184,7 @@ class ToolDataService(private val context: Context) : ExecutableService {
             extra = planned.extraJson(images),
             state = stateJson
         )
+        ToolTypeManager.getToolType(tooltype)?.refuseChange(checked.config, null, entity, context)?.let { return OperationResult.error(it) }
 
         val dao = getToolDataDao()
         val known = batch?.entriesOf(toolInstanceId)
@@ -450,7 +451,7 @@ class ToolDataService(private val context: Context) : ExecutableService {
             updatedAt = System.currentTimeMillis()
         ).let { ToolTypeManager.getToolType(it.tooltype)?.completeEntry(it, existingEntity) ?: it }
 
-        ToolTypeManager.getToolType(existingEntity.tooltype)?.refuseChange(existingEntity, updatedEntity, context)
+        ToolTypeManager.getToolType(existingEntity.tooltype)?.refuseChange(target.config, existingEntity, updatedEntity, context)
             ?.let { return OperationResult.error(it) }
 
         // An open choice's new values join its options, in the same transaction as the entry

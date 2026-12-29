@@ -278,6 +278,40 @@ class QuestionConditionsTest {
     }
 
     @Test
+    fun `a mandatory question asked holds the end, whoever fills, one skipped never`() = runBlocking {
+        val tool = questionnaire(
+            question("quiet", "BOOLEAN") + ("required" to true),
+            question("sound", "TEXT", askIf = compared("extra.quiet", "=", false), config = mapOf("length" to "SHORT")) + ("required" to true),
+            question("note", "TEXT", config = mapOf("length" to "SHORT")))
+        suspend fun complete(entry: String) = coordinator.processUserAction("questionnaire.complete", mapOf("tool_instance_id" to tool, "id" to entry))
+        suspend fun missing(vararg answers: Pair<String, Any?>) =
+            coordinator.processUserAction("questionnaire.next", mapOf("tool_instance_id" to tool, "after" to "note", "answers" to mapOf(*answers))).data!!["missing"]
+        suspend fun filled(answers: Map<String, Any?>) = coordinator.processUserAction("tool_data.create", mapOf("tool_instance_id" to tool, "timestamp" to 1_000L,
+            "data" to emptyMap<String, Any>(), "extra" to answers, "state" to mapOf("status" to "filled")))
+
+        // The screen's end: what is missing, in the list's order; a « no » is an answer, blanks are none
+        assertEquals(listOf("quiet"), missing("note" to "n"))
+        assertEquals(listOf("sound"), missing("quiet" to false, "sound" to "  "))
+        assertEquals(emptyList<String>(), missing("quiet" to true))
+
+        val entry = toFill(tool)
+        val refused = complete(entry)
+        assertFalse(refused.isSuccess)
+        assertTrue(refused.error, "quiet" in refused.error!!)
+        answer(entry, "quiet", false)
+        assertTrue(complete(entry).error!!.contains("sound"))
+        answer(entry, "sound", "rain")
+        complete(entry).let { assertTrue(it.error, it.isSuccess) }
+        // Filled, it is corrected freely
+        coordinator.processUserAction("tool_data.update", mapOf("id" to entry, "extra" to mapOf("sound" to JSONObject.NULL))).let { assertTrue(it.error, it.isSuccess) }
+
+        assertFalse("written filled at once", filled(mapOf("note" to "n")).isSuccess)
+        filled(mapOf("quiet" to true)).let { assertTrue(it.error, it.isSuccess) }
+        // Ignoring asks for nothing
+        assertTrue(coordinator.processUserAction("questionnaire.ignore", mapOf("tool_instance_id" to tool, "id" to toFill(tool))).isSuccess)
+    }
+
+    @Test
     fun `an entry is not counted by its own conditions`() = runBlocking {
         val tool = questionnaire(question("weight", "NUMERIC"), question("mood", "NUMERIC"))
         val unanswered = mapOf("left" to mapOf("reading" to mapOf(

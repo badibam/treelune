@@ -27,6 +27,12 @@ object QuestionnaireJudge {
     /** The key of a question's condition, in its element of `extra_fields`. */
     const val ASK_IF = "ask_if"
 
+    /** The key of a question's mandatory mark, in its element of `extra_fields`: asked, the passing does not end without its answer. */
+    const val REQUIRED = "required"
+
+    /** Whether [question] is mandatory. */
+    fun required(question: FieldDefinition): Boolean = question.own[REQUIRED] == true
+
     /** The path a condition reads the moment the answers are about by. */
     const val PLANNED_AT = "state.${app.treelune.core.tools.PlannedTime.KEY}"
 
@@ -34,6 +40,8 @@ object QuestionnaireJudge {
     sealed interface Judged {
         /** The next question to ask, by its name, or null once the passing is over; [skipped] the questions passed on the way. */
         data class Next(val question: String?, val skipped: List<String>) : Judged
+        /** The mandatory questions a whole passing asks and that hold no answer, in their order. */
+        data class Missing(val questions: List<FieldDefinition>) : Judged
         /** A condition that does not read, in words. */
         data class Broken(val error: String) : Judged
     }
@@ -53,20 +61,48 @@ object QuestionnaireJudge {
         val skipped = mutableListOf<String>()
         for (i in start until questions.size) {
             val question = questions[i]
-            val condition = (question.own[ASK_IF] as? Map<*, *>)?.let { app.treelune.core.utils.JsonUtils.toJSONObject(it.mapKeys { entry -> entry.key.toString() }) }
             // An answer of a question skipped on the way is no answer the conditions read
             val known = answers - skipped
-            val holds = try {
-                // Null, for not knowing, stays null: it skips, as false does
-                if (condition == null) true else holds(context, condition, question.displayName, questions, known, plannedAt, now)
-            } catch (stop: Stop) {
-                return Judged.Broken(stop.message ?: "")
-            }
-            if (holds != true) { skipped += question.name; continue }
+            val asked = try { asks(context, question, questions, known, plannedAt, now) } catch (stop: Stop) { return Judged.Broken(stop.message ?: "") }
+            if (!asked) { skipped += question.name; continue }
             if (after == null && known[question.name] != null) continue
             return Judged.Next(question.name, skipped)
         }
         return Judged.Next(null, skipped)
+    }
+
+    /**
+     * What a passing answered by [answers] lacks to end: each of its questions asked in turn from
+     * the first, as [next] asks them, those mandatory and left without an answer. One not asked is
+     * never missing.
+     */
+    suspend fun missing(context: Context, config: JSONObject, answers: Map<String, Any?>, plannedAt: Long?, now: Long): Judged {
+        val questions = config.optJSONArray("extra_fields")?.toFieldDefinitions() ?: emptyList()
+        if (questions.none(::required)) return Judged.Missing(emptyList())
+        val missing = mutableListOf<FieldDefinition>()
+        val skipped = mutableListOf<String>()
+        for (question in questions) {
+            val known = answers - skipped
+            val asked = try { asks(context, question, questions, known, plannedAt, now) } catch (stop: Stop) { return Judged.Broken(stop.message ?: "") }
+            if (!asked) skipped += question.name
+            else if (required(question) && !answered(known[question.name])) missing += question
+        }
+        return Judged.Missing(missing)
+    }
+
+    /** Whether [question] is asked, its condition judged on [answers]: not knowing skips it, as false does. */
+    private suspend fun asks(context: Context, question: FieldDefinition, questions: List<FieldDefinition>, answers: Map<String, Any?>, plannedAt: Long?, now: Long): Boolean {
+        val condition = (question.own[ASK_IF] as? Map<*, *>)?.let { app.treelune.core.utils.JsonUtils.toJSONObject(it.mapKeys { entry -> entry.key.toString() }) } ?: return true
+        return holds(context, condition, question.displayName, questions, answers, plannedAt, now) == true
+    }
+
+    /** Whether [value] answers a question: a text of spaces or an empty list does not, a « no » does. */
+    private fun answered(value: Any?): Boolean = when (value) {
+        null, JSONObject.NULL -> false
+        is String -> value.isNotBlank()
+        is Collection<*> -> value.isNotEmpty()
+        is Map<*, *> -> value.isNotEmpty()
+        else -> true
     }
 
     /** Whether [condition] of the question [label] holds, null for not knowing. */

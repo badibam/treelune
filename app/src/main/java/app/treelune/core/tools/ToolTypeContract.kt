@@ -343,11 +343,12 @@ interface ToolTypeContract {
     suspend fun refuseEntry(config: JSONObject, data: Map<String, Any?>, state: Map<String, Any?>, context: Context): String? = null
 
     /**
-     * Why [before] may not become [after], though [after] could be stored on its own, or null when
-     * it may: an experiment whose draws have begun keeps what it compares. ToolDataService asks it
-     * on every update, whoever the caller.
+     * Why [before] may not become [after] in a tool of [config], though [after] could be stored on
+     * its own, or null when it may: an experiment whose draws have begun keeps what it compares, a
+     * questionnaire is not filled without its mandatory answers. [before] is null for a new entry.
+     * ToolDataService asks it on every create and update, whoever the caller.
      */
-    fun refuseChange(before: ToolDataEntity, after: ToolDataEntity, context: Context): String? = null
+    suspend fun refuseChange(config: JSONObject, before: ToolDataEntity?, after: ToolDataEntity, context: Context): String? = null
 
     /**
      * [entry] completed with what only this tool type writes, before it is checked and stored,

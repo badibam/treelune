@@ -37,6 +37,7 @@ import app.treelune.core.strings.StringsContext
 import app.treelune.core.tools.ToolConfigSettings
 import app.treelune.core.ui.ButtonAction
 import app.treelune.core.ui.ButtonType
+import app.treelune.core.ui.ComponentState
 import app.treelune.core.ui.CardType
 import app.treelune.core.ui.Duration
 import app.treelune.core.ui.TextType
@@ -267,7 +268,8 @@ fun QuestionnaireScreen(toolInstanceId: String, onNavigateBack: () -> Unit, onCo
  * question comes next (`questionnaire.next`), the questions whose condition does not hold skipped;
  * a question passed stays without an answer. « Previous » goes back through the questions asked,
  * never to one skipped. A gauge shows how far in the list the passing is. After the last question
- * asked, the answers given are read again before « Finish ». Planned, each answer is saved as it is given ([save], null erasing one) and the passing
+ * asked, the answers given are read again before « Finish », which waits for the mandatory questions
+ * left without an answer: they are named there, a touch going back to one. Planned, each answer is saved as it is given ([save], null erasing one) and the passing
  * starts at the first question asked without one; on demand, the answers stay here until the end
  * ([onFinish]), judged as of the moment the passing started.
  */
@@ -293,6 +295,8 @@ private fun Passing(
     var asked by rememberSaveable { mutableStateOf<String?>(null) }
     var before by rememberSaveable { mutableStateOf(listOf<String>()) }
     var over by rememberSaveable { mutableStateOf(false) }
+    // Once over, the mandatory questions asked and left without an answer
+    var missing by rememberSaveable { mutableStateOf(listOf<String>()) }
     // The first question cannot be told (a broken condition): said in the page, nothing else to show
     var stuck by remember { mutableStateOf<String?>(null) }
 
@@ -320,6 +324,7 @@ private fun Passing(
             before = before + after
         }
         asked = following
+        missing = (result.data?.get("missing") as? List<*>).orEmpty().map { it.toString() }
         over = following == null
     }
 
@@ -345,6 +350,7 @@ private fun Passing(
             failure != null -> UI.Text(failure, TextType.BODY)
             question != null -> {
                 question.description?.let { UI.Text(it, TextType.CAPTION) }
+                if (app.treelune.tools.questionnaire.QuestionnaireJudge.required(question)) UI.Text(s.tool("passing_required"), TextType.CAPTION)
                 val value = if (question.name in answers) answers[question.name] else question.defaultValue
                 key(question.name) { FieldInput(question, value, { answers = answers + (question.name to it) }, context, required = false) }
                 ButtonRow {
@@ -364,10 +370,20 @@ private fun Passing(
                     given().isEmpty() -> UI.Text(s.tool("passing_no_answer"), TextType.BODY)
                     else -> CustomFieldsDisplay(QuestionnaireToolType, config, given(), FieldsLayout.EXPANDED, context)
                 }
+                if (missing.isNotEmpty()) {
+                    UI.Text(s.tool("passing_missing"), TextType.SUBTITLE)
+                    questions.filter { it.name in missing }.forEach { lacking ->
+                        // Back to it as « Previous » would, the questions asked before it alone behind
+                        UI.Button(type = ButtonType.DEFAULT, onClick = {
+                            asked = lacking.name; before = before.takeWhile { it != lacking.name }; over = false
+                        }) { UI.Text(lacking.displayName, TextType.BODY) }
+                    }
+                }
                 ButtonRow {
                     previous()
                     // On demand, a passing that asked nothing leaves nothing to keep
-                    if (entry != null || before.isNotEmpty()) UI.Button(type = ButtonType.PRIMARY, onClick = { run { onFinish(given(), startedAt) } }) {
+                    if (entry != null || before.isNotEmpty()) UI.Button(type = ButtonType.PRIMARY,
+                        state = if (missing.isEmpty()) ComponentState.NORMAL else ComponentState.DISABLED, onClick = { run { onFinish(given(), startedAt) } }) {
                         UI.Text(s.tool("action_finish"), TextType.LABEL)
                     }
                 }

@@ -83,8 +83,24 @@ object QuestionnaireToolType : ToolTypeContract {
      * answers are about and its parts, the app's data.
      */
     override fun userFieldNodes(context: Context): List<SettingNode> = listOf(
-        SettingNode.Condition(QuestionnaireJudge.ASK_IF, s(context).tool("field_ask_if"), reference = s(context).tool("ask_if_reference"), emptyPeriod = null, entry = true)
+        SettingNode.Condition(QuestionnaireJudge.ASK_IF, s(context).tool("field_ask_if"), reference = s(context).tool("ask_if_reference"), emptyPeriod = null, entry = true),
+        SettingNode.Field(FieldDefinition(QuestionnaireJudge.REQUIRED, s(context).tool("field_required"), s(context).tool("schema_required"), FieldType.BOOLEAN, false, null), default = false)
     )
+
+    /** Filled by whoever it is, the entry holds the answer of each mandatory question asked; one filled already stays so, its answers corrected freely. */
+    override suspend fun refuseChange(config: JSONObject, before: ToolDataEntity?, after: ToolDataEntity, context: Context): String? {
+        fun state(entry: ToolDataEntity?) = entry?.state?.takeIf { it.isNotBlank() }?.let { JSONObject(it) }
+        val state = state(after)?.takeIf { it.optString(STATUS) == Status.FILLED } ?: return null
+        if (state(before)?.optString(STATUS) == Status.FILLED) return null
+        val answers = app.treelune.core.utils.JsonUtils.toMap(after.extra?.takeIf { it.isNotBlank() })
+        val plannedAt = (state.opt(app.treelune.core.tools.PlannedTime.KEY) as? Number)?.toLong() ?: after.timestamp
+        val judged = app.treelune.core.reading.ExcludedEntry.around(after.id) { QuestionnaireJudge.missing(context, config, answers, plannedAt, System.currentTimeMillis()) }
+        return when (judged) {
+            is QuestionnaireJudge.Judged.Broken -> judged.error
+            is QuestionnaireJudge.Judged.Missing -> judged.questions.takeIf { it.isNotEmpty() }?.let { missing -> s(context).tool("error_required").format(missing.joinToString(", ") { it.displayName }) }
+            is QuestionnaireJudge.Judged.Next -> null
+        }
+    }
 
     /** What a question's condition reads of the entry: the questions before it, the moment (QuestionnaireJudge.ROW_FIELDS). */
     override fun getRowFields(): app.treelune.core.fields.settings.RowFields = QuestionnaireJudge.ROW_FIELDS
