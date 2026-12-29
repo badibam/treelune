@@ -143,17 +143,19 @@ fun SectionTileContent(
     onOpenEntry: (ToolInstance, app.treelune.core.tools.OpenAt) -> Unit,
     onOpenVariable: (String) -> Unit,
     routineActions: app.treelune.core.ai.ui.routine.RoutineActions
-) = when (tile) {
-    is SectionTile.Tool -> UI.ToolCard(
-        tool = tile.tool,
-        context = context,
-        onClick = { onToolClick(tile.tool) },
-        onLongClick = { onToolLongClick(tile.tool) },
-        onOpenEntry = { entry -> onOpenEntry(tile.tool, entry) }
-    )
-    // A long touch opens it too: its settings are on its page
-    is SectionTile.Variable -> VariableCard(tile.variable, onOpen = { onOpenVariable(tile.variable.id) }, onLongClick = { onOpenVariable(tile.variable.id) })
-    is SectionTile.Routine -> app.treelune.core.ai.ui.routine.RoutineTile(tile.routine, routineActions)
-    is SectionTile.TaskTile -> app.treelune.core.tasks.ui.TaskTile(tile.task)
-    is SectionTile.Readout -> app.treelune.core.readouts.ui.ReadoutCard(tile.readout)
+) = app.treelune.core.ui.Rereading {
+    when (tile) {
+        is SectionTile.Tool -> UI.ToolCard(
+            tool = tile.tool,
+            context = context,
+            onClick = { onToolClick(tile.tool) },
+            onLongClick = { onToolLongClick(tile.tool) },
+            onOpenEntry = { entry -> onOpenEntry(tile.tool, entry) }
+        )
+        // A long touch opens it too: its settings are on its page
+        is SectionTile.Variable -> VariableCard(tile.variable, onOpen = { onOpenVariable(tile.variable.id) }, onLongClick = { onOpenVariable(tile.variable.id) })
+        is SectionTile.Routine -> app.treelune.core.ai.ui.routine.RoutineTile(tile.routine, routineActions)
+        is SectionTile.TaskTile -> app.treelune.core.tasks.ui.TaskTile(tile.task)
+        is SectionTile.Readout -> app.treelune.core.readouts.ui.ReadoutCard(tile.readout)
+    }
 }

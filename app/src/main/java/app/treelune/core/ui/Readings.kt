@@ -1,5 +1,6 @@
 package app.treelune.core.ui
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -162,8 +163,45 @@ fun <T : Any> rememberReading(key: String, vararg inputs: Any?, lane: String? = 
     val affects by rememberUpdatedState(affected)
     var version by remember(key) { mutableIntStateOf(0) }
     LaunchedEffect(key) { DataChangeNotifier.changes.collect { event -> if (affects(event)) version++ } }
-    LaunchedEffect(key, version, *inputs) { shown.value = Readings.app.read(key, inputs.toList(), lane, compute) }
+    val rereads = LocalRereads.current
+    LaunchedEffect(key, version, *inputs) {
+        // What stands meanwhile is what was read before: said where it shows (Rereading)
+        val again = shown.value != null
+        if (again) rereads?.begun()
+        try {
+            shown.value = Readings.app.read(key, inputs.toList(), lane, compute)
+        } finally {
+            if (again) rereads?.ended()
+        }
+    }
     return shown
+}
+
+/** How many readings of one place (a tile, a page) are being taken again; on the screen's thread alone. */
+class Rereads {
+    private var count by mutableIntStateOf(0)
+    val going: Boolean get() = count > 0
+    internal fun begun() { count++ }
+    internal fun ended() { count-- }
+}
+
+private val LocalRereads = androidx.compose.runtime.compositionLocalOf<Rereads?> { null }
+
+/**
+ * [content], a tile or a page, with the theme's small waiting mark over it, at [mark], once a value
+ * it shows takes a while to be read again: what is shown stays as it is, and is known to be about
+ * to change. A place inside another marks its own readings alone.
+ */
+@Composable
+fun Rereading(mark: androidx.compose.ui.Alignment = androidx.compose.ui.Alignment.BottomEnd, content: @Composable () -> Unit) {
+    val rereads = remember { Rereads() }
+    androidx.compose.foundation.layout.Box(propagateMinConstraints = true) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalRereads provides rereads, content = content)
+        if (rememberWaitShown(rereads.going)) androidx.compose.foundation.layout.Box(
+            modifier = androidx.compose.ui.Modifier.matchParentSize().padding(UI.Space.S),
+            contentAlignment = mark
+        ) { app.treelune.core.themes.CurrentTheme.current.LoadingIndicator(Size.XS) }
+    }
 }
 
 /**
