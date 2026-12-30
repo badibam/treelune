@@ -8,13 +8,13 @@ Classé par priorité, de A (prioritaire) à E (sans besoin), une lettre que l'a
 ## En provenance du tel
 
 - [B · Amélioration] Mode plein. Écran aussi pour de'ace en cours cf mode paysage posible
-- [B · Amélioration] En terme de retour UI,il reste la question des boutons qui semblent actifs alors que clic ne fait rien : écran pas encore prêt ? À discuter et vérifier
 
 ## A — prioritaire
 
 
 ## B
 
+- Rendre l'app digeste pour une personne nouvelle (`docs/design/ergonomics.md`) : brainstorming en cours, ouvert le 2026-12-30, à reprendre sur sa question ouverte (« Tes champs » en mode simple ou non). Il couvre l'ajout d'un outil, les pages de config en mode simple et complet, et les boutons qui semblent actifs alors que le toucher ne fait rien (note du téléphone).
 - À mettre dans les notes de la prochaine version, rien ne le réparant tout seul (décidé le 2026-12-26) : “Since 0.9.17, a Task or a routine that read the answers of a former Flashcards tool over a period, in a repeated step, an object put together or a pointer in a message, fails or no longer receives them. The app does not repair these: open it, choose the tool again, then pick the answers given instead of its entries.” À retirer d'ici une fois la version publiée.
 - L'inclusion dans F-Droid, à soumettre à nouveau début janvier 2027 : la merge request https://gitlab.com/fdroid/fdroiddata/-/merge_requests/53578 a été fermée sans fusion le 2026-10-25, F-Droid demandant une app maintenue depuis au moins 3 mois, compteur relancé par une longue pause du projet. La recette d'alors : `scripts/fdroid/app.treelune.yml` (avec le site en `WebSite`), recopié dans le clone `~/fdroid-test/fdroiddata-fork` (branche `app.treelune`, clé SSH réglée) et poussé, puis sa CI à regarder. Publiée, le README cesse de dire « It is not on F-Droid yet », et treelune.app s'annonce (r/fossdroid, Lemmy, forum F-Droid, Show HN, LinuxFr, Mastodon).
 - Les captures du README et de la fiche F-Droid (`fastlane/metadata/android/en-US/images`), prises le 2026-10-21 sur l'ancienne démo : à reprendre sur la démo refaite, début janvier 2027, avant de soumettre à nouveau.
