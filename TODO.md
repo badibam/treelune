@@ -22,6 +22,7 @@ Classé par priorité, de A (prioritaire) à E (sans besoin), une lettre que l'a
 - Le coût de plusieurs graphiques à l'accueil, jamais mesuré : un seul s'y calcule en 0,75 à 1,2 s en debug (2026-10-01).
 - Le guide de conception de l'IA (`docs/AI.md`, « Design guide ») : remplacer les besoins de ses parties « Not tried yet » par leur montage, une fois vu tourner. Les montages sont écrits, en français, dans `tmp/moisson/chapitres.md`, chacun avec ce qu'il faut voir. À essayer aussi dans une vraie conversation : l'IA ouvre-t-elle le bon chapitre d'elle-même, et s'en sert-elle sans le réciter ?
 - Les décors en pixels de la démo, le chat d'abord : `docs/design/demo.md`. L'app qui génère les images reste à choisir.
+- Lire la vue `stages` d'un Parcours par le connecteur (`tool_data`) échoue : « NUMERIC field 'position' declares no decimals » (`NumericPrecision.kt`), vu le 2026-12-29 ; le 2026-12-30, le même appel sur un autre Parcours échoue sans dire pourquoi. L'IA ne peut donc pas vérifier l'état d'une brique.
 
 ## C
 
