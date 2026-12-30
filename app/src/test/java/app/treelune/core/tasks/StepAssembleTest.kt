@@ -82,8 +82,8 @@ class StepAssembleTest {
         val soundsId = ok("tools.create", mapOf("zone_id" to zoneId, "tooltype" to "notes", "config" to mapOf("name" to "Sounds",
             "extra_fields" to listOf(mapOf("display_name" to "Sound", "type" to "FILE", "always_visible" to false, "config" to mapOf("kinds" to listOf("AUDIO"), "max" to 1))))))["tool_instance_id"] as String
         val id = ok("tool_data.create", mapOf("tool_instance_id" to soundsId, "data" to mapOf("content" to "Rain")))["id"] as String
-        AppDatabase.getDatabase(context).fileDao().insert(app.treelune.core.files.FileEntity("rain", null, id, null, "AUDIO", "MP3", "rain.mp3", 10, null, null, 630_000L, null, 0L))
-        ok("tool_data.update", mapOf("id" to id, "extra" to mapOf("sound" to listOf("rain"))))
+        AppDatabase.getDatabase(context).fileDao().insert(app.treelune.core.files.FileEntity("assembled-rain", null, id, null, "AUDIO", "MP3", "rain.mp3", 10, null, null, 630_000L, null, 0L))
+        ok("tool_data.update", mapOf("id" to id, "extra" to mapOf("sound" to listOf("assembled-rain"))))
         val taskId = ok("tasks.create", mapOf("zone_id" to zoneId, "name" to "Point", "steps" to listOf(mapOf("kind" to TaskSteps.ASSEMBLE, "object" to mapOf(
             "sound" to mapOf("pointer" to mapOf("selection" to mapOf("target" to mapOf("kind" to "TOOL_INSTANCE", "id" to soundsId)),
                 "attach" to mapOf("config" to false, "entries" to true), "rendering" to "readable")))))))["task_id"] as String
