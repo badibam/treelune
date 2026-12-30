@@ -1,9 +1,11 @@
 package app.treelune.themes.default
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import app.treelune.core.themes.PaletteMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -54,6 +56,19 @@ class DefaultColorsBenchTest {
                 val deep = hex(DefaultTheme.itemIconDeepTone(tag, mode))
                 // A pale badge and a deep ink in the light palette, the other way round in the dark one
                 assertEquals("$name $colour", if (mode == PaletteMode.DARK) listOf(deep, pale) else listOf(pale, deep), pair)
+            }
+        }
+    }
+
+    /** A gauge's fill (DefaultTheme.Gauge): every named colour has one, grey included, held to 3 on the surface. */
+    @Test
+    fun `a gauge has a tone in every colour`() {
+        for (mode in listOf(PaletteMode.LIGHT, PaletteMode.DARK)) {
+            val surface = DefaultTheme.getColorScheme(mode, 0).surface.luminance()
+            app.treelune.core.themes.TagColor.entries.forEach { tag ->
+                val tone = (if (mode == PaletteMode.DARK) DefaultTheme.getTagColor(tag, mode) else DefaultTheme.itemIconDeepTone(tag, mode)).luminance()
+                val ratio = (maxOf(tone, surface) + 0.05f) / (minOf(tone, surface) + 0.05f)
+                assertTrue("$mode $tag: $ratio", ratio >= 3f)
             }
         }
     }

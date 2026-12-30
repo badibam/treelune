@@ -1063,7 +1063,9 @@ object DefaultTheme : ThemeContract {
 
     /**
      * The deep tone of a tag's hue an item's icon takes: its ink on the tag's colour in the light
-     * palette (OKLCH lightness 0.42, chroma 0.11), its badge in the dark one (0.36, 0.06).
+     * palette (OKLCH lightness 0.42, chroma 0.11), its badge in the dark one (0.36, 0.06); and a
+     * gauge's fill in the light palette. Grey, which no icon takes, is there for the gauge, nearly
+     * without chroma.
      */
     fun itemIconDeepTone(color: app.treelune.core.themes.TagColor, mode: PaletteMode): Color {
         val dark = mode == PaletteMode.DARK
@@ -1079,7 +1081,7 @@ object DefaultTheme : ThemeContract {
             app.treelune.core.themes.TagColor.PURPLE -> if (dark) Color(0xFF463455) else Color(0xFF5E3A7B)
             app.treelune.core.themes.TagColor.PINK -> if (dark) Color(0xFF543044) else Color(0xFF75305A)
             app.treelune.core.themes.TagColor.BROWN -> if (dark) Color(0xFF4A3324) else Color(0xFF5E3B22)
-            app.treelune.core.themes.TagColor.GREY -> error("A grey icon is a neutral one")
+            app.treelune.core.themes.TagColor.GREY -> if (dark) Color(0xFF3F3B49) else Color(0xFF4F4A5A)
         }
     }
 
