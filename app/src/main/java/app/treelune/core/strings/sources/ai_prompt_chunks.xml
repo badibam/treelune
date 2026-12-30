@@ -1875,7 +1875,7 @@ The same sentence can hide opposite needs: of three people who want to “get ba
 
 Each tells one need through several people who live it differently, then the setups that answer it and their traps. They are possibilities, never instructions; what follows is only enough to choose which to read, not to build.
 
-- `practice`: Keeping up something one does, or stopping something. What succeeding means differs from one practice to the next: a rhythm, any care at all each day, no more slips, no longer having to force oneself. Also judging a day by degrees, getting better over months, what is left to do today, a goal for the week.
+- `practice`: Keeping up something one does, or stopping something. What succeeding means differs from one practice to the next: a rhythm, any care at all each day, no more slips, no longer having to force oneself. Also judging a day by degrees, getting better over months, what is left to do today, acting before it is too late in the day, starting again after a long stop, a goal for the week.
 - `practice_example`: One practice built whole, for whoever wants more than a count: the week in one colour, goals that change without judging the past again, pauses that count neither for nor against, levels from 7 to 90 days, rewards kept for good. With the wiring of each piece, in order. Long.
 - `watch`: What gets worse without being noticed: people one no longer hears from, a measure that slips, a place one no longer sees, a result that does not follow the effort. How to see it in time, each thing with its own delay, and be told without being harassed.
 - `projects`: Keeping one's drive on something long: several projects at once of which some are forgotten, a way in phases that sometimes goes back, such as a rehabilitation, a programme to follow without falling behind.
@@ -1884,7 +1884,7 @@ Each tells one need through several people who live it differently, then the set
 - `review`: Stopping for a moment: not to lose sight of oneself, to close a week, to let a decision ripen without the app deciding, to remember. Alone or with an AI, at a rhythm or on demand.
 - `learning`: Learning from one's own notes with questions that come back, and practising with a library of recordings, audio or video.
 - `display`: What the person sees and feels on opening the app: knowing in a second where to act, feeling at home in a landscape that follows the hour, seeing the way come, or being left in peace with three buttons. Colours, hidden pieces, backgrounds.
-- `lasting`: Keeping a setup right when life changes: a note that lies because it copied a number, a practice added, a day that went wrong, a piece to delete or archive.
+- `lasting`: Keeping a setup right when life changes: a note that lies because it copied a number, a practice added, a day that went wrong, something the person cannot pause, a piece to delete or archive.
 - `wiring`: How pieces connect, whatever the need: one thing counted in two places, the time between two moments, counting days, gathering a context for a service, keeping in step with one, events.]]></string>
 
     <!-- The design guide the AI reads with DESIGN_GUIDE (docs/AI.md, « Design guide »): the principles and how
@@ -1980,6 +1980,31 @@ Someone has climbed for years, and stopped all autumn. Their Path shows a red gr
 
 Someone falls asleep to an audio story, made each evening by an AI. The day the making breaks down, the habit stops with it. Ten stories they like to hear again carry it better than a new one each night.
 
+## Starting again after weeks in the red
+
+Someone has not run for a month. They go back to it, run on Monday, and the colour is still red: the six days before weigh on it. They did what was needed, and nothing shows it. A touch on “Start again” makes the days before count as done, in the colour alone: yellow at once, green after their run. This credit melts by a seventh each day, and after 7 days the colour is again the true one. If they do nothing, it goes down by itself: 86 %, 71, 57, 43.
+
+How, on top of the pieces of `practice_example`:
+- **A Tracking “Start again”**, a shortcut worth 1; with several themes, a CHOICE field says which one, or all of them.
+- **In the day\'s variable**, one more value, “restarts”: the COUNT of the restarts noted up to the moment read, a period ending at NOW without a start. Read in its `series`, it gives each day the number of restarts up to then.
+- **A variable for the colour.** It reads the `series` of the days not paused whose “restarts” equals today\'s, the newest first, with a `limit` of 7: their number j, the sum “done”, and the sum “goal” of their goals. With g the goal of today and total = “(goal + (7 - j) * g) / 7”, a practice is at “min(done + (7 - j) * g / 7, total) * 100 / max(total, 0.001)”. Multiply by “min(restarts, 1)”, for whoever never restarted, and keep the higher of this and the true percentage, by `max()`.
+- **The readout and the Path\'s colours read this variable; the levels and the rewards keep reading the true percentage.** For a week the person may see green without holding the level of 7 days: tell them.
+
+Traps:
+- Two restarts close together say that the goal is too high: propose to lower it.
+- What reports a result, such as a weight or the state of a place, is not restarted: the colour would say something false.
+
+## Acting before it is too late in the day
+
+At 22:00 someone sees that their week is green, and does not think of going to bed. The week\'s colour shows the nights gone by, not the one coming. Beside it, a readout “Bedtime” is grey all day, yellow an hour before the time they chose, orange at that time, red an hour later, and green once they have noted it.
+
+It suits a moment not to miss (getting up, taking a medicine) or a limit not to pass (a budget for the day, the last meal). Add one only for what neither the week\'s colour nor the app shows in time: a planned session or questionnaire already waits with its own notification. Five of them, and none is looked at any more.
+- **The time expected** is a TIME value, kept with the person\'s other goals.
+- **A variable**, two values: “before”, the hours left, “hours(day_at(goals.bedtime, now()) - now())”, negative once the time is past, right after midnight too; “noted”, the COUNT of today\'s touches brought down to 1 by `min()`.
+- **The readout\'s conditions**, in this order: the pause, purple; “noted” = 1, green; “before” <= -1, red; <= 0, orange; <= 1, yellow; last, “noted” = 0, grey.
+- **For a limit**, yellow comes before it is reached, otherwise it is too late to act. Once passed, the colour may stay until the end of the day even if nothing can be done any more: some find that it helps them keep to it, others that it blames them. Ask.
+- Trap: the readout is seen only by whoever opens the app, and sends nothing.
+
 ## For a simpler need
 
 - **What is left to do today.** A readout (`CREATE_READOUT`) whose core reads today\'s count of each tool to fill (“{done} / {expected}”, its sentence “Water: {}”), coloured by its conditions, risen to the head of its zone or to the home screen. It also gathers in one line what lies in several groups, and gives a criterion its colour without a Goal.
@@ -1992,7 +2017,7 @@ Each part works without those after it. Someone may want the week\'s colour and 
 
 **The week in one colour.** Someone wants to look after their fitness, and sets two goals a week: 3 runs and 2 stretching sessions. Each time, they touch a shortcut in a Tracking. A variable looks at the last 7 days and compares what they did with what they had set: 3 runs of 3 and 1 stretching of 2 make 100 % and 50 %, so 75 % for their fitness. A readout shows it on the home screen: green when nearly all is done, then yellow, orange and red. Today it is yellow. They open the page: the Path has the same colour as its ground, as it reads the same variable, and inside it each practice has its own: running is green, stretching orange. They know where the yellow comes from, and what to do. Five runs in a week leave running at 100 %: running more does not make up for the stretching.
 
-**Changing the goal.** In winter they run only twice a week, and note this new goal in a second Tracking, which keeps each goal with its date. Each day is compared with the goal of its time: the autumn weeks are still judged on 3 runs. To stop running for a while, they set its goal to 0: running loses its colour at once, rather than turning a red that would blame them for their own choice, and once the week holds only days at 0, it leaves the mean.
+**Changing the goal.** In winter they run only twice a week, and note this new goal in a second Tracking, which keeps each goal with its date. Each day is compared with the goal of its time: the autumn weeks are still judged on 3 runs. To stop running for a while, they set its goal to 0: running turns grey at once, rather than a red that would blame them for their own choice, and once the week holds only days at 0, it leaves the mean.
 
 **Going away.** They leave for a week. Before, they touch “Pause”; back home, “Resume”. A third Tracking keeps both with their dates. Paused days count neither for nor against them: to find its 7 days, the variable goes further back. Meanwhile the readout and the Path are purple, a colour that means the pause and nothing else. Back home, they find the colour they left with.
 
@@ -2003,12 +2028,12 @@ Each part works without those after it. Someone may want the week\'s colour and 
 ## How to build it
 
 In order, each piece reading those before it.
-1. **Three Trackings.** The practices, a shortcut each. The goals, a shortcut per practice, its value for 7 days; note a first value dated before the start, otherwise the first days have no goal and the computation fails. The pauses, “Pause” writing 1 and “Resume” 0; with several themes, a CHOICE field says which one is paused.
+1. **Three Trackings.** The practices, a shortcut each. The goals, a shortcut per practice, its value for 7 days; note a first value dated before the start, otherwise the first days have no goal and the computation fails. The pauses, “Pause” writing 1 and “Resume” 0; with several themes, a CHOICE field says which one is paused, or all of them; give each theme its own “Resume” beside its “Pause”, and read for each the last entry noted for it or for all of them.
 2. **The thresholds\' variable**, constants: green 90, yellow 75, orange 50. The readout, the Path\'s ground and the levels all read them there.
 3. **The goals\' variable.** For each practice, the last value noted up to the moment read: a period ending at NOW, the newest first, reduced by FIRST. Read in a series per day, it gives each day the goal of its time.
 4. **The day\'s variable**, with a `series` per DAY: the count of each practice that day, its goal, and “pause”, 1 or 0, read by STREAK (the 1s in a row since the last entry, brought down to 1 by `min()`). The day\'s last touch decides for the whole day.
 5. **The windows\' variable.** It reads the `series` of the day\'s variable, filtered on “pause” = 0, the newest first, with a `limit` of 7, then 14, 28, 60, 90, reduced by SUM. For a practice, with goal the sum of the goals of the days read: “min(done, goal / 7) * 100 / max(goal / 7, 0.001)”; `min()` keeps a surplus from counting. For the whole, the sum of the percentages divided by the number of practices whose goal is not 0, “min(goal * 1000, 1)” each.
-6. **The readout**, on the zone\'s tile, and **the Path\'s top stage** read the window of 7 days and compare it with the thresholds, the purple state of the pause first. Each practice\'s stage has the same states, reading its own window of 7 days: one kind of stage for all, its rule telling them apart by the stage\'s name (`self` `name`). Each coloured state also asks that the practice\'s goal of the moment be above 0, so that a practice set aside has no state, and no colour.
+6. **The readout**, on the zone\'s tile, and **the Path\'s top stage** read the window of 7 days and compare it with the thresholds, the purple state of the pause first. Each practice\'s stage has the same states, reading its own window of 7 days: one kind of stage for all, its rule telling them apart by the stage\'s name (`self` `name`). Each coloured state also asks that the practice\'s goal of the moment be above 0, and a last state, grey, holds when that goal is 0: a practice set aside is not judged. The readout and the top stage are grey too when every goal is 0, a condition placed right after the pause; otherwise they would show 0 %, in red, or no colour.
 7. **The levels**: one kind of stage, with two fields, the practice and the length. Two states: “held”, true while the window is green; “reached”, the same rule with `record`, which keeps the date.
 8. **The rewards**, in a second Path: a state per grade, with `record` and `notify`, the highest first. A mark “asleep” fades the stage when its grade\'s rule no longer holds.
 
@@ -2054,7 +2079,7 @@ It suits whatever has its own delay: people, plants to water, a bicycle to servi
 
 No setup has been proven for these two: design them with the person.
 - **What one no longer sees.** The person notes by hand the state of a place; the note fades after a while, since it was true then and is to be checked again. That fading is the reminder.
-- **What does not follow.** A result does not depend on the person alone and follows late. Shown beside the habit, never mixed with it; without recent measures it stays without a colour.
+- **What does not follow.** A result does not depend on the person alone and follows late. Shown beside the habit, never mixed with it; without recent measures it is grey.
 
 ## Other setups
 
@@ -2216,7 +2241,7 @@ A zone that has grown holds twenty or thirty pieces, of which the person touches
 - **On the home screen**, the zone\'s tile shows a readout per theme, its icon and its value (`tile_parts`). Its colour answers one question: would doing something today be useful?
 - **In the zone**, the pieces are grouped by theme. In each group, first what they do (note, start), large; then what they look at, small. The rest is hidden: variables, Tasks, tools a questionnaire fills. A hidden piece works as any other; its tile keeps its name, to be found again.
 - **The colours of states** mean the same everywhere. If purple says “paused”, it serves for nothing else; a group may have its own colour, taken outside of these.
-- A readout takes the colour of the first of its conditions that holds: the pause first, then in the order of the thresholds.
+- A readout takes the colour of the first of its conditions that holds: the pause first, then in the order of the thresholds. Grey comes last, for when there is nothing to judge: it is not the hour yet, nothing is expected, or a value is missing. A missing value meets no condition, so the condition of the grey reads a value that can always be read, such as a number of measures.
 
 ## Other setups
 
@@ -2231,6 +2256,7 @@ To understand first: what often changes in their life? What do they want to keep
 - **When life changes.** They take up swimming. One more shortcut, one more goal, the computation completed in one place, and nothing else moves: their colours, their levels and their past weeks stay right.
 - **When a day goes wrong.** They skipped the questionnaire, ran in the evening instead of the morning, forgot their phone. They note it afterwards, by hand, and all is computed again. Nothing presumed the day would go as planned.
 - **When a piece no longer serves.** One person deletes it: they want a clear page, and keep in two lines what it taught them. Another archives it: those months matter, and they may come back to it. It is theirs to choose.
+- **When something cannot be paused.** Someone pauses everything before a journey. Back home, they find their colours as they left them, except for their back exercises, in red. They had added them a month earlier with an AI, which had not made a way to pause them.
 
 ## How
 
@@ -2241,10 +2267,23 @@ To understand first: what often changes in their life? What do they want to keep
 - A practice become obvious can leave the tracking: it no longer needs it, and frees attention for something else. Propose it, as a success.
 - To check a zone: look for the numbers and the names written in descriptions and notes, and ask where the original is.
 
+Before building something the person will do often, check that they will be able to:
+- note it by hand, even later, and see their colours corrected;
+- do it at another hour, or on another day when it is judged over the week;
+- expect less of it, or nothing any more, without the past weeks being judged differently;
+- pause it with the rest, and resume it alone;
+- slip once without losing what they have reached.
+
+The chapter `practice_example` says how to build each of these. For a simple thing, such as drinking enough water, the first is enough.
+
 ## Deleting or archiving
 
 - Before deleting, look at what reads the piece, and start there. Keep a short summary where its subject is, dated from the time it speaks of, so that it does not become the last entry.
-- To archive, export the piece out of the app, or keep it hidden. A hidden piece stays in the overview the AI reads: its description must say that it is an old one, and until when it served.]]></string>
+- To archive, export the piece out of the app, or keep it hidden. A hidden piece stays in the overview the AI reads: its description must say that it is an old one, and until when it served.
+
+## Trap
+
+- People stop for several reasons, a journey or an injury for example. Compute in a single variable whether they have paused, whatever the reason, and make every colour depend on that variable. Otherwise the person sees purple on the tile, touches it, and finds orange on the page.]]></string>
     <string name="ai_design_guide_wiring"><![CDATA[# Connecting pieces
 
 Whatever the need.
