@@ -80,9 +80,7 @@ object PathToolType : ToolTypeContract {
     private fun color(context: Context): SettingNode {
         val s = s(context)
         val shared = Strings.`for`(context = context)
-        val colors = TagColor.entries.map { it.name }
-        return SettingNode.Field(field("color", s.tool("field_color"), FieldType.CHOICE, s.tool("schema_color"), mapOf("options" to ChoiceSettings.storedOptions(
-            colors, colors.associateWith { shared.shared("tag_color_${it.lowercase()}") }, TagColor.entries.associate { it.name to it }))))
+        return SettingNode.Field(field("color", s.tool("field_color"), FieldType.CHOICE, s.tool("schema_color"), mapOf("options" to TagColor.options(shared::shared))))
     }
 
     /** How a state or a mark shows on a box: a colour of the palette, full or outlined, faded, folded (`paint`). */

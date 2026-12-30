@@ -15,11 +15,7 @@ object IconColor {
 
     /** The options of the setting, each its tag's name and its own swatch, as a CHOICE field stores them. */
     fun options(text: (String) -> String): List<Map<String, Any>> =
-        app.treelune.core.fields.ChoiceSettings.storedOptions(
-            NAMES,
-            labels = NAMES.associateWith { text("tag_color_${it.lowercase()}") },
-            colors = NAMES.associateWith { TagColor.valueOf(it) }
-        )
+        TagColor.options(text, NAMES.map { TagColor.valueOf(it) })
 
     /** The colour of a stored name; null for none. A stored name is one of [NAMES], the services refusing any other. */
     fun of(stored: String?): TagColor? = stored?.takeIf { it.isNotBlank() }?.let { TagColor.valueOf(it) }

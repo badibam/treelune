@@ -13,6 +13,7 @@ import app.treelune.core.look.LookSpec
 import app.treelune.core.look.Looks
 import app.treelune.core.strings.Strings
 import app.treelune.core.themes.IconColor
+import app.treelune.core.themes.TagColor
 import app.treelune.core.validation.Schema
 import app.treelune.core.validation.SchemaCategory
 import org.json.JSONObject
@@ -25,8 +26,8 @@ import org.json.JSONObject
  * one, its core shows everywhere); its values, each
  * a name and a term read when it is shown; its gauge, optional, a formula over its values giving
  * a ratio (`done / expected`), drawn as a bar in its colour; the thing a touch opens; its colours, each a condition
- * on its values put as on a row (`{"field": "done"}`, ReadoutRows), a colour, and whether it
- * signals; the places it rises to besides its own tile. Not its zone (its place).
+ * on its values put as on a row (`{"field": "done"}`, ReadoutRows), a colour (any TagColor: grey, on its sentence and its
+ * gauge, stands apart from none), and whether it signals; the places it rises to besides its own tile. Not its zone (its place).
  */
 object ReadoutSettings {
 
@@ -102,7 +103,7 @@ object ReadoutSettings {
             SettingNode.ListOf(COLORS, s.shared("readout_colors"), SettingNode.Item.Of(listOf(
                 SettingNode.Condition(WHEN, s.shared("readout_color_when"), reference = "", emptyPeriod = null, required = true, onRow = true),
                 SettingNode.Field(FieldDefinition(COLOR, s.shared("readout_color"), s.shared("readout_schema_color"), FieldType.CHOICE, false,
-                    mapOf("options" to IconColor.options(s::shared))), required = true),
+                    mapOf("options" to TagColor.options(s::shared))), required = true),
                 SettingNode.Field(FieldDefinition(SIGNAL, s.shared("readout_signal"), s.shared("readout_schema_signal"), FieldType.BOOLEAN, false, null), default = false)
             ), description = s.shared("readout_schema_color_line")), summary = listOf(COLOR), description = s.shared("readout_schema_colors"), help = SettingNode.Help(s.shared("help_readout_colors"))),
             SettingNode.Field(FieldDefinition(PLACES, s.shared("readout_places"), s.shared("readout_schema_places"), FieldType.CHOICE, false,

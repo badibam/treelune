@@ -111,7 +111,7 @@ suspend fun readoutShown(readoutId: String, context: android.content.Context, at
     val result = Coordinator(context).processUserAction("readouts.read", mapOf("readout_id" to readoutId, "at" to at))
     return if (!result.isSuccess) (result.error ?: s.shared("field_reference_unreadable")).let { ReadoutShown(it, it, null, false) }
     else ReadoutShown(result.data?.get("core") as? String ?: "", result.data?.get("text") as? String ?: "",
-        IconColor.of(result.data?.get("color") as? String), result.data?.get("signal") == true,
+        (result.data?.get("color") as? String)?.let { TagColor.valueOf(it) }, result.data?.get("signal") == true,
         (result.data?.get("gauge") as? Number)?.toFloat(), result.data?.get("gauge_failure") as? String)
 }
 

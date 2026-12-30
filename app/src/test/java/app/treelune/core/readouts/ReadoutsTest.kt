@@ -256,4 +256,15 @@ class ReadoutsTest {
         assertTrue(error, "Water today" in error)
         assertEquals("Hydration", group())
     }
+
+    /** Grey is a readout's to take, though no icon's: a practice set aside shows it. */
+    @Test
+    fun `a readout may be grey`() = runBlocking {
+        val id = ok("readouts.create", water(mapOf("colors" to listOf(
+            mapOf("when" to mapOf("left" to mapOf("field" to "done"), "op" to "<", "right" to mapOf("constant" to 5)), "color" to "GREY")
+        ))))["readout_id"] as String
+        assertEquals("GREY", ok("readouts.read", mapOf("readout_id" to id))["color"])
+        refused("readouts.create", water(mapOf("icon_color" to "GREY")))
+        Unit
+    }
 }

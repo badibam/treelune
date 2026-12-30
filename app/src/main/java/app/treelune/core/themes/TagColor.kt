@@ -19,7 +19,17 @@ enum class TagColor {
     PURPLE,
     PINK,
     BROWN,
-    GREY
+    GREY;
+
+    companion object {
+        /** The options of a CHOICE field offering [among], each its name in the user's language and its own swatch. */
+        fun options(text: (String) -> String, among: List<TagColor> = entries): List<Map<String, Any>> =
+            app.treelune.core.fields.ChoiceSettings.storedOptions(
+                among.map { it.name },
+                labels = among.associate { it.name to text("tag_color_${it.name.lowercase()}") },
+                colors = among.associateBy { it.name }
+            )
+    }
 }
 
 /**
